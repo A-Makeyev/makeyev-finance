@@ -164,6 +164,20 @@ describe('computeRefinance', () => {
     expect(result.proposed!.monthlyPayment).toBeCloseTo(1_032.7, 1)
   })
 
+  it('reports an effective annual cost that reconciles to each side schedule', () => {
+    const result = computeRefinance({ ...base, feeMode: 'cash' })
+
+    // The existing side is a level 6% annuity, so its monthly IRR is exactly
+    // 0.5%: 1.005^12 - 1 = 6.1678%. The proposed 4% annuity with a 2,000 cash
+    // fee nets 98,000 and still repays the 4% schedule, so its effective cost
+    // lands near 4.52% instead of the 4% contract rate.
+    expect(result.existing!.metrics.effectiveAnnualCostPercent).toBeCloseTo(6.1678, 3)
+    expect(result.proposed!.metrics.effectiveAnnualCostPercent).toBeCloseTo(4.52, 1)
+    expect(result.proposed!.metrics.effectiveAnnualCostPercent!).toBeGreaterThan(4)
+    expect(result.existing!.metrics.durationMonths).toBeGreaterThan(0)
+    expect(result.proposed!.metrics.durationMonths).toBeGreaterThan(0)
+  })
+
   it('never invents a missing balance, rate, type, method or remaining term', () => {
     const cases: Array<[Partial<ExistingMortgageTrack>, string]> = [
       [{ currentBalance: null }, 'balance'],
@@ -430,6 +444,137 @@ describe('computeRefinance', () => {
       expect(result.ready, String(balloonPercent)).toBe(false)
       expect(result.missing).toContain('proposed:0:balloon')
     }
+  })
+})
+
+describe('computeRefinance staged draws', () => {
+  const draw = (monthIndex: number, amount: number, trackIndex = 0) => ({
+    trackIndex,
+    monthIndex,
+    amount,
+  })
+  const withDraws = (
+    disbursements: { trackIndex: number; monthIndex: number; amount: number }[] | undefined,
+    overrides: Partial<ProposedTrackInput> = {},
+  ) =>
+    computeRefinance({
+      ...base,
+      feeAmount: 0,
+      feeMode: 'cash',
+      proposedTracks: [{ ...base.proposedTracks[0], ...overrides }],
+      disbursements,
+    })
+
+  it('pays only drawn capital while the approved principal stays on the card', () => {
+    const full = withDraws(undefined)
+    const staged = withDraws([draw(1, 40_000), draw(7, 60_000)])
+
+    expect(staged.ready).toBe(true)
+    expect(staged.proposedPrincipal).toBe(100_000)
+    expect(staged.proposed!.totalPaid).toBeGreaterThan(0)
+    expect(staged.proposed!.totalPaid).toBeLessThan(full.proposed!.totalPaid)
+    expect(staged.proposed!.totalInterest).toBeLessThan(full.proposed!.totalInterest)
+    expect(staged.proposed!.monthly[0].paid).toBeLessThan(full.proposed!.monthly[0].paid)
+  })
+
+  it('reports the payment after the final draw as representative', () => {
+    const full = withDraws(undefined)
+    const staged = withDraws([draw(1, 40_000), draw(7, 60_000)])
+    const noDrawAtMonthOne = withDraws([draw(3, 100_000)])
+
+    expect(full.proposed!.representativePayment).toBe(full.proposed!.monthlyPayment)
+    expect(staged.proposed!.monthlyPayment).toBeLessThan(
+      staged.proposed!.representativePayment,
+    )
+    expect(staged.proposed!.representativePayment).toBeCloseTo(
+      staged.proposed!.monthly[6].paid,
+      6,
+    )
+    expect(noDrawAtMonthOne.proposed!.monthlyPayment).toBe(0)
+    expect(noDrawAtMonthOne.proposed!.representativePayment).toBeGreaterThan(0)
+    expect(noDrawAtMonthOne.proposed!.representativePayment).toBeCloseTo(
+      noDrawAtMonthOne.proposed!.monthly[2].paid,
+      6,
+    )
+  })
+
+  it('does not draw a track that has no events once staging is used', () => {
+    const twoTracks = [
+      { ...base.proposedTracks[0], sharePercent: 50 },
+      { ...base.proposedTracks[0], sharePercent: 50 },
+    ]
+    const input = { ...base, feeAmount: 0, feeMode: 'cash' as const, proposedTracks: twoTracks }
+    const full = computeRefinance(input)
+    const half = computeRefinance({
+      ...input,
+      disbursements: [draw(1, 50_000, 0)],
+    })
+
+    expect(half.ready).toBe(true)
+    expect(half.proposed!.totalPaid).toBeLessThan(full.proposed!.totalPaid * 0.75)
+  })
+
+  it('rejects malformed draws and a per-track draw above its allocation', () => {
+    for (const bad of [
+      draw(0, 1),
+      draw(121, 1),
+      draw(1.5, 1),
+      draw(1, 0),
+      draw(1, -1),
+      draw(1, Number.NaN),
+      draw(1, Number.POSITIVE_INFINITY),
+      draw(1, 1, 1),
+    ]) {
+      const result = withDraws([bad])
+      expect(result.ready, JSON.stringify(bad)).toBe(false)
+      expect(result.proposed).toBeNull()
+    }
+
+    expect(withDraws([draw(0, 1)]).missing).toContain('proposed:draw')
+    expect(withDraws([draw(1, 100_001)]).missing).toContain('proposed:0:drawAmount')
+    expect(withDraws([draw(1, 100_000)]).ready).toBe(true)
+  })
+
+  it('refuses a partial balloon with draws and settles a full balloon at maturity', () => {
+    const partial = withDraws([draw(1, 50_000)], { balloonPercent: 30 })
+    expect(partial.ready).toBe(false)
+    expect(partial.missing).toContain('proposed:0:drawBalloon')
+
+    const full = withDraws([draw(1, 50_000), draw(120, 50_000)], {
+      balloonPercent: 100,
+    })
+    expect(full.ready).toBe(true)
+    expect(full.proposed!.balloonDue).toBe(100_000)
+  })
+
+  it('round-trips draws through snapshot version 4 without changing the projection', () => {
+    const before = withDraws([draw(1, 40_000), draw(7, 60_000)])
+    const snapshot = buildRefinanceSnapshot({
+      existingTracks: base.tracks,
+      proposals: [
+        {
+          label: 'Staged',
+          proposedTracks: base.proposedTracks,
+          feeAmount: 0,
+          feeMode: 'cash',
+          disbursements: [draw(1, 40_000), draw(7, 60_000)],
+        },
+      ],
+      existingResetStepPercent: 0,
+    })!
+    const after = computeRefinance({
+      ...base,
+      feeAmount: 0,
+      feeMode: 'cash',
+      proposedTracks: toProposedTrackInputs(
+        proposedTracksFromSnapshot(snapshot.proposals[0].proposedTracks),
+      ),
+      disbursements: snapshot.proposals[0].disbursements,
+    })
+
+    expect(after.ready).toBe(true)
+    expect(after.proposed!.totalPaid).toBeCloseTo(before.proposed!.totalPaid, 6)
+    expect(after.proposed!.totalInterest).toBeCloseTo(before.proposed!.totalInterest, 6)
   })
 })
 

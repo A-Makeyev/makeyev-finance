@@ -19,9 +19,10 @@ afterAll(async () => { await client?.close(); await mongo?.stop() })
 
 const proposed = [{ type: 'fixed' as const, sharePercent: 100, annualRatePercent: 4,
   termYears: 20, method: 'spitzer' as const, resetMonths: 0, balloonPercent: null }]
-const input = { label: 'Proposal', snapshot: { version: 3 as const,
+const input = { label: 'Proposal', snapshot: { version: 4 as const,
   existingTracks: [emptyExistingMortgageTrack('one')],
-  proposals: [{ label: '', proposedTracks: proposed, feeAmount: 2000, feeMode: 'cash' as const }],
+  proposals: [{ label: '', proposedTracks: proposed, feeAmount: 2000, feeMode: 'cash' as const,
+    disbursements: [] }],
   existingResetStepPercent: 0 } }
 
 describe('saved refinance ownership and limits', () => {
@@ -42,6 +43,7 @@ describe('saved refinance ownership and limits', () => {
       proposedTracks: proposed.map((track) => ({ ...track, annualRatePercent: 3.5 })),
       feeAmount: 0,
       feeMode: 'cash' as const,
+      disbursements: [],
     }
     const twoProposals = {
       ...input,
@@ -89,9 +91,15 @@ describe('saved refinance ownership and limits', () => {
     })
 
     const [saved] = await listSavedRefinances('legacy-owner')
-    expect(saved.snapshot.version).toBe(3)
+    expect(saved.snapshot.version).toBe(4)
     expect(saved.snapshot.proposals).toEqual([
-      { label: '', proposedTracks: proposed, feeAmount: 2000, feeMode: 'cash' },
+      {
+        label: '',
+        proposedTracks: proposed,
+        feeAmount: 2000,
+        feeMode: 'cash',
+        disbursements: [],
+      },
     ])
   })
 })

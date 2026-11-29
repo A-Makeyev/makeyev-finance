@@ -20,6 +20,7 @@ const config: Config = {
         'soft-orange': 'rgb(255 125 80)',
         'soft-dark-blue': 'rgb(65 120 235)',
         'soft-dark-grey': 'rgb(var(--soft-dark-grey-rgb) / <alpha-value>)',
+        product: 'var(--product-surface)',
         surface: {
           page: 'var(--surface-page)',
           card: 'var(--surface-card)',

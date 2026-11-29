@@ -29,6 +29,7 @@ const NAV_ITEMS = [
   { to: '/services', key: 'nav.services', id: 'services' },
   { to: '/calculators', key: 'nav.tools', id: 'calculators' },
   { to: '/articles', key: 'nav.articles', id: 'articles' },
+  { to: '/shop', key: 'nav.shop', id: 'shop' },
   { to: '/contact', key: 'nav.contact', id: 'contact' },
 ] as const
 

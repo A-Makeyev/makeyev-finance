@@ -19,14 +19,20 @@ export function shouldHideFooter(pathname: string): boolean {
  *
  * The bar is transparent while it sits over a dark hero: the glass needs
  * something behind it to read as glass, and the light items need the dark
- * backdrop to be legible at all. `/profile` is the one page whose first screen
- * is the plain page surface (a light, hero-less backdrop), so there the
+ * backdrop to be legible at all. `/profile`, `/refinance` and every shop page
+ * open on the plain page surface (a light, hero-less backdrop), so there the
  * transparent state would put white items on near-white and read as a grey
- * panel. It simply starts solid, exactly as it looks once other pages scroll,
- * which is a colours-only change: the bar's box is identical in both states.
+ * panel. Those routes simply start solid, exactly as the bar looks once other
+ * pages scroll, which is a colours-only change: the bar's box is identical in
+ * both states.
  *
  * `pathname` is the locale-stripped path (see shouldHideFooter).
  */
 export function navStartsSolid(pathname: string): boolean {
-  return pathname === '/profile' || pathname === '/refinance'
+  return (
+    pathname === '/profile' ||
+    pathname === '/refinance' ||
+    pathname === '/shop' ||
+    pathname.startsWith('/shop/')
+  )
 }

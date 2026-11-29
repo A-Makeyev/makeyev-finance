@@ -12,7 +12,7 @@ import { getSessionCookie } from 'better-auth/cookies'
  *    LocaleI18nProvider), which keeps the URL a visitor shares or bookmarks
  *    exactly what they saw.
  *
- * Auth gating: `/advisor` and `/client` require a session. This file performs
+ * Auth gating: `/advisor`, `/client`, `/profile` and `/admin` require a session. This file performs
  * an OPTIMISTIC check only - it verifies that a session cookie EXISTS, not
  * that it is valid, so it just avoids rendering a protected page for a
  * visitor with no cookie at all. The authoritative check is the server-side
@@ -21,7 +21,7 @@ import { getSessionCookie } from 'better-auth/cookies'
  * as the gate would let anyone forge a cookie.
  */
 
-const PROTECTED_PREFIXES = ['/advisor', '/client', '/profile'] as const
+const PROTECTED_PREFIXES = ['/advisor', '/client', '/profile', '/admin'] as const
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

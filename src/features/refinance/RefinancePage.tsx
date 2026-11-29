@@ -21,6 +21,7 @@ import {
   formatAmountWithCaret,
   formatCurrency,
   formatGroupedNumber,
+  formatRatePercent,
   formatSignedCurrency,
 } from '@/lib/format'
 import { formatDateOnly } from '@/lib/rateValidity'
@@ -49,6 +50,15 @@ import {
 import { SaveRefinanceButton, type LoadedRefinance } from './SaveRefinanceButton'
 import { buildRefinanceSnapshot } from './snapshot'
 import { selectBestProposals } from './bestProposal'
+import type { CostMetrics } from './metrics'
+import {
+  createDisbursementDraft,
+  disbursementDraft,
+  parseDisbursementDrafts,
+  validateDisbursementEvents,
+  type DisbursementDraft,
+  type DisbursementIssue,
+} from './disbursement'
 import {
   clearRefinanceSeedRequest,
   existingTracksFromCalculatorTracks,
@@ -91,6 +101,8 @@ interface ProposalState {
   tracks: ProposedTrackState[]
   feeText: string
   feeMode: FeeMode
+  /** Staged draws against this proposal's tracks; empty means one draw at month 1. */
+  draws: DisbursementDraft[]
   /** Local calendar day the offer was created; shown under its name. */
   createdOn: string
 }
@@ -116,12 +128,23 @@ function createProposalState(id: string = createProposalId()): ProposalState {
     tracks: initialProposedTracks(1),
     feeText: '',
     feeMode: 'cash',
+    draws: [],
     createdOn: todayDateOnly(),
   }
 }
 
 function proposalFee(proposal: ProposalState): number {
   return Math.max(0, parseNumericText(proposal.feeText) ?? 0)
+}
+
+/** Draws in the engine/snapshot shape, by the proposal's own track index. */
+function proposalDisbursements(proposal: ProposalState) {
+  if (proposal.draws.length === 0) return undefined
+  return parseDisbursementDrafts(proposal.draws).map((draw) => ({
+    trackIndex: proposal.tracks.findIndex((track) => track.id === draw.trackId),
+    monthIndex: draw.monthIndex,
+    amount: draw.amount,
+  }))
 }
 
 /** The local calendar day, as the date-only string the projection expects. */
@@ -162,6 +185,7 @@ function offerStateSignature(
       tracks: proposal.tracks,
       feeText: proposal.feeText,
       feeMode: proposal.feeMode,
+      draws: proposal.draws,
     },
   })
 }
@@ -331,14 +355,29 @@ export function RefinancePage({
   function applySavedRefinance(saved: SavedRefinance) {
     setTracks(saved.snapshot.existingTracks.map((track) => ({ ...track })))
     const createdOn = dateOnlyFromTimestamp(saved.createdAt)
-    const next = saved.snapshot.proposals.map((proposal) => ({
-      id: createProposalId(),
-      label: proposal.label,
-      tracks: proposedTracksFromSnapshot(proposal.proposedTracks),
-      feeText: proposal.feeAmount > 0 ? formatGroupedNumber(proposal.feeAmount) : '',
-      feeMode: proposal.feeMode,
-      createdOn,
-    }))
+    const next = saved.snapshot.proposals.map((proposal) => {
+      const loadedTracks = proposedTracksFromSnapshot(proposal.proposedTracks)
+      return {
+        id: createProposalId(),
+        label: proposal.label,
+        tracks: loadedTracks,
+        feeText: proposal.feeAmount > 0 ? formatGroupedNumber(proposal.feeAmount) : '',
+        feeMode: proposal.feeMode,
+        draws: (proposal.disbursements ?? []).flatMap((draw) => {
+          const track = loadedTracks[draw.trackIndex]
+          return track
+            ? [
+                disbursementDraft(
+                  track.id,
+                  draw.monthIndex,
+                  formatGroupedNumber(draw.amount),
+                ),
+              ]
+            : []
+        }),
+        createdOn,
+      }
+    })
     // Plans saved before the assumption existed load flat.
     const loadedResetStepText = String(saved.snapshot.existingResetStepPercent ?? 0)
     const nextBaselines = new Map<string, string>()
@@ -442,6 +481,7 @@ export function RefinancePage({
           proposedTracks: toProposedTrackInputs(proposal.tracks),
           feeAmount: proposalFee(proposal),
           feeMode: proposal.feeMode,
+          disbursements: proposalDisbursements(proposal),
         })),
         asOfDate,
         resetStepPercent,
@@ -461,6 +501,7 @@ export function RefinancePage({
           proposedTracks: toProposedTrackInputs(proposal.tracks),
           feeAmount: proposalFee(proposal),
           feeMode: proposal.feeMode,
+          disbursements: proposalDisbursements(proposal),
         })),
         existingResetStepPercent: resetStepPercent,
       }) !== null,
@@ -539,6 +580,27 @@ export function RefinancePage({
     })
   }
 
+  function patchDraw(id: string, patch: Partial<DisbursementDraft>) {
+    if (!active) return
+    patchProposal(active.id, {
+      draws: active.draws.map((draw) => (draw.id === id ? { ...draw, ...patch } : draw)),
+    })
+  }
+
+  function addDraw() {
+    if (!active || active.tracks.length === 0) return
+    patchProposal(active.id, {
+      draws: [...active.draws, createDisbursementDraft(active.tracks[0].id)],
+    })
+  }
+
+  function removeDraw(id: string) {
+    if (!active) return
+    patchProposal(active.id, {
+      draws: active.draws.filter((draw) => draw.id !== id),
+    })
+  }
+
   function addProposal() {
     if (proposals.length >= MAX_REFINANCE_OFFERS) return
     const next = createProposalState()
@@ -593,7 +655,13 @@ export function RefinancePage({
     const mix = mixes.find((item) => item.id === id)
     if (!mix || !active) return
     const next = proposedTracksFromSavedMix(mix.tracks)
-    if (next.length > 0) patchProposal(active.id, { tracks: next })
+    if (next.length > 0) {
+      const trackIds = new Set(next.map((track) => track.id))
+      patchProposal(active.id, {
+        tracks: next,
+        draws: active.draws.filter((draw) => trackIds.has(draw.trackId)),
+      })
+    }
   }
 
   /** Bind the saved plan to the page and drop a stale deep link. */
@@ -633,6 +701,20 @@ export function RefinancePage({
 
   const activeComparison = activeProjection?.comparison ?? null
   const breakEven = activeComparison ? breakEvenText(activeComparison) : null
+
+  /** Effective annual cost: null means the dated flows had no single rate. */
+  function costText(metrics: CostMetrics | null | undefined): string {
+    const value = metrics?.effectiveAnnualCostPercent ?? null
+    return value === null ? t('refinance.metricsUnavailable') : `${formatRatePercent(value)}%`
+  }
+
+  /** Present-value-weighted repayment time, rounded to whole months. */
+  function durationText(metrics: CostMetrics | null | undefined): string {
+    const value = metrics?.durationMonths ?? null
+    return value === null
+      ? t('refinance.metricsUnavailable')
+      : t('refinance.monthsValue', { months: Math.round(value) })
+  }
 
   const rows = activeComparison
     ? [
@@ -678,8 +760,50 @@ export function RefinancePage({
   // projection, so the first one carries them for the page-level messages.
   const sharedMissing = projectionSet.proposals[0]?.missing ?? []
   const globalProposedMissing = (activeProjection?.missing ?? []).filter(
-    (key) => key.startsWith('proposed:') && !/^proposed:\d+:/.test(key),
+    (key) =>
+      key.startsWith('proposed:') &&
+      !/^proposed:\d+:/.test(key) &&
+      key !== 'proposed:draw',
   )
+
+  const parsedDraws = parseDisbursementDrafts(active.draws)
+  const drawnTotal = parsedDraws.reduce(
+    (sum, draw) => sum + (Number.isFinite(draw.amount) && draw.amount > 0 ? draw.amount : 0),
+    0,
+  )
+  const drawCeiling = activeProjection?.proposedPrincipal ?? null
+  const drawTermMonths = new Map(
+    active.tracks.map((track) => {
+      const years = parseNumericText(track.yearsText)
+      const termMonths =
+        years !== null && Number.isInteger(years) && years > 0 ? years * 12 : null
+      return [track.id, termMonths] as const
+    }),
+  )
+  const drawIssues = validateDisbursementEvents(
+    parsedDraws,
+    active.tracks.map((track, index) => {
+      const approved = activeProjection?.proposedAllocations[index]
+      return {
+        id: track.id,
+        // An unknown term is already flagged on the track itself, so do not
+        // turn it into a misleading month-range error on every draw row.
+        termMonths: drawTermMonths.get(track.id) ?? Number.MAX_SAFE_INTEGER,
+        // Before the principal is known there is no ceiling to compare to;
+        // the existing-side or share error remains the blocking message.
+        approvedAmount:
+          approved !== undefined && (activeProjection?.proposedPrincipal ?? 0) > 0
+            ? approved
+            : Number.POSITIVE_INFINITY,
+      }
+    }),
+  )
+  const drawIssuesByRow = new Map<string, DisbursementIssue[]>()
+  for (const issue of drawIssues) {
+    const current = drawIssuesByRow.get(issue.eventId)
+    if (current) current.push(issue)
+    else drawIssuesByRow.set(issue.eventId, [issue])
+  }
 
   // A deep link resolves after mount. Until the saved plan is applied (or is
   // known to be unavailable), hold the page with a skeleton so the draft form
@@ -761,6 +885,7 @@ export function RefinancePage({
       proposedTracks: proposal.tracks,
       feeAmount: proposalFee(proposal),
       feeMode: proposal.feeMode,
+      disbursements: proposalDisbursements(proposal),
     })),
     resetStepPercent,
     loadedRefinance,
@@ -1193,8 +1318,11 @@ export function RefinancePage({
 
             <div className="refinance-track-list mt-4 flex flex-col gap-4">
               {active.tracks.map((track, index) => {
-                const missing = (activeProjection?.missing ?? []).filter((key) =>
-                  key.startsWith(`proposed:${index}:`),
+                const missing = (activeProjection?.missing ?? []).filter(
+                  (key) =>
+                    key.startsWith(`proposed:${index}:`) &&
+                    !key.endsWith(':drawAmount') &&
+                    !key.endsWith(':drawBalloon'),
                 )
                 const amount = activeProjection?.proposedAllocations[index] ?? 0
                 return (
@@ -1318,6 +1446,9 @@ export function RefinancePage({
                         onClick={() =>
                           patchProposal(active.id, {
                             tracks: removeProposedTrack(active.tracks, track.id),
+                            draws: active.draws.filter(
+                              (draw) => draw.trackId !== track.id,
+                            ),
                           })
                         }
                       >
@@ -1404,6 +1535,142 @@ export function RefinancePage({
                 })}
               </p>
             )}
+
+            <div
+              className="mt-6 rounded-xl border border-line-soft bg-surface-soft p-4"
+              data-testid="refinance-draws"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-ink">
+                    {t('refinance.drawsHeading')}
+                  </h3>
+                  <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+                    {t('refinance.drawsHint')}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={addDraw}
+                  disabled={active.tracks.length === 0}
+                  data-testid="refinance-add-draw"
+                >
+                  <FaPlus aria-hidden="true" />
+                  {t('refinance.addDraw')}
+                </button>
+              </div>
+
+              {active.draws.length > 0 && (
+                <div className="mt-4 space-y-3">
+                  {active.draws.map((draw, drawIndex) => {
+                    const rowIssues = drawIssuesByRow.get(draw.id) ?? []
+                    const trackIndex = active.tracks.findIndex(
+                      (track) => track.id === draw.trackId,
+                    )
+                    const track = active.tracks[trackIndex]
+                    const termMonths = drawTermMonths.get(draw.trackId)
+                    const approved = activeProjection?.proposedAllocations[trackIndex]
+                    const balloon = track ? parseNumericText(track.balloonText) : null
+                    const messages = rowIssues.map((issue) => {
+                      if (issue.code === 'invalid-month') {
+                        return t('refinance.drawErrorMonth', { max: termMonths ?? 0 })
+                      }
+                      if (issue.code === 'invalid-amount') {
+                        return t('refinance.drawErrorAmount')
+                      }
+                      if (issue.code === 'unknown-track') {
+                        return t('refinance.drawErrorTrack')
+                      }
+                      return t('refinance.drawErrorOverApproved', {
+                        approved: formatCurrency(approved ?? 0),
+                      })
+                    })
+                    if (balloon !== null && balloon > 0 && balloon < 100) {
+                      messages.push(t('refinance.drawErrorBalloon'))
+                    }
+
+                    return (
+                    <div
+                      key={draw.id}
+                      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.6fr)_minmax(0,1fr)_auto]"
+                      data-testid={`refinance-draw-row-${drawIndex + 1}`}
+                    >
+                      <label className="input-group">
+                        {t('refinance.drawTrack')}
+                        <FlipSelect
+                          value={draw.trackId}
+                          onChange={(value) => patchDraw(draw.id, { trackId: value })}
+                          testId={`refinance-draw-track-${drawIndex + 1}`}
+                        >
+                          {active.tracks.map((option, optionIndex) => (
+                            <option key={option.id} value={option.id}>
+                              {t('refinance.trackLabel', { index: optionIndex + 1 })}
+                            </option>
+                          ))}
+                        </FlipSelect>
+                      </label>
+                      <label className="input-group">
+                        {t('refinance.drawMonth')}
+                        <TextField
+                          testId={`refinance-draw-month-${drawIndex + 1}`}
+                          inputMode="numeric"
+                          value={draw.monthText}
+                          onChange={(value) => patchDraw(draw.id, { monthText: value })}
+                          suffix={t('refinance.drawMonthSuffix')}
+                        />
+                      </label>
+                      <label className="input-group">
+                        {t('refinance.drawAmount')}
+                        <MoneyInput
+                          testId={`refinance-draw-amount-${drawIndex + 1}`}
+                          value={draw.amountText}
+                          suffix="₪"
+                          onChange={(raw, caret) => {
+                            const result = formatAmountWithCaret(raw, caret)
+                            patchDraw(draw.id, { amountText: result.text })
+                            return result
+                          }}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="inline-flex items-center justify-center gap-2 self-end rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink sm:col-span-2 lg:col-span-1"
+                        onClick={() => removeDraw(draw.id)}
+                        aria-label={t('refinance.removeDraw')}
+                        title={t('refinance.removeDraw')}
+                      >
+                        <FaRegTrashAlt aria-hidden="true" />
+                        <span className="lg:sr-only">{t('refinance.removeDraw')}</span>
+                      </button>
+                      {messages.length > 0 && (
+                        <p
+                          className="text-xs leading-relaxed text-danger sm:col-span-2 lg:col-span-4"
+                          data-testid={`refinance-draw-error-${drawIndex + 1}`}
+                          role="status"
+                        >
+                          {messages.join(' ')}
+                        </p>
+                      )}
+                    </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {drawCeiling !== null && drawCeiling > 0 && active.draws.length > 0 && (
+                <p
+                  className="mt-3 text-xs leading-relaxed text-ink-muted"
+                  data-testid="refinance-draw-totals"
+                >
+                  {t('refinance.drawTotals', {
+                    approved: formatCurrency(drawCeiling),
+                    drawn: formatCurrency(drawnTotal),
+                    remaining: formatCurrency(Math.max(0, drawCeiling - drawnTotal)),
+                  })}
+                </p>
+              )}
+            </div>
             </div>
           </section>
         </div>
@@ -1488,11 +1755,12 @@ export function RefinancePage({
                       <dt className="text-ink-muted">{t('refinance.proposedPayment')}</dt>
                       <dd
                         className={`refinance-metric font-semibold text-ink ${lowerIsBetterTone(
-                          activeProjection.proposed.monthlyPayment,
+                          activeProjection.proposed.representativePayment,
                           existing.monthlyPayment,
                         )}`}
+                        data-testid="refinance-active-proposed-payment"
                       >
-                        {formatCurrency(activeProjection.proposed.monthlyPayment)}
+                        {formatCurrency(activeProjection.proposed.representativePayment)}
                       </dd>
                     </div>
                     <div className="flex justify-between gap-3">
@@ -1502,6 +1770,7 @@ export function RefinancePage({
                           activeProjection.proposed.totalInterest,
                           existing.totalInterest,
                         )}`}
+                        data-testid="refinance-active-proposed-interest"
                       >
                         {formatCurrency(activeProjection.proposed.totalInterest)}
                       </dd>
@@ -1598,11 +1867,11 @@ export function RefinancePage({
                           <dt className="text-ink-muted">{t('refinance.proposedPayment')}</dt>
                           <dd
                             className={`refinance-metric font-semibold text-ink ${lowerIsBetterTone(
-                              proposal.proposed?.monthlyPayment ?? 0,
+                              proposal.proposed?.representativePayment ?? 0,
                               existing.monthlyPayment,
                             )}`}
                           >
-                            {formatCurrency(proposal.proposed?.monthlyPayment ?? 0)}
+                            {formatCurrency(proposal.proposed?.representativePayment ?? 0)}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-3">
@@ -1620,6 +1889,24 @@ export function RefinancePage({
                           <dt className="text-ink-muted">{t('refinance.proposedPrincipal')}</dt>
                           <dd className="font-semibold text-ink">
                             {formatCurrency(proposal.proposedPrincipal)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-ink-muted">{t('refinance.metricsCostLabel')}</dt>
+                          <dd
+                            className="font-semibold text-ink"
+                            data-testid={`refinance-proposal-cost-${index + 1}`}
+                          >
+                            {costText(proposal.proposed?.metrics)}
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-ink-muted">{t('refinance.metricsDurationLabel')}</dt>
+                          <dd
+                            className="font-semibold text-ink"
+                            data-testid={`refinance-proposal-duration-${index + 1}`}
+                          >
+                            {durationText(proposal.proposed?.metrics)}
                           </dd>
                         </div>
                       </dl>
@@ -1689,6 +1976,73 @@ export function RefinancePage({
                 <p className="compare-cashflow-break-even" data-testid="refinance-break-even">
                   {breakEven}
                 </p>
+                {activeProjection.existing && activeProjection.proposed && (
+                  <div
+                    className="mt-4 border-t border-line-soft pt-4"
+                    data-testid="refinance-cost-metrics"
+                  >
+                    <h3>{t('refinance.metricsHeading')}</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                      {t('refinance.metricsLead')}
+                    </p>
+                    <table className="mt-2 w-full table-fixed break-words border-collapse text-sm">
+                      <thead>
+                        <tr className="text-xs text-ink-muted">
+                          <th scope="col" className="py-1 text-start font-semibold" />
+                          <th scope="col" className="py-1 text-end font-semibold">
+                            {t('refinance.existingLabel')}
+                          </th>
+                          <th scope="col" className="py-1 text-end font-semibold">
+                            {t('refinance.proposedLabel')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-t border-line-soft">
+                          <th
+                            scope="row"
+                            className="py-2 pe-3 text-start font-normal text-ink-muted"
+                          >
+                            {t('refinance.metricsCostLabel')}
+                          </th>
+                          <td
+                            className="py-2 text-end font-semibold text-ink"
+                            data-testid="refinance-metric-existing-cost"
+                          >
+                            {costText(activeProjection.existing.metrics)}
+                          </td>
+                          <td
+                            className="py-2 text-end font-semibold text-ink"
+                            data-testid="refinance-metric-proposed-cost"
+                          >
+                            {costText(activeProjection.proposed.metrics)}
+                          </td>
+                        </tr>
+                        <tr className="border-t border-line-soft">
+                          <th
+                            scope="row"
+                            className="py-2 pe-3 text-start font-normal text-ink-muted"
+                          >
+                            {t('refinance.metricsDurationLabel')}
+                          </th>
+                          <td
+                            className="py-2 text-end font-semibold text-ink"
+                            data-testid="refinance-metric-existing-duration"
+                          >
+                            {durationText(activeProjection.existing.metrics)}
+                          </td>
+                          <td
+                            className="py-2 text-end font-semibold text-ink"
+                            data-testid="refinance-metric-proposed-duration"
+                          >
+                            {durationText(activeProjection.proposed.metrics)}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p className="compare-cashflow-note">{t('refinance.metricsDefinition')}</p>
+                  </div>
+                )}
               </article>
                 <p className="compare-cashflow-note">{t('refinance.comparisonNote')}</p>
                 {activeProjection.hasBalloon && (

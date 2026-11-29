@@ -120,6 +120,8 @@ export class RefinancePage {
   }
   get existingTotalBalance() { return this.page.getByTestId('refinance-existing-total-balance') }
   get activeProposalResult() { return this.page.getByTestId('refinance-active-proposal-result') }
+  get activeProposedPayment() { return this.page.getByTestId('refinance-active-proposed-payment') }
+  get activeProposedInterest() { return this.page.getByTestId('refinance-active-proposed-interest') }
   /** Wait for the staggered card entrance, so geometry is measured settled. */
   async waitForResultMotion() {
     await this.page.getByTestId('refinance-proposal-comparison').evaluate(async (section) => {
@@ -274,6 +276,29 @@ export class RefinancePage {
       return [getComputedStyle(fee).fontSize, getComputedStyle(mode).fontSize]
     })
     expect(sizes[0]).toBe(sizes[1])
+  }
+  get metrics() { return this.page.getByTestId('refinance-cost-metrics') }
+  get metricExistingCost() { return this.page.getByTestId('refinance-metric-existing-cost') }
+  get metricProposedCost() { return this.page.getByTestId('refinance-metric-proposed-cost') }
+  get metricExistingDuration() { return this.page.getByTestId('refinance-metric-existing-duration') }
+  get metricProposedDuration() { return this.page.getByTestId('refinance-metric-proposed-duration') }
+  proposalCost(index: number) { return this.page.getByTestId(`refinance-proposal-cost-${index}`) }
+  proposalDuration(index: number) { return this.page.getByTestId(`refinance-proposal-duration-${index}`) }
+  get drawsPanel() { return this.page.getByTestId('refinance-draws') }
+  get addDraw() { return this.page.getByTestId('refinance-add-draw') }
+  get drawTotals() { return this.page.getByTestId('refinance-draw-totals') }
+  get drawRows() { return this.page.locator('[data-testid^="refinance-draw-row-"]') }
+  drawTrack(index: number) { return this.page.getByTestId(`refinance-draw-track-${index}`) }
+  drawMonth(index: number) { return this.page.getByTestId(`refinance-draw-month-${index}`) }
+  drawAmount(index: number) { return this.page.getByTestId(`refinance-draw-amount-${index}`) }
+  drawRemove(index: number) { return this.page.getByTestId(`refinance-draw-row-${index}`).getByRole('button') }
+  drawError(index: number) { return this.page.getByTestId(`refinance-draw-error-${index}`) }
+  async addStagedDraw(month: string, amount: string) {
+    await this.addDraw.click()
+    const index = await this.drawRows.count()
+    await this.drawMonth(index).fill(month)
+    await this.drawAmount(index).fill(amount)
+    await this.drawAmount(index).blur()
   }
   proposedShare(index: number) { return this.page.getByTestId(`refinance-proposed-share-${index}`) }
   proposedAmount(index: number) { return this.page.getByTestId(`refinance-proposed-amount-${index}`) }

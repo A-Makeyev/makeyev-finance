@@ -48,7 +48,7 @@ const proposal = {
 const valid = {
   label: 'First home refinance',
   snapshot: {
-    version: 3 as const,
+    version: 4 as const,
     existingTracks: [existingTrack],
     proposals: [proposal],
     existingResetStepPercent: 0,
@@ -98,8 +98,8 @@ describe('savedRefinanceInputSchema', () => {
     ).toBe(false)
   })
 
-  it('requires version 3 for new saves but still reads versions 1 and 2', () => {
-    for (const version of [0, 1, 2, '3']) {
+  it('requires version 4 for new saves but still reads versions 1, 2 and 3', () => {
+    for (const version of [0, 1, 2, 3, '4']) {
       expect(savedRefinanceInputSchema.safeParse(withSnapshot({ version })).success).toBe(false)
     }
     const legacy = {
@@ -117,6 +117,13 @@ describe('savedRefinanceInputSchema', () => {
       existingResetStepPercent: 0,
     }
     expect(storedRefinanceSnapshotSchema.safeParse(version2).success).toBe(true)
+    const version3 = {
+      version: 3,
+      existingTracks: [existingTrack],
+      proposals: [proposal],
+      existingResetStepPercent: 0,
+    }
+    expect(storedRefinanceSnapshotSchema.safeParse(version3).success).toBe(true)
   })
 
   it('normalizes a version 1 record to one unnamed version 2 proposal', () => {
@@ -129,7 +136,7 @@ describe('savedRefinanceInputSchema', () => {
       existingResetStepPercent: 1,
     })
 
-    expect(normalized.version).toBe(3)
+    expect(normalized.version).toBe(4)
     expect(normalized.proposals).toEqual([
       {
         label: '',
@@ -139,12 +146,13 @@ describe('savedRefinanceInputSchema', () => {
         })),
         feeAmount: 5_000,
         feeMode: 'cash',
+        disbursements: [],
       },
     ])
     expect(normalized.existingResetStepPercent).toBe(1)
   })
 
-  it('normalizes a version 2 record to version 3 with no balloon on any track', () => {
+  it('normalizes older records to version 4 with no balloons or draws', () => {
     const normalized = normalizeRefinanceSnapshot({
       version: 2,
       existingTracks: [existingTrack],
@@ -152,9 +160,51 @@ describe('savedRefinanceInputSchema', () => {
       existingResetStepPercent: 0,
     })
 
-    expect(normalized.version).toBe(3)
+    expect(normalized.version).toBe(4)
     expect(normalized.existingTracks[0].balloonPercent).toBeNull()
     expect(normalized.proposals[0].proposedTracks[0].balloonPercent).toBeNull()
+    expect(normalized.proposals[0].disbursements).toEqual([])
+
+    const version3 = normalizeRefinanceSnapshot({
+      version: 3,
+      existingTracks: [existingTrack],
+      proposals: [{ ...proposal, proposedTracks: [{ ...proposedTrack, balloonPercent: 30 }] }],
+      existingResetStepPercent: 0,
+    })
+    expect(version3.version).toBe(4)
+    expect(version3.proposals[0].proposedTracks[0].balloonPercent).toBe(30)
+    expect(version3.proposals[0].disbursements).toEqual([])
+  })
+
+  it('stores and bounds staged draws by track position, month and amount', () => {
+    const withDraws = (disbursements: object[]) =>
+      withProposal({ disbursements })
+    const draw = { trackIndex: 0, monthIndex: 1, amount: 25_000 }
+
+    expect(savedRefinanceInputSchema.safeParse(withDraws([draw])).success).toBe(true)
+    const parsed = savedRefinanceInputSchema.parse(withDraws([draw]))
+    expect(parsed.snapshot.proposals[0].disbursements).toEqual([draw])
+
+    for (const bad of [
+      { ...draw, trackIndex: MAX_TRACKS },
+      { ...draw, trackIndex: -1 },
+      { ...draw, trackIndex: 0.5 },
+      { ...draw, monthIndex: 0 },
+      { ...draw, monthIndex: MAX_YEARS * 12 + 1 },
+      { ...draw, monthIndex: 1.5 },
+      { ...draw, amount: 0 },
+      { ...draw, amount: -1 },
+      { ...draw, amount: Number.NaN },
+      { ...draw, amount: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(savedRefinanceInputSchema.safeParse(withDraws([bad])).success).toBe(false)
+    }
+
+    expect(
+      savedRefinanceInputSchema.safeParse(
+        withProposal({ disbursements: [{ ...draw, extra: true }] }),
+      ).success,
+    ).toBe(false)
   })
 
   it('stores and validates a balloon percentage on both sides, and rejects grace with a balloon', () => {

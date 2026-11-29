@@ -178,6 +178,20 @@ test('compares two proposals against the same existing side and switches between
   await expect(refinance.proposalResult(2)).toContainText(ils(1061))
   await expect(refinance.breakEven).toBeVisible()
 
+  // Both sides carry a defined effective cost and duration from the shared
+  // schedule; neither is blank.
+  await expect(refinance.metrics).toBeVisible()
+  await expect(refinance.metricExistingCost).toHaveText(/^\d+(\.\d+)?%$/)
+  await expect(refinance.metricProposedCost).toHaveText(/^\d+(\.\d+)?%$/)
+  await expect(refinance.metricExistingDuration).toContainText('חודשים')
+  await expect(refinance.metricProposedDuration).toContainText('חודשים')
+
+  // Every offer card carries its own cost and duration, not only the active tab.
+  await expect(refinance.proposalCost(1)).toHaveText(/^\d+(\.\d+)?%$/)
+  await expect(refinance.proposalCost(2)).toHaveText(/^\d+(\.\d+)?%$/)
+  await expect(refinance.proposalDuration(1)).toContainText('חודשים')
+  await expect(refinance.proposalDuration(2)).toContainText('חודשים')
+
   // The cheaper proposal is marked once there are two to compare, and the
   // marker is the same teal ring + badge as the compare page.
   await expect(refinance.proposalResult(1)).toHaveClass(/is-best/)
@@ -247,6 +261,88 @@ test('loads a saved mix, saves its proposal, and reloads the saved values', asyn
   await refinance.saveConfirm.click()
   await expect(refinance.saveModal).toBeHidden()
   await expect(mockedPage).toHaveURL(/\/refinance\?refinance=saved$/)
+})
+
+test('adds staged draws, recalculates the offer and persists snapshot version 4', async ({ mockedPage }) => {
+  await mockGetSessionUser(mockedPage)
+  await mockedPage.route('**/api/mixes', route => route.fulfill({ json: { mixes: [], max: 4 } }))
+  type SavedDrawPlan = {
+    id: string
+    label: string
+    createdAt: string
+    updatedAt: string
+    snapshot: {
+      version: number
+      proposals: {
+        disbursements: { trackIndex: number; monthIndex: number; amount: number }[]
+      }[]
+    }
+  }
+  let stored: SavedDrawPlan | null = null
+  await mockedPage.route('**/api/refinances', async route => {
+    if (route.request().method() !== 'POST') {
+      return route.fulfill({ json: { refinances: stored ? [stored] : [], max: 4 } })
+    }
+    const body = route.request().postDataJSON() as Omit<
+      SavedDrawPlan,
+      'id' | 'createdAt' | 'updatedAt'
+    >
+    stored = {
+      ...body,
+      id: 'draws',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+    return route.fulfill({ status: 201, json: { refinance: stored } })
+  })
+
+  const refinance = new RefinancePage(mockedPage)
+  await refinance.goto()
+  await refinance.fillExisting('100000', '6', '120')
+  await refinance.fillProposal('10', '4', '0')
+  await refinance.expectReady()
+  const fullInterest = await refinance.activeProposedInterest.innerText()
+  const fullPayment = await refinance.activeProposedPayment.innerText()
+
+  await refinance.addStagedDraw('1', '40000')
+  await refinance.addStagedDraw('7', '60000')
+  await expect(refinance.drawRows).toHaveCount(2)
+  await expect(refinance.drawTotals).toContainText('100,000')
+  await expect(refinance.activeProposedInterest).not.toHaveText(fullInterest)
+  await expect(refinance.activeProposedPayment).not.toHaveText(fullPayment)
+
+  // A month beyond the term is refused, then accepted again once corrected.
+  await refinance.drawMonth(2).fill('121')
+  await expect(refinance.drawError(2)).toContainText('120')
+  await expect(refinance.activeProposalResult).toHaveCount(0)
+  await refinance.drawMonth(2).fill('7')
+  await expect(refinance.drawError(2)).toHaveCount(0)
+  await refinance.expectReady()
+
+  await refinance.drawAmount(2).fill('60001')
+  await expect(refinance.drawError(2)).toContainText('מאושר')
+  await expect(refinance.activeProposalResult).toHaveCount(0)
+  await refinance.drawAmount(2).fill('60000')
+  await expect(refinance.drawError(2)).toHaveCount(0)
+  await refinance.expectReady()
+
+  await refinance.save.click()
+  await refinance.saveLabel.fill('Staged plan')
+  await refinance.saveConfirm.click()
+  await expect(refinance.saved).toBeVisible()
+
+  expect(stored!.snapshot.version).toBe(4)
+  expect(stored!.snapshot.proposals[0].disbursements).toEqual([
+    { trackIndex: 0, monthIndex: 1, amount: 40_000 },
+    { trackIndex: 0, monthIndex: 7, amount: 60_000 },
+  ])
+
+  await refinance.goto('/refinance?refinance=draws')
+  await expect(refinance.drawRows).toHaveCount(2)
+  await expect(refinance.drawMonth(1)).toHaveValue('1')
+  await expect(refinance.drawAmount(1)).toHaveValue('40,000')
+  await expect(refinance.drawMonth(2)).toHaveValue('7')
+  await expect(refinance.drawAmount(2)).toHaveValue('60,000')
 })
 
 test('removing an offer warns first and only removes it after confirming', async ({ mockedPage }) => {
@@ -521,6 +617,39 @@ test.describe('saving before loading another plan', () => {
     })
   }
 })
+
+for (const width of [360, 768, 1440]) {
+  for (const locale of ['he', 'en']) {
+    for (const theme of ['light', 'dark']) {
+      test(`staged draws fit ${width} ${locale} ${theme}`, async ({ mockedPage }) => {
+        await mockedPage.setViewportSize({ width, height: 900 })
+        await mockedPage.addInitScript(value => localStorage.setItem('site_theme', value), theme)
+        const refinance = new RefinancePage(mockedPage)
+        await refinance.goto(locale === 'en' ? '/en/refinance' : '/refinance')
+        await refinance.fillExisting('100000', '6', '120')
+        await refinance.fillProposal('10', '4', '0')
+        await refinance.addStagedDraw('1', '50000')
+        await refinance.addStagedDraw('7', '50000')
+
+        await expect(refinance.drawsPanel).toBeVisible()
+        await expect(refinance.drawRows).toHaveCount(2)
+        await expect(refinance.drawTotals).toBeVisible()
+        await refinance.expectLayout(locale === 'en' ? 'ltr' : 'rtl')
+        // The fee controls stay clickable, so the draw panel never overlays
+        // the shared footer row.
+        await mockedPage
+          .getByRole('radio', {
+            name: locale === 'en' ? 'Capitalized into the loan' : 'מגולגלת לקרן',
+          })
+          .check()
+
+        await refinance.drawMonth(2).fill('121')
+        await expect(refinance.drawError(2)).toBeVisible()
+        await refinance.expectLayout(locale === 'en' ? 'ltr' : 'rtl')
+      })
+    }
+  }
+}
 
 for (const width of [360, 768, 1024, 1440]) {
   for (const locale of ['he', 'en']) {

@@ -1312,29 +1312,31 @@ export function RateScenarioChart({
             {t('compare.rateScenarioRange', { step })}
           </span>
         )}
-      </div>
 
-      {/* Reset dates belong beside each mix's name, not hidden in the tooltip:
-          they explain which mixes carry the shaded scenario range. */}
-      <ul className="compare-rate-mix-list" aria-label={t('compare.rateResetListAria')}>
-        {groups.map((group) => {
-          const resetText =
-            group.resetYears.length > 0
-              ? t('compare.rateMixResetYears', { years: formatResetYears(group.resetYears) })
-              : t('compare.rateMixNoReset')
-          return (
-            <li key={`resets-${group.key}`} aria-label={`${group.label}, ${resetText}`}>
-              <i
-                className="compare-trend-swatch"
-                style={{ background: group.color }}
-                aria-hidden="true"
-              />
-              <span className="compare-rate-mix-label">{group.label}</span>
-              <span className="compare-rate-mix-resets">{resetText}</span>
-            </li>
-          )
-        })}
-      </ul>
+        {/* Reset dates belong beside each mix's name, not hidden in the tooltip:
+            they explain which mixes carry the shaded scenario range. Keeping
+            them in the reserved key row prevents this panel from growing an
+            extra header row and leaving the card beside it with blank space. */}
+        <ul className="compare-rate-mix-list" aria-label={t('compare.rateResetListAria')}>
+          {groups.map((group) => {
+            const resetText =
+              group.resetYears.length > 0
+                ? t('compare.rateMixResetYears', { years: formatResetYears(group.resetYears) })
+                : t('compare.rateMixNoReset')
+            return (
+              <li key={`resets-${group.key}`} aria-label={`${group.label}, ${resetText}`}>
+                <i
+                  className="compare-trend-swatch"
+                  style={{ background: group.color }}
+                  aria-hidden="true"
+                />
+                <span className="compare-rate-mix-label">{group.label}</span>
+                <span className="compare-rate-mix-resets">{resetText}</span>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
 
       <div className="compare-trend-plot" ref={attachPlot} data-testid={`${testId}-plot`}>
         {geometry && layout && (

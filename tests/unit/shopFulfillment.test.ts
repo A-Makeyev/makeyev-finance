@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest'
+import {
+  DEFAULT_FULFILLMENT_STATUS,
+  MAX_CARRIER_LENGTH,
+  MAX_TRACKING_NUMBER_LENGTH,
+  SHOP_FULFILLMENT_STATUSES,
+  isShopFulfillmentStatus,
+  parseShopTracking,
+} from '@/features/shop/fulfillment'
+import {
+  formatShippingAddress,
+  toAdminOrderView,
+} from '@/features/shop/adminOrder'
+import type { ShopOrderDoc } from '@/server/shop/types'
+
+function order(overrides: Partial<ShopOrderDoc> = {}): ShopOrderDoc {
+  return {
+    referenceId: 'ref-1',
+    paypalOrderId: 'ORDER-1',
+    paypalCaptureId: 'CAPTURE-1',
+    userId: null,
+    items: [
+      { productId: 'stonks-only-go-up', size: 'M', quantity: 2, unitPrice: 89 },
+    ],
+    shipping: 15,
+    total: 193,
+    currency: 'ILS',
+    status: 'paid',
+    stockReserved: 2,
+    holdExpiresAt: null,
+    buyerEmail: 'buyer@example.com',
+    shippingAddress: null,
+    createdAt: new Date('2026-11-01T08:00:00Z'),
+    paidAt: new Date('2026-11-02T10:30:00Z'),
+    ...overrides,
+  }
+}
+
+describe('fulfilment status', () => {
+  it('accepts exactly the three supported values', () => {
+    expect(SHOP_FULFILLMENT_STATUSES).toEqual(['unfulfilled', 'packed', 'shipped'])
+    for (const status of SHOP_FULFILLMENT_STATUSES) {
+      expect(isShopFulfillmentStatus(status)).toBe(true)
+    }
+    for (const value of ['', 'Shipped', 'delivered', null, undefined, 1]) {
+      expect(isShopFulfillmentStatus(value)).toBe(false)
+    }
+  })
+
+  it('treats an order stored before fulfilment existed as unfulfilled', () => {
+    expect(DEFAULT_FULFILLMENT_STATUS).toBe('unfulfilled')
+    expect(toAdminOrderView(order()).fulfillmentStatus).toBe('unfulfilled')
+    expect(toAdminOrderView(order({ fulfillmentStatus: 'packed' })).fulfillmentStatus).toBe(
+      'packed',
+    )
+  })
+})
+
+describe('parseShopTracking', () => {
+  it('treats missing and blank fields as not provided', () => {
+    expect(parseShopTracking(undefined, undefined)).toEqual({
+      carrier: null,
+      trackingNumber: null,
+    })
+    expect(parseShopTracking('', '   ')).toEqual({ carrier: null, trackingNumber: null })
+    expect(parseShopTracking(null, null)).toEqual({ carrier: null, trackingNumber: null })
+  })
+
+  it('trims and keeps ordinary carrier and tracking values', () => {
+    expect(parseShopTracking('  Israel Post ', ' IL123456789 ')).toEqual({
+      carrier: 'Israel Post',
+      trackingNumber: 'IL123456789',
+    })
+    expect(parseShopTracking('DHL', 'JD014600006281234567')).toEqual({
+      carrier: 'DHL',
+      trackingNumber: 'JD014600006281234567',
+    })
+  })
+
+  it('refuses overlong values, control characters, markup and non-strings', () => {
+    expect(parseShopTracking('x'.repeat(MAX_CARRIER_LENGTH + 1), '')).toBeNull()
+    expect(parseShopTracking('', 'x'.repeat(MAX_TRACKING_NUMBER_LENGTH + 1))).toBeNull()
+    expect(parseShopTracking('bad\ncarrier', '')).toBeNull()
+    expect(parseShopTracking('', 'TRACK\u0000ING')).toBeNull()
+    expect(parseShopTracking('<script>', '')).toBeNull()
+    expect(parseShopTracking(42, '')).toBeNull()
+    expect(parseShopTracking('', 42)).toBeNull()
+  })
+
+  it('allows exactly the maximum lengths', () => {
+    expect(
+      parseShopTracking('x'.repeat(MAX_CARRIER_LENGTH), 'y'.repeat(MAX_TRACKING_NUMBER_LENGTH)),
+    ).toEqual({
+      carrier: 'x'.repeat(MAX_CARRIER_LENGTH),
+      trackingNumber: 'y'.repeat(MAX_TRACKING_NUMBER_LENGTH),
+    })
+  })
+})
+
+describe('admin order view', () => {
+  it('exposes cart lines, tracking and ISO dates without payment ids', () => {
+    const view = toAdminOrderView(
+      order({
+        fulfillmentStatus: 'shipped',
+        fulfillmentUpdatedAt: new Date('2026-11-03T12:00:00Z'),
+        fulfillmentHistory: [
+          {
+            status: 'packed',
+            at: new Date('2026-11-03T10:00:00Z'),
+            byEmail: 'admin@example.com',
+          },
+          {
+            status: 'shipped',
+            at: new Date('2026-11-03T12:00:00Z'),
+            byEmail: 'admin@example.com',
+          },
+        ],
+        carrier: 'Israel Post',
+        trackingNumber: 'IL123',
+        shippedNotifiedAt: new Date('2026-11-03T12:01:00Z'),
+      }),
+    )
+
+    expect(view).toEqual({
+      referenceId: 'ref-1',
+      items: [{ productId: 'stonks-only-go-up', size: 'M', quantity: 2, unitPrice: 89 }],
+      total: 193,
+      buyerEmail: 'buyer@example.com',
+      shippingAddress: null,
+      paidAt: '2026-11-02T10:30:00.000Z',
+      fulfillmentStatus: 'shipped',
+      fulfillmentUpdatedAt: '2026-11-03T12:00:00.000Z',
+      fulfillmentHistory: [
+        { status: 'packed', at: '2026-11-03T10:00:00.000Z', byEmail: 'admin@example.com' },
+        { status: 'shipped', at: '2026-11-03T12:00:00.000Z', byEmail: 'admin@example.com' },
+      ],
+      carrier: 'Israel Post',
+      trackingNumber: 'IL123',
+      shippedNotifiedAt: '2026-11-03T12:01:00.000Z',
+    })
+    expect(view).not.toHaveProperty('paypalCaptureId')
+    expect(view).not.toHaveProperty('userId')
+  })
+
+  it('synthesizes one history row for an order stored before the trail existed', () => {
+    const view = toAdminOrderView(
+      order({
+        fulfillmentStatus: 'packed',
+        fulfillmentUpdatedAt: new Date('2026-11-03T12:00:00Z'),
+      }),
+    )
+    expect(view.fulfillmentHistory).toEqual([
+      { status: 'packed', at: '2026-11-03T12:00:00.000Z', byEmail: null },
+    ])
+  })
+
+  it('falls back to the creation date for an order without a paid timestamp', () => {
+    expect(toAdminOrderView(order({ paidAt: null })).paidAt).toBe('2026-11-01T08:00:00.000Z')
+  })
+
+  it('joins the address and drops missing parts', () => {
+    expect(
+      formatShippingAddress({
+        name: 'Dana Levi',
+        line1: 'Herzl 1',
+        line2: null,
+        city: 'Tel Aviv',
+        postalCode: '6120000',
+        countryCode: 'IL',
+      }),
+    ).toBe('Dana Levi, Herzl 1, Tel Aviv, 6120000, IL')
+    expect(formatShippingAddress(null)).toBe('')
+  })
+})

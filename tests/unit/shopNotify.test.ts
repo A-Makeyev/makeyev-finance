@@ -1,0 +1,178 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ShopOrderDoc } from '@/server/shop/types'
+
+const repo = vi.hoisted(() => ({
+  findShopOrderByReference: vi.fn(),
+  markShopOrderShippedNotified: vi.fn(),
+}))
+const mail = vi.hoisted(() => ({ sendMail: vi.fn() }))
+const mailConfig = vi.hoisted(() => ({ canSendMail: vi.fn() }))
+
+vi.mock('@/server/shop/repo', () => repo)
+vi.mock('@/server/mail/client', () => mail)
+vi.mock('@/server/mail/config', () => mailConfig)
+
+import { notifyShippedOrder } from '@/server/shop/notify'
+import { buildShippedEmail } from '@/server/mail/shopOrder'
+
+function order(overrides: Partial<ShopOrderDoc> = {}): ShopOrderDoc {
+  return {
+    referenceId: 'ref-1',
+    paypalOrderId: 'ORDER-1',
+    paypalCaptureId: 'CAPTURE-1',
+    userId: null,
+    items: [
+      { productId: 'stonks-only-go-up', size: 'M', quantity: 2, unitPrice: 89 },
+      { productId: 'fafo', size: 'XL', quantity: 1, unitPrice: 89 },
+    ],
+    shipping: 15,
+    total: 282,
+    currency: 'ILS',
+    status: 'paid',
+    stockReserved: 3,
+    holdExpiresAt: null,
+    fulfillmentStatus: 'shipped',
+    carrier: 'Israel Post',
+    trackingNumber: 'IL123456789',
+    locale: 'he',
+    buyerEmail: 'buyer@example.com',
+    shippingAddress: null,
+    createdAt: new Date('2026-11-01T08:00:00Z'),
+    paidAt: new Date('2026-11-02T10:30:00Z'),
+    ...overrides,
+  }
+}
+
+describe('notifyShippedOrder', () => {
+  beforeEach(() => {
+    repo.findShopOrderByReference.mockReset()
+    repo.markShopOrderShippedNotified.mockReset()
+    mail.sendMail.mockReset()
+    mailConfig.canSendMail.mockReset()
+    repo.findShopOrderByReference.mockResolvedValue(order())
+    repo.markShopOrderShippedNotified.mockResolvedValue(true)
+    mail.sendMail.mockResolvedValue(undefined)
+    mailConfig.canSendMail.mockReturnValue(true)
+  })
+
+  it('sends one localized mail and records it', async () => {
+    expect(await notifyShippedOrder('ref-1')).toBe('sent')
+
+    expect(mail.sendMail).toHaveBeenCalledTimes(1)
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.to).toBe('buyer@example.com')
+    expect(message.subject).toContain('ההזמנה שלכם נשלחה')
+    expect(message.text).toContain('Stonks Only Go Up | M | 2')
+    expect(message.text).toContain('FAFO | XL | 1')
+    expect(message.text).toContain('Israel Post')
+    expect(message.text).toContain('IL123456789')
+    expect(repo.markShopOrderShippedNotified).toHaveBeenCalledWith('ref-1')
+  })
+
+  it('uses the buyer order language, not the admin language', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ locale: 'en' }))
+
+    expect(await notifyShippedOrder('ref-1')).toBe('sent')
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.subject).toContain('Your order has shipped')
+    expect(message.text).toContain('Thank you for shopping')
+  })
+
+  it('is idempotent once the buyer was notified', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(
+      order({ shippedNotifiedAt: new Date('2026-11-03T09:00:00Z') }),
+    )
+
+    expect(await notifyShippedOrder('ref-1')).toBe('skipped')
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(repo.markShopOrderShippedNotified).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for an unpaid, unshipped or unknown order', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ status: 'created' }))
+    expect(await notifyShippedOrder('ref-1')).toBe('not_found')
+
+    repo.findShopOrderByReference.mockResolvedValue(order({ fulfillmentStatus: 'packed' }))
+    expect(await notifyShippedOrder('ref-1')).toBe('skipped')
+
+    repo.findShopOrderByReference.mockResolvedValue(order({ buyerEmail: null }))
+    expect(await notifyShippedOrder('ref-1')).toBe('skipped')
+
+    mail.sendMail.mockClear()
+    expect(mail.sendMail).not.toHaveBeenCalled()
+  })
+
+  it('skips a buyer address that does not look like an address', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ buyerEmail: 'not-an-address' }))
+
+    expect(await notifyShippedOrder('ref-1')).toBe('skipped')
+    expect(mail.sendMail).not.toHaveBeenCalled()
+  })
+
+  it('skips when mail is not configured and does not mark it sent', async () => {
+    mailConfig.canSendMail.mockReturnValue(false)
+
+    expect(await notifyShippedOrder('ref-1')).toBe('skipped')
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(repo.markShopOrderShippedNotified).not.toHaveBeenCalled()
+  })
+
+  it('leaves the notification unmarked when the provider fails', async () => {
+    mail.sendMail.mockRejectedValue(new Error('provider down'))
+
+    expect(await notifyShippedOrder('ref-1')).toBe('skipped')
+    expect(repo.markShopOrderShippedNotified).not.toHaveBeenCalled()
+  })
+})
+
+describe('buildShippedEmail', () => {
+  const items = [{ name: 'Stonks Only Go Up', size: 'M', quantity: 2 }]
+
+  it('renders every line and both tracking fields', () => {
+    const content = buildShippedEmail({
+      locale: 'en',
+      referenceId: 'ref-1',
+      items: [...items, { name: 'FAFO', size: 'XL', quantity: 1 }],
+      carrier: 'Israel Post',
+      trackingNumber: 'IL123',
+    })
+
+    expect(content.subject).toContain('shipped')
+    expect(content.html).toContain('dir="ltr"')
+    expect(content.html).toContain('Stonks Only Go Up')
+    expect(content.html).toContain('FAFO')
+    expect(content.html).toContain('Israel Post')
+    expect(content.html).toContain('IL123')
+    expect(content.text).toContain('Quantity')
+  })
+
+  it('omits tracking rows that were not provided', () => {
+    const content = buildShippedEmail({
+      locale: 'he',
+      referenceId: 'ref-1',
+      items,
+      carrier: null,
+      trackingNumber: null,
+    })
+
+    expect(content.html).toContain('dir="rtl"')
+    expect(content.html).not.toContain('מספר מעקב')
+    expect(content.text).not.toContain('מספר מעקב')
+  })
+
+  it('escapes every value, even ones the admin UI would have refused', () => {
+    const content = buildShippedEmail({
+      locale: 'en',
+      referenceId: '<ref>',
+      items: [{ name: '<b>Design</b>', size: '<M>', quantity: 1 }],
+      carrier: 'A&B',
+      trackingNumber: '<script>',
+    })
+
+    expect(content.html).not.toContain('<script>')
+    expect(content.html).not.toContain('<b>Design</b>')
+    expect(content.html).toContain('&lt;script&gt;')
+    expect(content.html).toContain('&lt;b&gt;Design&lt;/b&gt;')
+    expect(content.html).toContain('A&amp;B')
+  })
+})

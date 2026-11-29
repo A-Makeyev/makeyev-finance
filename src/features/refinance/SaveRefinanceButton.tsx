@@ -57,6 +57,11 @@ export interface SaveProposalInput {
   proposedTracks: ProposedTrackState[]
   feeAmount: number
   feeMode: FeeMode
+  disbursements?: {
+    trackIndex: number
+    monthIndex: number
+    amount: number
+  }[]
 }
 
 export function SaveRefinanceButton({
@@ -150,6 +155,7 @@ export function SaveRefinanceButton({
       proposedTracks: toProposedTrackInputs(proposal.proposedTracks),
       feeAmount: proposal.feeAmount,
       feeMode: proposal.feeMode,
+      disbursements: proposal.disbursements,
     })),
     existingResetStepPercent: resetStepPercent,
   })

@@ -959,6 +959,16 @@ test.describe('gated areas', () => {
     await expect(mockedPage).toHaveURL(/\/en\/login\?next=(%2F|\/)client$/)
   })
 
+  test('sends a signed-out visitor from the admin orders page to login', async ({ mockedPage }) => {
+    await mockedPage.goto('/admin/orders')
+    await expect(mockedPage).toHaveURL(/\/login\?next=(%2F|\/)admin(%2F|\/)orders$/)
+  })
+
+  test('redirects the English admin orders page to the English login page', async ({ mockedPage }) => {
+    await mockedPage.goto('/en/admin/orders')
+    await expect(mockedPage).toHaveURL(/\/en\/login\?next=(%2F|\/)admin(%2F|\/)orders$/)
+  })
+
   test('a forged session cookie does not pass the server-side check', async ({ mockedPage }) => {
     await mockedPage
       .context()

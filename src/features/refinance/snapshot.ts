@@ -1,7 +1,11 @@
 import type { AmortizationMethod, TrackType } from '@/lib/amortization'
 import type { ExistingMortgageTrack } from './existingMortgage'
-import type { FeeMode, ProposedTrackInput } from './computeRefinance'
-import { MAX_REFINANCE_PROPOSALS, refinanceSnapshotSchema } from '@/server/refinances/schema'
+import { allocateByShares, type FeeMode, type ProposedTrackInput } from './computeRefinance'
+import {
+  MAX_REFINANCE_DRAWS,
+  MAX_REFINANCE_PROPOSALS,
+  refinanceSnapshotSchema,
+} from '@/server/refinances/schema'
 
 /**
  * The snapshot a saved refinance plan stores.
@@ -23,16 +27,27 @@ export interface RefinanceProposedTrackSnapshot {
   balloonPercent: number | null
 }
 
+/**
+ * One saved draw. `trackIndex` points into the proposal's own track array, so
+ * a stored plan never depends on the editor's generated track ids.
+ */
+export interface RefinanceDisbursementSnapshot {
+  trackIndex: number
+  monthIndex: number
+  amount: number
+}
+
 export interface RefinanceProposalSnapshot {
   /** Optional; empty means the UI shows a localized "Proposal N". */
   label: string
   proposedTracks: RefinanceProposedTrackSnapshot[]
   feeAmount: number
   feeMode: FeeMode
+  disbursements: RefinanceDisbursementSnapshot[]
 }
 
 export interface RefinanceSnapshot {
-  version: 3
+  version: 4
   existingTracks: ExistingMortgageTrack[]
   proposals: RefinanceProposalSnapshot[]
   /** The cumulative rate change assumed at each reset when it was saved. */
@@ -44,6 +59,8 @@ export interface RefinanceProposalSnapshotInput {
   proposedTracks: ProposedTrackInput[]
   feeAmount: number
   feeMode: FeeMode
+  /** Omitted or empty means the current single draw at month 1. */
+  disbursements?: RefinanceDisbursementSnapshot[]
 }
 
 /**
@@ -64,6 +81,19 @@ export function buildRefinanceSnapshot(input: {
   ) {
     return null
   }
+
+  // Approved amounts for draw validation come from the same allocation the
+  // engine uses. If any existing balance is still unknown, the approved amount
+  // is unknown too, so a plan with draws is refused below rather than stored
+  // with an unchecked amount.
+  const totalBalance = input.existingTracks.every(
+    (track) =>
+      typeof track.currentBalance === 'number' &&
+      Number.isFinite(track.currentBalance) &&
+      track.currentBalance > 0,
+  )
+    ? input.existingTracks.reduce((sum, track) => sum + (track.currentBalance ?? 0), 0)
+    : null
 
   const proposals: RefinanceProposalSnapshot[] = []
   for (const proposal of input.proposals) {
@@ -94,16 +124,55 @@ export function buildRefinanceSnapshot(input: {
         balloonPercent,
       })
     }
+    const disbursements = proposal.disbursements ?? []
+    if (disbursements.length > MAX_REFINANCE_DRAWS) return null
+    // Draws are checked against the approved amount. Without every balance the
+    // approved amount is unknown, so a plan with draws cannot be saved yet.
+    if (disbursements.length > 0 && totalBalance === null) return null
+    const feeValid = Number.isFinite(proposal.feeAmount) && proposal.feeAmount >= 0
+    const proposedPrincipal =
+      totalBalance !== null && feeValid
+        ? totalBalance + (proposal.feeMode === 'capitalized' ? proposal.feeAmount : 0)
+        : null
+    const allocations =
+      proposedPrincipal !== null && proposedPrincipal > 0
+        ? allocateByShares(
+            proposedPrincipal,
+            proposedTracks.map((track) => track.sharePercent),
+          )
+        : null
+    const drawnByTrack = new Map<number, number>()
+    for (const draw of disbursements) {
+      const track = proposedTracks[draw.trackIndex]
+      const balloon = track?.balloonPercent ?? 0
+      if (
+        !track ||
+        !Number.isInteger(draw.trackIndex) ||
+        !Number.isInteger(draw.monthIndex) ||
+        draw.monthIndex < 1 ||
+        draw.monthIndex > track.termYears * 12 ||
+        !Number.isFinite(draw.amount) ||
+        draw.amount <= 0 ||
+        (balloon > 0 && balloon < 100)
+      ) {
+        return null
+      }
+      const drawn = (drawnByTrack.get(draw.trackIndex) ?? 0) + draw.amount
+      drawnByTrack.set(draw.trackIndex, drawn)
+      if (allocations && drawn - allocations[draw.trackIndex] > 0.005) return null
+    }
+
     proposals.push({
       label: proposal.label.trim(),
       proposedTracks,
       feeAmount: proposal.feeAmount,
       feeMode: proposal.feeMode,
+      disbursements,
     })
   }
 
   const parsed = refinanceSnapshotSchema.safeParse({
-    version: 3,
+    version: 4,
     existingTracks: input.existingTracks,
     proposals,
     existingResetStepPercent: input.existingResetStepPercent ?? 0,

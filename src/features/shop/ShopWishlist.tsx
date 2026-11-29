@@ -1,0 +1,73 @@
+'use client'
+
+import { useTranslation } from 'react-i18next'
+import { FaRegHeart } from 'react-icons/fa'
+import { Link } from '@/router'
+import { SHOP_DESIGNS } from './product'
+import { useShopState } from './cartStore'
+import { ProductCard } from './ProductCard'
+import { ShopHeader } from './ShopHeader'
+
+interface ShopWishlistProps {
+  unitPrice: number | null
+  shipping: number | null
+  paypalReady: boolean
+}
+
+/** Saved designs for this browser, in catalogue order. */
+export function ShopWishlist({ unitPrice, shipping, paypalReady }: ShopWishlistProps) {
+  const { t } = useTranslation()
+  const state = useShopState()
+  const saved = SHOP_DESIGNS.filter((design) => state.wishlist.includes(design.slug))
+
+  return (
+    <main className="below-chrome min-h-screen bg-surface-page pb-24">
+      <ShopHeader unitPrice={unitPrice} shipping={shipping} paypalReady={paypalReady} />
+
+      <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+        <div className="mt-8 flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-3xl font-bold tracking-tight text-ink" data-testid="shop-wishlist-title">
+            {t('shop.wishlistTitle')}
+          </h1>
+          {saved.length > 0 && (
+            <p className="text-xs font-medium text-ink-muted">
+              {t('shop.designCount', { count: saved.length })}
+            </p>
+          )}
+        </div>
+
+        {saved.length === 0 ? (
+          <div
+            className="mt-6 max-w-xl rounded-2xl border border-line-soft bg-surface-card px-6 py-12 text-center"
+            data-testid="shop-wishlist-empty"
+          >
+            <span
+              className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-surface-soft text-ink-muted"
+              aria-hidden
+            >
+              <FaRegHeart className="h-6 w-6" />
+            </span>
+            <p className="mt-4 text-lg font-semibold text-ink">{t('shop.wishlistEmpty')}</p>
+            <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
+              {t('shop.wishlistEmptyHint')}
+            </p>
+            <Link
+              to="/shop"
+              className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90"
+            >
+              {t('shop.wishlistEmptyCta')}
+            </Link>
+          </div>
+        ) : (
+          <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+            {saved.map((design) => (
+              <li key={design.slug}>
+                <ProductCard design={design} unitPrice={unitPrice} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </main>
+  )
+}

@@ -13,6 +13,7 @@ import {
 import { compareCashFlows, type CashFlowComparison } from '@/features/compare/cashflow'
 import { resetMonthsFor } from '@/lib/forecast'
 import { parseDateOnly } from '@/lib/rateValidity'
+import { computeCostMetrics, type CostMetrics } from './metrics'
 import {
   existingMortgageTrackSchema,
   projectedResetMonths,
@@ -75,15 +76,31 @@ export interface RefinanceInput {
    * flat, which is the only defensible base case for an unknown future rate.
    */
   resetStepPercent?: number
+  /**
+   * Staged draws against the proposed tracks, by track index. Omitted or empty
+   * means the whole proposed principal is drawn in month 1, as before.
+   */
+  disbursements?: readonly {
+    trackIndex: number
+    monthIndex: number
+    amount: number
+  }[]
 }
 
 export interface RefinanceSideSummary {
   monthlyPayment: number
+  /**
+   * The payment in the month of the last staged draw, when the drawn balance
+   * is complete. Equals `monthlyPayment` when there are no draws.
+   */
+  representativePayment: number
   totalPaid: number
   totalInterest: number
   termMonths: number
   /** Principal due as one payment at maturity across the side's tracks. */
   balloonDue: number
+  /** Effective annual cost and repayment duration from the dated cash flows. */
+  metrics: CostMetrics
   monthly: CombinedMonthlyRow[]
   schedule: CombinedScheduleRow[]
 }
@@ -122,16 +139,31 @@ const EMPTY: RefinanceProjection = {
 
 function summary(
   results: NonNullable<ReturnType<typeof computeTrackResult>>[],
+  funding: { month: number; amount: number }[],
+  upfrontFee = 0,
+  lastDrawMonth: number | null = null,
 ): RefinanceSideSummary {
   const monthly = combineMonthlySchedules(results)
   const schedule = combineSchedules(results)
+  const monthlyPayment = monthly[0]?.paid ?? 0
   return {
     // The first month's actual cash payment across every track.
-    monthlyPayment: monthly[0]?.paid ?? 0,
+    monthlyPayment,
+    // The draw lands at the start of its month, so this month's payment is the
+    // first one made on the completed drawn balance.
+    representativePayment:
+      lastDrawMonth !== null && lastDrawMonth > 0
+        ? (monthly[lastDrawMonth - 1]?.paid ?? monthlyPayment)
+        : monthlyPayment,
     totalPaid: monthly.reduce((sum, row) => sum + row.paid, 0),
     totalInterest: schedule.reduce((sum, row) => sum + row.interest, 0),
     termMonths: monthly.length,
     balloonDue: results.reduce((sum, result) => sum + result.balloonAmount, 0),
+    metrics: computeCostMetrics({
+      funding,
+      payments: monthly.map((row) => row.paid),
+      upfrontFee,
+    }),
     monthly,
     schedule,
   }
@@ -252,7 +284,9 @@ export function computeRefinance(input: RefinanceInput): RefinanceProjection {
   // proposals each one can be compared as soon as it is complete.
   const existingComplete =
     existingMissing.length === 0 && results.length === input.tracks.length
-  const existing = existingComplete ? summary(results) : null
+  const existing = existingComplete
+    ? summary(results, [{ month: 0, amount: totalBalance }])
+    : null
 
   if (input.proposedTracks.length === 0) proposedMissing.push('proposed:empty')
   if (input.proposedTracks.length > MAX_TRACKS) proposedMissing.push('proposed:tooMany')
@@ -308,6 +342,33 @@ export function computeRefinance(input: RefinanceInput): RefinanceProjection {
     proposedMissing.push('proposed:shares')
   }
 
+  // Draws are validated before pricing so an out-of-range month or an
+  // over-approved track names the draw, not a generic engine failure.
+  const draws = input.disbursements ?? []
+  const hasStagedDraws = draws.length > 0
+  for (const draw of draws) {
+    const track = Number.isInteger(draw.trackIndex)
+      ? input.proposedTracks[draw.trackIndex]
+      : undefined
+    const termMonths =
+      track && track.termYears !== null ? track.termYears * 12 : null
+    if (
+      !track ||
+      !Number.isInteger(draw.monthIndex) ||
+      draw.monthIndex < 1 ||
+      termMonths === null ||
+      draw.monthIndex > termMonths ||
+      !Number.isFinite(draw.amount) ||
+      draw.amount <= 0
+    ) {
+      proposedMissing.push('proposed:draw')
+    }
+    const balloon = track?.balloonPercent ?? 0
+    if (balloon > 0 && balloon < 100) {
+      proposedMissing.push(`proposed:${draw.trackIndex}:drawBalloon`)
+    }
+  }
+
   // A rejected fee must never look like a free payoff, so it is not
   // capitalized and blocks the comparison until it is corrected.
   const capitalized = feeValid && input.feeMode === 'capitalized' ? input.feeAmount : 0
@@ -322,9 +383,30 @@ export function computeRefinance(input: RefinanceInput): RefinanceProjection {
         )
       : input.proposedTracks.map(() => 0)
 
+  if (hasStagedDraws) {
+    const drawnByTrack = new Map<number, number>()
+    for (const draw of draws) {
+      if (
+        !Number.isInteger(draw.trackIndex) ||
+        !Number.isFinite(draw.amount) ||
+        draw.amount <= 0
+      ) {
+        continue
+      }
+      const drawn = (drawnByTrack.get(draw.trackIndex) ?? 0) + draw.amount
+      drawnByTrack.set(draw.trackIndex, drawn)
+      if (drawn - (allocations[draw.trackIndex] ?? 0) > 0.005) {
+        proposedMissing.push(`proposed:${draw.trackIndex}:drawAmount`)
+      }
+    }
+  }
+
   const proposedResults: NonNullable<ReturnType<typeof computeTrackResult>>[] = []
   if (existingComplete && proposedMissing.length === 0) {
     input.proposedTracks.forEach((track, index) => {
+      const trackDraws = draws
+        .filter((draw) => draw.trackIndex === index)
+        .map((draw) => ({ monthIndex: draw.monthIndex, amount: draw.amount }))
       const result = computeTrackResult({
         principal: allocations[index],
         years: track.termYears as number,
@@ -342,6 +424,7 @@ export function computeRefinance(input: RefinanceInput): RefinanceProjection {
         ),
         rateStepPercent: resetStepPercent,
         balloonPercent: track.balloonPercent ?? null,
+        disbursements: hasStagedDraws ? trackDraws : undefined,
       })
       if (!result) {
         proposedMissing.push(`proposed:${index}:invalid`)
@@ -368,7 +451,20 @@ export function computeRefinance(input: RefinanceInput): RefinanceProjection {
     }
   }
 
-  const proposed = summary(proposedResults)
+  const lastDrawMonth = hasStagedDraws
+    ? Math.max(...draws.map((draw) => draw.monthIndex))
+    : null
+  // The funded amount is each draw at its own month, or the whole principal at
+  // month 0 without staged draws. The fee is a month-0 outflow in both fee
+  // modes, so cash and capitalized fees reach the same net proceeds.
+  const proposed = summary(
+    proposedResults,
+    hasStagedDraws
+      ? draws.map((draw) => ({ month: draw.monthIndex, amount: draw.amount }))
+      : [{ month: 0, amount: proposedPrincipal }],
+    input.feeAmount,
+    lastDrawMonth,
+  )
   const comparison = compareCashFlows(
     {
       label: input.existingLabel,
@@ -405,6 +501,7 @@ export interface RefinanceProposalInput {
   proposedTracks: ProposedTrackInput[]
   feeAmount: number
   feeMode: FeeMode
+  disbursements?: RefinanceInput['disbursements']
 }
 
 export interface RefinanceProposalProjection extends RefinanceProjection {
@@ -445,6 +542,7 @@ export function computeRefinanceSet(input: {
       proposedTracks: proposal.proposedTracks,
       feeAmount: proposal.feeAmount,
       feeMode: proposal.feeMode,
+      disbursements: proposal.disbursements,
       asOfDate: input.asOfDate,
       resetStepPercent: input.resetStepPercent,
     }),

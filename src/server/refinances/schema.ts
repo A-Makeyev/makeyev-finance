@@ -11,16 +11,19 @@ import { existingMortgageTrackSchema } from '@/features/refinance/existingMortga
  * existing tracks reuse the existing-mortgage schema, so their explicit
  * unknown-value convention (`null`, never a guess) survives a round trip.
  *
- * Version 3 adds the per-track balloon percentage to both sides. Version 2
- * stored several named proposals against one shared existing mortgage and one
- * shared reset assumption; it is still accepted on read and normalized to a
- * version 3 record with no balloon on any track. Version 1 stored a single
- * proposal at the top level and normalizes to one unnamed proposal, so saved
- * work keeps loading.
+ * Version 4 adds staged disbursement events per proposal. Version 3 added the
+ * per-track balloon percentage. Older versions are still accepted on read and
+ * normalize to version 4 with no draws (and, before version 3, no balloon).
+ * Version 2 stored several named proposals against one shared existing
+ * mortgage and one shared reset assumption. Version 1 stored a single proposal
+ * at the top level and normalizes to one unnamed proposal, so saved work keeps
+ * loading.
  */
 
 export const MAX_SAVED_REFINANCES = 4
 export const MAX_REFINANCE_PROPOSALS = MAX_REFINANCE_OFFERS
+/** A proposal cannot store an unbounded draw grid. */
+export const MAX_REFINANCE_DRAWS = 120
 
 export const MAX_REFINANCE_LABEL_LENGTH = 60
 
@@ -48,8 +51,20 @@ export const refinanceProposedTrackSchema = z
   })
   .strict()
 
-/** One named proposal: its own tracks, fee and fee payment mode. */
-export const refinanceProposalSnapshotSchema = z
+/**
+ * One staged draw, stored by the proposed track's position in the array so a
+ * saved plan does not depend on the UI's ephemeral track ids.
+ */
+export const refinanceDisbursementSchema = z
+  .object({
+    trackIndex: z.number().int().min(0).max(MAX_TRACKS - 1),
+    monthIndex: z.number().int().min(1).max(MAX_YEARS * 12),
+    amount: z.number().finite().gt(0).max(MAX_MONEY),
+  })
+  .strict()
+
+/** One named proposal before staged draws existed (versions 2 and 3). */
+const refinanceProposalBaseSchema = z
   .object({
     /** Optional display name; the UI falls back to a localized "Proposal N". */
     label: z.string().trim().max(MAX_REFINANCE_LABEL_LENGTH),
@@ -59,16 +74,44 @@ export const refinanceProposalSnapshotSchema = z
   })
   .strict()
 
+/** One named proposal: its own tracks, fee, fee payment mode and draws. */
+export const refinanceProposalSnapshotSchema = z
+  .object({
+    /** Optional display name; the UI falls back to a localized "Proposal N". */
+    label: z.string().trim().max(MAX_REFINANCE_LABEL_LENGTH),
+    proposedTracks: z.array(refinanceProposedTrackSchema).min(1).max(MAX_TRACKS),
+    feeAmount: z.number().finite().min(0).max(MAX_MONEY),
+    feeMode: z.enum(FEE_MODES),
+    disbursements: z
+      .array(refinanceDisbursementSchema)
+      .max(MAX_REFINANCE_DRAWS)
+      .default([]),
+  })
+  .strict()
+
 const existingTracks = z.array(existingMortgageTrackSchema).min(1).max(MAX_TRACKS)
 const resetStepPercent = z.number().finite().min(-100).max(100).default(0)
 
 /** The current stored shape. */
 export const refinanceSnapshotSchema = z
   .object({
-    version: z.literal(3),
+    version: z.literal(4),
     existingTracks,
     proposals: z
       .array(refinanceProposalSnapshotSchema)
+      .min(1)
+      .max(MAX_REFINANCE_PROPOSALS),
+    existingResetStepPercent: resetStepPercent,
+  })
+  .strict()
+
+/** Version 3: balloons, but no staged draws. */
+export const refinanceSnapshotV3Schema = z
+  .object({
+    version: z.literal(3),
+    existingTracks,
+    proposals: z
+      .array(refinanceProposalBaseSchema)
       .min(1)
       .max(MAX_REFINANCE_PROPOSALS),
     existingResetStepPercent: resetStepPercent,
@@ -81,7 +124,7 @@ export const refinanceSnapshotV2Schema = z
     version: z.literal(2),
     existingTracks,
     proposals: z
-      .array(refinanceProposalSnapshotSchema)
+      .array(refinanceProposalBaseSchema)
       .min(1)
       .max(MAX_REFINANCE_PROPOSALS),
     existingResetStepPercent: resetStepPercent,
@@ -103,6 +146,7 @@ export const refinanceSnapshotV1Schema = z
 export const storedRefinanceSnapshotSchema = z.union([
   refinanceSnapshotV1Schema,
   refinanceSnapshotV2Schema,
+  refinanceSnapshotV3Schema,
   refinanceSnapshotSchema,
 ])
 
@@ -122,20 +166,25 @@ export const savedRefinanceInputSchema = z
  */
 export function normalizeRefinanceSnapshot(snapshot: unknown): RefinanceSnapshotInput {
   const parsed = storedRefinanceSnapshotSchema.parse(snapshot)
-  if (parsed.version === 3) return parsed
-  if (parsed.version === 2) return { ...parsed, version: 3 }
+  if (parsed.version === 4) return parsed
+
+  const proposals =
+    parsed.version === 1
+      ? [
+          {
+            label: '',
+            proposedTracks: parsed.proposedTracks,
+            feeAmount: parsed.feeAmount,
+            feeMode: parsed.feeMode,
+            disbursements: [],
+          },
+        ]
+      : parsed.proposals.map((proposal) => ({ ...proposal, disbursements: [] }))
 
   return {
-    version: 3,
+    version: 4,
     existingTracks: parsed.existingTracks,
-    proposals: [
-      {
-        label: '',
-        proposedTracks: parsed.proposedTracks,
-        feeAmount: parsed.feeAmount,
-        feeMode: parsed.feeMode,
-      },
-    ],
+    proposals,
     existingResetStepPercent: parsed.existingResetStepPercent,
   }
 }

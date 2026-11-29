@@ -13,11 +13,19 @@ const input = {
   proposals: [proposal],
 }
 
+const funded = {
+  ...emptyExistingMortgageTrack('one'),
+  currentBalance: 100_000,
+  remainingMonths: 120,
+  contractedAnnualRate: 5,
+}
+
 describe('refinance save eligibility', () => {
   it('preserves unknown existing fields and accepts a completed proposal', () => {
     expect(buildRefinanceSnapshot(input)?.existingTracks[0].currentBalance).toBeNull()
     expect(buildRefinanceSnapshot(input)?.proposals[0].proposedTracks[0].annualRatePercent).toBe(4)
-    expect(buildRefinanceSnapshot(input)?.version).toBe(3)
+    expect(buildRefinanceSnapshot(input)?.version).toBe(4)
+    expect(buildRefinanceSnapshot(input)?.proposals[0].disbursements).toEqual([])
   })
 
   it('stores several named proposals and trims their names', () => {
@@ -91,6 +99,108 @@ describe('refinance save eligibility', () => {
       buildRefinanceSnapshot({
         ...input,
         proposals: [{ ...proposal, proposedTracks: [{ ...proposed, balloonPercent: 0 }] }],
+      }),
+    ).toBeNull()
+  })
+
+  it('stores staged draws by proposed-track index and month', () => {
+    const snapshot = buildRefinanceSnapshot({
+      ...input,
+      existingTracks: [funded],
+      proposals: [
+        {
+          ...proposal,
+          disbursements: [
+            { trackIndex: 0, monthIndex: 1, amount: 40_000 },
+            { trackIndex: 0, monthIndex: 6, amount: 60_000 },
+          ],
+        },
+      ],
+    })!
+
+    expect(snapshot.version).toBe(4)
+    expect(snapshot.proposals[0].disbursements).toEqual([
+      { trackIndex: 0, monthIndex: 1, amount: 40_000 },
+      { trackIndex: 0, monthIndex: 6, amount: 60_000 },
+    ])
+  })
+
+  it('refuses malformed draws', () => {
+    const withDraw = (draw: object) => ({
+      ...input,
+      existingTracks: [funded],
+      proposals: [
+        {
+          ...proposal,
+          disbursements: [draw as { trackIndex: number; monthIndex: number; amount: number }],
+        },
+      ],
+    })
+
+    for (const draw of [
+      { trackIndex: -1, monthIndex: 1, amount: 1 },
+      { trackIndex: 1, monthIndex: 1, amount: 1 },
+      { trackIndex: 0, monthIndex: 0, amount: 1 },
+      { trackIndex: 0, monthIndex: 241, amount: 1 },
+      { trackIndex: 0, monthIndex: 1.5, amount: 1 },
+      { trackIndex: 0, monthIndex: 1, amount: 0 },
+      { trackIndex: 0, monthIndex: 1, amount: -1 },
+      { trackIndex: 0, monthIndex: 1, amount: Number.NaN },
+      { trackIndex: 0, monthIndex: 1, amount: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(buildRefinanceSnapshot(withDraw(draw))).toBeNull()
+    }
+  })
+
+  it('refuses draws with a partial balloon but accepts a full one', () => {
+    const withDraw = (balloonPercent: number) => ({
+      ...input,
+      existingTracks: [funded],
+      proposals: [
+        {
+          ...proposal,
+          proposedTracks: [{ ...proposed, balloonPercent }],
+          disbursements: [{ trackIndex: 0, monthIndex: 1, amount: 50_000 }],
+        },
+      ],
+    })
+
+    expect(buildRefinanceSnapshot(withDraw(30))).toBeNull()
+    expect(buildRefinanceSnapshot(withDraw(100))).not.toBeNull()
+  })
+
+  it('caps draws at the approved amount when the balances are known', () => {
+    const withDraw = (amount: number, sharePercent = 100, trackIndex = 0) => ({
+      existingTracks: [funded],
+      proposals: [
+        {
+          ...proposal,
+          proposedTracks: [
+            { ...proposed, sharePercent },
+            ...(sharePercent < 100
+              ? [{ ...proposed, sharePercent: 100 - sharePercent }]
+              : []),
+          ],
+          disbursements: [{ trackIndex, monthIndex: 1, amount }],
+        },
+      ],
+    })
+
+    expect(buildRefinanceSnapshot(withDraw(100_000))).not.toBeNull()
+    expect(buildRefinanceSnapshot(withDraw(100_001))).toBeNull()
+    expect(buildRefinanceSnapshot(withDraw(40_000, 60, 1))).not.toBeNull()
+    expect(buildRefinanceSnapshot(withDraw(40_001, 60, 1))).toBeNull()
+    // Without a known balance the approved amount is unknown, so a plan with
+    // draws is not saved rather than storing an unchecked amount.
+    expect(
+      buildRefinanceSnapshot({
+        ...input,
+        proposals: [
+          {
+            ...proposal,
+            disbursements: [{ trackIndex: 0, monthIndex: 1, amount: 999_999 }],
+          },
+        ],
       }),
     ).toBeNull()
   })

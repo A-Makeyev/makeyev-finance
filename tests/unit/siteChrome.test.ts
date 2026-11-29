@@ -21,10 +21,31 @@ describe('navStartsSolid', () => {
     expect(navStartsSolid('/profile')).toBe(true)
   })
 
+  it('starts solid across the shop, whose first screen is the page surface', () => {
+    for (const pathname of [
+      '/shop',
+      '/shop/bag',
+      '/shop/wishlist',
+      '/shop/thank-you',
+      '/shop/products/fafo',
+    ]) {
+      expect(navStartsSolid(pathname), pathname).toBe(true)
+    }
+  })
+
   it('keeps the transparent top everywhere else', () => {
     // The hero pages and the auth screens all have a dark first screen for the
-    // glass to sit on; `/profiles` guards the exact-match rule.
-    for (const pathname of ['/', '/calculators', '/services', '/articles', '/login', '/profiles']) {
+    // glass to sit on; `/profiles` and `/shopping` guard the exact-match and
+    // the `/shop/` prefix rules.
+    for (const pathname of [
+      '/',
+      '/calculators',
+      '/services',
+      '/articles',
+      '/login',
+      '/profiles',
+      '/shopping',
+    ]) {
       expect(navStartsSolid(pathname), pathname).toBe(false)
     }
   })

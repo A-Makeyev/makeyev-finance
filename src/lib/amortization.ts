@@ -269,6 +269,17 @@ export interface TrackComputationInput {
    * is unsupported, so that combination is refused instead of guessed.
    */
   balloonPercent?: number | null
+  /**
+   * Staged draws against `principal`, in 1-based payment months. Omitted means
+   * the whole amount is disbursed at month 1, preserving every existing
+   * result. An empty array means nothing is ever drawn, so payments are zero.
+   * Interest and CPI are computed only on the drawn balance. A partial balloon
+   * with staged draws has no defined split yet and is refused, like grace plus
+   * balloon. On indexed tracks the real-principal split still uses the
+   * plan-wide cumulative factor; it is not yet tracked per draw and must not be
+   * presented as a per-draw breakdown.
+   */
+  disbursements?: readonly { monthIndex: number; amount: number }[]
 }
 
 export interface YearlyRow {
@@ -434,6 +445,34 @@ export function computeTrackResult(input: TrackComputationInput): TrackResult | 
   }
   const balloonPercent = rawBalloonPercent
   const balloonNominal = (principal * balloonPercent) / 100
+  const stagedDraws = input.disbursements
+  let drawsByMonth: Map<number, number> | null = null
+  let totalDrawn = principal
+  if (stagedDraws) {
+    const valid = stagedDraws.every(
+      (draw) =>
+        Number.isInteger(draw.monthIndex) &&
+        draw.monthIndex >= 1 &&
+        draw.monthIndex <= months &&
+        Number.isFinite(draw.amount) &&
+        draw.amount > 0,
+    )
+    const drawn = stagedDraws.reduce((sum, draw) => sum + draw.amount, 0)
+    if (!valid || drawn > principal + 0.005) return null
+    // A partial balloon would have to split each later draw between amortizing
+    // and balloon principal. That rule is not defined yet, so refuse it
+    // instead of inventing one. A full balloon is unambiguous: all drawn
+    // principal is due at maturity.
+    if (balloonPercent > 0 && balloonPercent < 100) return null
+    drawsByMonth = new Map<number, number>()
+    for (const draw of stagedDraws) {
+      drawsByMonth.set(
+        draw.monthIndex,
+        (drawsByMonth.get(draw.monthIndex) ?? 0) + draw.amount,
+      )
+    }
+    totalDrawn = drawn
+  }
   const resetCadence = normalizeResetMonths(type, input.resetMonths ?? defaultResetMonthsFor(type))
   // Reset steps: `nextResetIndex` walks the sorted reset months once, so the
   // monthly loop stays O(months) even on a 30-year schedule.
@@ -441,7 +480,7 @@ export function computeTrackResult(input: TrackComputationInput): TrackResult | 
   const rateStepPercent = input.rateStepPercent ?? 0
   let nextResetIndex = 0
 
-  let balance = principal
+  let balance = stagedDraws ? 0 : principal
   let totalPaid = 0
   let totalInterest = 0
   let totalIndexation = 0
@@ -452,7 +491,7 @@ export function computeTrackResult(input: TrackComputationInput): TrackResult | 
   let indexFactor = 1
   const yearlyRows: YearlyRow[] = []
   const monthlyRows: MonthlyRow[] = []
-  let yearOpening = principal
+  let yearOpening = balance
   let yearPrincipal = 0
   let yearPrincipalIndexation = 0
   let yearPaid = 0
@@ -460,6 +499,14 @@ export function computeTrackResult(input: TrackComputationInput): TrackResult | 
   let yearIndexation = 0
 
   for (let month = 1; month <= months; month++) {
+    // Draws land at the start of their month, before indexation, interest and
+    // any scheduled principal, so only money already disbursed accrues cost.
+    const drawThisMonth = drawsByMonth?.get(month) ?? 0
+    if (drawThisMonth > 0) balance += drawThisMonth
+    // The first year's opening is the balance after month 1's draw, so a
+    // fully drawn staged loan reports the same opening as an ordinary one.
+    if (month === 1) yearOpening = balance
+
     // A reset changes the rate from its month onward (month 61 starts the
     // second five-year block). The stepped rate is cumulative and floored at
     // zero, so a -1pp scenario can never produce a negative rate.
@@ -629,7 +676,12 @@ export function computeTrackResult(input: TrackComputationInput): TrackResult | 
     firstAmortizingPayment,
     totalCapitalizedInterest,
     balloonPercent,
-    balloonAmount: balloonPercent > 0 ? balloonNominal * indexFactor : 0,
+    balloonAmount:
+      balloonPercent > 0
+        ? stagedDraws
+          ? (balloonNominal * totalDrawn * indexFactor) / principal
+          : balloonNominal * indexFactor
+        : 0,
   }
 }
 
