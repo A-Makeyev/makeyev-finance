@@ -414,6 +414,38 @@
     <div class="last-updated" id="lastUpdated"></div>
     <ul class="reports-list" id="reportsList">
         <li class="report-item">
+          <a href="Run-161/index.html" class="report-link" aria-label="Open report for Run 161"></a>
+            <div class="report-content">
+              <div class="run-header">
+                <span class="run-number">Run #161 <span class="badge badge-failed">✗ Failed</span></span>
+                <span class="test-type">Playwright Tests</span>
+                <span class="run-duration">⏱ 6m 45s</span>
+              </div>
+              <div class="run-date">30-11-2026 05:04PM</div>
+              <div class="run-source">
+                <span class="run-branch">⎇ main</span>
+                <span class="run-sha-label">commit</span>
+                <a class="run-sha" href="https://github.com/A-Makeyev/makeyev-finance/commit/1da65cac82803f3d340893c6bbc8a847045f5e07" target="_blank" rel="noopener" title="1da65cac82803f3d340893c6bbc8a847045f5e07">1da65ca</a>
+                <a class="report-chip" href="Run-161/index.html" target="_blank" rel="noopener">📊 HTML report<svg class="chip-ext-icon" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
+              </div>
+              <div class="commit-subject" title="Rebuild the shop around the new shirt photos">
+                <span class="subject-text">Rebuild the shop around the new shirt photos</span>
+                <button type="button" class="subject-toggle" aria-expanded="false" aria-label="Toggle full commit message" hidden>▾</button>
+              </div>
+              <div class="test-stats">
+                <span class="stat-item">Passed: <span class="stat-value">498</span></span>
+                <span class="stat-item">Failed: <span class="stat-value">3</span></span>
+                <span class="stat-item">Skipped: <span class="stat-value">17</span></span>
+                <span class="stat-item">Flaky: <span class="stat-value">1</span></span>
+                <span class="stat-breakdown">
+                  <span class="stat-item">UI: <span class="stat-value">512</span></span> <a class="fail-chip" href="Run-161/index.html#?q=s:failed+p:ui-chromium" target="_blank" rel="noopener" title="ui/compare.spec.ts:672 - the rate-scenario panel is graph-only and sits beside the fee curve&#10;ui/compare.spec.ts:736 - keeps every mix and a short term, with a no-change path when nothing resets&#10;ui/shop.spec.ts:5 - shows the collection and opens a design from the grid">3 failed</a> <a class="flaky-chip" href="Run-161/index.html#?testId=23b7e76c67ab0dfb1f65-c767f16d2708451f621c" target="_blank" rel="noopener" title="ui/compare.spec.ts:105 - compares cash flow against the baseline and keeps the remaining debt separate">1 flaky</a>
+                  <span class="stat-item">API: <span class="stat-value">7</span></span>
+                </span>
+              </div>
+            </div>
+          </a>
+        </li>
+        <li class="report-item">
           <a href="Run-160/index.html" class="report-link" aria-label="Open report for Run 160"></a>
             <div class="report-content">
               <div class="run-header">
@@ -690,31 +722,6 @@
             </div>
           </a>
         </li>
-        <li class="report-item">
-          <a href="Run-150/index.html" class="report-link" aria-label="Open report for Run 150"></a>
-            <div class="report-content">
-              <div class="run-header">
-                <span class="run-number">Run #150 <span class="badge badge-failed">✗ Failed</span></span>
-                <span class="test-type">Playwright Tests</span>
-              </div>
-              <div class="run-date">21-11-2026 12:56PM</div>
-              <div class="run-source">
-                <span class="run-branch">⎇ main</span>
-                <span class="run-sha-label">commit</span>
-                <a class="run-sha" href="https://github.com/A-Makeyev/makeyev-finance/commit/2a82e0c948a3d25f4f10ff49b1dd1f266aa229a5" target="_blank" rel="noopener" title="2a82e0c948a3d25f4f10ff49b1dd1f266aa229a5">2a82e0c</a>
-              </div>
-              <div class="test-stats">
-                <span class="stat-item">Passed: <span class="stat-value">0</span></span>
-                <span class="stat-item">Failed: <span class="stat-value">0</span></span>
-                <span class="stat-item">Skipped: <span class="stat-value">0</span></span>
-                <span class="stat-breakdown">
-                  <span class="stat-item">UI: <span class="stat-value">462</span></span> <span class="flaky-chip" title="ui/compare.spec.ts:105 - compares cash flow against the baseline and keeps the remaining debt separate">1 flaky</span>
-                  <span class="stat-item">API: <span class="stat-value">7</span></span>
-                </span>
-              </div>
-            </div>
-          </a>
-        </li>
     </ul>
   </div>
   <script>
@@ -852,7 +859,7 @@
     })();
 
     // Auto-refresh logic
-    const currentRun = "160";
+    const currentRun = "161";
     let checkCount = 0;
 
     async function checkForUpdates() {
