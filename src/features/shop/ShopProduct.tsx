@@ -346,62 +346,6 @@ export function ShopProduct({
                     </p>
                   )}
                 </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <button
-                      type="button"
-                      onClick={() => toggleWishlist(design.slug)}
-                      aria-pressed={saved}
-                      className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
-                      data-testid="shop-wishlist-toggle"
-                      data-saved={saved ? 'true' : 'false'}
-                    >
-                      {saved ? (
-                        <FaHeart className="h-4 w-4 text-soft-red" aria-hidden />
-                      ) : (
-                        <FaRegHeart className="h-4 w-4" aria-hidden />
-                      )}
-                      {saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
-                    </button>
-                    <ShareButton design={design} />
-                  </div>
-                  <p className="max-w-xs text-[11px] leading-relaxed text-ink-muted">
-                    {t('shop.paymentNote')}
-                  </p>
-                </div>
-
-                <ul className="grid gap-2 border-t border-line-soft pt-4 text-xs text-ink-muted sm:grid-cols-3">
-                  <li className="flex items-center gap-2">
-                    <FaShieldAlt className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    {t('shop.trust.secure')}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FaTruck className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    {t('shop.trust.shipping')}
-                  </li>
-                  <li className="flex items-center gap-2">
-                    <FaTshirt className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    {t('shop.trust.print')}
-                  </li>
-                </ul>
-
-                <div className="border-t border-line-soft pt-2">
-                  {(['shipping', 'care'] as const).map((key) => (
-                    <details key={key} className="group border-b border-line-soft py-3">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page [&::-webkit-details-marker]:hidden">
-                        {t(`shop.details.${key}.title`)}
-                        <FaChevronDown
-                          className="h-3 w-3 text-ink-muted transition-transform group-open:rotate-180"
-                          aria-hidden
-                        />
-                      </summary>
-                      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                        {t(`shop.details.${key}.body`)}
-                      </p>
-                    </details>
-                  ))}
-                </div>
               </div>
             ) : (
               <div
@@ -413,6 +357,64 @@ export function ShopProduct({
                 <p className="mt-1 text-ink-muted">{t('shop.checkoutUnavailableHint')}</p>
               </div>
             )}
+
+            <div className="mt-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleWishlist(design.slug)}
+                    aria-pressed={saved}
+                    className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+                    data-testid="shop-wishlist-toggle"
+                    data-saved={saved ? 'true' : 'false'}
+                  >
+                    {saved ? (
+                      <FaHeart className="h-4 w-4 text-soft-red" aria-hidden />
+                    ) : (
+                      <FaRegHeart className="h-4 w-4" aria-hidden />
+                    )}
+                    {saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
+                  </button>
+                  <ShareButton design={design} />
+                </div>
+                <p className="max-w-xs text-[11px] leading-relaxed text-ink-muted">
+                  {t('shop.paymentNote')}
+                </p>
+              </div>
+
+              <ul className="grid gap-2 border-t border-line-soft pt-4 text-xs text-ink-muted sm:grid-cols-3">
+                <li className="flex items-center gap-2">
+                  <FaShieldAlt className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {t('shop.trust.secure')}
+                </li>
+                <li className="flex items-center gap-2">
+                  <FaTruck className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {t('shop.trust.shipping')}
+                </li>
+                <li className="flex items-center gap-2">
+                  <FaTshirt className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  {t('shop.trust.print')}
+                </li>
+              </ul>
+
+              <div className="border-t border-line-soft pt-2">
+                {(['shipping', 'care'] as const).map((key) => (
+                  <details key={key} className="group border-b border-line-soft py-3">
+                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page [&::-webkit-details-marker]:hidden">
+                      {t(`shop.details.${key}.title`)}
+                      <FaChevronDown
+                        className="h-3 w-3 text-ink-muted transition-transform group-open:rotate-180"
+                        aria-hidden
+                      />
+                    </summary>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                      {t(`shop.details.${key}.body`)}
+                    </p>
+                  </details>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
