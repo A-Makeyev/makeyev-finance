@@ -2,6 +2,7 @@ import type { WithId } from 'mongodb'
 import { getDb } from '../auth/mongo'
 import { stockBySize } from '@/features/shop/order'
 import { MAX_RESTOCK_QUANTITY, SHOP_SIZES, type ShopSize } from '@/features/shop/product'
+import { DEMO_STOCK_BY_SIZE } from './catalog'
 import type { ShopOrderDoc } from './types'
 
 /**
@@ -80,12 +81,28 @@ function ensureIndexes(): Promise<void> {
 }
 
 /**
+ * The counts used to seed a size for the first time.
+ *
+ * A complete environment wins. With no stock variable set at all, the demo
+ * catalogue counts are used, so the shop works before real inventory exists.
+ * A half-set environment is still refused rather than filled in: that is a
+ * misconfiguration, not an empty shop.
+ */
+function seedCounts(env: Record<string, string | undefined>): Record<ShopSize, number> | null {
+  const configured = parseStockCounts(env)
+  if (configured) return configured
+  const declaresAny = SHOP_SIZES.some((size) => (env[STOCK_ENV_KEYS[size]] ?? '').trim() !== '')
+  if (declaresAny) return null
+  return { ...DEMO_STOCK_BY_SIZE }
+}
+
+/**
  * Creates the inventory documents that do not exist yet. Returns false when
- * the environment does not declare every size, which closes checkout rather
- * than selling from an unknown stock.
+ * the environment is half-configured, which closes checkout rather than
+ * selling from an unknown stock.
  */
 async function ensureSeeded(env: Record<string, string | undefined>): Promise<boolean> {
-  const counts = parseStockCounts(env)
+  const counts = seedCounts(env)
   if (!counts) return false
   await ensureIndexes()
   const db = await getDb()

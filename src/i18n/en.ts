@@ -1185,7 +1185,6 @@ export const en: { translation: Translation } = {
       heading: 'Shop',
       intro:
         'The Makeyev Finance shirt collection. Secure checkout through PayPal, and card details never reach this site.',
-      announcement: 'Front and back prints. Shipping across the country.',
       nav: {
         all: 'All designs',
         wishlist: 'Wishlist',
@@ -1194,8 +1193,7 @@ export const en: { translation: Translation } = {
       hero: {
         eyebrow: 'The collection',
         title: 'Wear the market.',
-        body: 'Cotton T-shirts with front and back prints, for people who know a drawdown is still part of the chart.',
-        cta: 'Shop the collection',
+        cta: 'Browse the collection',
       },
       catalogueHeading: 'All designs',
       catalogueIntro: 'Pick a design, a size and a quantity. Every shirt is the same price.',
@@ -1274,8 +1272,6 @@ export const en: { translation: Translation } = {
       payWith: 'Pay with',
       payWithPayPal: 'Pay with PayPal',
       processing: 'Taking you to PayPal...',
-      paymentNote:
-        'Payment is handled by PayPal. Card details are given to PayPal only and are never stored on this site.',
       share: 'Share',
       shareCopied: 'Link copied',
       shareFailed: 'Could not copy the link',
@@ -1302,13 +1298,10 @@ export const en: { translation: Translation } = {
       checkout: 'Checkout',
       continueShopping: 'Continue shopping',
       close: 'Close',
-      unavailable: 'Checkout is not available yet',
       priceUnavailable: 'Price not set',
       soldOut: 'Sold out',
       soldOutError: 'One size in your cart just sold out. Update the quantity and try again.',
-      checkoutUnavailable: 'Checkout is not available yet',
-      checkoutUnavailableHint:
-        'The shop is ready, but the PayPal connection or the price has not been configured on the server.',
+      checkoutUnavailable: 'Checkout is not available right now.',
       chooseSizeFirst: 'Choose a size to continue.',
       orderError: 'Could not start the payment. Try again in a moment.',
       rateLimited: 'Too many attempts. Try again later.',

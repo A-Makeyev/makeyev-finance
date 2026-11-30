@@ -98,9 +98,6 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
               <h1 className="mt-4 max-w-md text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
                 {t('shop.hero.title')}
               </h1>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/70">
-                {t('shop.hero.body')}
-              </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <a
                   href="#collection"
@@ -109,7 +106,6 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
                 >
                   {t('shop.hero.cta')}
                 </a>
-                <span className="text-xs text-white/50">{t('shop.announcement')}</span>
               </div>
             </div>
             <Link

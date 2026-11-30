@@ -7,6 +7,8 @@
  * replaced with a guess, and shipping must be set explicitly (0 = free).
  */
 
+import { DEMO_SHIPPING, DEMO_UNIT_PRICE } from './catalog'
+
 export interface ShopPricing {
   /** One shirt, in ILS. */
   unitPrice: number
@@ -44,10 +46,24 @@ export function parseShopPricing(env: Record<string, string | undefined>): ShopP
   return { unitPrice, shipping }
 }
 
+/**
+ * The price the shop actually charges.
+ *
+ * An explicit price pair always wins. When neither variable is set at all, the
+ * demo catalogue price is used so the shop is browsable and payable before the
+ * real numbers are agreed. A HALF-set pair is still refused: a single value is
+ * a misconfiguration, and filling the other half with a guess could charge the
+ * wrong amount.
+ */
 export function getShopPricing(
   env: Record<string, string | undefined> = process.env,
 ): ShopPricing | null {
-  return parseShopPricing(env)
+  const configured = parseShopPricing(env)
+  if (configured) return configured
+  const declaresAny =
+    (env.SHOP_PRODUCT_PRICE_ILS ?? '').trim() !== '' || (env.SHOP_SHIPPING_ILS ?? '').trim() !== ''
+  if (declaresAny) return null
+  return { unitPrice: DEMO_UNIT_PRICE, shipping: DEMO_SHIPPING }
 }
 
 /**

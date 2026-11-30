@@ -38,7 +38,7 @@ export function ShopWishlist({ unitPrice, shipping, paypalReady }: ShopWishlistP
 
         {saved.length === 0 ? (
           <div
-            className="mt-6 max-w-xl rounded-2xl border border-line-soft bg-surface-card px-6 py-12 text-center"
+            className="mx-auto mt-6 max-w-xl rounded-2xl border border-line-soft bg-surface-card px-6 py-12 text-center"
             data-testid="shop-wishlist-empty"
           >
             <span

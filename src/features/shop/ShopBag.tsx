@@ -236,32 +236,31 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
                 </p>
               )}
 
-              {paypalReady && hasPricing ? (
-                <button
-                  type="button"
-                  onClick={startCheckout}
-                  disabled={pending}
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
-                  data-testid="shop-bag-checkout"
+              <button
+                type="button"
+                onClick={startCheckout}
+                disabled={pending || !paypalReady || !hasPricing}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
+                data-testid="shop-bag-checkout"
+              >
+                {pending ? (
+                  t('shop.processing')
+                ) : (
+                  <>
+                    <span>{t('shop.payWith')}</span>
+                    <PayPalMark />
+                  </>
+                )}
+              </button>
+              {(!paypalReady || !hasPricing) && (
+                <p
+                  className="mt-2 text-center text-xs text-ink-muted"
+                  role="status"
+                  data-testid="shop-bag-unavailable"
                 >
-                  {pending ? (
-                    t('shop.processing')
-                  ) : (
-                    <>
-                      <span>{t('shop.payWith')}</span>
-                      <PayPalMark />
-                    </>
-                  )}
-                </button>
-              ) : (
-                <p className="mt-4 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-xs text-ink">
                   {t('shop.checkoutUnavailable')}
                 </p>
               )}
-
-              <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
-                {t('shop.paymentNote')}
-              </p>
               <Link
                 to="/shop"
                 className="mt-4 inline-flex text-xs font-semibold text-ink underline-offset-4 hover:underline"

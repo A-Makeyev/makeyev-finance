@@ -3,6 +3,7 @@ import { MongoClient, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import type { ShopOrderDoc } from '@/server/shop/types'
 import type { ShopSize } from '@/features/shop/product'
+import { DEMO_STOCK_BY_SIZE } from '@/server/shop/catalog'
 
 const database = vi.hoisted(() => ({ db: null as Db | null }))
 vi.mock('@/server/auth/mongo', () => ({ getDb: async () => database.db! }))
@@ -115,6 +116,14 @@ describe('stock reservation', () => {
   it('treats a zero-stock size as sold out', async () => {
     expect(await reserveStock('L', 1, env)).toBe(false)
   })
+
+  it('seeds the demo counts when no stock variable is set', async () => {
+    expect(await getStockSnapshot({})).toEqual(DEMO_STOCK_BY_SIZE)
+  })
+
+  it('refuses a half-set stock environment instead of filling it in', async () => {
+    expect(await getStockSnapshot({ SHOP_STOCK_M: '4' })).toBeNull()
+  })
 })
 
 describe('restocking', () => {
@@ -131,8 +140,12 @@ describe('restocking', () => {
     expect((await getStockSnapshot(env))?.M).toBe(2)
   })
 
-  it('cannot add to an unconfigured inventory', async () => {
-    expect(await addStock('M', 5, {})).toBeNull()
+  it('seeds the demo counts and adds to them when no stock is configured', async () => {
+    expect(await addStock('M', 5, {})).toBe(DEMO_STOCK_BY_SIZE.M + 5)
+  })
+
+  it('cannot add to a half-configured inventory', async () => {
+    expect(await addStock('M', 5, { SHOP_STOCK_M: '4' })).toBeNull()
   })
 })
 

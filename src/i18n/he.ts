@@ -1170,7 +1170,6 @@ export const he = {
       heading: 'החנות',
       intro:
         'קולקציית חולצות של Makeyev Finance. קנייה מאובטחת, תשלום דרך PayPal, ופרטי הכרטיס לא מגיעים לאתר הזה.',
-      announcement: 'הדפסה מקדימה ומאחור. משלוח לכל הארץ.',
       nav: {
         all: 'כל העיצובים',
         wishlist: 'מועדפים',
@@ -1179,8 +1178,7 @@ export const he = {
       hero: {
         eyebrow: 'הקולקציה',
         title: 'תלבשו את השוק.',
-        body: 'חולצות טריקו כותנה בהדפס מקדימה ומאחור, לאנשים שמבינים שגם ירידה היא חלק מהגרף.',
-        cta: 'לקנייה',
+        cta: 'לעיון בקולקציה',
       },
       catalogueHeading: 'כל העיצובים',
       catalogueIntro: 'בחרו עיצוב, מידה וכמות. כל החולצות באותו מחיר.',
@@ -1259,8 +1257,6 @@ export const he = {
       payWith: 'תשלום עם',
       payWithPayPal: 'תשלום עם PayPal',
       processing: 'מעבירים אתכם ל-PayPal...',
-      paymentNote:
-        'התשלום מתבצע אצל PayPal. פרטי הכרטיס נמסרים ל-PayPal בלבד ואינם נשמרים באתר.',
       share: 'שיתוף',
       shareCopied: 'הקישור הועתק',
       shareFailed: 'העתקת הקישור נכשלה',
@@ -1287,13 +1283,10 @@ export const he = {
       checkout: 'מעבר לתשלום',
       continueShopping: 'המשך קנייה',
       close: 'סגירה',
-      unavailable: 'התשלום עדיין לא זמין',
       priceUnavailable: 'המחיר טרם הוגדר',
       soldOut: 'אזל מהמלאי',
       soldOutError: 'אחת המידות בעגלה אזלה מהמלאי. עדכנו את הכמות ונסו שוב.',
-      checkoutUnavailable: 'התשלום עדיין לא זמין',
-      checkoutUnavailableHint:
-        'החנות מוכנה, אבל חיבור PayPal או המחיר טרם הוגדרו בשרת.',
+      checkoutUnavailable: 'התשלום לא זמין כרגע.',
       chooseSizeFirst: 'בחרו מידה כדי להמשיך.',
       orderError: 'פתיחת התשלום נכשלה. נסו שוב בעוד רגע.',
       rateLimited: 'יותר מדי ניסיונות. נסו שוב מאוחר יותר.',

@@ -15,7 +15,7 @@ describe('parseShopOrderRequest', () => {
   it('accepts several lines, including the same design in different sizes', () => {
     const items = [
       line,
-      { productId: 'fafo', size: 'L', quantity: 1 },
+      { productId: 'bought-the-dip', size: 'L', quantity: 1 },
       { productId: 'stonks-only-go-up', size: 'XL', quantity: 1 },
     ]
     expect(parseShopOrderRequest({ items, locale: 'en' })).toEqual({ items, locale: 'en' })
@@ -45,8 +45,8 @@ describe('parseShopOrderRequest', () => {
   it('refuses a cart above the total unit cap', () => {
     const items = [
       { productId: 'stonks-only-go-up', size: 'S', quantity: 5 },
-      { productId: 'fafo', size: 'M', quantity: 5 },
-      { productId: 'extreme-fear', size: 'L', quantity: 1 },
+      { productId: 'bought-the-dip', size: 'M', quantity: 5 },
+      { productId: 'bear-annihilator', size: 'L', quantity: 1 },
     ]
     expect(MAX_CART_QUANTITY).toBe(10)
     expect(parseShopOrderRequest({ items, locale: 'he' })).toBeNull()

@@ -27,7 +27,7 @@ describe('navStartsSolid', () => {
       '/shop/bag',
       '/shop/wishlist',
       '/shop/thank-you',
-      '/shop/products/fafo',
+      '/shop/products/bought-the-dip',
     ]) {
       expect(navStartsSolid(pathname), pathname).toBe(true)
     }

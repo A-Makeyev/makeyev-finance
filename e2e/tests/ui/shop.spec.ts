@@ -10,9 +10,9 @@ test('shows the collection and opens a design from the grid', async ({ mockedPag
   await expect(shop.hero).toBeVisible()
   await expect(shop.heading).toHaveText('תלבשו את השוק.')
   await expect(shop.grid).toBeVisible()
-  await expect(shop.card).toHaveCount(34)
+  await expect(shop.card).toHaveCount(50)
   await expect(shop.cardByDesign('stonks-only-go-up')).toContainText('Stonks Only Go Up')
-  await expect(shop.cardByDesign('fafo')).toContainText('FAFO')
+  await expect(shop.cardByDesign('buy-the-dip')).toContainText('Buy the Dip')
   await expect(shop.cardByDesign('load-bearing-stocks')).toContainText('Load Bearing Stocks')
   await expect(shop.cardByDesign('we-are-bagholders')).toContainText('My Bags Are Getting Heavy')
 
@@ -28,28 +28,28 @@ test('filters the catalogue by colour and print theme', async ({ mockedPage }) =
   await shop.goto('/shop')
 
   await expect(shop.filters).toBeVisible()
-  await expect(shop.card).toHaveCount(34)
-  await expect(shop.filterCount).toHaveText('מציג 34 מתוך 34 עיצובים')
+  await expect(shop.card).toHaveCount(50)
+  await expect(shop.filterCount).toHaveText('מציג 50 מתוך 50 עיצובים')
 
   await shop.filterColour('black').click()
-  await expect(shop.card).toHaveCount(5)
-  await expect(shop.filterCount).toHaveText('מציג 5 מתוך 34 עיצובים')
+  await expect(shop.card).toHaveCount(22)
+  await expect(shop.filterCount).toHaveText('מציג 22 מתוך 50 עיצובים')
   await expect(shop.filterColour('black')).toHaveAttribute('aria-pressed', 'true')
-  await expect(shop.cardByDesign('extreme-fear')).toBeVisible()
-  await expect(shop.cardByDesign('fafo')).toHaveCount(0)
+  await expect(shop.cardByDesign('are-you-gonna-short-that')).toBeVisible()
+  await expect(shop.cardByDesign('bear-annihilator')).toHaveCount(0)
 
   await shop.filterTheme('slogans').click()
-  await expect(shop.card).toHaveCount(1)
+  await expect(shop.card).toHaveCount(8)
   await expect(shop.cardByDesign('not-a-loss-if-you-dont-sell')).toBeVisible()
   await expect(shop.filterTheme('slogans')).toHaveAttribute('aria-pressed', 'true')
 
   await shop.filterColour('burgundy').click()
   await expect(shop.filterEmpty).toBeVisible()
   await expect(shop.card).toHaveCount(0)
-  await expect(shop.filterCount).toHaveText('מציג 0 מתוך 34 עיצובים')
+  await expect(shop.filterCount).toHaveText('מציג 0 מתוך 50 עיצובים')
 
   await shop.filterEmptyClear.click()
-  await expect(shop.card).toHaveCount(34)
+  await expect(shop.card).toHaveCount(50)
   await expect(shop.filterColour('all')).toHaveAttribute('aria-pressed', 'true')
   await expect(shop.filterTheme('all')).toHaveAttribute('aria-pressed', 'true')
   await expect(shop.filterClear).toHaveCount(0)
@@ -60,19 +60,19 @@ test('searches the catalogue by design name and clears with Escape', async ({ mo
   await shop.goto('/shop')
 
   await shop.search.fill('bag')
-  await expect(shop.card).toHaveCount(5)
-  await expect(shop.filterCount).toHaveText('מציג 5 מתוך 34 עיצובים')
+  await expect(shop.card).toHaveCount(1)
+  await expect(shop.filterCount).toHaveText('מציג 1 מתוך 50 עיצובים')
   await expect(shop.cardByDesign('we-are-bagholders')).toBeVisible()
   await expect(shop.cardByDesign('stonks-only-go-up')).toHaveCount(0)
 
   await shop.searchClear.click()
-  await expect(shop.card).toHaveCount(34)
+  await expect(shop.card).toHaveCount(50)
   await expect(shop.search).toHaveValue('')
 
-  await shop.search.fill('fafo')
-  await expect(shop.card).toHaveCount(1)
+  await shop.search.fill('moon')
+  await expect(shop.card).toHaveCount(3)
   await shop.search.press('Escape')
-  await expect(shop.card).toHaveCount(34)
+  await expect(shop.card).toHaveCount(50)
   await expect(shop.filterClear).toHaveCount(0)
 })
 
@@ -80,12 +80,12 @@ test('keeps the filters usable in English and from the keyboard', async ({ mocke
   const shop = new ShopPage(mockedPage)
   await shop.goto('/en/shop')
 
-  const burgundy = shop.filterColour('burgundy')
-  await burgundy.focus()
+  const green = shop.filterColour('green')
+  await green.focus()
   await mockedPage.keyboard.press('Enter')
-  await expect(burgundy).toHaveAttribute('aria-pressed', 'true')
-  await expect(shop.card).toHaveCount(1)
-  await expect(shop.cardByDesign('fries-in-the-bag-now')).toBeVisible()
+  await expect(green).toHaveAttribute('aria-pressed', 'true')
+  await expect(shop.card).toHaveCount(3)
+  await expect(shop.cardByDesign('bear-annihilator')).toBeVisible()
   await expect(shop.filterTheme('bulls-bears')).toHaveText('Bulls & Bears')
   await expect(shop.filters).toContainText('Filter designs')
 })
@@ -123,9 +123,9 @@ test('keeps the catalogue and product detail contained in both directions', asyn
         )
         await shop.expectLayout(locale === 'en' ? 'ltr' : 'rtl')
 
-        await shop.goto(`${locale === 'en' ? '/en' : ''}/shop/products/fafo`)
+        await shop.goto(`${locale === 'en' ? '/en' : ''}/shop/products/bought-the-dip`)
         await expect(shop.product).toBeVisible()
-        await expect(shop.heading).toHaveText('FAFO')
+        await expect(shop.heading).toHaveText('Bought the Dip')
         await expect(shop.price).toBeVisible()
         await shop.expectLayout(locale === 'en' ? 'ltr' : 'rtl')
       }
@@ -137,7 +137,7 @@ test('saves a design to the wishlist and shows it on the wishlist page', async (
   mockedPage,
 }) => {
   const shop = new ShopPage(mockedPage)
-  await shop.goto('/shop/products/fafo')
+  await shop.goto('/shop/products/bought-the-dip')
 
   await expect(shop.wishlistToggle).toHaveAttribute('data-saved', 'false')
   await shop.wishlistToggle.click()
@@ -147,7 +147,7 @@ test('saves a design to the wishlist and shows it on the wishlist page', async (
   await expect(mockedPage).toHaveURL(/\/shop\/wishlist$/)
   await expect(shop.wishlistTitle).toBeVisible()
   await expect(shop.card).toHaveCount(1)
-  await expect(shop.cardByDesign('fafo')).toContainText('FAFO')
+  await expect(shop.cardByDesign('bought-the-dip')).toContainText('Bought the Dip')
 
   // Removing the last saved design falls back to the empty state.
   await shop.cardWishlistToggle.click()
@@ -198,20 +198,20 @@ test('renders the paid and failed thank-you states in both languages', async ({ 
 
 test('switches product slides and opens them full screen with zoom', async ({ mockedPage }) => {
   const shop = new ShopPage(mockedPage)
-  await shop.goto('/shop/products/fafo')
+  await shop.goto('/shop/products/bought-the-dip')
 
-  await expect(shop.galleryImage).toHaveAttribute('alt', 'FAFO, חזית')
+  await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, חזית')
   await shop.galleryThumb('back').click()
-  await expect(shop.galleryImage).toHaveAttribute('alt', 'FAFO, גב')
-  await expect(shop.galleryImage).toHaveAttribute('src', /fafo-back\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, גב')
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
 
   await shop.galleryMain.click()
   await expect(shop.galleryViewer).toBeVisible()
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /fafo-back\.webp$/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
 
   await shop.galleryNext.click()
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /fafo-detail\.webp$/)
-  await expect(shop.galleryViewer).toContainText('תקריב הדפס')
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
+  await expect(shop.galleryViewer).toContainText('חזית')
 
   await shop.galleryZoom.click()
   await expect(shop.galleryZoom).toHaveAttribute('aria-pressed', 'true')
@@ -222,26 +222,26 @@ test('switches product slides and opens them full screen with zoom', async ({ mo
 
 test('moves between product slides with a horizontal touch swipe', async ({ mockedPage }) => {
   const shop = new ShopPage(mockedPage)
-  await shop.goto('/shop/products/fafo')
+  await shop.goto('/shop/products/bought-the-dip')
 
   // Full-screen viewer first, before any swipe has armed the click guard.
   await shop.galleryMain.click()
   await expect(shop.galleryViewer).toBeVisible()
   await shop.swipeViewer('next')
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /fafo-back\.webp$/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
   await shop.swipeViewer('previous')
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /fafo-front\.webp$/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
   await shop.galleryClose.click()
   await expect(shop.galleryViewer).toHaveCount(0)
 
   // The slider under the viewer takes the same gesture and does not open it.
-  await expect(shop.galleryImage).toHaveAttribute('src', /fafo-front\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
   await shop.swipeGallery('next')
-  await expect(shop.galleryImage).toHaveAttribute('src', /fafo-back\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
   await expect(shop.galleryViewer).toHaveCount(0)
 
   await shop.swipeGallery('previous')
-  await expect(shop.galleryImage).toHaveAttribute('src', /fafo-front\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
 })
 
 test('rejects malformed carts before any payment work', async ({ mockedPage }) => {

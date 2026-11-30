@@ -1,0 +1,319 @@
+SHOP IMPROVEMENT PLAN
+=====================
+
+Nothing below is implemented. This is a scoped plan with the files and tests
+each change would touch.
+
+The phases are ordered by launch risk and conversion impact, not by effort.
+
+
+PHASE 1: PRE-LAUNCH AND CONVERSION BLOCKERS
+-------------------------------------------
+
+1. Size guide, returns, delivery estimate
+------------------------------------------
+Scope: Add measurements for S to XXL, fit notes, a returns/exchange policy, and
+a delivery estimate to the product page. Make them real content, not another
+empty accordion.
+
+Files:
+- src/features/shop/product.ts: size measurement constants
+- src/features/shop/SizeGuide.tsx (new)
+- src/features/shop/ShopProduct.tsx: render the guide and policy
+- src/i18n/he.ts, src/i18n/en.ts: shop.sizeGuide, shop.returns, shop.delivery
+- e2e/pages/ShopPage.ts, e2e/tests/ui/shop.spec.ts
+
+Tests:
+- Unit: every SHOP_SIZES entry has measurements and labels
+- E2E: size guide is keyboard-operable, present in both locales and themes,
+  no overflow at 360px
+
+Decision needed: exact measurements, return window, who pays return shipping,
+delivery estimate wording.
+
+
+2. Unique product copy
+----------------------
+Scope: Replace the single templated productDescription with per-design copy.
+
+Files:
+- src/i18n/he.ts, src/i18n/en.ts: shop.designs.<slug>.description
+- src/features/shop/ShopProduct.tsx
+- product metadata in both product page.tsx files
+- tests/unit/i18nKeyParity.test.ts already checks key parity
+
+Tests:
+- Unit: every slug in SHOP_DESIGNS has a non-empty description in both
+  languages
+- E2E: two product pages render different descriptions
+
+Decision needed: the actual 34 descriptions in Hebrew and English.
+
+
+3. Buyer order-confirmation email
+---------------------------------
+Scope: Send one receipt after payment, separate from the existing shipped
+email.
+
+Files:
+- src/server/mail/shopReceipt.ts (new)
+- src/server/shop/notify.ts: notifyPaidOrder
+- src/server/shop/types.ts: receiptNotifiedAt
+- src/server/shop/repo.ts: markShopOrderReceiptNotified
+- src/server/shop/settle.ts: send after markShopOrderPaid
+- src/i18n/he.ts, src/i18n/en.ts: receipt copy
+- tests/unit/shopNotify.test.ts
+- tests/unit/shopReceipt.test.ts (new)
+
+Tests:
+- Paid only, idempotent, locale-correct, item and total rendering, HTML
+  escaping, mail failure does not undo payment
+
+Decision needed: whether PayPal's receipt is considered sufficient, and
+whether failed receipts get an admin resend control.
+
+
+4. Live PayPal readiness
+------------------------
+Scope: Register the real webhook, set PAYPAL_WEBHOOK_ID, and do one full
+sandbox purchase in a browser: product, bag, PayPal approval, return, capture,
+thank-you, admin order.
+
+Files: no application change expected unless the sandbox run exposes one.
+Update docs/MASTER PLAN.md with the result.
+
+Tests: one documented manual sandbox run, plus the existing mocked
+shopPaypal and shopSettle tests.
+
+
+5. Low-stock indicator in admin
+-------------------------------
+Scope: Show a warning when a size is at or below a threshold. Start with an
+admin badge; email alerts can come later because there is no scheduler in the
+repo.
+
+Files:
+- src/server/shop/stock.ts: LOW_STOCK_THRESHOLD and summary helper
+- src/features/shop/AdminStock.tsx
+- src/i18n/he.ts, src/i18n/en.ts
+- tests/unit/shopStock.test.ts
+
+Tests: zero, threshold, just above threshold, missing inventory.
+
+
+PHASE 2: DISCOVERY, SEO, AND CATALOGUE QUALITY
+---------------------------------------------
+
+6. URL-backed filters and search
+--------------------------------
+Scope: Put colour, theme, search, and sort in query params. Filter clicks use
+history entries; typing uses replace so the back button is not spammed.
+
+Files:
+- src/features/shop/filters.ts (new): parse and serialize search params
+- src/features/shop/ShopCatalogue.tsx
+- e2e/pages/ShopPage.ts, e2e/tests/ui/shop.spec.ts
+- tests/unit/shopFiltersUrl.test.ts (new)
+
+Tests: invalid values ignored, blank params produce clean URLs, deep link
+restores filters, back and forward work, combined filters survive refresh.
+
+Decision needed: whether filter changes should create history entries or only
+typing replacement.
+
+
+7. Stock visibility on cards and in the bag
+-------------------------------------------
+Scope: Show sold-out or low-stock state on cards, and make the 409 sold_out
+response name the affected sizes so the bag can show which line to fix.
+
+Files:
+- src/app/(he)/shop/page.tsx, src/app/(en)/en/shop/page.tsx:
+  pass getStockSnapshot()
+- src/features/shop/ShopCatalogue.tsx, ProductCard.tsx
+- src/features/shop/checkout.ts: structured sold-out result
+- src/app/api/shop/orders/route.ts: return shortage sizes on 409
+- src/features/shop/ShopBag.tsx, CartDrawer.tsx
+- src/i18n/he.ts, src/i18n/en.ts
+- tests/unit/shopOrder.test.ts, shopStock.test.ts, e2e/tests/ui/shop.spec.ts
+
+Tests: aggregate sold-out, partial shortage, one line corrected, no stock
+information leaks beyond size and counts.
+
+
+8. Product structured data, sitemap, and OG metadata
+----------------------------------------------------
+Scope: Add Product and BreadcrumbList JSON-LD, per-product Open Graph data,
+and a sitemap. There is currently no sitemap.ts, robots.ts, or JSON-LD anywhere
+in the app.
+
+Files:
+- src/features/shop/structuredData.ts (new)
+- both product page.tsx files: JSON-LD script and openGraph
+- src/app/sitemap.ts, src/app/robots.ts
+- root layouts for metadataBase
+- tests/unit/shopSeo.test.ts (new)
+- e2e/tests/ui/shop.spec.ts
+
+Tests: schema shape, price and currency, OutOfStock when zero, canonical and
+hreflang URLs, sitemap contains all 34 designs in both languages, JSON-LD
+parses in the browser.
+
+Decision needed: whether the sitemap covers only the shop or the whole site.
+
+
+9. Theme landing pages
+----------------------
+Scope: Add /shop/themes/[theme] and the English mirror as crawlable curated
+pages, reusing filterShopDesigns.
+
+Files:
+- new app routes under both locale groups
+- src/features/shop/ShopCatalogue.tsx: allow an initial locked theme
+- src/i18n/he.ts, src/i18n/en.ts: theme intro copy
+- sitemap
+- e2e/tests/ui/shop.spec.ts
+- tests/unit/shopThemePages.test.ts (new)
+
+Tests: every SHOP_THEMES value has a page, correct canonical, correct filtered
+count, invalid theme returns 404.
+
+
+PHASE 3: OPERATIONS AND RELIABILITY
+-----------------------------------
+
+10. Refunds and order detail
+----------------------------
+Scope: Admin-only refund flow through the PayPal Captures API, with a stored
+refund record, optional restock, and an audit entry. This is a money-handling
+feature, so the shape needs agreement before code.
+
+Files:
+- src/server/shop/paypal.ts: refundPayPalCapture
+- src/server/shop/types.ts: refund fields
+- src/server/shop/repo.ts: atomic refund state change
+- src/server/shop/adminActions.ts: refundOrder
+- src/features/shop/AdminOrders.tsx: refund form and confirmation
+- src/i18n/he.ts, src/i18n/en.ts
+- tests/unit/shopPaypal.test.ts
+- tests/unit/shopRefund.test.ts (new)
+- tests/unit/shopAdminActions.test.ts
+
+Tests: idempotency key, partial and full amounts, wrong capture refused,
+unpaid order refused, unauthorized call refused, restock only once.
+
+Decision needed: full refunds only or partial, restock on refund, refund
+policy and fees.
+
+
+11. Admin order search and filtering
+------------------------------------
+Scope: Search by reference, buyer email, and status, with pagination beyond
+the current 100-order cap.
+
+Files:
+- src/server/shop/repo.ts: filter and pagination
+- src/app/(he)/admin/orders/page.tsx, English mirror
+- src/features/shop/AdminOrders.tsx
+- tests/unit/shopOrderRepo.test.ts
+- e2e/tests/ui/shop.spec.ts or a new admin shop spec
+
+Tests: reference lookup, email lookup, empty result, pagination boundary, no
+cross-order leakage.
+
+
+12. Order reconciliation
+------------------------
+Scope: Poll PayPal for orders stuck in created or capturing, settle
+completions, and release expired holds. This covers the case where the return
+page fails and the webhook is missed.
+
+Files:
+- src/server/shop/repo.ts: listStaleUnpaidOrders
+- src/server/shop/reconcile.ts (new)
+- src/app/api/cron/shop-reconcile/route.ts (new) with a secret header
+- tests/unit/shopReconcile.test.ts (new)
+
+Tests: completed order settles, incomplete order stays, expired order
+releases, already-paid order is a no-op, bad cron secret refused.
+
+Decision needed: scheduler choice, since the repo currently has no cron
+infrastructure.
+
+
+PHASE 4: PERFORMANCE AND MEASUREMENT
+------------------------------------
+
+13. Hover image loading
+-----------------------
+Scope: Stop downloading 34 back images on touch devices. Load the second image
+only after pointer intent, or only when hover: hover matches.
+
+Files: src/features/shop/ProductCard.tsx, tests/unit if the intent helper is
+extracted, e2e image request assertion.
+
+Tests: mobile viewport makes no back-image request, desktop hover makes it,
+reduced motion still works.
+
+
+14. Responsive images
+---------------------
+Scope: Either enable the Next image optimizer for shop images or pre-generate
+width variants. The current config explicitly keeps images.unoptimized = true,
+so this is a real decision, not a drop-in change.
+
+Files: next.config.ts, ProductCard.tsx, ProductGallery.tsx, ShopCatalogue.tsx
+
+Tests: visual comparison at 360, 768, 1440; no layout shift; image requests use
+the expected widths.
+
+Decision needed: enable Next Image and accept the optimizer dependency, or
+generate static variants.
+
+
+15. Shop analytics
+------------------
+Scope: Track product view, add to bag, checkout start, and purchase. Purchase
+attribution should be server-side and keyed to referenceId; do not build a
+third-party tracker by default.
+
+Files:
+- src/features/shop/analytics.ts (new)
+- new event route if first-party
+- ProductCard.tsx, ShopProduct.tsx, CartDrawer.tsx, ShopBag.tsx
+- src/server/shop/settle.ts for the purchase event
+- tests/unit/shopAnalytics.test.ts (new)
+
+Decision needed: privacy-friendly third party, GA4 with consent, or a
+first-party counters collection. This is a new subsystem and should be
+designed first.
+
+
+16. Visual regression snapshots
+-------------------------------
+Scope: Add Playwright screenshots for catalogue, product, bag, and wishlist at
+360 and 1440, in Hebrew and English, light and dark.
+
+Files: e2e/tests/ui/shopVisual.spec.ts (new), playwright.config.ts snapshot
+settings.
+
+Tests: eight to twelve stable snapshots. Generate baseline in CI so font and
+OS differences do not cause local false failures.
+
+
+17. Wishlist back-in-stock notification
+---------------------------------------
+Scope: Defer until the shop has real traffic. It needs email capture, consent,
+storage, and a stock-triggered sender, which is a new subsystem rather than a
+small UI change.
+
+
+SUGGESTED FIRST SLICE
+---------------------
+
+Start with Phase 1 items 1, 3, and 4: size guide and returns, buyer receipt,
+and the live PayPal sandbox run. Those have the highest conversion and launch
+risk, and they do not require new architecture.
+
+Second slice: items 6, 7, and 8, because they make the 34-design catalogue
+easier to browse and indexable without changing checkout.

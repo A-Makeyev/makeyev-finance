@@ -23,7 +23,7 @@ function order(overrides: Partial<ShopOrderDoc> = {}): ShopOrderDoc {
     userId: null,
     items: [
       { productId: 'stonks-only-go-up', size: 'M', quantity: 2, unitPrice: 89 },
-      { productId: 'fafo', size: 'XL', quantity: 1, unitPrice: 89 },
+      { productId: 'bought-the-dip', size: 'XL', quantity: 1, unitPrice: 89 },
     ],
     shipping: 15,
     total: 282,
@@ -63,7 +63,7 @@ describe('notifyShippedOrder', () => {
     expect(message.to).toBe('buyer@example.com')
     expect(message.subject).toContain('ההזמנה שלכם נשלחה')
     expect(message.text).toContain('Stonks Only Go Up | M | 2')
-    expect(message.text).toContain('FAFO | XL | 1')
+    expect(message.text).toContain('Bought the Dip | XL | 1')
     expect(message.text).toContain('Israel Post')
     expect(message.text).toContain('IL123456789')
     expect(repo.markShopOrderShippedNotified).toHaveBeenCalledWith('ref-1')

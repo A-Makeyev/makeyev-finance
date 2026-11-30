@@ -12,8 +12,9 @@ import {
 } from 'react-icons/fa'
 import { SHOP_IMAGE_HEIGHT, SHOP_IMAGE_WIDTH, type ShopDesign } from './product'
 
-const SLIDES = ['front', 'back', 'detail'] as const
-type SlideKey = (typeof SLIDES)[number]
+/** Slide labels in viewing order; a design only uses as many as it has photos. */
+const SLIDE_KEYS = ['front', 'back', 'detail'] as const
+type SlideKey = (typeof SLIDE_KEYS)[number]
 
 /** A horizontal touch gesture has to clear this many pixels to change slide. */
 const SWIPE_MIN = 48
@@ -39,16 +40,17 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const swallowNextClick = useRef(false)
 
-  const slide = SLIDES[index]
+  const slides: readonly SlideKey[] = SLIDE_KEYS.slice(0, design.gallery.length)
+  const slide = slides[index] ?? 'front'
   const altFor = (key: SlideKey) => `${design.name}, ${t(`shop.gallery.${key}`)}`
 
   useEffect(() => {
     setZoomed(false)
   }, [index, open])
 
-  const next = () => setIndex((current) => (current + 1) % SLIDES.length)
+  const next = () => setIndex((current) => (current + 1) % slides.length)
   const previous = () =>
-    setIndex((current) => (current - 1 + SLIDES.length) % SLIDES.length)
+    setIndex((current) => (current - 1 + slides.length) % slides.length)
 
   function beginSwipe(event: React.TouchEvent) {
     // A two-finger gesture (pinch, browser zoom) is not a slide change.
@@ -107,7 +109,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[72px_1fr] sm:items-start sm:gap-4">
       <div className="order-2 flex gap-2 sm:order-none sm:col-start-1 sm:row-start-1 sm:flex-col">
-        {SLIDES.map((key, slideIndex) => {
+        {slides.map((key, slideIndex) => {
           const active = slideIndex === index
           return (
             <button
@@ -117,7 +119,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               aria-pressed={active}
               aria-label={t('shop.gallery.label', {
                 current: slideIndex + 1,
-                total: SLIDES.length,
+                total: slides.length,
               })}
               className={`relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border bg-product transition-colors sm:w-full ${
                 active
@@ -173,7 +175,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
             <FaSearchPlus className="h-4 w-4" />
           </span>
           <span className="pointer-events-none absolute bottom-3 start-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-soft-black shadow-sm">
-            {t('shop.gallery.counter', { current: index + 1, total: SLIDES.length })}
+            {t('shop.gallery.counter', { current: index + 1, total: slides.length })}
           </span>
         </button>
 
@@ -213,7 +215,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 </Dialog.Title>
                 <p className="mt-0.5 text-xs text-white/60">
                   {t(`shop.gallery.${slide}`)} ·{' '}
-                  {t('shop.gallery.counter', { current: index + 1, total: SLIDES.length })}
+                  {t('shop.gallery.counter', { current: index + 1, total: slides.length })}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -287,7 +289,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 </button>
 
                 <div className="flex gap-2">
-                  {SLIDES.map((key, slideIndex) => (
+                  {slides.map((key, slideIndex) => (
                     <button
                       key={key}
                       type="button"
@@ -295,7 +297,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                       aria-pressed={slideIndex === index}
                       aria-label={t('shop.gallery.label', {
                         current: slideIndex + 1,
-                        total: SLIDES.length,
+                        total: slides.length,
                       })}
                       className={`h-14 w-11 overflow-hidden rounded-md border bg-product transition-opacity ${
                         slideIndex === index
