@@ -1,18 +1,32 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ requireAdminSession: vi.fn() }))
-const repo = vi.hoisted(() => ({ setShopOrderFulfillment: vi.fn() }))
+const repo = vi.hoisted(() => ({
+  setShopOrderFulfillment: vi.fn(),
+  findShopOrderByReference: vi.fn(),
+  markShopOrderRefunded: vi.fn(),
+}))
 const notify = vi.hoisted(() => ({ notifyShippedOrder: vi.fn() }))
 const stock = vi.hoisted(() => ({ addStock: vi.fn() }))
+const stockNotify = vi.hoisted(() => ({ notifyStockWatchers: vi.fn() }))
+const paypal = vi.hoisted(() => ({ refundPayPalCapture: vi.fn() }))
+const config = vi.hoisted(() => ({ getPayPalConfig: vi.fn() }))
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }))
 
 vi.mock('@/server/auth/admin', () => auth)
 vi.mock('@/server/shop/repo', () => repo)
 vi.mock('@/server/shop/notify', () => notify)
 vi.mock('@/server/shop/stock', () => stock)
+vi.mock('@/server/shop/stockNotify', () => stockNotify)
+vi.mock('@/server/shop/paypal', () => paypal)
+vi.mock('@/server/shop/config', () => config)
 vi.mock('next/cache', () => cache)
 
-import { restockSize, updateFulfillmentStatus } from '@/server/shop/adminActions'
+import {
+  refundShopOrder,
+  restockSize,
+  updateFulfillmentStatus,
+} from '@/server/shop/adminActions'
 
 function form(fields: Record<string, string>) {
   const data = new FormData()
@@ -109,16 +123,137 @@ describe('updateFulfillmentStatus', () => {
   })
 })
 
+describe('refundShopOrder', () => {
+  const paidOrder = {
+    referenceId: 'ref-1',
+    status: 'paid',
+    paypalCaptureId: 'CAPTURE-1',
+    refundId: null,
+    total: 148,
+    currency: 'ILS',
+  }
+
+  beforeEach(() => {
+    auth.requireAdminSession.mockReset()
+    repo.findShopOrderByReference.mockReset()
+    repo.markShopOrderRefunded.mockReset()
+    paypal.refundPayPalCapture.mockReset()
+    config.getPayPalConfig.mockReset()
+    cache.revalidatePath.mockReset()
+    auth.requireAdminSession.mockResolvedValue({
+      ok: true,
+      session: { user: { email: 'admin@example.com' } },
+    })
+    repo.findShopOrderByReference.mockResolvedValue(paidOrder)
+    repo.markShopOrderRefunded.mockResolvedValue(true)
+    config.getPayPalConfig.mockReturnValue({ clientId: 'id', clientSecret: 'secret' })
+    paypal.refundPayPalCapture.mockResolvedValue({
+      id: 'REFUND-1',
+      status: 'COMPLETED',
+      amount: 148,
+      currency: 'ILS',
+    })
+  })
+
+  it('refuses a non-admin caller before reading the order', async () => {
+    auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
+    await expect(
+      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('admin access required')
+    expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+  })
+
+  it('requires an explicit confirmation and a reference', async () => {
+    await expect(refundShopOrder(form({ confirm: 'yes' }))).rejects.toThrow(
+      'missing order reference',
+    )
+    await expect(refundShopOrder(form({ referenceId: 'ref-1' }))).rejects.toThrow(
+      'refund confirmation required',
+    )
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+  })
+
+  it('refuses an unpaid order or one without a capture id', async () => {
+    repo.findShopOrderByReference.mockResolvedValueOnce({ ...paidOrder, status: 'created' })
+    await expect(
+      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('paid order not found')
+
+    repo.findShopOrderByReference.mockResolvedValueOnce({
+      ...paidOrder,
+      paypalCaptureId: null,
+    })
+    await expect(
+      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('no capture to refund')
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+  })
+
+  it('refunds the full capture and records it once', async () => {
+    await refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' }))
+
+    expect(paypal.refundPayPalCapture).toHaveBeenCalledWith({
+      config: { clientId: 'id', clientSecret: 'secret' },
+      captureId: 'CAPTURE-1',
+    })
+    expect(repo.markShopOrderRefunded).toHaveBeenCalledWith('ref-1', {
+      refundId: 'REFUND-1',
+      status: 'COMPLETED',
+      amount: 148,
+      currency: 'ILS',
+      byEmail: 'admin@example.com',
+    })
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
+  })
+
+  it('is a no-op for an order that already carries a refund', async () => {
+    repo.findShopOrderByReference.mockResolvedValue({
+      ...paidOrder,
+      refundId: 'REFUND-1',
+    })
+
+    await refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' }))
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+    expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+  })
+
+  it('refuses when PayPal is not configured and leaves the order untouched', async () => {
+    config.getPayPalConfig.mockReturnValue(null)
+    await expect(
+      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('PayPal is not configured')
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+    expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+  })
+
+  it('does not record a refund when PayPal refuses or the store write fails', async () => {
+    paypal.refundPayPalCapture.mockRejectedValueOnce(new Error('paypal down'))
+    await expect(
+      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('paypal down')
+    expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+
+    repo.markShopOrderRefunded.mockResolvedValueOnce(false)
+    await expect(
+      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('could not be marked refunded')
+  })
+})
+
 describe('restockSize', () => {
   beforeEach(() => {
     auth.requireAdminSession.mockReset()
     stock.addStock.mockReset()
+    stockNotify.notifyStockWatchers.mockReset()
     cache.revalidatePath.mockReset()
     auth.requireAdminSession.mockResolvedValue({
       ok: true,
       session: { user: { email: 'admin@example.com' } },
     })
     stock.addStock.mockResolvedValue(12)
+    stockNotify.notifyStockWatchers.mockResolvedValue({ claimed: 0, sent: 0, failed: 0 })
   })
 
   it('refuses a non-admin caller', async () => {
@@ -147,6 +282,7 @@ describe('restockSize', () => {
     await restockSize(form({ size: 'M', quantity: '5' }))
 
     expect(stock.addStock).toHaveBeenCalledWith('M', 5)
+    expect(stockNotify.notifyStockWatchers).toHaveBeenCalledWith('M')
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
     expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
   })
@@ -157,6 +293,15 @@ describe('restockSize', () => {
     await expect(restockSize(form({ size: 'M', quantity: '5' }))).rejects.toThrow(
       'inventory not configured',
     )
+    expect(stockNotify.notifyStockWatchers).not.toHaveBeenCalled()
     expect(cache.revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('still saves the restock when the notification run fails', async () => {
+    stockNotify.notifyStockWatchers.mockRejectedValue(new Error('mail down'))
+
+    await expect(restockSize(form({ size: 'M', quantity: '5' }))).resolves.toBeUndefined()
+    expect(stock.addStock).toHaveBeenCalledWith('M', 5)
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
   })
 })

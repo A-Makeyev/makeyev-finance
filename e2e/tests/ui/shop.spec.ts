@@ -2,6 +2,17 @@ import { test, expect } from '../../fixtures'
 import { ShopPage } from '../../pages/ShopPage'
 import { mockGetSessionUser } from '../../support/authMocks'
 
+/** The original file behind either a direct image URL or an optimizer URL. */
+function imageSource(url: URL): string {
+  return url.pathname === '/_next/image'
+    ? url.searchParams.get('url') ?? ''
+    : url.pathname
+}
+
+function isFrontImageRequest(url: URL): boolean {
+  return /-front\.webp$/.test(imageSource(url))
+}
+
 test('shows the collection and opens a design from the grid', async ({ mockedPage }) => {
   await mockGetSessionUser(mockedPage)
   const shop = new ShopPage(mockedPage)
@@ -16,11 +27,29 @@ test('shows the collection and opens a design from the grid', async ({ mockedPag
   await expect(shop.cardByDesign('load-bearing-stocks')).toContainText('Load Bearing Stocks')
   await expect(shop.cardByDesign('we-are-bagholders')).toContainText('My Bags Are Getting Heavy')
 
-  await shop.openFirstProduct()
+  // The grid keeps the curated catalogue order, so the featured design is not
+  // necessarily the first card; open the one this test is about explicitly.
+  await shop.openProduct('stonks-only-go-up')
   await expect(mockedPage).toHaveURL(/\/shop\/products\/stonks-only-go-up$/)
   await expect(shop.product).toBeVisible()
   await expect(shop.heading).toHaveText('Stonks Only Go Up')
   await expect(shop.breadcrumb).toHaveText('Stonks Only Go Up')
+
+  // The page ships parseable Product and BreadcrumbList data.
+  const structured = await mockedPage
+    .locator('script[type="application/ld+json"]')
+    .first()
+    .textContent()
+  const parsed = JSON.parse(structured ?? '[]') as Record<string, unknown>[]
+  expect(parsed.some((entry) => entry['@type'] === 'Product')).toBe(true)
+  expect(parsed.some((entry) => entry['@type'] === 'BreadcrumbList')).toBe(true)
+
+  // Every design has its own copy, not the old shared template.
+  const stonksDescription = await shop.description.textContent()
+  await shop.goto('/shop/products/bought-the-dip')
+  const dipDescription = await shop.description.textContent()
+  expect(dipDescription).not.toBe(stonksDescription)
+  expect(dipDescription).toMatch(/falling knife|הסכין הנופלת/)
 })
 
 test('filters the catalogue by colour and print theme', async ({ mockedPage }) => {
@@ -127,10 +156,43 @@ test('keeps the catalogue and product detail contained in both directions', asyn
         await expect(shop.product).toBeVisible()
         await expect(shop.heading).toHaveText('Bought the Dip')
         await expect(shop.price).toBeVisible()
+        // The chart and the policy are the widest new content on the page.
+        await shop.toggleDetail(shop.sizeGuide)
+        await expect(shop.sizeGuideRow('XXL')).toBeVisible()
+        await shop.toggleDetail(shop.detail('returns'))
+        await expect(shop.detail('returns')).toBeVisible()
         await shop.expectLayout(locale === 'en' ? 'ltr' : 'rtl')
       }
     }
   }
+})
+
+test('opens a real size chart, delivery estimate and returns policy', async ({ mockedPage }) => {
+  const shop = new ShopPage(mockedPage)
+  await shop.goto('/shop/products/bought-the-dip')
+
+  // Closed until asked, then opened with the keyboard like any native details.
+  await expect(shop.sizeGuideRow('M')).not.toBeVisible()
+  await shop.toggleDetail(shop.sizeGuide)
+  await expect(shop.sizeGuideRow('M')).toBeVisible()
+  await expect(shop.sizeGuideRow('M')).toContainText('51')
+  await expect(shop.sizeGuideRow('M')).toContainText('ס״מ')
+  await expect(shop.sizeGuideRow('XXL')).toContainText('66')
+  await expect(shop.sizeGuide).toContainText('גזרה רגילה')
+
+  await shop.toggleDetail(shop.detail('delivery'))
+  await expect(shop.detail('delivery')).toContainText('3-7')
+
+  await shop.toggleDetail(shop.detail('returns'))
+  await expect(shop.detail('returns')).toContainText('14 ימים')
+  await expect(shop.detail('returns')).toContainText('דמי ביטול')
+
+  // The English page carries its own copy and the same chart.
+  await shop.goto('/en/shop/products/bought-the-dip')
+  await shop.toggleDetail(shop.sizeGuide)
+  await expect(shop.sizeGuideRow('M')).toContainText('51')
+  await expect(shop.sizeGuideRow('M')).toContainText('cm')
+  await expect(shop.sizeGuide).toContainText('Chest width')
 })
 
 test('saves a design to the wishlist and shows it on the wishlist page', async ({
@@ -200,18 +262,18 @@ test('switches product slides and opens them full screen with zoom', async ({ mo
   const shop = new ShopPage(mockedPage)
   await shop.goto('/shop/products/bought-the-dip')
 
-  await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, חזית')
-  await shop.galleryThumb('back').click()
   await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, גב')
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
+  await shop.galleryThumb('front').click()
+  await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, חזית')
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
 
   await shop.galleryMain.click()
   await expect(shop.galleryViewer).toBeVisible()
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
 
   await shop.galleryNext.click()
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
-  await expect(shop.galleryViewer).toContainText('חזית')
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
+  await expect(shop.galleryViewer).toContainText('גב')
 
   await shop.galleryZoom.click()
   await expect(shop.galleryZoom).toHaveAttribute('aria-pressed', 'true')
@@ -228,20 +290,158 @@ test('moves between product slides with a horizontal touch swipe', async ({ mock
   await shop.galleryMain.click()
   await expect(shop.galleryViewer).toBeVisible()
   await shop.swipeViewer('next')
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
   await shop.swipeViewer('previous')
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
   await shop.galleryClose.click()
   await expect(shop.galleryViewer).toHaveCount(0)
 
   // The slider under the viewer takes the same gesture and does not open it.
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
   await shop.swipeGallery('next')
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
   await expect(shop.galleryViewer).toHaveCount(0)
 
   await shop.swipeGallery('previous')
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp$/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
+})
+
+test('restores filters from a deep link and follows back and forward', async ({
+  mockedPage,
+}) => {
+  const shop = new ShopPage(mockedPage)
+  await shop.goto('/shop?colour=black&theme=slogans&q=moon')
+
+  await expect(shop.card).toHaveCount(1)
+  await expect(shop.cardByDesign('to-the-moon-black')).toBeVisible()
+  await expect(shop.filterColour('black')).toHaveAttribute('aria-pressed', 'true')
+  await expect(shop.filterTheme('slogans')).toHaveAttribute('aria-pressed', 'true')
+  await expect(shop.search).toHaveValue('moon')
+
+  // A filter click is a history entry; clearing the colour leaves the rest.
+  await shop.filterColour('all').click()
+  await expect(mockedPage).toHaveURL(/\/shop\?theme=slogans&q=moon$/)
+  await expect(shop.card).toHaveCount(3)
+
+  await mockedPage.goBack()
+  await expect(shop.filterColour('black')).toHaveAttribute('aria-pressed', 'true')
+  await expect(shop.card).toHaveCount(1)
+
+  await mockedPage.goForward()
+  await expect(shop.card).toHaveCount(3)
+
+  await shop.filterClear.click()
+  await expect(mockedPage).toHaveURL(/\/shop$/)
+  await expect(shop.card).toHaveCount(50)
+
+  await shop.sort.selectOption('name')
+  await expect(mockedPage).toHaveURL(/\/shop\?sort=name$/)
+  await expect(shop.sort).toHaveValue('name')
+  await expect(shop.card).toHaveCount(50)
+  // The name order is locale collation, so the exact first design is checked
+  // in the unit test rather than pinned to one language here.
+})
+
+test('serves a crawlable landing page for every print theme', async ({ mockedPage }) => {
+  const shop = new ShopPage(mockedPage)
+  await shop.goto('/shop/themes/slogans')
+
+  await expect(shop.themeIntro).toBeVisible()
+  await expect(shop.heading).toHaveText('סלוגנים')
+  await expect(shop.themeIntro).toContainText('משפטים קצרים')
+  expect(
+    await mockedPage.locator('link[rel="canonical"]').getAttribute('href'),
+  ).toContain('/shop/themes/slogans')
+  await expect(shop.card).toHaveCount(13)
+  // The theme is locked, so its own chips are not offered.
+  await expect(shop.filterTheme('all')).toHaveCount(0)
+  await expect(shop.filterColour('black')).toBeVisible()
+
+  await mockedPage.goto('/en/shop/themes/bulls-bears')
+  await expect(shop.themeIntro).toContainText('Bulls & Bears')
+  await expect(shop.card).toHaveCount(11)
+
+  const missing = await mockedPage.goto('/shop/themes/not-a-theme')
+  expect(missing?.status()).toBe(404)
+})
+
+for (const width of [360, 768, 1440] as const) {
+  test(`serves an optimized card width for the ${width}px layout`, async ({ mockedPage }) => {
+    await mockedPage.setViewportSize({ width, height: 900 })
+    const optimized: number[] = []
+    const direct: string[] = []
+    mockedPage.on('request', (request) => {
+      const url = new URL(request.url())
+      if (url.pathname === '/_next/image') {
+        const requested = Number(url.searchParams.get('w'))
+        if (Number.isFinite(requested)) optimized.push(requested)
+      } else if (url.pathname.startsWith('/merch/')) {
+        direct.push(url.pathname)
+      }
+    })
+
+    const shop = new ShopPage(mockedPage)
+    await shop.goto('/shop')
+    await expect(shop.card).toHaveCount(50)
+
+    const firstCard = shop.card.first().locator('img').first()
+    await firstCard.scrollIntoViewIfNeeded()
+    await expect(firstCard).toHaveAttribute('src', /\/_next\/image/)
+    await expect(firstCard).toHaveJSProperty('complete', true)
+
+    // The browser picked one of the srcset widths, not the 900px original.
+    const current = (await mockedPage.evaluate(
+      'document.querySelector(\'[data-testid="shop-card"] img\')?.currentSrc',
+    )) as string
+    const chosen = Number(new URL(current, 'http://localhost').searchParams.get('w'))
+    const limits = { 360: 384, 768: 750, 1440: 828 } as const
+    expect(chosen).toBeGreaterThan(0)
+    expect(chosen).toBeLessThanOrEqual(limits[width])
+    expect(optimized.length).toBeGreaterThan(0)
+    // No shop photo bypasses the optimizer.
+    expect(direct).toEqual([])
+  })
+}
+
+test.describe('hover image loading', () => {
+  test.use({ isMobile: true, hasTouch: true })
+
+  test('does not request design front images on a touch device', async ({ mockedPage }) => {
+    const frontRequests: string[] = []
+    mockedPage.on('request', (request) => {
+      if (isFrontImageRequest(new URL(request.url()))) {
+        frontRequests.push(request.url())
+      }
+    })
+
+    const shop = new ShopPage(mockedPage)
+    await shop.goto('/shop')
+    await expect(shop.card).toHaveCount(50)
+
+    // The back photo is the card image; the front is only a hover reveal.
+    expect(frontRequests).toHaveLength(0)
+  })
+})
+
+test('loads a card front image only after pointer intent', async ({ mockedPage }) => {
+  const frontRequests: string[] = []
+  mockedPage.on('request', (request) => {
+    if (isFrontImageRequest(new URL(request.url()))) {
+      frontRequests.push(request.url())
+    }
+  })
+
+  const shop = new ShopPage(mockedPage)
+  await shop.goto('/shop')
+  await expect(shop.card).toHaveCount(50)
+  expect(frontRequests.filter((url) => url.includes('are-you-gonna-short-that'))).toHaveLength(0)
+
+  const frontRequest = mockedPage.waitForRequest((request) =>
+    isFrontImageRequest(new URL(request.url())),
+  )
+  await shop.card.first().hover()
+  await frontRequest
+  await expect(shop.cardFrontImage).toHaveCount(1)
 })
 
 test('rejects malformed carts before any payment work', async ({ mockedPage }) => {

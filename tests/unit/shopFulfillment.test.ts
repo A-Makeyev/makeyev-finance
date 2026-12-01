@@ -137,9 +137,39 @@ describe('admin order view', () => {
       carrier: 'Israel Post',
       trackingNumber: 'IL123',
       shippedNotifiedAt: '2026-11-03T12:01:00.000Z',
+      refundId: null,
+      refundStatus: null,
+      refundAmount: null,
+      refundCurrency: null,
+      refundedAt: null,
+      refundedBy: null,
     })
     expect(view).not.toHaveProperty('paypalCaptureId')
     expect(view).not.toHaveProperty('userId')
+  })
+
+  it('exposes a stored refund with its amount and date', () => {
+    const view = toAdminOrderView(
+      order({
+        status: 'paid',
+        refundId: 'REFUND-1',
+        refundStatus: 'COMPLETED',
+        refundAmount: 104,
+        refundCurrency: 'ILS',
+        refundedAt: new Date('2026-11-05T09:00:00Z'),
+        refundedBy: 'admin@example.com',
+      }),
+    )
+
+    expect(view).toMatchObject({
+      refundId: 'REFUND-1',
+      refundStatus: 'COMPLETED',
+      refundAmount: 104,
+      refundCurrency: 'ILS',
+      refundedAt: '2026-11-05T09:00:00.000Z',
+      refundedBy: 'admin@example.com',
+    })
+    expect(view).not.toHaveProperty('paypalCaptureId')
   })
 
   it('synthesizes one history row for an order stored before the trail existed', () => {

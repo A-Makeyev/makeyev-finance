@@ -8,9 +8,13 @@ const stock = vi.hoisted(() => ({
   beginCapture: vi.fn(),
   abandonCapture: vi.fn(),
 }))
+const notify = vi.hoisted(() => ({ notifyPaidOrder: vi.fn() }))
+const analytics = vi.hoisted(() => ({ recordShopPurchase: vi.fn() }))
 
 vi.mock('@/server/shop/repo', () => repo)
 vi.mock('@/server/shop/stock', () => stock)
+vi.mock('@/server/shop/notify', () => notify)
+vi.mock('@/server/shop/analytics', () => analytics)
 
 import { checkCapturedOrder, settleOrderCapture } from '@/server/shop/settle'
 import type { PayPalCaptureResult } from '@/server/shop/paypal'
@@ -99,9 +103,13 @@ describe('settleOrderCapture', () => {
     repo.markShopOrderPaid.mockReset()
     stock.beginCapture.mockReset()
     stock.abandonCapture.mockReset()
+    notify.notifyPaidOrder.mockReset()
+    analytics.recordShopPurchase.mockReset()
+    analytics.recordShopPurchase.mockResolvedValue(true)
     stock.abandonCapture.mockResolvedValue(undefined)
     stock.beginCapture.mockResolvedValue({ ok: true, order, alreadyPaid: false })
     repo.markShopOrderPaid.mockResolvedValue({ ...order, status: 'paid' })
+    notify.notifyPaidOrder.mockResolvedValue('sent')
   })
 
   it('marks the order paid with the captured identifiers', async () => {
@@ -119,6 +127,21 @@ describe('settleOrderCapture', () => {
       total: 104,
       currency: 'ILS',
     })
+    expect(notify.notifyPaidOrder).toHaveBeenCalledWith('ref-1')
+    expect(analytics.recordShopPurchase).toHaveBeenCalledWith('ref-1')
+  })
+
+  it('does not let a failed receipt undo a completed payment', async () => {
+    notify.notifyPaidOrder.mockRejectedValue(new Error('repo down'))
+
+    const result = await settleOrderCapture({
+      config,
+      orderId: 'ORDER-1',
+      fetchImpl: fetchReturning(completedBody),
+    })
+
+    expect(result).toMatchObject({ ok: true })
+    expect(repo.markShopOrderPaid).toHaveBeenCalled()
   })
 
   it('does not mark a mismatched or incomplete capture paid', async () => {
@@ -144,6 +167,7 @@ describe('settleOrderCapture', () => {
     expect(notComplete).toEqual({ ok: false, reason: 'not_completed' })
     expect(stock.abandonCapture).toHaveBeenCalledWith('ref-1')
     expect(repo.markShopOrderPaid).not.toHaveBeenCalled()
+    expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
   })
 
   it('reports an unknown order before calling PayPal', async () => {
@@ -179,5 +203,9 @@ describe('settleOrderCapture', () => {
       settleOrderCapture({ config, orderId: 'ORDER-1', fetchImpl }),
     ).resolves.toMatchObject({ ok: true })
     expect(fetchImpl).not.toHaveBeenCalled()
+    // The retry still tries the receipt: a paid order with no stamp may have
+    // lost its mail to a crash.
+    expect(notify.notifyPaidOrder).toHaveBeenCalledWith('ref-1')
+    expect(analytics.recordShopPurchase).toHaveBeenCalledWith('ref-1')
   })
 })

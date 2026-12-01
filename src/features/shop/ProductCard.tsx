@@ -1,14 +1,19 @@
 'use client'
 
+import { useState } from 'react'
+import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import { FaArrowLeft, FaArrowRight, FaHeart, FaRegHeart } from 'react-icons/fa'
 import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import {
+  LOW_STOCK_THRESHOLD,
   SHOP_COLOUR_SWATCH,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
+  SHOP_SIZES,
   type ShopDesign,
+  type ShopSize,
 } from './product'
 import { toggleWishlist, useShopState } from './cartStore'
 
@@ -17,47 +22,70 @@ import { toggleWishlist, useShopState } from './cartStore'
  * navigation target; the wishlist control sits above it so the card stays one
  * link plus one button, both keyboard reachable.
  *
- * The second gallery slide fades in on hover, which shows the back print
- * without opening the product. It is decorative, so it is hidden from
- * assistive tech and skipped for reduced-motion users.
+ * The back slide is the card image, because it carries the large print. The
+ * front slide fades in on hover without opening the product. Its file is not
+ * requested until the pointer or keyboard actually shows intent, and only
+ * where hover is supported, so a touch device does not download a second image
+ * per card. It is decorative, so it is hidden from assistive tech and skipped
+ * for reduced-motion users.
  */
+/** Two columns on phones, three on tablets, four on desktop. */
+const CARD_SIZES = '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
+
 export function ProductCard({
   design,
   unitPrice,
+  stock = null,
 }: {
   design: ShopDesign
   unitPrice: number | null
+  stock?: Record<ShopSize, number> | null
 }) {
   const { t, i18n } = useTranslation()
   const state = useShopState()
+  const [showFront, setShowFront] = useState(false)
   const saved = state.wishlist.includes(design.slug)
   const rtl = i18n.dir() === 'rtl'
   const Arrow = rtl ? FaArrowLeft : FaArrowRight
+  const totalStock = stock === null ? null : SHOP_SIZES.reduce((sum, size) => sum + stock[size], 0)
+
+  /** Fetch the front image only for a device that can hover and a real intent. */
+  function revealFront() {
+    if (showFront || typeof window === 'undefined') return
+    if (!window.matchMedia('(hover: hover)').matches) return
+    setShowFront(true)
+  }
 
   return (
     <article
       className="group relative flex h-full flex-col"
       data-testid="shop-card"
       data-product={design.slug}
+      onPointerEnter={revealFront}
+      onFocus={revealFront}
     >
       <div className="relative overflow-hidden rounded-2xl border border-line-soft bg-product">
-        <img
+        <Image
           src={design.gallery[0]}
           alt={design.name}
           width={SHOP_IMAGE_WIDTH}
           height={SHOP_IMAGE_HEIGHT}
+          sizes={CARD_SIZES}
           loading="lazy"
           className="aspect-[4/5] w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
-        <img
-          src={design.gallery[1]}
-          alt=""
-          aria-hidden
-          width={SHOP_IMAGE_WIDTH}
-          height={SHOP_IMAGE_HEIGHT}
-          loading="lazy"
-          className="absolute inset-0 h-full w-full object-contain opacity-0 transition-opacity duration-500 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
-        />
+        {showFront && (
+          <Image
+            src={design.gallery[1]}
+            alt=""
+            aria-hidden
+            fill
+            sizes={CARD_SIZES}
+            loading="lazy"
+            data-testid="shop-card-front-image"
+            className="object-contain opacity-0 transition-opacity duration-500 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
+          />
+        )}
 
         {design.badge && (
           <span className="absolute start-3 top-3 rounded-full bg-soft-black/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur">
@@ -86,6 +114,11 @@ export function ProductCard({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold leading-snug text-ink">{design.name}</h3>
+            {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
+              <p className="mt-1 text-xs font-semibold text-danger" data-testid="shop-card-stock">
+                {totalStock === 0 ? t('shop.soldOut') : t('shop.lowStock')}
+              </p>
+            )}
             <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span

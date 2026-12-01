@@ -17,6 +17,26 @@ export const SHOP_SIZES = ['S', 'M', 'L', 'XL', 'XXL'] as const
 
 export type ShopSize = (typeof SHOP_SIZES)[number]
 
+/**
+ * Flat measurements in centimetres for the one blank every design is printed
+ * on: chest width (armpit to armpit) and body length (collar to hem).
+ *
+ * A standard cotton-tee chart, NOT yet checked against a real shirt. Confirm it
+ * against the supplier's blank before taking real money, the same as the price
+ * and the starting stock. The product page shows these values and the stated
+ * tolerance, so a wrong chart is a returns problem, not a cosmetic one.
+ */
+export const SHOP_SIZE_MEASUREMENTS: Record<ShopSize, { chest: number; length: number }> = {
+  S: { chest: 46, length: 70 },
+  M: { chest: 51, length: 72 },
+  L: { chest: 56, length: 74 },
+  XL: { chest: 61, length: 76 },
+  XXL: { chest: 66, length: 78 },
+}
+
+/** The production tolerance stated next to the chart, in centimetres. */
+export const SHOP_SIZE_TOLERANCE_CM = 2
+
 /** A single order line is capped so a mistyped quantity cannot become a huge charge. */
 export const MAX_SHOP_QUANTITY = 5
 
@@ -26,6 +46,31 @@ export const MAX_CART_QUANTITY = 10
 
 /** A single admin restock is capped so a typo cannot invent a huge inventory. */
 export const MAX_RESTOCK_QUANTITY = 500
+
+/**
+ * At or below this many units a size is flagged as low stock in the admin
+ * panel. It lives here rather than with the server catalogue because the stock
+ * panel is a client component, and a client import must not pull in a server
+ * module. The catalogue record reads the same constant.
+ */
+export const LOW_STOCK_THRESHOLD = 3
+
+/**
+ * The sizes at or below the low-stock threshold, in SHOP_SIZES order.
+ *
+ * A size with no count at all is included: an unknown count is a restock
+ * problem, and hiding it would be worse than flagging it. Zero is included for
+ * the same reason; the panel labels it sold out rather than low.
+ */
+export function lowStockSizes(
+  stock: Record<ShopSize, number>,
+  threshold: number = LOW_STOCK_THRESHOLD,
+): ShopSize[] {
+  return SHOP_SIZES.filter((size) => {
+    const available = stock[size]
+    return !Number.isFinite(available) || available <= threshold
+  })
+}
 
 export type ShopBadge = 'bestseller' | 'new' | 'limited'
 
@@ -66,6 +111,10 @@ export const SHOP_THEMES = [
 
 export type ShopTheme = (typeof SHOP_THEMES)[number]
 
+export function isShopTheme(value: unknown): value is ShopTheme {
+  return typeof value === 'string' && (SHOP_THEMES as readonly string[]).includes(value)
+}
+
 /**
  * Every slide is photographed on the same 4:5 product surface, so the frame,
  * the card and the photo share one shape and one background colour.
@@ -74,8 +123,9 @@ export const SHOP_IMAGE_WIDTH = 900
 export const SHOP_IMAGE_HEIGHT = 1125
 
 /**
- * The design's slides, in viewing order: front, back, and optionally a print
- * close-up. The first one is also the catalogue card image.
+ * The design's slides, in viewing order: back, front, and optionally a print
+ * close-up. The first one is also the catalogue card image, because the back
+ * carries the large print.
  */
 export type ShopGallery = readonly [string, string, ...string[]]
 
@@ -98,8 +148,8 @@ export interface ShopDesign {
 }
 
 const gallery = (slug: string): ShopGallery => [
-  `/merch/shirt-collection/gallery/${slug}-front.webp`,
   `/merch/shirt-collection/gallery/${slug}-back.webp`,
+  `/merch/shirt-collection/gallery/${slug}-front.webp`,
 ]
 
 export const SHOP_DESIGNS: readonly ShopDesign[] = [
@@ -478,6 +528,24 @@ export function filterShopDesigns(
       (theme === null || design.theme === theme) &&
       (needle === '' || design.name.toLocaleLowerCase().includes(needle)),
   )
+}
+
+/** The catalogue order, or alphabetical by print name. */
+export const SHOP_SORTS = ['curated', 'name'] as const
+export type ShopSort = (typeof SHOP_SORTS)[number]
+
+/**
+ * Applies the chosen order to an already filtered list. The curated order is
+ * the catalogue's own sequence and is left untouched; the name order uses the
+ * active locale so Hebrew and English sort by their own collation.
+ */
+export function sortShopDesigns(
+  designs: readonly ShopDesign[],
+  sort: ShopSort,
+  locale = 'en',
+): ShopDesign[] {
+  if (sort === 'curated') return [...designs]
+  return [...designs].sort((a, b) => a.name.localeCompare(b.name, locale))
 }
 
 export function findShopDesign(slug: string): ShopDesign | null {

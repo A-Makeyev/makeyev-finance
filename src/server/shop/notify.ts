@@ -1,21 +1,28 @@
 import type { MailTransport } from '../mail/client'
 import { sendMail } from '../mail/client'
 import { canSendMail } from '../mail/config'
+import { buildReceiptEmail } from '../mail/shopReceipt'
 import { buildShippedEmail } from '../mail/shopOrder'
 import { findShopDesign } from '@/features/shop/product'
-import { findShopOrderByReference, markShopOrderShippedNotified } from './repo'
+import {
+  findShopOrderByReference,
+  markShopOrderReceiptNotified,
+  markShopOrderShippedNotified,
+} from './repo'
 
 /**
- * Emails the buyer once when a paid order is marked shipped.
+ * Buyer emails, sent from the order document rather than from a browser action.
  *
- * The order document is the gate: only a paid, currently-shipped order with an
- * address-like buyer email is notified, and `shippedNotifiedAt` makes a retried
- * save or a repeated action a no-op. A mail failure never undoes the status
- * change the admin made; it is logged by the mail client and reported as
- * skipped, leaving the notification unmarked so a later save can retry it.
+ * The order document is the gate: only a paid order with an address-like buyer
+ * email is notified, and the `shippedNotifiedAt` / `receiptNotifiedAt` stamps
+ * make a retried save, a repeated action or a webhook racing the browser return
+ * a no-op. A mail failure never undoes the payment or the status change; it is
+ * logged by the mail client and reported as skipped, leaving the stamp unset so
+ * a later attempt can retry it.
  */
 
 export type ShippedNotificationResult = 'sent' | 'skipped' | 'not_found'
+export type PaidNotificationResult = 'sent' | 'skipped' | 'not_found'
 
 /** Conservative, matching the app's other "looks like an address" checks. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -56,5 +63,52 @@ export async function notifyShippedOrder(
   }
 
   await markShopOrderShippedNotified(order.referenceId)
+  return 'sent'
+}
+
+/**
+ * Emails the buyer once when the order is paid.
+ *
+ * Called from settlement, so it must never turn a paid order back into an
+ * unpaid one: every failure is reported, not thrown. The stamp is written only
+ * after the provider accepted the message, so the webhook and the browser
+ * return cannot both email the same order.
+ */
+export async function notifyPaidOrder(
+  referenceId: string,
+  transport?: MailTransport,
+): Promise<PaidNotificationResult> {
+  const order = await findShopOrderByReference(referenceId)
+  if (!order || order.status !== 'paid') return 'not_found'
+  if (order.receiptNotifiedAt) return 'skipped'
+
+  const to = order.buyerEmail?.trim()
+  if (!to || !EMAIL_PATTERN.test(to)) return 'skipped'
+  if (!canSendMail()) {
+    console.warn('[shop] payment receipt skipped: mail is not configured')
+    return 'skipped'
+  }
+
+  const content = buildReceiptEmail({
+    locale: order.locale === 'en' ? 'en' : 'he',
+    referenceId: order.referenceId,
+    items: order.items.map((item) => ({
+      name: findShopDesign(item.productId)?.name ?? item.productId,
+      size: item.size,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+    })),
+    shipping: order.shipping,
+    total: order.total,
+  })
+
+  try {
+    await sendMail({ to, ...content }, transport)
+  } catch {
+    // sendMail already logged a short, secret-free code.
+    return 'skipped'
+  }
+
+  await markShopOrderReceiptNotified(order.referenceId)
   return 'sent'
 }

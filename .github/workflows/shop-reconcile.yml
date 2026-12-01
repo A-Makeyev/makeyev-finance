@@ -1,0 +1,40 @@
+name: Shop reconcile
+
+# The safety net for an order whose PayPal return page and webhook were both
+# lost. The same run sends back-in-stock alerts for stock returned by an
+# expired or cancelled hold. The route is POST-only and requires CRON_SECRET.
+#
+# Repository setup:
+# - variable SITE_URL: the deployed origin, e.g. https://example.com
+# - secret CRON_SECRET: the same value as the server's CRON_SECRET
+#
+# Until both exist the job skips with a warning instead of failing every hour.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: shop-reconcile
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: Reconcile stale shop orders and send stock alerts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the reconciliation route
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::SITE_URL variable or CRON_SECRET secret is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --max-time 120 \
+            "$SITE_URL/api/cron/shop-reconcile"

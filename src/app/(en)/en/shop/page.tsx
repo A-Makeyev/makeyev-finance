@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { LocaleShell } from '../LocaleShell'
 import { ShopCatalogue } from '@/features/shop/ShopCatalogue'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
+import { getStockSnapshot } from '@/server/shop/stock'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -15,11 +16,20 @@ export const metadata: Metadata = {
 
 /** Price and credentials come from server env, so this page is not baked at build. */
 export const dynamic = 'force-dynamic'
-export default function Page() {
+export default async function Page() {
   const pricing = getShopPricing()
+  const stock = await getStockSnapshot().catch((error: unknown) => {
+    console.error(
+      `[shop] catalogue stock lookup failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`,
+    )
+    return null
+  })
   return (
     <LocaleShell>
       <ShopCatalogue
+        stock={stock}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
         paypalReady={getPayPalConfig() !== null}

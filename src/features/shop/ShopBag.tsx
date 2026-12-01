@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import { FaMinus, FaPlus, FaShoppingBag, FaTrashAlt } from 'react-icons/fa'
 import { Link, useSearchParams } from '@/router'
@@ -14,6 +15,7 @@ import {
 } from './product'
 import { shopOrderTotal } from './order'
 import { requestShopCheckout } from './checkout'
+import { trackShopEvent } from './analytics'
 import {
   cartUnits,
   removeFromCart,
@@ -54,11 +56,14 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
   async function startCheckout() {
     setPending(true)
     setError(null)
+    trackShopEvent('checkout_start')
     const result = await requestShopCheckout(state.cart, locale)
     if (!result.ok) {
       setError(
         result.error === 'sold_out'
-          ? t('shop.soldOutError')
+          ? result.sizes.length > 0
+            ? t('shop.soldOutSizes', { sizes: result.sizes.join(', ') })
+            : t('shop.soldOutError')
           : result.error === 'rate_limited'
             ? t('shop.rateLimited')
             : result.error === 'unavailable'
@@ -135,11 +140,12 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
                 if (!design) return null
                 return (
                   <li key={`${line.productId}:${line.size}`} className="flex gap-4 py-5" data-testid="shop-bag-line">
-                    <img
+                    <Image
                       src={design.gallery[0]}
                       alt={design.name}
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
+                      sizes="96px"
                       className="aspect-[4/5] w-24 shrink-0 rounded-xl border border-line-soft bg-product object-contain"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">

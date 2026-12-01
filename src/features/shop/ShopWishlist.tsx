@@ -2,23 +2,44 @@
 
 import { useTranslation } from 'react-i18next'
 import { FaRegHeart } from 'react-icons/fa'
-import { Link } from '@/router'
-import { SHOP_DESIGNS } from './product'
+import { Link, useSearchParams } from '@/router'
+import { SHOP_DESIGNS, type ShopSize } from './product'
 import { useShopState } from './cartStore'
 import { ProductCard } from './ProductCard'
 import { ShopHeader } from './ShopHeader'
+import { ShopStockNotify } from './ShopStockNotify'
 
 interface ShopWishlistProps {
   unitPrice: number | null
   shipping: number | null
   paypalReady: boolean
+  stock: Record<ShopSize, number> | null
+  stockNotifyReady: boolean
 }
 
+const NOTICE_KEYS = {
+  confirmed: 'shop.stockNotify.confirmed',
+  unsubscribed: 'shop.stockNotify.unsubscribed',
+  invalid: 'shop.stockNotify.invalid',
+} as const
+
 /** Saved designs for this browser, in catalogue order. */
-export function ShopWishlist({ unitPrice, shipping, paypalReady }: ShopWishlistProps) {
+export function ShopWishlist({
+  unitPrice,
+  shipping,
+  paypalReady,
+  stock,
+  stockNotifyReady,
+}: ShopWishlistProps) {
   const { t } = useTranslation()
+  const [params] = useSearchParams()
   const state = useShopState()
   const saved = SHOP_DESIGNS.filter((design) => state.wishlist.includes(design.slug))
+  const notify = params.get('notify')
+  const noticeKey =
+    notify === 'confirmed' || notify === 'unsubscribed' || notify === 'invalid'
+      ? NOTICE_KEYS[notify]
+      : null
 
   return (
     <main className="below-chrome min-h-screen bg-surface-page pb-24">
@@ -35,6 +56,16 @@ export function ShopWishlist({ unitPrice, shipping, paypalReady }: ShopWishlistP
             </p>
           )}
         </div>
+
+        {noticeKey && (
+          <p
+            role="status"
+            className="mt-6 rounded-xl border border-line-soft bg-surface-card px-4 py-3 text-sm text-ink"
+            data-testid="shop-wishlist-notice"
+          >
+            {t(noticeKey)}
+          </p>
+        )}
 
         {saved.length === 0 ? (
           <div
@@ -59,13 +90,16 @@ export function ShopWishlist({ unitPrice, shipping, paypalReady }: ShopWishlistP
             </Link>
           </div>
         ) : (
-          <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-            {saved.map((design) => (
-              <li key={design.slug}>
-                <ProductCard design={design} unitPrice={unitPrice} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+              {saved.map((design) => (
+                <li key={design.slug}>
+                  <ProductCard design={design} unitPrice={unitPrice} />
+                </li>
+              ))}
+            </ul>
+            <ShopStockNotify saved={saved} stock={stock} ready={stockNotifyReady} />
+          </>
         )}
       </div>
     </main>

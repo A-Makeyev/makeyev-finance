@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import {
+  EMPTY_SHOP_FILTERS,
+  MAX_SHOP_QUERY_LENGTH,
+  hasShopFilters,
+  parseShopFilters,
+  serializeShopFilters,
+} from '@/features/shop/filters'
+import {
+  SHOP_COLOURS,
+  SHOP_DESIGNS,
+  SHOP_THEMES,
+  sortShopDesigns,
+} from '@/features/shop/product'
+
+describe('catalogue URL filters', () => {
+  it('reads a full filter set with or without the leading question mark', () => {
+    expect(parseShopFilters('?colour=black&theme=slogans&q=moon&sort=name')).toEqual({
+      colour: 'black',
+      theme: 'slogans',
+      query: 'moon',
+      sort: 'name',
+    })
+    expect(parseShopFilters('colour=black&theme=slogans&q=moon')).toEqual({
+      colour: 'black',
+      theme: 'slogans',
+      query: 'moon',
+      sort: 'curated',
+    })
+  })
+
+  it('ignores unknown and repeated values instead of passing them through', () => {
+    expect(parseShopFilters('?colour=purple&theme=stocks&q=')).toEqual(EMPTY_SHOP_FILTERS)
+    expect(parseShopFilters('?colour=black&colour=navy').colour).toBe('black')
+    expect(parseShopFilters('?utm_source=newsletter').query).toBe('')
+  })
+
+  it('trims the query and caps its length', () => {
+    expect(parseShopFilters('?q=%20%20moon%20%20').query).toBe('moon')
+    expect(parseShopFilters(`?q=${'a'.repeat(MAX_SHOP_QUERY_LENGTH + 5)}`).query).toHaveLength(
+      MAX_SHOP_QUERY_LENGTH,
+    )
+  })
+
+  it('serializes only the filters that are set, keeping clear URLs clean', () => {
+    expect(serializeShopFilters(EMPTY_SHOP_FILTERS)).toBe('')
+    expect(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, colour: 'black' })).toBe('?colour=black')
+    expect(
+      serializeShopFilters({ colour: 'black', theme: 'slogans', query: 'moon', sort: 'name' }),
+    ).toBe('?colour=black&theme=slogans&q=moon&sort=name')
+  })
+
+  it('round-trips every colour and theme the catalogue offers', () => {
+    for (const colour of SHOP_COLOURS) {
+      expect(parseShopFilters(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, colour })).colour).toBe(
+        colour,
+      )
+    }
+    for (const theme of SHOP_THEMES) {
+      expect(parseShopFilters(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, theme })).theme).toBe(
+        theme,
+      )
+    }
+  })
+
+  it('knows when any filter is active', () => {
+    expect(hasShopFilters(EMPTY_SHOP_FILTERS)).toBe(false)
+    expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, query: 'moon' })).toBe(true)
+    expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, colour: 'black' })).toBe(true)
+    expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, theme: 'slogans' })).toBe(true)
+    expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, sort: 'name' })).toBe(true)
+  })
+
+  it('ignores an unknown sort and falls back to the curated order', () => {
+    expect(parseShopFilters('?sort=price').sort).toBe('curated')
+    expect(parseShopFilters('?sort=name').sort).toBe('name')
+  })
+
+  it('sorts by name without rebuilding the curated order, and copies the list', () => {
+    const curated = SHOP_DESIGNS.slice(0, 5)
+    const untouched = sortShopDesigns(curated, 'curated')
+    expect(untouched.map((design) => design.slug)).toEqual(curated.map((design) => design.slug))
+    expect(untouched).not.toBe(curated)
+
+    const byName = sortShopDesigns(SHOP_DESIGNS, 'name')
+    expect(byName).toHaveLength(SHOP_DESIGNS.length)
+    expect(byName[0].name.localeCompare(byName[1].name)).toBeLessThanOrEqual(0)
+    expect(SHOP_DESIGNS.map((design) => design.slug)).not.toEqual(
+      byName.map((design) => design.slug),
+    )
+  })
+})

@@ -38,6 +38,13 @@ export interface AdminOrderView {
   carrier: string | null
   trackingNumber: string | null
   shippedNotifiedAt: string | null
+  /** Set once PayPal accepted a full refund. */
+  refundId: string | null
+  refundStatus: string | null
+  refundAmount: number | null
+  refundCurrency: string | null
+  refundedAt: string | null
+  refundedBy: string | null
 }
 
 /**
@@ -86,6 +93,12 @@ export function toAdminOrderView(order: ShopOrderDoc): AdminOrderView {
     carrier: order.carrier ?? null,
     trackingNumber: order.trackingNumber ?? null,
     shippedNotifiedAt: order.shippedNotifiedAt?.toISOString() ?? null,
+    refundId: order.refundId ?? null,
+    refundStatus: order.refundStatus ?? null,
+    refundAmount: order.refundAmount ?? null,
+    refundCurrency: order.refundCurrency ?? null,
+    refundedAt: order.refundedAt?.toISOString() ?? null,
+    refundedBy: order.refundedBy ?? null,
   }
 }
 

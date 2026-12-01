@@ -1,7 +1,12 @@
-import type { WithId } from 'mongodb'
+import type { Filter, WithId } from 'mongodb'
 import type { ShopFulfillmentStatus } from '@/features/shop/fulfillment'
 import { getDb } from '../auth/mongo'
 import type { ShopOrderDoc, ShopOrderPaidDetails } from './types'
+import {
+  ADMIN_ORDERS_PAGE_SIZE,
+  MAX_ADMIN_ORDER_QUERY_LENGTH,
+  MAX_ADMIN_ORDERS_PAGE_SIZE,
+} from './orderSearch'
 
 /**
  * Mongo access for shop orders.
@@ -26,6 +31,8 @@ function ensureIndexes(): Promise<void> {
         await collection.createIndex({ createdAt: -1 })
         // The admin fulfilment list reads paid orders newest-first.
         await collection.createIndex({ status: 1, paidAt: -1 })
+        // One refund per order; a retried request must not create a second one.
+        await collection.createIndex({ refundId: 1 }, { unique: true, sparse: true })
       })
       .then(() => undefined)
       .catch((error: unknown) => {
@@ -59,19 +66,116 @@ export async function findShopOrderByReference(
 }
 
 /**
- * Paid orders for the admin fulfilment view, newest payment first. Bounded so
- * a route cannot accidentally load the whole order history; the cap is far
- * above a small shop's weekly volume and is stated on the page.
+ * An unpaid order older than this is worth asking PayPal about. A hold lasts an
+ * hour, so this catches an order whose return page and webhook were both lost
+ * before its stock is released as abandoned.
+ */
+export const STALE_UNPAID_ORDER_MS = 30 * 60 * 1000
+
+/**
+ * Created or capturing orders whose hold expired, or which have been waiting
+ * long enough that a missed webhook is more likely than a slow buyer. Paid and
+ * failed orders are excluded: only money that PayPal may already have taken
+ * needs a second look.
+ */
+export async function listStaleUnpaidOrders(
+  now = Date.now(),
+  limit = 50,
+): Promise<WithId<ShopOrderDoc>[]> {
+  await ensureIndexes()
+  const match: Filter<ShopOrderDoc> = {
+    status: { $in: ['created', 'capturing'] },
+    $or: [
+      { holdExpiresAt: { $lte: new Date(now) } },
+      { createdAt: { $lte: new Date(now - STALE_UNPAID_ORDER_MS) } },
+    ],
+  }
+  return (await getDb())
+    .collection<ShopOrderDoc>(COLLECTION)
+    .find(match)
+    .sort({ createdAt: 1 })
+    .limit(Math.min(200, Math.max(1, limit)))
+    .toArray()
+}
+
+export interface ShopOrderSearchOptions {
+  /** Order reference or buyer email, matched case-insensitively. */
+  query?: string
+  /** `null` or omitted means every fulfilment status. */
+  status?: ShopFulfillmentStatus | null
+  page?: number
+  pageSize?: number
+}
+
+export interface ShopOrderSearchPage {
+  orders: WithId<ShopOrderDoc>[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+/** Makes a user query a literal substring, never a regular expression. */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/**
+ * Paid orders for the admin fulfilment view, newest payment first, with the
+ * search, status filter and pagination the admin page offers.
+ *
+ * Only paid orders are ever returned. Orders stored before fulfilment existed
+ * have no status field and count as unfulfilled, which is how the page has
+ * always displayed them. A query is matched as a literal substring against our
+ * reference and the buyer's email, so a buyer can never be found by another
+ * order's data and a regex character cannot widen the search.
+ */
+export async function searchPaidShopOrders(
+  options: ShopOrderSearchOptions = {},
+): Promise<ShopOrderSearchPage> {
+  await ensureIndexes()
+  const pageSize = Math.min(
+    MAX_ADMIN_ORDERS_PAGE_SIZE,
+    Math.max(1, Math.trunc(options.pageSize ?? ADMIN_ORDERS_PAGE_SIZE)),
+  )
+  const page = Math.max(1, Math.trunc(options.page ?? 1))
+  const conditions: Filter<ShopOrderDoc>[] = [{ status: 'paid' }]
+
+  const query = (options.query ?? '').trim().slice(0, MAX_ADMIN_ORDER_QUERY_LENGTH)
+  if (query !== '') {
+    const pattern = new RegExp(escapeRegex(query), 'i')
+    conditions.push({ $or: [{ referenceId: pattern }, { buyerEmail: pattern }] })
+  }
+  if (options.status === 'unfulfilled') {
+    conditions.push({
+      $or: [{ fulfillmentStatus: 'unfulfilled' }, { fulfillmentStatus: { $exists: false } }],
+    })
+  } else if (options.status) {
+    conditions.push({ fulfillmentStatus: options.status })
+  }
+
+  const match: Filter<ShopOrderDoc> = { $and: conditions }
+  const collection = (await getDb()).collection<ShopOrderDoc>(COLLECTION)
+  const total = await collection.countDocuments(match)
+  // Clamp a stale page (a link to page 9 after orders were removed) to the
+  // last real page instead of rendering an empty list and a false page number.
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const resolvedPage = Math.min(page, pages)
+  const orders = await collection
+    .find(match)
+    .sort({ paidAt: -1, createdAt: -1 })
+    .skip((resolvedPage - 1) * pageSize)
+    .limit(pageSize)
+    .toArray()
+  return { orders, total, page: resolvedPage, pageSize }
+}
+
+/**
+ * A bounded paid-order list, kept for callers that do not need paging. The cap
+ * is far above a small shop's weekly volume.
  */
 export async function listPaidShopOrders(limit = 100): Promise<WithId<ShopOrderDoc>[]> {
-  await ensureIndexes()
-  const db = await getDb()
-  return db
-    .collection<ShopOrderDoc>(COLLECTION)
-    .find({ status: 'paid' })
-    .sort({ paidAt: -1, createdAt: -1 })
-    .limit(limit)
-    .toArray()
+  const { orders } = await searchPaidShopOrders({ pageSize: limit })
+  return orders
 }
 
 export interface ShopFulfillmentUpdate {
@@ -127,10 +231,69 @@ export async function markShopOrderShippedNotified(referenceId: string): Promise
 }
 
 /**
+ * Records that the payment receipt was accepted for this order. Only a paid
+ * order can be marked, and the timestamp is what makes a repeated settlement
+ * or a webhook racing the browser return a no-op.
+ */
+export async function markShopOrderReceiptNotified(referenceId: string): Promise<boolean> {
+  await ensureIndexes()
+  const db = await getDb()
+  const result = await db.collection<ShopOrderDoc>(COLLECTION).updateOne(
+    { referenceId, status: 'paid' },
+    { $set: { receiptNotifiedAt: new Date() } },
+  )
+  return result.matchedCount > 0
+}
+
+/**
  * Marks a created order paid. Repeating the call is safe: once paid, the stored
  * capture details are kept and the existing document is returned. A stale or
  * mismatched amount is refused by the caller before this point.
  */
+export interface ShopRefundUpdate {
+  refundId: string
+  status: string
+  amount: number | null
+  currency: string | null
+  /** The admin who issued the refund; stored for the record. */
+  byEmail: string | null
+}
+
+/**
+ * Stores an accepted full refund on a paid order, once.
+ *
+ * The filter requires `refundId` to be absent, so two admins (or a double
+ * click) cannot overwrite the first refund record. A concurrent retry that
+ * finds the record already written reports success, because PayPal's
+ * idempotency key makes it the same refund.
+ */
+export async function markShopOrderRefunded(
+  referenceId: string,
+  refund: ShopRefundUpdate,
+): Promise<boolean> {
+  await ensureIndexes()
+  const collection = (await getDb()).collection<ShopOrderDoc>(COLLECTION)
+  const result = await collection.updateOne(
+    { referenceId, status: 'paid', refundId: { $exists: false } },
+    {
+      $set: {
+        refundId: refund.refundId,
+        refundStatus: refund.status,
+        refundAmount: refund.amount,
+        refundCurrency: refund.currency,
+        refundedAt: new Date(),
+        refundedBy: refund.byEmail,
+      },
+    },
+  )
+  if (result.matchedCount > 0) return true
+  const existing = await collection.findOne(
+    { referenceId },
+    { projection: { refundId: 1 } },
+  )
+  return Boolean(existing?.refundId)
+}
+
 export async function markShopOrderPaid(
   referenceId: string,
   details: ShopOrderPaidDetails,

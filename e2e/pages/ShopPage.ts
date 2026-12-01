@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import type { ShopColour, ShopTheme } from '../../src/features/shop/product'
+import type { ShopColour, ShopSize, ShopTheme } from '../../src/features/shop/product'
 
 export class ShopPage {
   readonly page: Page
@@ -10,8 +10,11 @@ export class ShopPage {
   readonly searchClear: Locator
   readonly filterCount: Locator
   readonly filterClear: Locator
+  readonly sort: Locator
   readonly filterEmpty: Locator
   readonly filterEmptyClear: Locator
+  readonly themeIntro: Locator
+  readonly cardFrontImage: Locator
   readonly grid: Locator
   readonly card: Locator
   readonly viewProduct: Locator
@@ -39,7 +42,9 @@ export class ShopPage {
   readonly galleryPrevious: Locator
   readonly galleryZoom: Locator
   readonly price: Locator
+  readonly description: Locator
   readonly size: Locator
+  readonly sizeGuide: Locator
   readonly addToBag: Locator
   readonly buyNow: Locator
   readonly unavailable: Locator
@@ -56,8 +61,11 @@ export class ShopPage {
     this.searchClear = page.getByTestId('shop-search-clear')
     this.filterCount = page.getByTestId('shop-filter-count')
     this.filterClear = page.getByTestId('shop-filter-clear')
+    this.sort = page.getByTestId('shop-sort')
     this.filterEmpty = page.getByTestId('shop-filter-empty')
     this.filterEmptyClear = page.getByTestId('shop-filter-empty-clear')
+    this.themeIntro = page.getByTestId('shop-theme-intro')
+    this.cardFrontImage = page.getByTestId('shop-card-front-image')
     this.grid = page.getByTestId('shop-grid')
     this.card = page.getByTestId('shop-card')
     this.viewProduct = page.getByTestId('shop-view-product')
@@ -85,7 +93,9 @@ export class ShopPage {
     this.galleryPrevious = page.getByTestId('shop-gallery-previous')
     this.galleryZoom = page.getByTestId('shop-gallery-zoom')
     this.price = page.getByTestId('shop-price')
+    this.description = page.getByTestId('shop-description')
     this.size = page.getByTestId('shop-size-S')
+    this.sizeGuide = page.getByTestId('shop-size-guide')
     this.addToBag = page.getByTestId('shop-add-to-bag')
     this.buyNow = page.getByTestId('shop-buy-now')
     this.unavailable = page.getByTestId('shop-unavailable')
@@ -113,6 +123,22 @@ export class ShopPage {
 
   galleryThumb(key: 'front' | 'back' | 'detail'): Locator {
     return this.page.getByTestId(`shop-gallery-thumb-${key}`)
+  }
+
+  /** One row of the size chart, e.g. the `M` row with its chest and length. */
+  sizeGuideRow(size: ShopSize): Locator {
+    return this.page.getByTestId(`shop-size-guide-${size}`)
+  }
+
+  /** A product-page details block: shipping, delivery, returns or care. */
+  detail(key: 'shipping' | 'delivery' | 'returns' | 'care'): Locator {
+    return this.page.getByTestId(`shop-detail-${key}`)
+  }
+
+  /** Opens a native `<details>` block the way a keyboard user would. */
+  async toggleDetail(locator: Locator) {
+    await locator.locator('summary').focus()
+    await this.page.keyboard.press('Enter')
   }
 
   /**
@@ -171,6 +197,11 @@ export class ShopPage {
 
   async openFirstProduct() {
     await this.viewProduct.first().click()
+  }
+
+  /** Opens one named design from the grid, whatever its position in it. */
+  async openProduct(slug: string) {
+    await this.cardByDesign(slug).getByTestId('shop-view-product').click()
   }
 
   async openBag() {

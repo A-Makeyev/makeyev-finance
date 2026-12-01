@@ -20,7 +20,17 @@
  * collection (plus an admin editor) is a data-model change, not a config tweak.
  */
 
-import { SHOP_DESIGNS, SHOP_SIZES, type ShopSize } from '@/features/shop/product'
+import {
+  LOW_STOCK_THRESHOLD,
+  SHOP_DESIGNS,
+  SHOP_SIZES,
+  type ShopSize,
+} from '@/features/shop/product'
+
+// Kept re-exported here because the catalogue record is where callers expect
+// the commercial fields; the constant itself lives with the client-safe shop
+// constants so the admin stock panel can read it without importing this module.
+export { LOW_STOCK_THRESHOLD }
 
 export type ShopProductStatus = 'active' | 'archived'
 
@@ -38,8 +48,6 @@ export const DEMO_STOCK_BY_SIZE: Record<ShopSize, number> = {
   XL: 12,
   XXL: 8,
 }
-/** At or below this count a size is worth flagging as low stock. */
-export const LOW_STOCK_THRESHOLD = 3
 
 export interface ShopProductRecord {
   /** Stable warehouse id; never changes when the design name does. */

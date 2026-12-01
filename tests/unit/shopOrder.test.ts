@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { parseShopOrderRequest, shopOrderTotal, stockBySize } from '@/features/shop/order'
+import {
+  parseShopOrderRequest,
+  shopOrderTotal,
+  soldOutSizes,
+  stockBySize,
+} from '@/features/shop/order'
 import { MAX_CART_QUANTITY, MAX_SHOP_QUANTITY } from '@/features/shop/product'
 import { formatPayPalAmount, parseShopPricing } from '@/server/shop/config'
 
@@ -108,6 +113,28 @@ describe('stockBySize', () => {
         { size: 'M', quantity: 1 },
       ]),
     ).toEqual({ S: 1, M: 3, L: 0, XL: 0, XXL: 0 })
+  })
+})
+
+describe('soldOutSizes', () => {
+  it('names every size whose demand is above what is left, in size order', () => {
+    expect(
+      soldOutSizes(
+        { S: 1, M: 2, L: 0, XL: 3, XXL: 0 },
+        { S: 1, M: 1, L: 5, XL: 0, XXL: 0 },
+      ),
+    ).toEqual(['M', 'XL'])
+  })
+
+  it('treats an exact match as available and a zero cart line as fine', () => {
+    expect(
+      soldOutSizes({ S: 2, M: 0, L: 0, XL: 0, XXL: 0 }, { S: 2, M: 0, L: 0, XL: 0, XXL: 0 }),
+    ).toEqual([])
+  })
+
+  it('treats a size with no stock record as sold out rather than available', () => {
+    const stock = { S: 3, M: 3, L: 3, XL: 3 } as Record<'S' | 'M' | 'L' | 'XL' | 'XXL', number>
+    expect(soldOutSizes({ S: 1, M: 0, L: 0, XL: 0, XXL: 1 }, stock)).toEqual(['XXL'])
   })
 })
 

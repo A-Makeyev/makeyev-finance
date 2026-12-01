@@ -70,14 +70,20 @@ export function getShopPricing(
  * PayPal credentials. `PAYPAL_ENV` defaults to sandbox so a half-configured
  * deployment can never take live money by accident; switching to live is an
  * explicit value.
+ *
+ * The `paypal demo` folder (and many PayPal samples) names the same values
+ * `PAYPAL_MODE` and `PAYPAL_SECRET_KEY`. Both spellings are accepted so a
+ * working pair can be moved in without renaming, while the canonical names win
+ * if a deployment sets both.
  */
 export function getPayPalConfig(
   env: Record<string, string | undefined> = process.env,
 ): PayPalConfig | null {
   const clientId = env.PAYPAL_CLIENT_ID?.trim()
-  const clientSecret = env.PAYPAL_CLIENT_SECRET?.trim()
+  const clientSecret =
+    env.PAYPAL_CLIENT_SECRET?.trim() || env.PAYPAL_SECRET_KEY?.trim()
   if (!clientId || !clientSecret) return null
-  const mode = env.PAYPAL_ENV?.trim().toLowerCase()
+  const mode = (env.PAYPAL_ENV ?? env.PAYPAL_MODE)?.trim().toLowerCase()
   const baseUrl = mode === 'live' ? LIVE_BASE_URL : SANDBOX_BASE_URL
   return {
     clientId,

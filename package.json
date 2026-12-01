@@ -17,6 +17,8 @@
     "seed": "node scripts/seed-dev.mjs",
     "auth:doctor": "node --env-file-if-exists=.env scripts/auth-doctor.mjs",
     "mail:doctor": "node --env-file-if-exists=.env scripts/mail-doctor.mjs",
+    "paypal:doctor": "node --env-file-if-exists=.env scripts/paypal-doctor.mjs",
+    "paypal:webhook": "node --env-file-if-exists=.env scripts/paypal-webhook.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -38,6 +38,10 @@ services:
       # Where contact-form submissions go (defaults to the site's own inbox).
       - key: CONTACT_TO_EMAIL
         sync: false
+      # Shared secret for POST /api/cron/shop-reconcile. The scheduled GitHub
+      # workflow sends it as a bearer token; without it the route returns 503.
+      - key: CRON_SECRET
+        sync: false
       # Optional override. The public origin is compiled in (see DEPLOY_ORIGINS
       # in src/server/auth/config.ts), so a deploy needs no value; set this only
       # for an origin that list does not name (e.g. a preview deploy).

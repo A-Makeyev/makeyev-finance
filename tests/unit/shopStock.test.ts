@@ -2,7 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { MongoClient, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import type { ShopOrderDoc } from '@/server/shop/types'
-import type { ShopSize } from '@/features/shop/product'
+import {
+  LOW_STOCK_THRESHOLD,
+  lowStockSizes,
+  type ShopSize,
+} from '@/features/shop/product'
+import { en } from '@/i18n/en'
+import { he } from '@/i18n/he'
 import { DEMO_STOCK_BY_SIZE } from '@/server/shop/catalog'
 
 const database = vi.hoisted(() => ({ db: null as Db | null }))
@@ -271,5 +277,35 @@ describe('beginCapture', () => {
       ok: true,
       alreadyPaid: true,
     })
+  })
+})
+
+describe('low stock summary', () => {
+  it('flags zero, one and exactly the threshold, but not a size just above it', () => {
+    expect(
+      lowStockSizes({
+        S: 0,
+        M: 1,
+        L: LOW_STOCK_THRESHOLD,
+        XL: LOW_STOCK_THRESHOLD + 1,
+        XXL: 40,
+      }),
+    ).toEqual(['S', 'M', 'L'])
+  })
+
+  it('keeps SHOP_SIZES order and accepts a different threshold', () => {
+    expect(lowStockSizes({ S: 4, M: 0, L: 2, XL: 9, XXL: 1 }, 1)).toEqual(['M', 'XXL'])
+  })
+
+  it('treats a missing count as needing restock rather than hiding it', () => {
+    const stock = { S: 10, M: 10, L: 10, XL: 10 } as Record<ShopSize, number>
+    expect(lowStockSizes(stock)).toEqual(['XXL'])
+  })
+
+  it('has both low-stock strings, with the size placeholder, in both languages', () => {
+    for (const locale of [en, he]) {
+      expect(locale.translation.shop.admin.stock.low.trim()).not.toBe('')
+      expect(locale.translation.shop.admin.stock.lowSummary).toContain('{{sizes}}')
+    }
   })
 })

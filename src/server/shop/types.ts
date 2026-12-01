@@ -66,8 +66,23 @@ export interface ShopOrderDoc {
    * save or a page refresh cannot email the buyer twice.
    */
   shippedNotifiedAt?: Date | null
+  /**
+   * Set only after the mailer accepted the payment receipt, so the browser
+   * return and the webhook settling the same order cannot both email it.
+   */
+  receiptNotifiedAt?: Date | null
   /** The language the buyer checked out in, for the shipping notification. */
   locale?: 'he' | 'en'
+  /** PayPal's refund id; set once a full refund is accepted. */
+  refundId?: string | null
+  /** PayPal's refund state at the time it was accepted, e.g. COMPLETED. */
+  refundStatus?: string | null
+  /** The refunded amount and currency, copied from PayPal's response. */
+  refundAmount?: number | null
+  refundCurrency?: string | null
+  refundedAt?: Date | null
+  /** The admin account that issued the refund. */
+  refundedBy?: string | null
   buyerEmail: string | null
   shippingAddress: ShopShippingAddress | null
   createdAt: Date

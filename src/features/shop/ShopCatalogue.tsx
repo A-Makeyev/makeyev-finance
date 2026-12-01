@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import { FaSearch, FaTimes } from 'react-icons/fa'
 import { Link } from '@/router'
@@ -12,9 +13,18 @@ import {
   SHOP_IMAGE_WIDTH,
   SHOP_THEMES,
   filterShopDesigns,
-  type ShopColour,
+  sortShopDesigns,
+  type ShopSize,
+  type ShopSort,
   type ShopTheme,
 } from './product'
+import {
+  EMPTY_SHOP_FILTERS,
+  hasShopFilters,
+  parseShopFilters,
+  serializeShopFilters,
+  type ShopFilters,
+} from './filters'
 import { ProductCard } from './ProductCard'
 import { ShopHeader } from './ShopHeader'
 
@@ -59,26 +69,64 @@ interface ShopCatalogueProps {
   unitPrice: number | null
   shipping: number | null
   paypalReady: boolean
+  stock?: Record<ShopSize, number> | null
+  /** A theme landing page: the theme is fixed and its chips are hidden. */
+  lockedTheme?: ShopTheme
 }
 
 /**
  * The collection index: a compact editorial hero, then the design grid. The
- * filters stay client-side so the full catalogue is still rendered for search
- * engines and the curated grid order is never rebuilt by the server.
+ * filters live in the URL, so a filtered view can be linked, reopened and
+ * walked back with the browser buttons. They are applied on the client rather
+ * than the server so the full catalogue stays in the HTML for search engines
+ * and the curated grid order is never rebuilt.
  */
-export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogueProps) {
-  const { t } = useTranslation()
-  const [colour, setColour] = useState<ShopColour | null>(null)
-  const [theme, setTheme] = useState<ShopTheme | null>(null)
-  const [query, setQuery] = useState('')
-  const designs = filterShopDesigns(SHOP_DESIGNS, colour, theme, query)
-  const filtered = colour !== null || theme !== null || query.trim() !== ''
+export function ShopCatalogue({
+  unitPrice,
+  shipping,
+  paypalReady,
+  stock = null,
+  lockedTheme,
+}: ShopCatalogueProps) {
+  const { t, i18n } = useTranslation()
+  const [filters, setFilters] = useState<ShopFilters>(
+    lockedTheme ? { ...EMPTY_SHOP_FILTERS, theme: lockedTheme } : EMPTY_SHOP_FILTERS,
+  )
+
+  // Read the deep link after hydration, then follow back/forward. A theme page
+  // always reapplies its own theme even if the URL names another one.
+  useEffect(() => {
+    function applyUrl() {
+      const fromUrl = parseShopFilters(window.location.search)
+      setFilters(lockedTheme ? { ...fromUrl, theme: lockedTheme } : fromUrl)
+    }
+    applyUrl()
+    window.addEventListener('popstate', applyUrl)
+    return () => window.removeEventListener('popstate', applyUrl)
+  }, [lockedTheme])
+
+  /**
+   * Filter clicks create history entries; typing replaces the current one so a
+   * search of ten characters does not leave ten back-button stops.
+   */
+  function commitFilters(next: ShopFilters, mode: 'push' | 'replace') {
+    const resolved = lockedTheme ? { ...next, theme: lockedTheme } : next
+    setFilters(resolved)
+    const url = `${window.location.pathname}${serializeShopFilters(resolved)}${window.location.hash}`
+    if (mode === 'push') window.history.pushState(null, '', url)
+    else window.history.replaceState(null, '', url)
+  }
+
+  const designs = sortShopDesigns(
+    filterShopDesigns(SHOP_DESIGNS, filters.colour, filters.theme, filters.query),
+    filters.sort,
+    i18n.language,
+  )
+  const filtered = hasShopFilters(filters)
   const featured = SHOP_DESIGNS.find((design) => design.featured) ?? SHOP_DESIGNS[0]
 
   function resetFilters() {
-    setColour(null)
-    setTheme(null)
-    setQuery('')
+    commitFilters(EMPTY_SHOP_FILTERS, 'push')
   }
 
   return (
@@ -86,6 +134,19 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
       <ShopHeader unitPrice={unitPrice} shipping={shipping} paypalReady={paypalReady} />
 
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+        {lockedTheme ? (
+          <section className="mt-8 max-w-2xl" data-testid="shop-theme-intro">
+            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-ink-muted">
+              {t('shop.themesLabel')}
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              {t(`shop.themePages.${lockedTheme}.title`)}
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-ink-muted sm:text-base">
+              {t(`shop.themePages.${lockedTheme}.intro`)}
+            </p>
+          </section>
+        ) : (
         <section
           className="mt-6 overflow-hidden rounded-3xl bg-soft-black text-white"
           data-testid="shop-hero"
@@ -113,16 +174,18 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
               className="relative m-4 block min-h-[260px] overflow-hidden rounded-2xl bg-product p-4 sm:m-6 sm:p-6"
               aria-label={featured.name}
             >
-              <img
-                src={featured.gallery[1]}
+              <Image
+                src={featured.gallery[0]}
                 alt={featured.name}
                 width={SHOP_IMAGE_WIDTH}
                 height={SHOP_IMAGE_HEIGHT}
+                sizes="(max-width: 1024px) 90vw, 560px"
                 className="h-full w-full object-contain"
               />
             </Link>
           </div>
         </section>
+        )}
 
         <section id="collection" className="mt-14 scroll-mt-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -157,6 +220,23 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
                     total: SHOP_DESIGNS.length,
                   })}
                 </p>
+                <label className="text-xs text-ink-muted">
+                  <span className="sr-only">{t('shop.filters.sortLabel')}</span>
+                  <select
+                    value={filters.sort}
+                    onChange={(event) =>
+                      commitFilters(
+                        { ...filters, sort: event.target.value as ShopSort },
+                        'push',
+                      )
+                    }
+                    className="rounded-full border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-medium text-ink"
+                    data-testid="shop-sort"
+                  >
+                    <option value="curated">{t('shop.filters.sortCurated')}</option>
+                    <option value="name">{t('shop.filters.sortName')}</option>
+                  </select>
+                </label>
                 {filtered && (
                   <button
                     type="button"
@@ -181,12 +261,14 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
               <input
                 id="shop-search"
                 type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
+                value={filters.query}
+                onChange={(event) =>
+                  commitFilters({ ...filters, query: event.target.value }, 'replace')
+                }
                 onKeyDown={(event) => {
-                  if (event.key === 'Escape' && query !== '') {
+                  if (event.key === 'Escape' && filters.query !== '') {
                     event.preventDefault()
-                    setQuery('')
+                    commitFilters({ ...filters, query: '' }, 'replace')
                   }
                 }}
                 placeholder={t('shop.filters.searchPlaceholder')}
@@ -195,10 +277,10 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
                 className="w-full rounded-full border border-line-strong bg-surface-card py-2.5 pe-10 ps-10 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card [&::-webkit-search-cancel-button]:appearance-none"
                 data-testid="shop-search"
               />
-              {query !== '' && (
+              {filters.query !== '' && (
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
+                  onClick={() => commitFilters({ ...filters, query: '' }, 'replace')}
                   className="absolute end-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
                   aria-label={t('shop.filters.clearSearch')}
                   data-testid="shop-search-clear"
@@ -215,8 +297,8 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
                 </legend>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <FilterChip
-                    active={colour === null}
-                    onClick={() => setColour(null)}
+                    active={filters.colour === null}
+                    onClick={() => commitFilters({ ...filters, colour: null }, 'push')}
                     testId="shop-filter-colour-all"
                   >
                     {t('shop.filters.all')}
@@ -224,8 +306,8 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
                   {SHOP_COLOURS.map((option) => (
                     <FilterChip
                       key={option}
-                      active={colour === option}
-                      onClick={() => setColour(option)}
+                      active={filters.colour === option}
+                      onClick={() => commitFilters({ ...filters, colour: option }, 'push')}
                       testId={`shop-filter-colour-${option}`}
                       swatch={SHOP_COLOUR_SWATCH[option]}
                     >
@@ -235,30 +317,32 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
                 </div>
               </fieldset>
 
-              <fieldset className="min-w-0">
-                <legend className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
-                  {t('shop.filters.theme')}
-                </legend>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <FilterChip
-                    active={theme === null}
-                    onClick={() => setTheme(null)}
-                    testId="shop-filter-theme-all"
-                  >
-                    {t('shop.filters.all')}
-                  </FilterChip>
-                  {SHOP_THEMES.map((option) => (
+              {!lockedTheme && (
+                <fieldset className="min-w-0">
+                  <legend className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                    {t('shop.filters.theme')}
+                  </legend>
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <FilterChip
-                      key={option}
-                      active={theme === option}
-                      onClick={() => setTheme(option)}
-                      testId={`shop-filter-theme-${option}`}
+                      active={filters.theme === null}
+                      onClick={() => commitFilters({ ...filters, theme: null }, 'push')}
+                      testId="shop-filter-theme-all"
                     >
-                      {t(`shop.themes.${option}`)}
+                      {t('shop.filters.all')}
                     </FilterChip>
-                  ))}
-                </div>
-              </fieldset>
+                    {SHOP_THEMES.map((option) => (
+                      <FilterChip
+                        key={option}
+                        active={filters.theme === option}
+                        onClick={() => commitFilters({ ...filters, theme: option }, 'push')}
+                        testId={`shop-filter-theme-${option}`}
+                      >
+                        {t(`shop.themes.${option}`)}
+                      </FilterChip>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
             </div>
           </div>
 
@@ -270,7 +354,7 @@ export function ShopCatalogue({ unitPrice, shipping, paypalReady }: ShopCatalogu
             >
               {designs.map((design) => (
                 <li key={design.slug}>
-                  <ProductCard design={design} unitPrice={unitPrice} />
+                  <ProductCard design={design} unitPrice={unitPrice} stock={stock} />
                 </li>
               ))}
             </ul>

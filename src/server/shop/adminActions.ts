@@ -7,9 +7,16 @@ import {
 } from '@/features/shop/fulfillment'
 import { MAX_RESTOCK_QUANTITY, isShopSize } from '@/features/shop/product'
 import { requireAdminSession } from '../auth/admin'
+import { getPayPalConfig } from './config'
 import { notifyShippedOrder } from './notify'
-import { setShopOrderFulfillment } from './repo'
+import { refundPayPalCapture } from './paypal'
+import {
+  findShopOrderByReference,
+  markShopOrderRefunded,
+  setShopOrderFulfillment,
+} from './repo'
 import { addStock } from './stock'
+import { notifyStockWatchers } from './stockNotify'
 
 /** Both locales read the same documents, so both pages are refreshed. */
 function revalidateAdminViews(): void {
@@ -69,6 +76,57 @@ export async function updateFulfillmentStatus(formData: FormData): Promise<void>
 }
 
 /**
+ * Refunds the full captured amount through PayPal, once.
+ *
+ * Full refunds only, and no automatic restock: money and physical stock are
+ * separate decisions, and a returned shirt is added back with the existing
+ * stock form when it actually arrives. The action authorizes the session
+ * itself, requires an explicit confirmation field, and only touches a paid
+ * order with a stored capture id. PayPal's refund request id is derived from
+ * the capture id, so a retry cannot refund twice; once the order carries a
+ * refund id the action is a no-op.
+ */
+export async function refundShopOrder(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const referenceId = formData.get('referenceId')
+  if (typeof referenceId !== 'string' || referenceId.length === 0) {
+    throw new Error('[shop] missing order reference')
+  }
+  if (formData.get('confirm') !== 'yes') {
+    throw new Error('[shop] refund confirmation required')
+  }
+
+  const order = await findShopOrderByReference(referenceId)
+  if (!order || order.status !== 'paid') throw new Error('[shop] paid order not found')
+  if (order.refundId) {
+    // Already refunded: a repeated submission is not an error.
+    revalidateAdminViews()
+    return
+  }
+  if (!order.paypalCaptureId) throw new Error('[shop] order has no capture to refund')
+
+  const config = getPayPalConfig()
+  if (!config) throw new Error('[shop] PayPal is not configured')
+
+  const refund = await refundPayPalCapture({
+    config,
+    captureId: order.paypalCaptureId,
+  })
+  const saved = await markShopOrderRefunded(referenceId, {
+    refundId: refund.id,
+    status: refund.status,
+    amount: refund.amount,
+    currency: refund.currency,
+    byEmail: access.session.user.email ?? null,
+  })
+  if (!saved) throw new Error('[shop] order could not be marked refunded')
+
+  revalidateAdminViews()
+}
+
+/**
  * Adds units to one size's stock. Admin-only and validated like every other
  * action: the form is not the gate. The store refuses a quantity outside the
  * cap and an inventory that has not been configured yet.
@@ -92,6 +150,12 @@ export async function restockSize(formData: FormData): Promise<void> {
 
   const available = await addStock(size, quantity)
   if (available === null) throw new Error('[shop] inventory not configured')
+
+  // The restock is already saved. A mail or database failure here must not
+  // make the admin think the units were lost, so it is logged and swallowed.
+  await notifyStockWatchers(size).catch(() => {
+    console.error('[shop] stock notification run failed')
+  })
 
   revalidateAdminViews()
 }

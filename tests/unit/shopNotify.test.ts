@@ -4,6 +4,7 @@ import type { ShopOrderDoc } from '@/server/shop/types'
 const repo = vi.hoisted(() => ({
   findShopOrderByReference: vi.fn(),
   markShopOrderShippedNotified: vi.fn(),
+  markShopOrderReceiptNotified: vi.fn(),
 }))
 const mail = vi.hoisted(() => ({ sendMail: vi.fn() }))
 const mailConfig = vi.hoisted(() => ({ canSendMail: vi.fn() }))
@@ -12,7 +13,7 @@ vi.mock('@/server/shop/repo', () => repo)
 vi.mock('@/server/mail/client', () => mail)
 vi.mock('@/server/mail/config', () => mailConfig)
 
-import { notifyShippedOrder } from '@/server/shop/notify'
+import { notifyPaidOrder, notifyShippedOrder } from '@/server/shop/notify'
 import { buildShippedEmail } from '@/server/mail/shopOrder'
 
 function order(overrides: Partial<ShopOrderDoc> = {}): ShopOrderDoc {
@@ -47,10 +48,12 @@ describe('notifyShippedOrder', () => {
   beforeEach(() => {
     repo.findShopOrderByReference.mockReset()
     repo.markShopOrderShippedNotified.mockReset()
+    repo.markShopOrderReceiptNotified.mockReset()
     mail.sendMail.mockReset()
     mailConfig.canSendMail.mockReset()
     repo.findShopOrderByReference.mockResolvedValue(order())
     repo.markShopOrderShippedNotified.mockResolvedValue(true)
+    repo.markShopOrderReceiptNotified.mockResolvedValue(true)
     mail.sendMail.mockResolvedValue(undefined)
     mailConfig.canSendMail.mockReturnValue(true)
   })
@@ -122,6 +125,85 @@ describe('notifyShippedOrder', () => {
 
     expect(await notifyShippedOrder('ref-1')).toBe('skipped')
     expect(repo.markShopOrderShippedNotified).not.toHaveBeenCalled()
+  })
+})
+
+describe('notifyPaidOrder', () => {
+  beforeEach(() => {
+    repo.findShopOrderByReference.mockReset()
+    repo.markShopOrderReceiptNotified.mockReset()
+    mail.sendMail.mockReset()
+    mailConfig.canSendMail.mockReset()
+    repo.findShopOrderByReference.mockResolvedValue(order())
+    repo.markShopOrderReceiptNotified.mockResolvedValue(true)
+    mail.sendMail.mockResolvedValue(undefined)
+    mailConfig.canSendMail.mockReturnValue(true)
+  })
+
+  it('sends one receipt for a paid order and records it', async () => {
+    expect(await notifyPaidOrder('ref-1')).toBe('sent')
+
+    expect(mail.sendMail).toHaveBeenCalledTimes(1)
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.to).toBe('buyer@example.com')
+    expect(message.subject).toContain('אושרה')
+    expect(message.text).toContain('Stonks Only Go Up | M | 2')
+    expect(message.text).toContain('Bought the Dip | XL | 1')
+    expect(message.text).toContain('282')
+    expect(repo.markShopOrderReceiptNotified).toHaveBeenCalledWith('ref-1')
+  })
+
+  it('uses the buyer order language, not the admin language', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ locale: 'en' }))
+
+    expect(await notifyPaidOrder('ref-1')).toBe('sent')
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.subject).toContain('confirmed')
+    expect(message.text).toContain('Thank you for shopping')
+  })
+
+  it('is idempotent once the receipt was sent', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(
+      order({ receiptNotifiedAt: new Date('2026-11-02T10:31:00Z') }),
+    )
+
+    expect(await notifyPaidOrder('ref-1')).toBe('skipped')
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(repo.markShopOrderReceiptNotified).not.toHaveBeenCalled()
+  })
+
+  it('does nothing for an unpaid or unknown order', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ status: 'created' }))
+    expect(await notifyPaidOrder('ref-1')).toBe('not_found')
+
+    repo.findShopOrderByReference.mockResolvedValue(null)
+    expect(await notifyPaidOrder('ref-404')).toBe('not_found')
+
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(repo.markShopOrderReceiptNotified).not.toHaveBeenCalled()
+  })
+
+  it('skips a buyer address that does not look like an address', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ buyerEmail: 'not-an-address' }))
+
+    expect(await notifyPaidOrder('ref-1')).toBe('skipped')
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(repo.markShopOrderReceiptNotified).not.toHaveBeenCalled()
+  })
+
+  it('skips when mail is not configured and does not mark it sent', async () => {
+    mailConfig.canSendMail.mockReturnValue(false)
+
+    expect(await notifyPaidOrder('ref-1')).toBe('skipped')
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(repo.markShopOrderReceiptNotified).not.toHaveBeenCalled()
+  })
+
+  it('leaves the receipt unmarked when the provider fails', async () => {
+    mail.sendMail.mockRejectedValue(new Error('provider down'))
+
+    expect(await notifyPaidOrder('ref-1')).toBe('skipped')
+    expect(repo.markShopOrderReceiptNotified).not.toHaveBeenCalled()
   })
 })
 

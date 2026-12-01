@@ -10,7 +10,11 @@ import {
   findShopOrderByReference,
   insertShopOrder,
   listPaidShopOrders,
+  listStaleUnpaidOrders,
   markShopOrderPaid,
+  markShopOrderRefunded,
+  searchPaidShopOrders,
+  STALE_UNPAID_ORDER_MS,
   markShopOrderShippedNotified,
   setShopOrderFulfillment,
 } from '@/server/shop/repo'
@@ -184,5 +188,156 @@ describe('admin fulfilment store', () => {
 
     expect(await markShopOrderShippedNotified('created-1')).toBe(false)
     expect(await markShopOrderShippedNotified('missing')).toBe(false)
+  })
+
+  it('finds orders by reference or buyer email, case-insensitively', async () => {
+    await insertShopOrder(
+      paid('ref-alpha', '2026-11-01T09:00:00Z', { buyerEmail: 'first@example.com' }),
+    )
+    await insertShopOrder(
+      paid('ref-beta', '2026-11-02T09:00:00Z', { buyerEmail: 'second@example.com' }),
+    )
+
+    const byReference = await searchPaidShopOrders({ query: 'alpha' })
+    expect(byReference.orders.map((item) => item.referenceId)).toEqual(['ref-alpha'])
+    expect(byReference.total).toBe(1)
+
+    const byEmail = await searchPaidShopOrders({ query: 'SECOND@EXAMPLE' })
+    expect(byEmail.orders.map((item) => item.referenceId)).toEqual(['ref-beta'])
+
+    const none = await searchPaidShopOrders({ query: 'nobody@example.com' })
+    expect(none.orders).toEqual([])
+    expect(none.total).toBe(0)
+  })
+
+  it('treats regex characters in the query as literal text', async () => {
+    await insertShopOrder(paid('ref-one', '2026-11-01T09:00:00Z'))
+    await insertShopOrder(paid('ref-two', '2026-11-02T09:00:00Z'))
+
+    // A wildcard-style query must not match every order.
+    expect((await searchPaidShopOrders({ query: '.*' })).total).toBe(0)
+    expect((await searchPaidShopOrders({ query: 'ref-one' })).total).toBe(1)
+  })
+
+  it('filters by fulfilment status and counts legacy orders as unfulfilled', async () => {
+    await insertShopOrder(paid('legacy', '2026-11-01T09:00:00Z'))
+    await insertShopOrder(paid('packed', '2026-11-02T09:00:00Z'))
+    await insertShopOrder(paid('shipped', '2026-11-03T09:00:00Z'))
+    await setShopOrderFulfillment('packed', fulfillment('packed'))
+    await setShopOrderFulfillment('shipped', fulfillment('shipped'))
+
+    const unfulfilled = await searchPaidShopOrders({ status: 'unfulfilled' })
+    expect(unfulfilled.orders.map((item) => item.referenceId)).toEqual(['legacy'])
+    expect(unfulfilled.total).toBe(1)
+
+    const packed = await searchPaidShopOrders({ status: 'packed' })
+    expect(packed.orders.map((item) => item.referenceId)).toEqual(['packed'])
+
+    // A query and a status filter are combined, not alternatives.
+    const combined = await searchPaidShopOrders({ status: 'shipped', query: 'legacy' })
+    expect(combined.total).toBe(0)
+  })
+
+  it('pages through newest payments first and clamps a stale page', async () => {
+    for (const [referenceId, day] of [
+      ['one', '01'],
+      ['two', '02'],
+      ['three', '03'],
+    ] as const) {
+      await insertShopOrder(paid(referenceId, `2026-11-${day}T09:00:00Z`))
+    }
+
+    const first = await searchPaidShopOrders({ page: 1, pageSize: 2 })
+    expect(first.orders.map((item) => item.referenceId)).toEqual(['three', 'two'])
+    expect(first.total).toBe(3)
+    expect(first.page).toBe(1)
+
+    const second = await searchPaidShopOrders({ page: 2, pageSize: 2 })
+    expect(second.orders.map((item) => item.referenceId)).toEqual(['one'])
+
+    const stale = await searchPaidShopOrders({ page: 9, pageSize: 2 })
+    expect(stale.page).toBe(2)
+    expect(stale.orders.map((item) => item.referenceId)).toEqual(['one'])
+  })
+
+  it('lists expired holds and old in-flight orders for reconciliation', async () => {
+    const now = Date.parse('2026-12-01T12:00:00Z')
+    const fiveMinutesAgo = new Date(now - 5 * 60 * 1000)
+    await insertShopOrder(
+      order({ referenceId: 'expired-hold', createdAt: fiveMinutesAgo, holdExpiresAt: new Date(now - 1) }),
+    )
+    await insertShopOrder(
+      order({
+        referenceId: 'active-hold',
+        createdAt: fiveMinutesAgo,
+        holdExpiresAt: new Date(now + 60 * 60 * 1000),
+      }),
+    )
+    await insertShopOrder(
+      order({
+        referenceId: 'old-capturing',
+        status: 'capturing',
+        createdAt: new Date(now - STALE_UNPAID_ORDER_MS - 1),
+        holdExpiresAt: new Date(now + 60 * 60 * 1000),
+      }),
+    )
+    await insertShopOrder(
+      order({
+        referenceId: 'paid-old',
+        status: 'paid',
+        paidAt: fiveMinutesAgo,
+        holdExpiresAt: null,
+        createdAt: new Date(now - STALE_UNPAID_ORDER_MS * 2),
+      }),
+    )
+
+    const stale = await listStaleUnpaidOrders(now)
+    expect(stale.map((item) => item.referenceId).sort()).toEqual([
+      'expired-hold',
+      'old-capturing',
+    ])
+  })
+
+  it('records a full refund once and keeps the first record on a retry', async () => {
+    await insertShopOrder(
+      paid('refund-1', '2026-11-01T09:00:00Z', { paypalCaptureId: 'CAPTURE-1' }),
+    )
+
+    const refund = {
+      refundId: 'REFUND-1',
+      status: 'COMPLETED',
+      amount: 104,
+      currency: 'ILS',
+      byEmail: 'admin@example.com',
+    }
+    expect(await markShopOrderRefunded('refund-1', refund)).toBe(true)
+    expect(await findShopOrderByReference('refund-1')).toMatchObject({
+      refundId: 'REFUND-1',
+      refundStatus: 'COMPLETED',
+      refundAmount: 104,
+      refundCurrency: 'ILS',
+      refundedBy: 'admin@example.com',
+    })
+
+    // A retried request with a different provider id must not overwrite the
+    // first refund record.
+    expect(
+      await markShopOrderRefunded('refund-1', { ...refund, refundId: 'REFUND-2' }),
+    ).toBe(true)
+    expect((await findShopOrderByReference('refund-1'))?.refundId).toBe('REFUND-1')
+
+    await insertShopOrder(order({ referenceId: 'unpaid-refund' }))
+    expect(await markShopOrderRefunded('unpaid-refund', refund)).toBe(false)
+  })
+
+  it('never lists an unpaid order, even when it matches the query', async () => {
+    await insertShopOrder(order({ referenceId: 'unpaid-match', buyerEmail: 'buyer@example.com' }))
+    await insertShopOrder(
+      paid('paid-match', '2026-11-01T09:00:00Z', { buyerEmail: 'buyer@example.com' }),
+    )
+
+    const found = await searchPaidShopOrders({ query: 'match' })
+    expect(found.orders.map((item) => item.referenceId)).toEqual(['paid-match'])
+    expect(found.total).toBe(1)
   })
 })

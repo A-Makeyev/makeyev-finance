@@ -1210,6 +1210,9 @@ export const en: { translation: Translation } = {
         searchLabel: 'Search designs',
         searchPlaceholder: 'Search by design name',
         clearSearch: 'Clear search',
+        sortLabel: 'Sort order',
+        sortCurated: 'Curated order',
+        sortName: 'By name',
       },
       colours: {
         black: 'Black',
@@ -1226,8 +1229,228 @@ export const en: { translation: Translation } = {
         'trader-life': 'Trader Life',
         slogans: 'Slogans',
       },
+      themesLabel: 'Print theme',
+      themePages: {
+        'bulls-bears': {
+          title: 'Bulls & Bears',
+          intro:
+            'The market swings between optimism and panic. These designs celebrate both sides of the same coin.',
+          metaTitle: 'Bulls & Bears T-shirts | Makeyev Finance',
+          metaDescription:
+            'The Bulls & Bears collection: prints about rising markets, falling markets and everything in between.',
+        },
+        bagholders: {
+          title: 'Bagholders',
+          intro:
+            'For anyone who held too long. Designs about hoping the price comes back, and what happens when it does not.',
+          metaTitle: 'Bagholders T-shirts | Makeyev Finance',
+          metaDescription:
+            'The Bagholders collection: prints about positions left open and the hope that the price comes back.',
+        },
+        'wojak-pepe': {
+          title: 'Wojak & Pepe',
+          intro: 'The memes that became the language of the market, printed on a shirt.',
+          metaTitle: 'Wojak & Pepe T-shirts | Makeyev Finance',
+          metaDescription:
+            'The Wojak & Pepe collection: the trading-culture memes everyone knows, printed on cotton T-shirts.',
+        },
+        'trader-life': {
+          title: 'Trader Life',
+          intro: 'Screens, charts and the routine of living the market even after the close.',
+          metaTitle: 'Trader Life T-shirts | Makeyev Finance',
+          metaDescription:
+            'The Trader Life collection: prints about long trading days, charts and the fatigue of open positions.',
+        },
+        slogans: {
+          title: 'Slogans',
+          intro: 'Short lines that sum up what everyone thinks about the market.',
+          metaTitle: 'Slogans T-shirts | Makeyev Finance',
+          metaDescription: 'The Slogans collection: short, sharp market lines printed on cotton T-shirts.',
+        },
+      },
       productType: 'Cotton T-shirt',
-      productDescription: 'A cotton T-shirt with the {{design}} print on the front and back.',
+      designs: {
+        'are-you-gonna-short-that': {
+          description:
+            'The question every short seller hears at the worst possible moment, in bold type across the chest.',
+        },
+        'bear-annihilator': {
+          description: "A bull's answer to every red candle: the bear does not survive the print.",
+        },
+        'bought-the-dip': {
+          description: 'For the buyer who caught the falling knife and is still smiling about it.',
+        },
+        'bull-liquidator': {
+          description:
+            'A bull on a liquidation spree, for anyone who has watched a short squeeze from the wrong side.',
+        },
+        'dead-bear-bounce': {
+          description:
+            'A dead bear taking one last bounce, printed for the believers who called the bottom early.',
+        },
+        'i-thought-stonks-only-go-up': {
+          description:
+            'The lesson every new investor learns after their first green week, printed without the hindsight.',
+        },
+        '999-amc': {
+          description: 'A tribute to the ticker that refused every forecast, straight from the meme portfolio.',
+        },
+        'stonks-only-go-up': {
+          description: 'The chart that only points one way, or at least that is how it felt at the top.',
+        },
+        'uncle-mojtaba': {
+          description: 'A family portrait of the uncle who bought the top and never mentioned it again.',
+        },
+        'we-are-bagholders': {
+          description: 'Heavy bags, light humour: the badge of everyone still holding through the drawdown.',
+        },
+        'not-a-loss-if-you-dont-sell': {
+          description:
+            'Not a loss until you sell, a sentence printed to make the red numbers easier to read.',
+        },
+        'american-bear': {
+          description: 'The bear that went looking for America and found a bull market instead.',
+        },
+        'load-bearing-stocks': {
+          description:
+            'When your portfolio is a structural support for the entire market, wear the warning.',
+        },
+        'market-open-eyes-closed': {
+          description:
+            'Market open, eyes closed: the daily routine of buying first and reading later.',
+        },
+        'long-term': {
+          description:
+            'A reminder that long-term investing also means long-term waiting, printed on cotton.',
+        },
+        'pepe-green-candle': {
+          description: 'One green candle on an otherwise red screen, celebrated at full volume.',
+        },
+        'money-come-back': {
+          description: 'A message for the money that left the account and never sent a postcard back.',
+        },
+        'see-chart-below': {
+          description: 'No explanation needed, just a polite instruction to look at the chart below.',
+        },
+        'no-crying-in-the-casino': {
+          description:
+            'A house rule for every gambler dressed as an investor: leave the tears outside.',
+        },
+        'shorted-bitcoin': {
+          description:
+            'For the trader who shorted Bitcoin and learned exactly how that usually ends.',
+        },
+        'fuck-your-portfolio': {
+          description:
+            'A two-word review of the portfolio, printed for anyone who has checked their balance this month.',
+        },
+        'jensun-reborn': {
+          description: 'The comeback nobody asked for, back on a shirt where it belongs.',
+        },
+        'we-had-a-good-thing': {
+          description:
+            'A quiet tribute to the position that used to look so good on paper.',
+        },
+        'monke-money-back': {
+          description:
+            'One monkey, one mission: get the money back, preferably before the next candle.',
+        },
+        'bull-and-bear-smoke': {
+          description:
+            'Bull and bear share a smoke while the market decides which one gets the last word.',
+        },
+        'how-it-started': {
+          description:
+            'The optimistic screenshot, printed before the rest of the story happened.',
+        },
+        'situational-unawareness': {
+          description:
+            'A trader completely unaware of the risk, which is usually when the fun starts.',
+        },
+        'bear-extinction': {
+          description:
+            "The bull's dream scenario, printed for everyone who has ever called for zero bears.",
+        },
+        'bear-tear': {
+          description: 'A single tear for the position that did not make it to the next cycle.',
+        },
+        'wall-st-betz': {
+          description: 'A vintage Wall Street sign for the finest meme traders in the family.',
+        },
+        'up-005': {
+          description: 'A gain so small it needs two decimal places, celebrated anyway.',
+        },
+        'buy-the-dip': {
+          description:
+            'The eternal instruction for buyers everywhere, printed while the price was still falling.',
+        },
+        'pepe-doorway': {
+          description: 'A doorway to the next trade, with a meme on the other side.',
+        },
+        'ken-liquidated-leopold': {
+          description:
+            'A tribute to the fund manager who discovered leverage at precisely the wrong time.',
+        },
+        'wall-st': {
+          description: 'The street where every bubble is born and every thesis goes to die.',
+        },
+        'buy-the-market-and-do-nothing': {
+          description:
+            'The most profitable strategy nobody can stick to, printed as a daily reminder.',
+        },
+        'short-vs-long': {
+          description: 'Two positions, one argument, and a print that picks no side.',
+        },
+        'pepe-doorway-black': {
+          description: 'The same doorway, in black: a quieter version of the classic meme trade.',
+        },
+        'tariff-on-china': {
+          description:
+            'A price tag for the trade war, printed with the confidence of a headline.',
+        },
+        'to-the-moon-cream': {
+          description:
+            'A cream canvas for the oldest promise in trading: the moon is close, this time.',
+        },
+        'green-candle': {
+          description:
+            'One candle, one hopium, one shirt for the believers in a market that closes green.',
+        },
+        'a-good-time': {
+          description: 'The social battery of every market gathering, printed as a question.',
+        },
+        'bear-stearns': {
+          description:
+            'A nostalgic nod to the bank that taught everyone what a liquidity problem looks like.',
+        },
+        'wall-st-bull-and-bear': {
+          description:
+            'The most famous statue in finance, flanked by both sides of the trade.',
+        },
+        'wall-street-bull': {
+          description:
+            'The bull that carries the market on its back, printed before the next correction.',
+        },
+        'what-are-your-moves': {
+          description:
+            'The question that ends every quiet evening and starts every bad idea.',
+        },
+        'nuclear-weapon': {
+          description: 'A print with maximum conviction and no risk management department.',
+        },
+        'to-the-moon-charcoal': {
+          description:
+            'The moon promise in charcoal, for a slightly more restrained kind of optimist.',
+        },
+        'the-trader': {
+          description:
+            'A portrait of the trader who reads every headline and sleeps through every candle.',
+        },
+        'to-the-moon-black': {
+          description:
+            'The third moon shirt, in black, because the first two did not get there either.',
+        },
+      },
       viewProduct: 'View product',
       viewProductNamed: 'View {{design}}',
       gallery: {
@@ -1266,6 +1489,7 @@ export const en: { translation: Translation } = {
       itemsLabel: 'Items',
       each: 'each',
       inStock: 'In stock',
+      lowStock: 'Low stock',
       addToBag: 'Add to cart',
       addedToBag: 'Added to cart',
       buyNow: 'Buy now',
@@ -1286,6 +1510,29 @@ export const en: { translation: Translation } = {
       wishlistEmpty: 'You have not saved any designs yet.',
       wishlistEmptyHint: 'Tap the heart on any design to save it here.',
       wishlistEmptyCta: 'Browse the collection',
+      stockNotify: {
+        title: 'Back-in-stock alerts',
+        intro:
+          'Choose a sold-out size and we will email you after it is restocked. We send one confirmation email first; nothing is sent until you confirm.',
+        designLabel: 'Design',
+        sizeLabel: 'Size',
+        emailLabel: 'Email',
+        emailPlaceholder: 'you@example.com',
+        consent:
+          'I agree to receive a confirmation email and one alert when this size is back in stock. I can unsubscribe at any time.',
+        submit: 'Email me when it is back',
+        sending: 'Sending...',
+        checkEmail:
+          'Check your inbox and confirm the alert. Nothing is sent until you do.',
+        inStock: 'That size is back in stock already. You can order it now.',
+        error: 'Could not set up the alert. Try again in a moment.',
+        unavailable: 'Back-in-stock email is not available right now.',
+        confirmed:
+          'Your alert is confirmed. We will email you when this size is back in stock.',
+        unsubscribed: 'You are unsubscribed from that alert.',
+        invalid: 'That link is invalid or has expired.',
+        noSoldOut: 'None of your saved designs is sold out right now.',
+      },
       bagTitle: 'Your cart',
       bagEmpty: 'Your cart is empty.',
       bagEmptyHint: 'Add a design to get started.',
@@ -1301,15 +1548,35 @@ export const en: { translation: Translation } = {
       priceUnavailable: 'Price not set',
       soldOut: 'Sold out',
       soldOutError: 'One size in your cart just sold out. Update the quantity and try again.',
+      soldOutSizes: 'These sizes just sold out: {{sizes}}. Update the quantity and try again.',
       checkoutUnavailable: 'Checkout is not available right now.',
       chooseSizeFirst: 'Choose a size to continue.',
       orderError: 'Could not start the payment. Try again in a moment.',
       rateLimited: 'Too many attempts. Try again later.',
       canceled: 'The payment was cancelled and nothing was charged.',
+      sizeGuide: {
+        title: 'Size guide',
+        caption: 'Shirt measurements in centimetres',
+        intro: 'Every design is printed on the same cotton tee. Measurements are taken flat.',
+        size: 'Size',
+        chest: 'Chest width',
+        length: 'Body length',
+        unit: 'cm',
+        fit: 'Regular fit. If you are between two sizes, choose the larger one.',
+        tolerance: 'Measurements are approximate and may vary by up to {{value}} cm.',
+      },
+      delivery: {
+        title: 'Delivery',
+        body: 'Orders ship 3-7 business days after payment, subject to stock. We email you when the order ships.',
+      },
+      returns: {
+        title: 'Returns and exchanges',
+        body: 'You can cancel an order within 14 days of receiving it, under the Consumer Protection Law. The shirt must be unworn, unwashed and with its tags. Contact us and return it at your own cost; if the item is faulty or not what you ordered, we cover the return. We refund within 14 days of the cancellation notice and charge no cancellation fee. For a different size, contact us to arrange an exchange.',
+      },
       details: {
         shipping: {
           title: 'Shipping',
-          body: 'The order ships to the address you give PayPal, and PayPal emails you the payment confirmation.',
+          body: 'The order ships to the address you give PayPal. We email you a receipt when the payment is confirmed.',
         },
         care: {
           title: 'Care',
@@ -1321,7 +1588,7 @@ export const en: { translation: Translation } = {
         metaTitle: 'Thank you for your order | Makeyev Finance',
         title: 'Thank you for your order',
         paidBody:
-          'Payment received. PayPal emails you a receipt, and the order ships to the address you gave PayPal.',
+          'Payment received. We email you a receipt, and the order ships to the address you gave PayPal.',
         failedTitle: 'The payment was not completed',
         failedBody:
           'PayPal did not confirm a payment, so nothing was charged. Go back to the shop and try again.',
@@ -1330,7 +1597,7 @@ export const en: { translation: Translation } = {
         steps: {
           title: 'What happens next',
           payment: 'Payment received and confirmed by PayPal.',
-          receipt: 'PayPal emails you the receipt.',
+          receipt: 'We email you a receipt.',
           shipping: 'The order ships to the address you gave PayPal.',
         },
       },
@@ -1340,6 +1607,18 @@ export const en: { translation: Translation } = {
         intro:
           'Paid orders, newest first. You can update the fulfilment status of each order. Marking an order shipped emails the buyer when mail is configured on the server.',
         empty: 'No paid orders yet.',
+        searchLabel: 'Search orders',
+        searchPlaceholder: 'Order reference or buyer email',
+        statusFilter: 'Fulfilment status',
+        allStatuses: 'All statuses',
+        searchAction: 'Search',
+        clearSearch: 'Clear',
+        results: 'Showing {{count}} of {{total}} orders',
+        noResults: 'No orders match this search.',
+        paginationLabel: 'Order pages',
+        pagination: 'Page {{page}} of {{pages}}',
+        previousPage: 'Previous page',
+        nextPage: 'Next page',
         reference: 'Order reference',
         items: 'Items',
         total: 'Total',
@@ -1359,10 +1638,33 @@ export const en: { translation: Translation } = {
         history: 'Fulfilment history',
         historyEmpty: 'The status has not been updated yet.',
         historyBy: 'by {{email}}',
+        refundTitle: 'Refund',
+        refundIntro:
+          'Refunds the full captured amount through PayPal. Stock is not changed; add returned items back with the stock form above.',
+        refundConfirm: 'I understand this refunds the full amount and cannot be undone',
+        refundAction: 'Refund full amount',
+        refundedBadge: 'Refunded',
+        refundAmount: 'Refunded {{amount}}',
+        refundedAt: 'Refunded {{date}}',
+        refundedBy: 'by {{email}}',
+        refundStatus: 'PayPal status: {{status}}',
         statuses: {
           unfulfilled: 'Unfulfilled',
           packed: 'Packed',
           shipped: 'Shipped',
+        },
+        analytics: {
+          title: 'Shop analytics',
+          intro:
+            'Aggregate counts for the last {{days}} days, in UTC. The shop stores no visitor data; these are the same counters the public shop writes.',
+          views: 'Product views',
+          addToBag: 'Added to bag',
+          checkouts: 'Checkout starts',
+          purchases: 'Purchases',
+          topDesigns: 'Top designs',
+          design: 'Design',
+          noActivity: 'No shop activity in this period.',
+          unavailable: 'Analytics are unavailable right now.',
         },
         stock: {
           title: 'Stock',
@@ -1370,6 +1672,8 @@ export const en: { translation: Translation } = {
             'Adding units increases the current stock. The starting stock comes from the server configuration and is seeded once, so this is the only way to return items to stock.',
           size: 'Size',
           available: 'In stock',
+          low: 'Low stock',
+          lowSummary: 'Restock needed: {{sizes}}',
           addLabel: 'How many to add',
           add: 'Add to stock',
           unavailable: 'Stock has not been configured on the server.',
@@ -1386,6 +1690,42 @@ export const en: { translation: Translation } = {
           carrierLabel: 'Carrier',
           trackingLabel: 'Tracking number',
           closing: 'Thank you for shopping with Makeyev Finance.',
+        },
+        stockConfirm: {
+          subject: 'Confirm your back-in-stock alert | Makeyev Finance',
+          heading: 'Confirm your back-in-stock alert',
+          intro:
+            'Confirm that you want an email when {{design}} in size {{size}} is back in stock.',
+          confirmLabel: 'Confirm the alert',
+          confirmHint:
+            'This link expires in 7 days. If you did not ask for this alert, ignore this email and nothing will be sent.',
+          unsubscribeLabel: 'Unsubscribe',
+          unsubscribeHint: 'You can unsubscribe from this alert at any time.',
+        },
+        stockBack: {
+          subject: '{{design}} is back in stock | Makeyev Finance',
+          heading: 'Back in stock',
+          intro: '{{design}} in size {{size}} is back in stock at Makeyev Finance.',
+          productLabel: 'View the design',
+          productHint: 'Stock is limited. The size is not reserved for you.',
+          unsubscribeLabel: 'Unsubscribe from this alert',
+          unsubscribeHint:
+            'You are receiving this because you confirmed a back-in-stock alert.',
+        },
+        receipt: {
+          subject: 'Order {{reference}} confirmed | Makeyev Finance',
+          heading: 'Thank you for your order',
+          intro: 'We received your payment for order {{reference}}.',
+          itemLabel: 'Item',
+          sizeLabel: 'Size',
+          quantityLabel: 'Qty',
+          priceLabel: 'Price',
+          subtotalLabel: 'Subtotal',
+          shippingLabel: 'Shipping',
+          freeShipping: 'Free',
+          totalLabel: 'Total',
+          closing:
+            'We email you again when the order ships. Thank you for shopping with Makeyev Finance.',
         },
       },
     },

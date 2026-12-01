@@ -33,11 +33,14 @@ const clientEnv = {
 
 const nextConfig: NextConfig = {
   env: clientEnv,
-  // Images are plain static files under public/images, referenced by URL
-  // exactly like the legacy app did (see lib/articles.ts). Switching on the
-  // image optimizer is a later, separate decision.
+  // The shop serves its photos through next/image, so the optimizer is on and
+  // each card/picture gets a width-appropriate file instead of the 900px
+  // original. Only components that use next/image are affected; the legacy
+  // article/home images stay plain <img> URLs. Qualities is required in Next
+  // 16: an unlisted quality is coerced, and leaving it unrestricted is not
+  // allowed.
   images: {
-    unoptimized: true,
+    qualities: [75],
   },
   // Pin the workspace root so Turbopack does not guess (and warn) on every build.
   turbopack: {

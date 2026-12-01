@@ -53,6 +53,18 @@ export function stockBySize(
 }
 
 /**
+ * The sizes whose requested quantity is above what is left. An unknown count
+ * is treated as zero, so a size is never assumed available. `stockBySize` and
+ * this helper agree on order, which is what the 409 response sends back.
+ */
+export function soldOutSizes(
+  quantities: Record<ShopSize, number>,
+  stock: Record<ShopSize, number>,
+): ShopSize[] {
+  return SHOP_SIZES.filter((size) => quantities[size] > (stock[size] ?? 0))
+}
+
+/**
  * Parses an untrusted request body. Returns null instead of a partially valid
  * cart, so a bad design, size or quantity can never reach PayPal.
  *

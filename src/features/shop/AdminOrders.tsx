@@ -1,12 +1,19 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
+import { usePathname } from '@/router'
 import { formatCurrency } from '@/lib/format'
-import { updateFulfillmentStatus } from '@/server/shop/adminActions'
+import { MAX_ADMIN_ORDER_QUERY_LENGTH } from '@/server/shop/orderSearch'
+import { refundShopOrder, updateFulfillmentStatus } from '@/server/shop/adminActions'
 import { formatShippingAddress, type AdminOrderView } from './adminOrder'
-import { SHOP_FULFILLMENT_STATUSES } from './fulfillment'
+import {
+  SHOP_FULFILLMENT_STATUSES,
+  type ShopFulfillmentStatus,
+} from './fulfillment'
 import { findShopDesign, type ShopSize } from './product'
+import { AdminAnalytics } from './AdminAnalytics'
 import { AdminStock } from './AdminStock'
+import type { ShopAnalyticsSummary } from '@/server/shop/analytics'
 
 /**
  * The admin fulfilment list. Every row is one PAID order; changing a status
@@ -17,11 +24,33 @@ import { AdminStock } from './AdminStock'
 export function AdminOrders({
   orders,
   stock,
+  search,
+  page,
+  total,
+  pageSize,
+  analytics,
 }: {
   orders: AdminOrderView[]
   stock: Record<ShopSize, number> | null
+  search: { query: string; status: ShopFulfillmentStatus | null }
+  page: number
+  total: number
+  pageSize: number
+  analytics: ShopAnalyticsSummary | null
 }) {
   const { t, i18n } = useTranslation()
+  const pathname = usePathname()
+  const filtered = search.query !== '' || search.status !== null
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+
+  function pageHref(target: number): string {
+    const params = new URLSearchParams()
+    if (search.query !== '') params.set('q', search.query)
+    if (search.status !== null) params.set('status', search.status)
+    if (target > 1) params.set('page', String(target))
+    const query = params.toString()
+    return query === '' ? pathname : `${pathname}?${query}`
+  }
   const isEnglish = i18n.language.startsWith('en')
   const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'he-IL', {
     // The Hebrew short form is numeric (26.11.2026). A medium form mixes a
@@ -42,14 +71,74 @@ export function AdminOrders({
           {t('shop.admin.intro')}
         </p>
 
+        <AdminAnalytics summary={analytics} />
+
         <AdminStock stock={stock} />
+
+        <form
+          action={pathname}
+          method="get"
+          className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+          data-testid="admin-orders-filter"
+        >
+          <label className="min-w-0 text-xs text-ink-muted">
+            <span className="mb-1 block font-medium">{t('shop.admin.searchLabel')}</span>
+            <input
+              type="search"
+              name="q"
+              defaultValue={search.query}
+              maxLength={MAX_ADMIN_ORDER_QUERY_LENGTH}
+              placeholder={t('shop.admin.searchPlaceholder')}
+              className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
+              data-testid="admin-orders-search"
+            />
+          </label>
+          <label className="text-xs text-ink-muted">
+            <span className="mb-1 block font-medium">{t('shop.admin.statusFilter')}</span>
+            <select
+              name="status"
+              defaultValue={search.status ?? ''}
+              className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink sm:w-auto"
+              data-testid="admin-orders-status"
+            >
+              <option value="">{t('shop.admin.allStatuses')}</option>
+              {SHOP_FULFILLMENT_STATUSES.map((status) => (
+                <option key={status} value={status}>
+                  {t(`shop.admin.statuses.${status}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              className="rounded-lg border border-line-strong bg-surface-raised px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-soft"
+              data-testid="admin-orders-search-submit"
+            >
+              {t('shop.admin.searchAction')}
+            </button>
+            {filtered && (
+              <a
+                href={pathname}
+                className="text-xs font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
+                data-testid="admin-orders-search-clear"
+              >
+                {t('shop.admin.clearSearch')}
+              </a>
+            )}
+          </div>
+        </form>
+
+        <p className="mt-6 text-xs text-ink-muted" data-testid="admin-orders-results">
+          {t('shop.admin.results', { count: orders.length, total })}
+        </p>
 
         {orders.length === 0 ? (
           <p
-            className="mt-6 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
+            className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
             data-testid="admin-orders-empty"
           >
-            {t('shop.admin.empty')}
+            {filtered ? t('shop.admin.noResults') : t('shop.admin.empty')}
           </p>
         ) : (
           <ul className="mt-6 grid gap-4" data-testid="admin-orders">
@@ -73,13 +162,23 @@ export function AdminOrders({
                         {order.referenceId}
                       </p>
                     </div>
-                    <span
-                      className="rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-xs font-semibold text-ink"
-                      data-testid="admin-order-status"
-                      data-status={order.fulfillmentStatus}
-                    >
-                      {t(`shop.admin.statuses.${order.fulfillmentStatus}`)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className="rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-xs font-semibold text-ink"
+                        data-testid="admin-order-status"
+                        data-status={order.fulfillmentStatus}
+                      >
+                        {t(`shop.admin.statuses.${order.fulfillmentStatus}`)}
+                      </span>
+                      {order.refundId && (
+                        <span
+                          className="rounded-full border border-danger/40 bg-danger/10 px-3 py-1 text-xs font-semibold text-danger"
+                          data-testid="admin-order-refunded"
+                        >
+                          {t('shop.admin.refundedBadge')}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -209,6 +308,58 @@ export function AdminOrders({
                     )}
                   </form>
 
+                  <div className="mt-4 rounded-lg border border-line-soft p-4">
+                    <p className="text-sm font-semibold text-ink">{t('shop.admin.refundTitle')}</p>
+                    {order.refundId ? (
+                      <div className="mt-2 space-y-1 text-sm text-ink" data-testid="admin-order-refund-info">
+                        <p>
+                          {t('shop.admin.refundAmount', {
+                            amount: formatCurrency(order.refundAmount ?? order.total),
+                          })}
+                        </p>
+                        {order.refundedAt && (
+                          <p className="text-xs text-ink-muted">
+                            {t('shop.admin.refundedAt', {
+                              date: dateFormatter.format(new Date(order.refundedAt)),
+                            })}
+                            {order.refundedBy &&
+                              ` · ${t('shop.admin.refundedBy', { email: order.refundedBy })}`}
+                          </p>
+                        )}
+                        {order.refundStatus && (
+                          <p className="text-xs text-ink-muted">
+                            {t('shop.admin.refundStatus', { status: order.refundStatus })}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <form action={refundShopOrder} className="mt-3 space-y-3">
+                        <input type="hidden" name="referenceId" value={order.referenceId} />
+                        <p className="text-xs leading-relaxed text-ink-muted">
+                          {t('shop.admin.refundIntro')}
+                        </p>
+                        <label className="flex items-start gap-2 text-xs text-ink">
+                          <input
+                            type="checkbox"
+                            name="confirm"
+                            value="yes"
+                            required
+                            className="mt-0.5"
+                            data-testid="admin-order-refund-confirm"
+                          />
+                          <span>{t('shop.admin.refundConfirm')}</span>
+                        </label>
+                        <button
+                          type="submit"
+                          className="rounded-lg border border-danger/50 bg-danger/10 px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/15"
+                          data-testid="admin-order-refund-button"
+                        >
+                          {t('shop.admin.refundAction')}
+                        </button>
+                      </form>
+                    )}
+                  </div>
+
                   <div className="mt-4 border-t border-line-soft pt-3">
                     <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                       {t('shop.admin.history')}
@@ -242,6 +393,38 @@ export function AdminOrders({
               )
             })}
           </ul>
+        )}
+
+        {total > 0 && (
+          <nav
+            className="mt-6 flex flex-wrap items-center justify-between gap-3"
+            aria-label={t('shop.admin.paginationLabel')}
+            data-testid="admin-orders-pagination"
+          >
+            <p className="text-xs text-ink-muted">
+              {t('shop.admin.pagination', { page, pages })}
+            </p>
+            <div className="flex gap-2">
+              {page > 1 && (
+                <a
+                  href={pageHref(page - 1)}
+                  className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
+                  data-testid="admin-orders-previous"
+                >
+                  {t('shop.admin.previousPage')}
+                </a>
+              )}
+              {page < pages && (
+                <a
+                  href={pageHref(page + 1)}
+                  className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
+                  data-testid="admin-orders-next"
+                >
+                  {t('shop.admin.nextPage')}
+                </a>
+              )}
+            </div>
+          </nav>
         )}
       </div>
     </main>

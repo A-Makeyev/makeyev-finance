@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
 import {
@@ -13,7 +14,7 @@ import {
 import { SHOP_IMAGE_HEIGHT, SHOP_IMAGE_WIDTH, type ShopDesign } from './product'
 
 /** Slide labels in viewing order; a design only uses as many as it has photos. */
-const SLIDE_KEYS = ['front', 'back', 'detail'] as const
+const SLIDE_KEYS = ['back', 'front', 'detail'] as const
 type SlideKey = (typeof SLIDE_KEYS)[number]
 
 /** A horizontal touch gesture has to clear this many pixels to change slide. */
@@ -22,9 +23,10 @@ const SWIPE_MIN = 48
 const SWIPE_DOMINANCE = 1.2
 
 /**
- * The product's front, back and print slides. The main frame opens a full
- * screen viewer where the photo can be zoomed and panned; the slider itself
- * is a plain button row so it works from the keyboard and on touch.
+ * The product's back, front and print slides. The back leads because it carries
+ * the large print. The main frame opens a full screen viewer where the photo
+ * can be zoomed and panned; the slider itself is a plain button row so it works
+ * from the keyboard and on touch.
  *
  * All photography is rendered on the same light product surface (bg-product),
  * which is deliberately light in both themes: the frame and the photo share
@@ -128,11 +130,12 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               }`}
               data-testid={`shop-gallery-thumb-${key}`}
             >
-              <img
+              <Image
                 src={design.gallery[slideIndex]}
                 alt=""
                 width={SHOP_IMAGE_WIDTH}
                 height={SHOP_IMAGE_HEIGHT}
+                sizes="72px"
                 loading="lazy"
                 className="h-full w-full object-cover"
               />
@@ -160,11 +163,12 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
             touchStart.current = null
           }}
         >
-          <img
+          <Image
             src={design.gallery[index]}
             alt={altFor(slide)}
             width={SHOP_IMAGE_WIDTH}
             height={SHOP_IMAGE_HEIGHT}
+            sizes="(max-width: 640px) 100vw, 60vw"
             className="aspect-[4/5] w-full object-contain"
             data-testid="shop-gallery-image"
           />
@@ -224,7 +228,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                   onClick={() => setZoomed((value) => !value)}
                   aria-pressed={zoomed}
                   aria-label={zoomed ? t('shop.gallery.zoomOut') : t('shop.gallery.zoomIn')}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/10"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
                   data-testid="shop-gallery-zoom"
                 >
                   {zoomed ? (
@@ -234,7 +238,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                   )}
                 </button>
                 <Dialog.Close
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white transition-colors hover:bg-white/10"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
                   aria-label={t('shop.gallery.close')}
                   data-testid="shop-gallery-close"
                 >
@@ -262,11 +266,12 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 touchStart.current = null
               }}
             >
-              <img
+              <Image
                 src={design.gallery[index]}
                 alt={altFor(slide)}
                 width={SHOP_IMAGE_WIDTH}
                 height={SHOP_IMAGE_HEIGHT}
+                sizes="(max-width: 640px) 175vw, 130vw"
                 className={
                   zoomed
                     ? 'w-[175%] max-w-none rounded-md sm:w-[130%]'
@@ -305,11 +310,12 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                           : 'border-white/30 opacity-60 hover:opacity-100'
                       }`}
                     >
-                      <img
+                      <Image
                         src={design.gallery[slideIndex]}
                         alt=""
                         width={SHOP_IMAGE_WIDTH}
                         height={SHOP_IMAGE_HEIGHT}
+                        sizes="44px"
                         className="h-full w-full object-cover"
                       />
                     </button>

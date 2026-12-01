@@ -3,6 +3,7 @@ import {
   PayPalError,
   capturePayPalOrder,
   createPayPalOrder,
+  refundPayPalCapture,
   verifyPayPalWebhook,
 } from '@/server/shop/paypal'
 import type { PayPalConfig } from '@/server/shop/config'
@@ -197,6 +198,55 @@ describe('capturePayPalOrder', () => {
 
     expect(result.status).toBe('COMPLETED')
     expect(paths.some((path) => path.endsWith('/v2/checkout/orders/ORDER-1'))).toBe(true)
+  })
+})
+
+describe('refundPayPalCapture', () => {
+  it('asks for the full refund with a capture-derived idempotency key', async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = []
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/v1/oauth2/token')) {
+        return jsonResponse({ access_token: 'token', expires_in: 3600 })
+      }
+      calls.push({ url: String(input), init })
+      return jsonResponse({
+        id: 'REFUND-1',
+        status: 'COMPLETED',
+        amount: { currency_code: 'ILS', value: '104.00' },
+      })
+    })
+
+    const result = await refundPayPalCapture({
+      config: { ...config, clientId: 'refund-client' },
+      captureId: 'CAPTURE-1',
+      fetchImpl,
+    })
+    const refundCall = calls[0]
+
+    expect(result).toEqual({
+      id: 'REFUND-1',
+      status: 'COMPLETED',
+      amount: 104,
+      currency: 'ILS',
+    })
+    expect(refundCall?.url).toBe(
+      'https://api-m.sandbox.paypal.com/v2/payments/captures/CAPTURE-1/refund',
+    )
+    expect(refundCall?.init?.body).toBe('{}')
+    expect(
+      (refundCall?.init?.headers as Record<string, string>)['PayPal-Request-Id'],
+    ).toBe('refund-CAPTURE-1')
+  })
+
+  it('throws a PayPalError when PayPal refuses the refund', async () => {
+    const fetchImpl = tokenThen(() => jsonResponse({ name: 'CAPTURE_FULLY_REFUNDED' }, 422))
+    await expect(
+      refundPayPalCapture({
+        config: { ...config, clientId: 'refund-refused-client' },
+        captureId: 'CAPTURE-2',
+        fetchImpl,
+      }),
+    ).rejects.toBeInstanceOf(PayPalError)
   })
 })
 

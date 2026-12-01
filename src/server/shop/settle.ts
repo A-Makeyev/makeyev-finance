@@ -1,5 +1,7 @@
 import { capturePayPalOrder, type CapturePayPalOrderInput, type PayPalCaptureResult } from './paypal'
+import { recordShopPurchase } from './analytics'
 import { markShopOrderPaid } from './repo'
+import { notifyPaidOrder } from './notify'
 import { abandonCapture, beginCapture } from './stock'
 import type { ShopOrderDoc } from './types'
 
@@ -47,7 +49,16 @@ export async function settleOrderCapture(
   // size is gone, capture never runs, so a sold-out size cannot be paid for.
   const begun = await beginCapture(input.orderId)
   if (!begun.ok) return { ok: false, reason: begun.reason }
-  if (begun.alreadyPaid) return { ok: true, order: begun.order }
+  if (begun.alreadyPaid) {
+    // A previous settlement may have paid the order and then died before the
+    // receipt went out; a retry is the only chance to heal that, and the
+    // receipt stamp keeps it to one mail.
+    await notifyPaidOrder(begun.order.referenceId).catch(() => undefined)
+    // Dedupe by reference: this also heals a sale whose first settlement died
+    // before its analytics row was written.
+    await recordShopPurchase(begun.order.referenceId).catch(() => undefined)
+    return { ok: true, order: begun.order }
+  }
   const order = begun.order
 
   let capture: PayPalCaptureResult
@@ -78,5 +89,13 @@ export async function settleOrderCapture(
     currency: capture.currency as string,
   })
   if (!paid) return { ok: false, reason: 'not_found' }
+
+  // The receipt is a side effect of a payment that already succeeded: a mail
+  // failure is logged and skipped, never reported as a settlement failure.
+  await notifyPaidOrder(paid.referenceId).catch(() => undefined)
+  // Purchase analytics are keyed to the order reference, so a webhook racing
+  // the browser return counts the sale once.
+  await recordShopPurchase(paid.referenceId).catch(() => undefined)
+
   return { ok: true, order: paid }
 }

@@ -265,6 +265,57 @@ export async function capturePayPalOrder(
   return parseCapturePayload(await response.json(), input.orderId)
 }
 
+export interface RefundPayPalCaptureInput {
+  config: PayPalConfig
+  captureId: string
+  fetchImpl?: FetchLike
+}
+
+export interface PayPalRefundResult {
+  id: string
+  status: string
+  amount: number | null
+  currency: string | null
+}
+
+/**
+ * Refunds the full captured amount. Partial refunds are deliberately not
+ * exposed: the shop prices one order as a whole, and a partial amount is a
+ * product decision rather than a default.
+ *
+ * The request id is derived from the capture, so a double click or a retry
+ * after a dropped response asks PayPal for the same refund instead of a second
+ * one. PayPal returns the original result for a repeated id.
+ */
+export async function refundPayPalCapture(
+  input: RefundPayPalCaptureInput,
+): Promise<PayPalRefundResult> {
+  const fetchImpl = input.fetchImpl ?? fetch
+  const response = await paypalFetch(
+    input.config,
+    fetchImpl,
+    `/v2/payments/captures/${encodeURIComponent(input.captureId)}/refund`,
+    {
+      method: 'POST',
+      headers: { 'PayPal-Request-Id': `refund-${input.captureId}` },
+      // An empty body asks PayPal for the full remaining amount.
+      body: '{}',
+    },
+  )
+  if (!response.ok) throw new PayPalError(response.status)
+
+  const payload = record(await response.json())
+  const id = stringValue(payload?.id)
+  if (!id) throw new PayPalError(response.status, 'paypal_refund_id_missing')
+  const amount = record(payload?.amount)
+  return {
+    id,
+    status: stringValue(payload?.status) ?? 'UNKNOWN',
+    amount: numberValue(amount?.value),
+    currency: stringValue(amount?.currency_code),
+  }
+}
+
 export interface VerifyPayPalWebhookInput {
   config: PayPalConfig
   headers: Headers

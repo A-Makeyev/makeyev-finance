@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FaChevronDown,
@@ -24,11 +24,13 @@ import {
 } from './product'
 import { shopOrderTotal } from './order'
 import { requestShopCheckout } from './checkout'
+import { trackShopEvent } from './analytics'
 import { ProductCard } from './ProductCard'
 import { ProductGallery } from './ProductGallery'
 import { ShopHeader } from './ShopHeader'
 import { PayPalMark } from './PayPalMark'
 import { ShareButton } from './ShareButton'
+import { SizeGuide } from './SizeGuide'
 import { addToCart, openShopBag, toggleWishlist, useShopState } from './cartStore'
 
 interface ShopProductProps {
@@ -79,6 +81,10 @@ export function ShopProduct({
   const related = SHOP_DESIGNS.filter((item) => item.slug !== design.slug).slice(0, 4)
   const totalStock = stock ? SHOP_SIZES.reduce((total, option) => total + stock[option], 0) : null
 
+  useEffect(() => {
+    trackShopEvent('product_view', design.slug)
+  }, [design.slug])
+
   function chooseSize(next: ShopSize) {
     setSize(next)
     setError(null)
@@ -102,6 +108,7 @@ export function ShopProduct({
     }
     setError(null)
     setAdded(true)
+    trackShopEvent('add_to_bag', design.slug)
     openShopBag()
   }
 
@@ -112,6 +119,7 @@ export function ShopProduct({
     }
     setPending(true)
     setError(null)
+    trackShopEvent('checkout_start')
     const result = await requestShopCheckout(
       [{ productId: design.slug, size, quantity }],
       locale,
@@ -200,8 +208,11 @@ export function ShopProduct({
               )}
             </div>
 
-            <p className="mt-4 max-w-lg text-sm leading-relaxed text-ink-muted">
-              {t('shop.productDescription', { design: design.name })}
+            <p
+              className="mt-4 max-w-lg text-sm leading-relaxed text-ink-muted"
+              data-testid="shop-description"
+            >
+              {t(`shop.designs.${design.slug}.description`)}
             </p>
 
             {canceled && (
@@ -252,6 +263,7 @@ export function ShopProduct({
                       )
                     })}
                   </div>
+                  <SizeGuide />
                 </div>
 
                 <div className="flex flex-wrap items-end gap-4">
@@ -391,18 +403,25 @@ export function ShopProduct({
                 {t('shop.trust.print')}
               </p>
 
-              {(['shipping', 'care'] as const).map((key) => (
-                <details key={key} className="group py-3.5">
+              {[
+                { key: 'shipping', title: 'shop.details.shipping.title', body: 'shop.details.shipping.body' },
+                { key: 'delivery', title: 'shop.delivery.title', body: 'shop.delivery.body' },
+                { key: 'returns', title: 'shop.returns.title', body: 'shop.returns.body' },
+                { key: 'care', title: 'shop.details.care.title', body: 'shop.details.care.body' },
+              ].map((section) => (
+                <details
+                  key={section.key}
+                  className="group py-3.5"
+                  data-testid={`shop-detail-${section.key}`}
+                >
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page [&::-webkit-details-marker]:hidden">
-                    {t(`shop.details.${key}.title`)}
+                    {t(section.title)}
                     <FaChevronDown
                       className="h-3 w-3 text-ink-muted transition-transform group-open:rotate-180"
                       aria-hidden
                     />
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-                    {t(`shop.details.${key}.body`)}
-                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t(section.body)}</p>
                 </details>
               ))}
             </div>

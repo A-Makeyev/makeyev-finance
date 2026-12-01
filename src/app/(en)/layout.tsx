@@ -7,6 +7,7 @@ import {
   PRE_PAINT_THEME_SCRIPT,
 } from '@/theme/prePaint'
 import { SITE } from '@/config/siteConfig'
+import { siteOrigin } from '@/config/siteUrl'
 import { en } from '@/i18n/en'
 import '@/styles/globals.css'
 
@@ -17,6 +18,7 @@ import '@/styles/globals.css'
  */
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteOrigin()),
   title: {
     default: en.translation.meta.homeTitle,
     template: `%s | ${SITE.name}`,

@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
-import { parseShopOrderRequest, shopOrderTotal, stockBySize } from '@/features/shop/order'
+import {
+  parseShopOrderRequest,
+  shopOrderTotal,
+  soldOutSizes,
+  stockBySize,
+} from '@/features/shop/order'
 import { getServerSession } from '@/server/auth/session'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
@@ -14,7 +19,7 @@ import {
   reserveQuantities,
   STOCK_HOLD_MS,
 } from '@/server/shop/stock'
-import { SHOP_SIZES } from '@/features/shop/product'
+import type { ShopSize } from '@/features/shop/product'
 import { he } from '@/i18n/he'
 import { en } from '@/i18n/en'
 
@@ -36,6 +41,14 @@ const ORDER_RATE_LIMIT = { bucket: 'shop-orders', windowSeconds: 3600, max: 20 }
 
 function fail(status: number, error: string) {
   return NextResponse.json({ ok: false, error }, { status, headers: NO_STORE })
+}
+
+/** A 409 names the sizes, so the bag can ask for a specific correction. */
+function soldOut(sizes: ShopSize[]) {
+  return NextResponse.json(
+    { ok: false, error: 'sold_out', sizes },
+    { status: 409, headers: NO_STORE },
+  )
 }
 
 export async function POST(request: Request) {
@@ -66,12 +79,16 @@ export async function POST(request: Request) {
   const quantities = stockBySize(input.items)
   const stock = await getStockSnapshot()
   if (!stock) return fail(503, 'unavailable')
-  for (const size of SHOP_SIZES) {
-    if (quantities[size] > stock[size]) return fail(409, 'sold_out')
-  }
+  const shortage = soldOutSizes(quantities, stock)
+  if (shortage.length > 0) return soldOut(shortage)
 
   // Reserve before PayPal: a partial cart is returned to stock immediately.
-  if (!(await reserveQuantities(quantities))) return fail(409, 'sold_out')
+  if (!(await reserveQuantities(quantities))) {
+    // The reservation lost a race; name the size that is actually short so the
+    // bag can point the buyer at the line to fix.
+    const after = await getStockSnapshot().catch(() => null)
+    return soldOut(after ? soldOutSizes(quantities, after) : [])
+  }
   const holdExpiresAt = new Date(Date.now() + STOCK_HOLD_MS)
 
   const total = shopOrderTotal(pricing, input.items)
