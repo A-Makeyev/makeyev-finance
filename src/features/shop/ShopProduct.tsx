@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FaChevronDown,
+  FaExclamationTriangle,
   FaHeart,
   FaMinus,
   FaPlus,
   FaRegHeart,
   FaShieldAlt,
-  FaTshirt,
   FaTruck,
 } from 'react-icons/fa'
 import { Link } from '@/router'
@@ -195,6 +195,29 @@ export function ShopProduct({
               )}
             </p>
 
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleWishlist(design.slug)}
+                aria-pressed={saved}
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
+                  saved
+                    ? 'border-soft-red bg-surface-card text-soft-red'
+                    : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
+                }`}
+                data-testid="shop-wishlist-toggle"
+                data-saved={saved ? 'true' : 'false'}
+              >
+                {saved ? (
+                  <FaHeart className="h-3.5 w-3.5" aria-hidden />
+                ) : (
+                  <FaRegHeart className="h-3.5 w-3.5" aria-hidden />
+                )}
+                {saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
+              </button>
+              <ShareButton design={design} />
+            </div>
+
             <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <p className="text-xl font-semibold text-ink" data-testid="shop-price">
                 {unitPrice === null ? t('shop.priceUnavailable') : formatCurrency(unitPrice)}
@@ -266,7 +289,7 @@ export function ShopProduct({
                   <SizeGuide />
                 </div>
 
-                <div className="flex flex-wrap items-end gap-4">
+                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                   <div>
                     <span className="block text-sm font-medium text-ink">
                       {t('shop.quantityLabel')}
@@ -298,19 +321,19 @@ export function ShopProduct({
                       </button>
                     </div>
                   </div>
-                </div>
 
-                <p
-                  className="flex items-baseline justify-center gap-2 text-center"
-                  data-testid="shop-total"
-                >
-                  <span className="text-sm font-medium text-ink-muted">
-                    {t('shop.totalLabel')}:
-                  </span>
-                  <span className="text-2xl font-bold leading-none tracking-tight text-ink">
-                    {lineTotal === null ? t('shop.priceUnavailable') : formatCurrency(lineTotal)}
-                  </span>
-                </p>
+                  <p
+                    className="flex items-baseline gap-2"
+                    data-testid="shop-total"
+                  >
+                    <span className="text-sm font-medium text-ink-muted">
+                      {t('shop.totalLabel')}:
+                    </span>
+                    <span className="text-2xl font-bold leading-none tracking-tight text-ink">
+                      {lineTotal === null ? t('shop.priceUnavailable') : formatCurrency(lineTotal)}
+                    </span>
+                  </p>
+                </div>
 
                 {error && (
                   <p className="text-sm text-danger" role="alert" data-testid="shop-error">
@@ -348,10 +371,14 @@ export function ShopProduct({
                   </button>
                   {!paypalReady && (
                     <p
-                      className="text-center text-xs text-ink-muted"
+                      className="flex items-center justify-center gap-2 rounded-xl border border-danger bg-surface-card px-4 py-2.5 text-center text-xs font-medium text-ink"
                       role="status"
                       data-testid="shop-unavailable"
                     >
+                      <FaExclamationTriangle
+                        className="h-3.5 w-3.5 shrink-0 text-danger"
+                        aria-hidden
+                      />
                       {t('shop.checkoutUnavailable')}
                     </p>
                   )}
@@ -359,10 +386,11 @@ export function ShopProduct({
               </div>
             ) : (
               <p
-                className="mt-7 text-sm text-ink-muted"
+                className="mt-7 flex items-center justify-center gap-2 rounded-xl border border-danger bg-surface-card px-4 py-3 text-sm font-medium text-ink"
                 role="status"
                 data-testid="shop-unavailable"
               >
+                <FaExclamationTriangle className="h-4 w-4 shrink-0 text-danger" aria-hidden />
                 {t('shop.checkoutUnavailable')}
               </p>
             )}
@@ -371,25 +399,6 @@ export function ShopProduct({
               className="mt-7 divide-y divide-line-soft border-y border-line-soft"
               data-testid="shop-product-meta"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-                <button
-                  type="button"
-                  onClick={() => toggleWishlist(design.slug)}
-                  aria-pressed={saved}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
-                  data-testid="shop-wishlist-toggle"
-                  data-saved={saved ? 'true' : 'false'}
-                >
-                  {saved ? (
-                    <FaHeart className="h-4 w-4 text-soft-red" aria-hidden />
-                  ) : (
-                    <FaRegHeart className="h-4 w-4" aria-hidden />
-                  )}
-                  {saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
-                </button>
-                <ShareButton design={design} />
-              </div>
-
               <p className="flex items-center gap-2 py-3.5 text-sm text-ink-muted">
                 <FaShieldAlt className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {t('shop.trust.secure')}
@@ -398,20 +407,30 @@ export function ShopProduct({
                 <FaTruck className="h-3.5 w-3.5 shrink-0" aria-hidden />
                 {t('shop.trust.shipping')}
               </p>
-              <p className="flex items-center gap-2 py-3.5 text-sm text-ink-muted">
-                <FaTshirt className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                {t('shop.trust.print')}
-              </p>
 
               {[
-                { key: 'shipping', title: 'shop.details.shipping.title', body: 'shop.details.shipping.body' },
-                { key: 'delivery', title: 'shop.delivery.title', body: 'shop.delivery.body' },
-                { key: 'returns', title: 'shop.returns.title', body: 'shop.returns.body' },
-                { key: 'care', title: 'shop.details.care.title', body: 'shop.details.care.body' },
+                {
+                  key: 'shipping',
+                  title: 'shop.details.shipping.title',
+                  body: 'shop.details.shipping.body',
+                  compact: false,
+                },
+                {
+                  key: 'returns',
+                  title: 'shop.returns.title',
+                  body: 'shop.returns.body',
+                  compact: true,
+                },
+                {
+                  key: 'care',
+                  title: 'shop.details.care.title',
+                  body: 'shop.details.care.body',
+                  compact: false,
+                },
               ].map((section) => (
                 <details
                   key={section.key}
-                  className="group py-3.5"
+                  className={`group ${section.compact ? 'py-3' : 'py-3.5'}`}
                   data-testid={`shop-detail-${section.key}`}
                 >
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-md text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page [&::-webkit-details-marker]:hidden">
@@ -421,7 +440,13 @@ export function ShopProduct({
                       aria-hidden
                     />
                   </summary>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{t(section.body)}</p>
+                  <p
+                    className={`mt-2 leading-relaxed text-ink-muted ${
+                      section.compact ? 'text-xs' : 'text-sm'
+                    }`}
+                  >
+                    {t(section.body)}
+                  </p>
                 </details>
               ))}
             </div>

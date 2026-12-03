@@ -4,8 +4,7 @@
  * A product is a design of the same shirt, so every design shares the size
  * range, the price and the per-size stock: the blank is what is stocked, and
  * the print is what varies. Adding a design is one entry here plus its photos
- * in `public/merch/shirt-collection/gallery/`; it never becomes another
- * checkout flow.
+ * in `public/merch/shirt-collection/`; it never becomes another checkout flow.
  *
  * The price is deliberately NOT part of this module: it is read from the
  * server environment by `src/server/shop/config.ts`, because a price in client
@@ -123,11 +122,12 @@ export const SHOP_IMAGE_WIDTH = 900
 export const SHOP_IMAGE_HEIGHT = 1125
 
 /**
- * The design's slides, in viewing order: back, front, and optionally a print
- * close-up. The first one is also the catalogue card image, because the back
- * carries the large print.
+ * The design's slides, in viewing order: back first, then the front when the
+ * design has a second photo. A design photographed on one side only uses the
+ * side it has. The first slide is also the catalogue card image, because the
+ * back carries the large print when there is one.
  */
-export type ShopGallery = readonly [string, string, ...string[]]
+export type ShopGallery = readonly [string, ...string[]]
 
 export interface ShopDesign {
   /** Stable id used by the order API and stored with every order line. */
@@ -148,8 +148,18 @@ export interface ShopDesign {
 }
 
 const gallery = (slug: string): ShopGallery => [
-  `/merch/shirt-collection/gallery/${slug}-back.webp`,
-  `/merch/shirt-collection/gallery/${slug}-front.webp`,
+  `/merch/shirt-collection/${slug}-back.png`,
+  `/merch/shirt-collection/${slug}-front.png`,
+]
+
+/** A design photographed on one side only. */
+const backOnly = (slug: string): ShopGallery => [
+  `/merch/shirt-collection/${slug}-back.png`,
+]
+
+/** A design with a front photo only, until a back photo exists. */
+const frontOnly = (slug: string): ShopGallery => [
+  `/merch/shirt-collection/${slug}-front.png`,
 ]
 
 export const SHOP_DESIGNS: readonly ShopDesign[] = [
@@ -157,7 +167,7 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     slug: 'are-you-gonna-short-that',
     name: 'Are You Gonna Short That',
     gallery: gallery('are-you-gonna-short-that'),
-    colour: 'black',
+    colour: 'charcoal',
     theme: 'bulls-bears',
   },
   {
@@ -170,7 +180,7 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
   {
     slug: 'bought-the-dip',
     name: 'Bought the Dip',
-    gallery: gallery('bought-the-dip'),
+    gallery: backOnly('bought-the-dip'),
     colour: 'charcoal',
     theme: 'bagholders',
   },
@@ -206,7 +216,7 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     slug: 'stonks-only-go-up',
     name: 'Stonks Only Go Up',
     gallery: gallery('stonks-only-go-up'),
-    colour: 'charcoal',
+    colour: 'green',
     theme: 'wojak-pepe',
     badge: 'bestseller',
     featured: true,
@@ -220,24 +230,24 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
   },
   {
     slug: 'we-are-bagholders',
-    name: 'My Bags Are Getting Heavy',
+    name: 'We Are Bagholders',
     gallery: gallery('we-are-bagholders'),
+    colour: 'charcoal',
+    theme: 'bagholders',
+  },
+  {
+    slug: 'my-bags-are-getting-heavy',
+    name: 'My Bags Are Getting Heavy',
+    gallery: gallery('my-bags-are-getting-heavy'),
     colour: 'green',
     theme: 'bagholders',
   },
   {
     slug: 'not-a-loss-if-you-dont-sell',
     name: "Not a Loss If You Don't Sell",
-    gallery: gallery('not-a-loss-if-you-dont-sell'),
+    gallery: backOnly('not-a-loss-if-you-dont-sell'),
     colour: 'black',
     theme: 'slogans',
-  },
-  {
-    slug: 'american-bear',
-    name: 'American Bear',
-    gallery: gallery('american-bear'),
-    colour: 'cream',
-    theme: 'bulls-bears',
   },
   {
     slug: 'load-bearing-stocks',
@@ -255,7 +265,7 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
   },
   {
     slug: 'long-term',
-    name: "Maybe I Should've Sold",
+    name: "Meowbe I Should've Sold",
     gallery: gallery('long-term'),
     colour: 'navy',
     theme: 'trader-life',
@@ -287,7 +297,6 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     gallery: gallery('no-crying-in-the-casino'),
     colour: 'cream',
     theme: 'slogans',
-    badge: 'new',
   },
   {
     slug: 'shorted-bitcoin',
@@ -302,7 +311,6 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     gallery: gallery('fuck-your-portfolio'),
     colour: 'black',
     theme: 'slogans',
-    badge: 'limited',
   },
   {
     slug: 'jensun-reborn',
@@ -319,32 +327,103 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     theme: 'trader-life',
   },
   {
-    slug: 'monke-money-back',
-    name: "Monke Just Wants Its Money Back",
-    gallery: gallery('monke-money-back'),
-    colour: 'black',
-    theme: 'wojak-pepe',
+    slug: 'bear-tear',
+    name: 'Bear Tear',
+    gallery: gallery('bear-tear'),
+    colour: 'cream',
+    theme: 'bagholders',
   },
   {
-    slug: 'bull-and-bear-smoke',
-    name: 'Bull and Bear Smoke',
-    gallery: gallery('bull-and-bear-smoke'),
-    colour: 'black',
+    slug: 'wall-street-bull',
+    name: 'Wall Street Bull',
+    gallery: backOnly('wall-street-bull'),
+    colour: 'cream',
     theme: 'bulls-bears',
   },
   {
-    slug: 'how-it-started',
-    name: 'How It Started',
-    gallery: gallery('how-it-started'),
+    slug: 'wall-st-bull-and-bear',
+    name: 'WALL ST Bull and Bear',
+    gallery: gallery('wall-st-bull-and-bear'),
+    colour: 'cream',
+    theme: 'bulls-bears',
+  },
+  {
+    slug: 'to-the-moon-cream',
+    name: 'To the Moon',
+    gallery: gallery('to-the-moon-cream'),
+    colour: 'cream',
+    theme: 'slogans',
+  },
+  {
+    slug: 'to-the-moon-charcoal',
+    name: 'To the Moon',
+    gallery: gallery('to-the-moon-charcoal'),
+    colour: 'charcoal',
+    theme: 'slogans',
+  },
+  {
+    slug: 'a-good-time',
+    name: 'Is Everybody Having a Good Time?',
+    gallery: gallery('a-good-time'),
     colour: 'black',
     theme: 'slogans',
   },
   {
-    slug: 'situational-unawareness',
-    name: 'Situational Unawareness',
-    gallery: gallery('situational-unawareness'),
+    slug: 'what-are-your-moves',
+    name: 'What Are Your Moves Tomorrow',
+    gallery: gallery('what-are-your-moves'),
     colour: 'black',
     theme: 'trader-life',
+  },
+  {
+    slug: 'the-trader',
+    name: 'The Trader',
+    gallery: gallery('the-trader'),
+    colour: 'charcoal',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'its-fucking-over',
+    name: "It's Fucking Over",
+    gallery: gallery('its-fucking-over'),
+    colour: 'black',
+    theme: 'slogans',
+    badge: 'new',
+  },
+  {
+    slug: 'babe-im-already-getting-fucked',
+    name: "Babe, I'm Already Getting Fucked",
+    gallery: gallery('babe-im-already-getting-fucked'),
+    colour: 'black',
+    theme: 'slogans',
+  },
+  {
+    slug: 'palantir-will-be-back',
+    name: 'Palantir Will Be Back',
+    gallery: gallery('palantir-will-be-back'),
+    colour: 'charcoal',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'green-candle',
+    name: 'Green Candle',
+    gallery: gallery('green-candle'),
+    colour: 'black',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'ai-godfather',
+    name: 'AI Godfather',
+    gallery: gallery('ai-godfather'),
+    colour: 'black',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'bagholder',
+    name: 'Bagholder',
+    gallery: gallery('bagholder'),
+    colour: 'navy',
+    theme: 'bagholders',
   },
   {
     slug: 'bear-extinction',
@@ -354,16 +433,219 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     theme: 'bulls-bears',
   },
   {
-    slug: 'bear-tear',
-    name: 'Bear Tear',
-    gallery: gallery('bear-tear'),
+    slug: 'bear-stearns',
+    name: 'Bear Stearns',
+    gallery: frontOnly('bear-stearns'),
+    colour: 'black',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'bought-sold',
+    name: 'Bought / Sold',
+    gallery: gallery('bought-sold'),
+    colour: 'navy',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'bull-and-bear-charge',
+    name: 'Bull and Bear Charge',
+    gallery: gallery('bull-and-bear-charge'),
+    colour: 'black',
+    theme: 'bulls-bears',
+  },
+  {
+    slug: 'bull-and-bear-smoke',
+    name: 'Bull and Bear Smoke',
+    gallery: gallery('bull-and-bear-smoke'),
+    colour: 'black',
+    theme: 'bulls-bears',
+  },
+  {
+    slug: 'buy-high-sell-low',
+    name: 'Buy High, Sell Low',
+    gallery: gallery('buy-high-sell-low'),
+    colour: 'cream',
+    theme: 'bulls-bears',
+  },
+  {
+    slug: 'buy-low-sell-lower',
+    name: 'Buy Low, Sell Lower',
+    gallery: gallery('buy-low-sell-lower'),
+    colour: 'cream',
+    theme: 'slogans',
+  },
+  {
+    slug: 'buy-the-dip',
+    name: 'Buy the Dip',
+    gallery: gallery('buy-the-dip'),
     colour: 'black',
     theme: 'bagholders',
   },
   {
-    slug: 'wall-st-betz',
-    name: 'WALL ST BETZ',
-    gallery: gallery('wall-st-betz'),
+    slug: 'buy-the-market-and-do-nothing',
+    name: 'Buy the Market and Do Nothing',
+    gallery: gallery('buy-the-market-and-do-nothing'),
+    colour: 'charcoal',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'community-member',
+    name: 'Community Member',
+    gallery: gallery('community-member'),
+    colour: 'cream',
+    theme: 'bagholders',
+  },
+  {
+    slug: 'diamond-hands',
+    name: 'Diamond Hands',
+    gallery: gallery('diamond-hands'),
+    colour: 'black',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'dont-sell-take-a-screenshot',
+    name: "Don't Sell, Take a Screenshot",
+    gallery: gallery('dont-sell-take-a-screenshot'),
+    colour: 'charcoal',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'extreme-fear',
+    name: 'Extreme Fear',
+    gallery: gallery('extreme-fear'),
+    colour: 'charcoal',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'fa-fo',
+    name: 'FAFO',
+    gallery: gallery('fa-fo'),
+    colour: 'cream',
+    theme: 'slogans',
+  },
+  {
+    slug: 'fries-in-the-bag-now',
+    name: 'Fries in the Bag Now',
+    gallery: gallery('fries-in-the-bag-now'),
+    colour: 'burgundy',
+    theme: 'bagholders',
+  },
+  {
+    slug: 'healthy-pullback',
+    name: 'Healthy Pullback',
+    gallery: gallery('healthy-pullback'),
+    colour: 'charcoal',
+    theme: 'bagholders',
+  },
+  {
+    slug: 'how-is-trading-going',
+    name: 'How Is Trading Going?',
+    gallery: gallery('how-is-trading-going'),
+    colour: 'charcoal',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'how-it-started',
+    name: 'How It Started',
+    gallery: gallery('how-it-started'),
+    colour: 'black',
+    theme: 'slogans',
+  },
+  {
+    slug: 'its-over',
+    name: "It's Over",
+    gallery: gallery('its-over'),
+    colour: 'charcoal',
+    theme: 'bulls-bears',
+  },
+  {
+    slug: 'ken-liquidated-leopold',
+    name: 'Ken Liquidated Leopold',
+    gallery: gallery('ken-liquidated-leopold'),
+    colour: 'black',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'monke-money-back',
+    name: 'Monke Just Wants Its Money Back',
+    gallery: gallery('monke-money-back'),
+    colour: 'black',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'nuclear-weapon',
+    name: 'Nuclear Weapon',
+    gallery: gallery('nuclear-weapon'),
+    colour: 'black',
+    theme: 'slogans',
+  },
+  {
+    slug: 'panic-sell',
+    name: 'Panic Sell',
+    gallery: gallery('panic-sell'),
+    colour: 'black',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'pepe-doorway',
+    name: 'Pepe Doorway',
+    gallery: gallery('pepe-doorway'),
+    colour: 'cream',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'pepe-doorway-black',
+    name: 'Pepe Doorway',
+    gallery: gallery('pepe-doorway-black'),
+    colour: 'black',
+    theme: 'wojak-pepe',
+  },
+  {
+    slug: 'red-light-therapy',
+    name: 'Red Light Therapy',
+    gallery: gallery('red-light-therapy'),
+    colour: 'black',
+    theme: 'slogans',
+  },
+  {
+    slug: 'revenge-trader',
+    name: 'Revenge Trader',
+    gallery: gallery('revenge-trader'),
+    colour: 'cream',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'sell',
+    name: 'Sell',
+    gallery: gallery('sell'),
+    colour: 'black',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'short-squeeze',
+    name: 'Short Squeeze',
+    gallery: gallery('short-squeeze'),
+    colour: 'cream',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'situational-unawareness',
+    name: 'Situational Unawareness',
+    gallery: gallery('situational-unawareness'),
+    colour: 'black',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'stop-loss',
+    name: 'Stop Loss',
+    gallery: gallery('stop-loss'),
+    colour: 'charcoal',
+    theme: 'trader-life',
+  },
+  {
+    slug: 'tariff-on-china',
+    name: '50% Tariff on China',
+    gallery: gallery('tariff-on-china'),
     colour: 'black',
     theme: 'slogans',
   },
@@ -375,25 +657,11 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     theme: 'bulls-bears',
   },
   {
-    slug: 'buy-the-dip',
-    name: 'Buy the Dip',
-    gallery: gallery('buy-the-dip'),
-    colour: 'black',
-    theme: 'bagholders',
-  },
-  {
-    slug: 'pepe-doorway',
-    name: 'Pepe Doorway',
-    gallery: gallery('pepe-doorway'),
+    slug: 'us-economy',
+    name: 'US Economy',
+    gallery: frontOnly('us-economy'),
     colour: 'cream',
-    theme: 'wojak-pepe',
-  },
-  {
-    slug: 'ken-liquidated-leopold',
-    name: 'Ken Liquidated Leopold',
-    gallery: gallery('ken-liquidated-leopold'),
-    colour: 'black',
-    theme: 'trader-life',
+    theme: 'slogans',
   },
   {
     slug: 'wall-st',
@@ -403,109 +671,18 @@ export const SHOP_DESIGNS: readonly ShopDesign[] = [
     theme: 'bulls-bears',
   },
   {
-    slug: 'buy-the-market-and-do-nothing',
-    name: 'Buy the Market and Do Nothing',
-    gallery: gallery('buy-the-market-and-do-nothing'),
-    colour: 'charcoal',
-    theme: 'trader-life',
-  },
-  {
-    slug: 'short-vs-long',
-    name: 'Short vs Long',
-    gallery: gallery('short-vs-long'),
-    colour: 'black',
-    theme: 'wojak-pepe',
-  },
-  {
-    slug: 'pepe-doorway-black',
-    name: 'Pepe Doorway',
-    gallery: gallery('pepe-doorway-black'),
-    colour: 'black',
-    theme: 'wojak-pepe',
-  },
-  {
-    slug: 'tariff-on-china',
-    name: '50% Tariff on China',
-    gallery: gallery('tariff-on-china'),
+    slug: 'wall-st-betz',
+    name: 'WALL ST BETZ',
+    gallery: gallery('wall-st-betz'),
     colour: 'black',
     theme: 'slogans',
   },
   {
-    slug: 'to-the-moon-cream',
-    name: 'To the Moon',
-    gallery: gallery('to-the-moon-cream'),
-    colour: 'cream',
-    theme: 'slogans',
-  },
-  {
-    slug: 'green-candle',
-    name: 'Green Candle',
-    gallery: gallery('green-candle'),
+    slug: 'wallstreetbets-dashboard',
+    name: 'WallStreetBets',
+    gallery: gallery('wallstreetbets-dashboard'),
     colour: 'black',
     theme: 'trader-life',
-  },
-  {
-    slug: 'a-good-time',
-    name: 'Is Everybody Having a Good Time?',
-    gallery: gallery('a-good-time'),
-    colour: 'black',
-    theme: 'slogans',
-  },
-  {
-    slug: 'bear-stearns',
-    name: 'Bear Stearns',
-    gallery: gallery('bear-stearns'),
-    colour: 'black',
-    theme: 'trader-life',
-  },
-  {
-    slug: 'wall-st-bull-and-bear',
-    name: 'WALL ST Bull and Bear',
-    gallery: gallery('wall-st-bull-and-bear'),
-    colour: 'cream',
-    theme: 'bulls-bears',
-  },
-  {
-    slug: 'wall-street-bull',
-    name: 'Wall Street Bull',
-    gallery: gallery('wall-street-bull'),
-    colour: 'cream',
-    theme: 'bulls-bears',
-  },
-  {
-    slug: 'what-are-your-moves',
-    name: 'What Are Your Moves Tomorrow',
-    gallery: gallery('what-are-your-moves'),
-    colour: 'charcoal',
-    theme: 'trader-life',
-  },
-  {
-    slug: 'nuclear-weapon',
-    name: 'Nuclear Weapon',
-    gallery: gallery('nuclear-weapon'),
-    colour: 'black',
-    theme: 'slogans',
-  },
-  {
-    slug: 'to-the-moon-charcoal',
-    name: 'To the Moon',
-    gallery: gallery('to-the-moon-charcoal'),
-    colour: 'charcoal',
-    theme: 'slogans',
-  },
-  {
-    slug: 'the-trader',
-    name: 'The Trader',
-    gallery: gallery('the-trader'),
-    colour: 'cream',
-    theme: 'trader-life',
-  },
-  {
-    slug: 'to-the-moon-black',
-    name: 'To the Moon',
-    gallery: gallery('to-the-moon-black'),
-    colour: 'black',
-    theme: 'slogans',
   },
 ] as const
 

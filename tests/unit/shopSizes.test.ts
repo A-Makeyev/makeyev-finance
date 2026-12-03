@@ -49,8 +49,8 @@ describe('size guide', () => {
       ] as const) {
         expect(shop.sizeGuide[key].trim(), key).not.toBe('')
       }
-      expect(shop.delivery.title.trim()).not.toBe('')
-      expect(shop.delivery.body).toContain('3-7')
+      expect(shop.details.shipping.title.trim()).not.toBe('')
+      expect(shop.details.shipping.body).toContain('3-7')
       expect(shop.returns.title.trim()).not.toBe('')
       expect(shop.returns.body).toContain('14')
     }

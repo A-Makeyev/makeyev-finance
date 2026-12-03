@@ -43,10 +43,10 @@ export function ShareButton({ design }: { design: ShopDesign }) {
       <button
         type="button"
         onClick={share}
-        className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+        className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
         data-testid="shop-share"
       >
-        <FaShareAlt className="h-4 w-4" aria-hidden />
+        <FaShareAlt className="h-3.5 w-3.5" aria-hidden />
         {t('shop.share')}
       </button>
       <span className="sr-only" role="status" aria-live="polite">

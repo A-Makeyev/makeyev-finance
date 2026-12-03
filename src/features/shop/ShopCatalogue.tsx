@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
-import { FaSearch, FaTimes } from 'react-icons/fa'
+import { FaChevronDown, FaSearch, FaTimes } from 'react-icons/fa'
 import { Link } from '@/router'
 import {
   SHOP_COLOUR_SWATCH,
@@ -220,7 +220,7 @@ export function ShopCatalogue({
                     total: SHOP_DESIGNS.length,
                   })}
                 </p>
-                <label className="text-xs text-ink-muted">
+                <label className="relative inline-flex items-center text-xs text-ink-muted">
                   <span className="sr-only">{t('shop.filters.sortLabel')}</span>
                   <select
                     value={filters.sort}
@@ -230,12 +230,16 @@ export function ShopCatalogue({
                         'push',
                       )
                     }
-                    className="rounded-full border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-medium text-ink"
+                    className="appearance-none rounded-full border border-line-strong bg-surface-card py-1.5 pe-5 ps-3 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
                     data-testid="shop-sort"
                   >
                     <option value="curated">{t('shop.filters.sortCurated')}</option>
                     <option value="name">{t('shop.filters.sortName')}</option>
                   </select>
+                  <FaChevronDown
+                    className="pointer-events-none absolute end-2 h-2.5 w-2.5 text-ink-muted"
+                    aria-hidden
+                  />
                 </label>
                 {filtered && (
                   <button

@@ -40,13 +40,16 @@ describe('product catalogue', () => {
     }
   })
 
-  it('has unique slugs and a back and front photo that exist on disk', () => {
+  it('has unique slugs and photos that exist on disk, with the back leading when it has one', () => {
     const slugs = new Set(SHOP_DESIGNS.map((design) => design.slug))
     expect(slugs.size).toBe(SHOP_DESIGNS.length)
     for (const design of SHOP_DESIGNS) {
-      expect(design.gallery.length, design.slug).toBeGreaterThanOrEqual(2)
-      expect(design.gallery[0], design.slug).toMatch(/-back\.webp$/)
-      expect(design.gallery[1], design.slug).toMatch(/-front\.webp$/)
+      expect(design.gallery.length, design.slug).toBeGreaterThanOrEqual(1)
+      expect(design.gallery[0], design.slug).toMatch(/-(back|front)\.png$/)
+      if (design.gallery.length > 1) {
+        expect(design.gallery[0], design.slug).toMatch(/-back\.png$/)
+        expect(design.gallery[1], design.slug).toMatch(/-front\.png$/)
+      }
       for (const src of design.gallery) {
         expect(fs.existsSync(path.join(process.cwd(), 'public', src)), `${design.slug} ${src}`).toBe(
           true,

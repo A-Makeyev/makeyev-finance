@@ -47,11 +47,12 @@ export function ProductCard({
   const saved = state.wishlist.includes(design.slug)
   const rtl = i18n.dir() === 'rtl'
   const Arrow = rtl ? FaArrowLeft : FaArrowRight
+  const frontImage = design.gallery[1]
   const totalStock = stock === null ? null : SHOP_SIZES.reduce((sum, size) => sum + stock[size], 0)
 
   /** Fetch the front image only for a device that can hover and a real intent. */
   function revealFront() {
-    if (showFront || typeof window === 'undefined') return
+    if (showFront || !frontImage || typeof window === 'undefined') return
     if (!window.matchMedia('(hover: hover)').matches) return
     setShowFront(true)
   }
@@ -74,9 +75,9 @@ export function ProductCard({
           loading="lazy"
           className="aspect-[4/5] w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
-        {showFront && (
+        {showFront && frontImage && (
           <Image
-            src={design.gallery[1]}
+            src={frontImage}
             alt=""
             aria-hidden
             fill

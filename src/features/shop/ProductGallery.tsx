@@ -13,9 +13,15 @@ import {
 } from 'react-icons/fa'
 import { SHOP_IMAGE_HEIGHT, SHOP_IMAGE_WIDTH, type ShopDesign } from './product'
 
-/** Slide labels in viewing order; a design only uses as many as it has photos. */
-const SLIDE_KEYS = ['back', 'front', 'detail'] as const
-type SlideKey = (typeof SLIDE_KEYS)[number]
+/** Slide labels for the photos a design actually has, in gallery order. */
+type SlideKey = 'back' | 'front' | 'detail'
+
+/** The label for a gallery source, so a one-sided design is not mislabeled. */
+function slideKeyFor(src: string): SlideKey {
+  if (src.endsWith('-back.png')) return 'back'
+  if (src.endsWith('-front.png')) return 'front'
+  return 'detail'
+}
 
 /** A horizontal touch gesture has to clear this many pixels to change slide. */
 const SWIPE_MIN = 48
@@ -29,9 +35,9 @@ const SWIPE_DOMINANCE = 1.2
  * from the keyboard and on touch.
  *
  * All photography is rendered on the same light product surface (bg-product),
- * which is deliberately light in both themes: the frame and the photo share
- * one background, so the shirt reads as a product shot rather than a picture
- * with a coloured panel behind it.
+ * which is deliberately light in both themes: the transparent photo shows the
+ * frame's neutral tile, so the shirt reads as a product shot rather than a
+ * picture with a coloured panel behind it.
  */
 export function ProductGallery({ design }: { design: ShopDesign }) {
   const { t, i18n } = useTranslation()
@@ -42,7 +48,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const swallowNextClick = useRef(false)
 
-  const slides: readonly SlideKey[] = SLIDE_KEYS.slice(0, design.gallery.length)
+  const slides: readonly SlideKey[] = design.gallery.map(slideKeyFor)
   const slide = slides[index] ?? 'front'
   const altFor = (key: SlideKey) => `${design.name}, ${t(`shop.gallery.${key}`)}`
 
@@ -169,7 +175,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
             width={SHOP_IMAGE_WIDTH}
             height={SHOP_IMAGE_HEIGHT}
             sizes="(max-width: 640px) 100vw, 60vw"
-            className="aspect-[4/5] w-full object-contain"
+            className="aspect-[4/5] w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             data-testid="shop-gallery-image"
           />
           <span

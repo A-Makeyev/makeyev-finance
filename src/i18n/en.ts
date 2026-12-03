@@ -31,6 +31,13 @@ export const en: { translation: Translation } = {
       ratesDescription:
         'Bank of Israel average rates on new mortgages by period to repayment, CPI-indexed and non-indexed.',
     },
+    notFound: {
+      metaTitle: 'Page not found | Makeyev Finance',
+      title: 'Page not found',
+      body: 'That address does not exist, or the page has moved somewhere else.',
+      home: 'Back home',
+      shop: 'Visit the shop',
+    },
     nav: {
       home: 'Home',
       services: 'Our Services',
@@ -1271,26 +1278,22 @@ export const en: { translation: Translation } = {
       productType: 'Cotton T-shirt',
       designs: {
         'are-you-gonna-short-that': {
-          description:
-            'The question every short seller hears at the worst possible moment, in bold type across the chest.',
+          description: 'The question every short seller hears at the worst possible moment, in bold type across the chest.',
         },
         'bear-annihilator': {
-          description: "A bull's answer to every red candle: the bear does not survive the print.",
+          description: 'A bull\'s answer to every red candle: the bear does not survive the print.',
         },
         'bought-the-dip': {
           description: 'For the buyer who caught the falling knife and is still smiling about it.',
         },
         'bull-liquidator': {
-          description:
-            'A bull on a liquidation spree, for anyone who has watched a short squeeze from the wrong side.',
+          description: 'A bull on a liquidation spree, for anyone who has watched a short squeeze from the wrong side.',
         },
         'dead-bear-bounce': {
-          description:
-            'A dead bear taking one last bounce, printed for the believers who called the bottom early.',
+          description: 'A dead bear taking one last bounce, printed for the believers who called the bottom early.',
         },
         'i-thought-stonks-only-go-up': {
-          description:
-            'The lesson every new investor learns after their first green week, printed without the hindsight.',
+          description: 'The lesson every new investor learns after their first green week, printed without the hindsight.',
         },
         '999-amc': {
           description: 'A tribute to the ticker that refused every forecast, straight from the meme portfolio.',
@@ -1302,26 +1305,22 @@ export const en: { translation: Translation } = {
           description: 'A family portrait of the uncle who bought the top and never mentioned it again.',
         },
         'we-are-bagholders': {
-          description: 'Heavy bags, light humour: the badge of everyone still holding through the drawdown.',
+          description: 'A collage of everyone still holding: portraits from the most loyal bagholding community in the market.',
+        },
+        'my-bags-are-getting-heavy': {
+          description: 'Hauling the PLTR bag: for the portfolio that got heavier than the original plan.',
         },
         'not-a-loss-if-you-dont-sell': {
-          description:
-            'Not a loss until you sell, a sentence printed to make the red numbers easier to read.',
-        },
-        'american-bear': {
-          description: 'The bear that went looking for America and found a bull market instead.',
+          description: 'Not a loss until you sell, a sentence printed to make the red numbers easier to read.',
         },
         'load-bearing-stocks': {
-          description:
-            'When your portfolio is a structural support for the entire market, wear the warning.',
+          description: 'When your portfolio is a structural support for the entire market, wear the warning.',
         },
         'market-open-eyes-closed': {
-          description:
-            'Market open, eyes closed: the daily routine of buying first and reading later.',
+          description: 'Market open, eyes closed: the daily routine of buying first and reading later.',
         },
         'long-term': {
-          description:
-            'A reminder that long-term investing also means long-term waiting, printed on cotton.',
+          description: 'A reminder that long-term investing also means long-term waiting, printed on cotton.',
         },
         'pepe-green-candle': {
           description: 'One green candle on an otherwise red screen, celebrated at full volume.',
@@ -1333,122 +1332,172 @@ export const en: { translation: Translation } = {
           description: 'No explanation needed, just a polite instruction to look at the chart below.',
         },
         'no-crying-in-the-casino': {
-          description:
-            'A house rule for every gambler dressed as an investor: leave the tears outside.',
+          description: 'A house rule for every gambler dressed as an investor: leave the tears outside.',
         },
         'shorted-bitcoin': {
-          description:
-            'For the trader who shorted Bitcoin and learned exactly how that usually ends.',
+          description: 'For the trader who shorted Bitcoin and learned exactly how that usually ends.',
         },
         'fuck-your-portfolio': {
-          description:
-            'A two-word review of the portfolio, printed for anyone who has checked their balance this month.',
+          description: 'A two-word review of the portfolio, printed for anyone who has checked their balance this month.',
         },
         'jensun-reborn': {
           description: 'The comeback nobody asked for, back on a shirt where it belongs.',
         },
         'we-had-a-good-thing': {
-          description:
-            'A quiet tribute to the position that used to look so good on paper.',
-        },
-        'monke-money-back': {
-          description:
-            'One monkey, one mission: get the money back, preferably before the next candle.',
-        },
-        'bull-and-bear-smoke': {
-          description:
-            'Bull and bear share a smoke while the market decides which one gets the last word.',
-        },
-        'how-it-started': {
-          description:
-            'The optimistic screenshot, printed before the rest of the story happened.',
-        },
-        'situational-unawareness': {
-          description:
-            'A trader completely unaware of the risk, which is usually when the fun starts.',
-        },
-        'bear-extinction': {
-          description:
-            "The bull's dream scenario, printed for everyone who has ever called for zero bears.",
+          description: 'A quiet tribute to the position that used to look so good on paper.',
         },
         'bear-tear': {
           description: 'A single tear for the position that did not make it to the next cycle.',
         },
-        'wall-st-betz': {
-          description: 'A vintage Wall Street sign for the finest meme traders in the family.',
+        'wall-street-bull': {
+          description: 'The bull that carries the market on its back, printed before the next correction.',
         },
-        'up-005': {
-          description: 'A gain so small it needs two decimal places, celebrated anyway.',
-        },
-        'buy-the-dip': {
-          description:
-            'The eternal instruction for buyers everywhere, printed while the price was still falling.',
-        },
-        'pepe-doorway': {
-          description: 'A doorway to the next trade, with a meme on the other side.',
-        },
-        'ken-liquidated-leopold': {
-          description:
-            'A tribute to the fund manager who discovered leverage at precisely the wrong time.',
-        },
-        'wall-st': {
-          description: 'The street where every bubble is born and every thesis goes to die.',
-        },
-        'buy-the-market-and-do-nothing': {
-          description:
-            'The most profitable strategy nobody can stick to, printed as a daily reminder.',
-        },
-        'short-vs-long': {
-          description: 'Two positions, one argument, and a print that picks no side.',
-        },
-        'pepe-doorway-black': {
-          description: 'The same doorway, in black: a quieter version of the classic meme trade.',
-        },
-        'tariff-on-china': {
-          description:
-            'A price tag for the trade war, printed with the confidence of a headline.',
+        'wall-st-bull-and-bear': {
+          description: 'The most famous statue in finance, flanked by both sides of the trade.',
         },
         'to-the-moon-cream': {
-          description:
-            'A cream canvas for the oldest promise in trading: the moon is close, this time.',
+          description: 'A cream canvas for the oldest promise in trading: the moon is close, this time.',
         },
-        'green-candle': {
-          description:
-            'One candle, one hopium, one shirt for the believers in a market that closes green.',
+        'to-the-moon-charcoal': {
+          description: 'The moon promise in charcoal, for a slightly more restrained kind of optimist.',
         },
         'a-good-time': {
           description: 'The social battery of every market gathering, printed as a question.',
         },
-        'bear-stearns': {
-          description:
-            'A nostalgic nod to the bank that taught everyone what a liquidity problem looks like.',
-        },
-        'wall-st-bull-and-bear': {
-          description:
-            'The most famous statue in finance, flanked by both sides of the trade.',
-        },
-        'wall-street-bull': {
-          description:
-            'The bull that carries the market on its back, printed before the next correction.',
-        },
         'what-are-your-moves': {
-          description:
-            'The question that ends every quiet evening and starts every bad idea.',
+          description: 'The question that ends every quiet evening and starts every bad idea.',
+        },
+        'the-trader': {
+          description: 'A portrait of the trader who reads every headline and sleeps through every candle.',
+        },
+        'its-fucking-over': {
+          description: 'A legendary Warren Buffett quote, recut for exactly this part of your portfolio.',
+        },
+        'babe-im-already-getting-fucked': {
+          description: 'A two-line comic about holding too hard to something that already dropped.',
+        },
+        'palantir-will-be-back': {
+          description: 'A Jim Cramer tweet, an anxious bear, and full confidence that it will come back. Eventually.',
+        },
+        'green-candle': {
+          description: 'One candle, one hopium, one shirt for the believers in a market that closes green.',
+        },
+        'ai-godfather': {
+          description: 'The leather-jacket portrait of the man who sells the shovels for the AI gold rush.',
+        },
+        bagholder: {
+          description: 'A quiet portrait of the investor who bought the top and made it a lifestyle.',
+        },
+        'bear-extinction': {
+          description: "The bull's dream scenario, printed for everyone who has ever called for zero bears.",
+        },
+        'bear-stearns': {
+          description: 'A nostalgic nod to the bank that taught everyone what a liquidity problem looks like.',
+        },
+        'bought-sold': {
+          description: 'The full trade, from the confident buy to the reluctant sell, printed in two words.',
+        },
+        'bull-and-bear-charge': {
+          description: 'The oldest argument in the market, with both sides running straight at each other.',
+        },
+        'bull-and-bear-smoke': {
+          description: 'Bull and bear share a smoke while the market decides which one gets the last word.',
+        },
+        'buy-high-sell-low': {
+          description: 'The trading strategy nobody admits to, illustrated with perfect confidence.',
+        },
+        'buy-low-sell-lower': {
+          description: 'For the investor whose entry was early and whose exit was even earlier.',
+        },
+        'buy-the-dip': {
+          description: 'The eternal instruction for buyers everywhere, printed while the price was still falling.',
+        },
+        'buy-the-market-and-do-nothing': {
+          description: 'The most profitable strategy nobody can stick to, printed as a daily reminder.',
+        },
+        'community-member': {
+          description: 'Promoted from bagholder to community member, with all the rights and none of the gains.',
+        },
+        'diamond-hands': {
+          description: 'A grip so strong the chart gave up and left the room.',
+        },
+        'dont-sell-take-a-screenshot': {
+          description: 'The last act of hope before the position becomes a memory.',
+        },
+        'extreme-fear': {
+          description: 'When the fear index needs its own warning label, printed across the chest.',
+        },
+        'fa-fo': {
+          description: 'The shortest summary of every reckless trade: find out the hard way.',
+        },
+        'fries-in-the-bag-now': {
+          description: 'A demand from the bag that has waited long enough for its fries.',
+        },
+        'healthy-pullback': {
+          description: 'The optimistic name for a drop that has not finished dropping.',
+        },
+        'how-is-trading-going': {
+          description: 'A polite question for a portfolio that is clearly not answering.',
+        },
+        'how-it-started': {
+          description: 'The optimistic screenshot, printed before the rest of the story happened.',
+        },
+        'its-over': {
+          description: "The bear's face after the rally, the rate cut and the earnings beat.",
+        },
+        'ken-liquidated-leopold': {
+          description: 'A tribute to the fund manager who discovered leverage at precisely the wrong time.',
+        },
+        'monke-money-back': {
+          description: 'One monkey, one mission: get the money back, preferably before the next candle.',
         },
         'nuclear-weapon': {
           description: 'A print with maximum conviction and no risk management department.',
         },
-        'to-the-moon-charcoal': {
-          description:
-            'The moon promise in charcoal, for a slightly more restrained kind of optimist.',
+        'panic-sell': {
+          description: 'The fastest button in the app, printed for the moment it gets pressed.',
         },
-        'the-trader': {
-          description:
-            'A portrait of the trader who reads every headline and sleeps through every candle.',
+        'pepe-doorway': {
+          description: 'A doorway to the next trade, with a meme on the other side.',
         },
-        'to-the-moon-black': {
-          description:
-            'The third moon shirt, in black, because the first two did not get there either.',
+        'pepe-doorway-black': {
+          description: 'The same doorway, in black: a quieter version of the classic meme trade.',
+        },
+        'red-light-therapy': {
+          description: 'A red-light session for the market, prescribed with total confidence.',
+        },
+        'revenge-trader': {
+          description: 'The comeback trade that starts right after the last one ends badly.',
+        },
+        sell: {
+          description: 'One word every position eventually hears, usually a little too late.',
+        },
+        'short-squeeze': {
+          description: 'A tiny gain with a very large candle, for the short who stayed too long.',
+        },
+        'situational-unawareness': {
+          description: 'A trader completely unaware of the risk, which is usually when the fun starts.',
+        },
+        'stop-loss': {
+          description: 'The line you promised yourself you would respect, printed where you can see it.',
+        },
+        'tariff-on-china': {
+          description: 'A price tag for the trade war, printed with the confidence of a headline.',
+        },
+        'up-005': {
+          description: 'A gain so small it needs two decimal places, celebrated anyway.',
+        },
+        'us-economy': {
+          description: 'A sign for the economy that everyone has an opinion about and nobody can price.',
+        },
+        'wall-st': {
+          description: 'The street where every bubble is born and every thesis goes to die.',
+        },
+        'wall-st-betz': {
+          description: 'A vintage Wall Street sign for the finest meme traders in the family.',
+        },
+        'wallstreetbets-dashboard': {
+          description: 'The homepage of the most disciplined trading community on the internet, allegedly.',
         },
       },
       viewProduct: 'View product',
@@ -1502,7 +1551,6 @@ export const en: { translation: Translation } = {
       trust: {
         secure: 'Secure payment through PayPal',
         shipping: 'Ships nationwide',
-        print: 'Front and back print',
       },
       wishlistAdd: 'Add to wishlist',
       wishlistRemove: 'Remove from wishlist',
@@ -1565,10 +1613,6 @@ export const en: { translation: Translation } = {
         fit: 'Regular fit. If you are between two sizes, choose the larger one.',
         tolerance: 'Measurements are approximate and may vary by up to {{value}} cm.',
       },
-      delivery: {
-        title: 'Delivery',
-        body: 'Orders ship 3-7 business days after payment, subject to stock. We email you when the order ships.',
-      },
       returns: {
         title: 'Returns and exchanges',
         body: 'You can cancel an order within 14 days of receiving it, under the Consumer Protection Law. The shirt must be unworn, unwashed and with its tags. Contact us and return it at your own cost; if the item is faulty or not what you ordered, we cover the return. We refund within 14 days of the cancellation notice and charge no cancellation fee. For a different size, contact us to arrange an exchange.',
@@ -1576,11 +1620,11 @@ export const en: { translation: Translation } = {
       details: {
         shipping: {
           title: 'Shipping',
-          body: 'The order ships to the address you give PayPal. We email you a receipt when the payment is confirmed.',
+          body: 'The order ships to the address you give PayPal. We email you a receipt when the payment is confirmed. Orders ship 3-7 business days after payment, subject to stock, and we email you when the order ships.',
         },
         care: {
           title: 'Care',
-          body: 'Machine wash cold at 30 degrees, do not tumble dry. Printed on the front and back.',
+          body: 'Machine wash cold at 30 degrees, do not tumble dry.',
         },
       },
       checkoutDescription: 'Makeyev Finance order',

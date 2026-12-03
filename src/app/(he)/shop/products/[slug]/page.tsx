@@ -25,7 +25,7 @@ export async function generateMetadata({
   if (!design) return {}
   const description = shopDesignDescription('he', design.slug)
   return {
-    title: `${design.name} | Makeyev Finance`,
+    title: design.name,
     description,
     alternates: {
       canonical: `/shop/products/${design.slug}`,

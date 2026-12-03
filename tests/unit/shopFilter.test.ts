@@ -11,7 +11,7 @@ const slugs = (designs: readonly { slug: string }[]) => designs.map((design) => 
 
 describe('shop catalogue filters', () => {
   it('gives every design one supported colour and one supported theme', () => {
-    expect(SHOP_DESIGNS).toHaveLength(50)
+    expect(SHOP_DESIGNS).toHaveLength(74)
     for (const design of SHOP_DESIGNS) {
       expect(SHOP_COLOURS, design.slug).toContain(design.colour)
       expect(SHOP_THEMES, design.slug).toContain(design.theme)
@@ -26,30 +26,38 @@ describe('shop catalogue filters', () => {
 
   it('filters by colour without touching the order', () => {
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'black', null))).toEqual([
-      'are-you-gonna-short-that',
       'uncle-mojtaba',
       'not-a-loss-if-you-dont-sell',
       'pepe-green-candle',
       'fuck-your-portfolio',
       'jensun-reborn',
-      'monke-money-back',
-      'bull-and-bear-smoke',
-      'how-it-started',
-      'situational-unawareness',
-      'bear-tear',
-      'wall-st-betz',
-      'buy-the-dip',
-      'ken-liquidated-leopold',
-      'short-vs-long',
-      'pepe-doorway-black',
-      'tariff-on-china',
-      'green-candle',
       'a-good-time',
+      'what-are-your-moves',
+      'its-fucking-over',
+      'babe-im-already-getting-fucked',
+      'green-candle',
+      'ai-godfather',
       'bear-stearns',
+      'bull-and-bear-charge',
+      'bull-and-bear-smoke',
+      'buy-the-dip',
+      'diamond-hands',
+      'how-it-started',
+      'ken-liquidated-leopold',
+      'monke-money-back',
       'nuclear-weapon',
-      'to-the-moon-black',
+      'panic-sell',
+      'pepe-doorway-black',
+      'red-light-therapy',
+      'sell',
+      'situational-unawareness',
+      'tariff-on-china',
+      'wall-st-betz',
+      'wallstreetbets-dashboard',
     ])
-    expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'burgundy', null))).toEqual([])
+    expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'burgundy', null))).toEqual([
+      'fries-in-the-bag-now',
+    ])
   })
 
   it('filters by theme without touching the order', () => {
@@ -59,23 +67,31 @@ describe('shop catalogue filters', () => {
       'see-chart-below',
       'no-crying-in-the-casino',
       'fuck-your-portfolio',
-      'how-it-started',
-      'wall-st-betz',
-      'tariff-on-china',
       'to-the-moon-cream',
-      'a-good-time',
-      'nuclear-weapon',
       'to-the-moon-charcoal',
-      'to-the-moon-black',
+      'a-good-time',
+      'its-fucking-over',
+      'babe-im-already-getting-fucked',
+      'buy-low-sell-lower',
+      'fa-fo',
+      'how-it-started',
+      'nuclear-weapon',
+      'red-light-therapy',
+      'tariff-on-china',
+      'us-economy',
+      'wall-st-betz',
     ])
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, null, 'wojak-pepe'))).toEqual([
       'i-thought-stonks-only-go-up',
       'stonks-only-go-up',
       'uncle-mojtaba',
       'pepe-green-candle',
+      'ai-godfather',
+      'diamond-hands',
+      'how-is-trading-going',
       'monke-money-back',
+      'panic-sell',
       'pepe-doorway',
-      'short-vs-long',
       'pepe-doorway-black',
     ])
   })
@@ -84,15 +100,16 @@ describe('shop catalogue filters', () => {
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'black', 'slogans'))).toEqual([
       'not-a-loss-if-you-dont-sell',
       'fuck-your-portfolio',
-      'how-it-started',
-      'wall-st-betz',
-      'tariff-on-china',
       'a-good-time',
+      'its-fucking-over',
+      'babe-im-already-getting-fucked',
+      'how-it-started',
       'nuclear-weapon',
-      'to-the-moon-black',
+      'red-light-therapy',
+      'tariff-on-china',
+      'wall-st-betz',
     ])
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'black', 'bagholders'))).toEqual([
-      'bear-tear',
       'buy-the-dip',
     ])
     expect(filterShopDesigns(SHOP_DESIGNS, 'burgundy', 'bulls-bears')).toEqual([])
@@ -101,6 +118,9 @@ describe('shop catalogue filters', () => {
   it('searches design names case-insensitively, keeping the catalogue order', () => {
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, null, null, 'BAG'))).toEqual([
       'we-are-bagholders',
+      'my-bags-are-getting-heavy',
+      'bagholder',
+      'fries-in-the-bag-now',
     ])
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, null, null, '  stonks  '))).toEqual([
       'i-thought-stonks-only-go-up',
@@ -111,7 +131,7 @@ describe('shop catalogue filters', () => {
 
   it('combines the search with the colour and theme filters', () => {
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'green', null, 'bag'))).toEqual([
-      'we-are-bagholders',
+      'my-bags-are-getting-heavy',
     ])
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, 'black', 'slogans', 'loss'))).toEqual([
       'not-a-loss-if-you-dont-sell',
@@ -141,31 +161,31 @@ describe('shop catalogue filters', () => {
     ])
 
     expect(colourCounts).toEqual([
-      ['black', 22],
-      ['charcoal', 11],
-      ['cream', 12],
-      ['green', 3],
-      ['navy', 2],
-      ['burgundy', 0],
+      ['black', 28],
+      ['charcoal', 19],
+      ['cream', 18],
+      ['green', 4],
+      ['navy', 4],
+      ['burgundy', 1],
     ])
     expect(themeCounts).toEqual([
-      ['bulls-bears', 11],
-      ['bagholders', 4],
-      ['wojak-pepe', 8],
-      ['trader-life', 14],
-      ['slogans', 13],
+      ['bulls-bears', 13],
+      ['bagholders', 9],
+      ['wojak-pepe', 11],
+      ['trader-life', 23],
+      ['slogans', 18],
     ])
     expect(
       SHOP_COLOURS.reduce(
         (total, colour) => total + filterShopDesigns(SHOP_DESIGNS, colour, null).length,
         0,
       ),
-    ).toBe(50)
+    ).toBe(74)
     expect(
       SHOP_THEMES.reduce(
         (total, theme) => total + filterShopDesigns(SHOP_DESIGNS, null, theme).length,
         0,
       ),
-    ).toBe(50)
+    ).toBe(74)
   })
 })

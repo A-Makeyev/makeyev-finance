@@ -10,7 +10,7 @@ function imageSource(url: URL): string {
 }
 
 function isFrontImageRequest(url: URL): boolean {
-  return /-front\.webp$/.test(imageSource(url))
+  return /-front\.png$/.test(imageSource(url))
 }
 
 test('shows the collection and opens a design from the grid', async ({ mockedPage }) => {
@@ -21,11 +21,11 @@ test('shows the collection and opens a design from the grid', async ({ mockedPag
   await expect(shop.hero).toBeVisible()
   await expect(shop.heading).toHaveText('תלבשו את השוק.')
   await expect(shop.grid).toBeVisible()
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
   await expect(shop.cardByDesign('stonks-only-go-up')).toContainText('Stonks Only Go Up')
-  await expect(shop.cardByDesign('buy-the-dip')).toContainText('Buy the Dip')
+  await expect(shop.cardByDesign('bought-the-dip')).toContainText('Bought the Dip')
   await expect(shop.cardByDesign('load-bearing-stocks')).toContainText('Load Bearing Stocks')
-  await expect(shop.cardByDesign('we-are-bagholders')).toContainText('My Bags Are Getting Heavy')
+  await expect(shop.cardByDesign('we-are-bagholders')).toContainText('We Are Bagholders')
 
   // The grid keeps the curated catalogue order, so the featured design is not
   // necessarily the first card; open the one this test is about explicitly.
@@ -57,28 +57,28 @@ test('filters the catalogue by colour and print theme', async ({ mockedPage }) =
   await shop.goto('/shop')
 
   await expect(shop.filters).toBeVisible()
-  await expect(shop.card).toHaveCount(50)
-  await expect(shop.filterCount).toHaveText('מציג 50 מתוך 50 עיצובים')
+  await expect(shop.card).toHaveCount(74)
+  await expect(shop.filterCount).toHaveText('מציג 74 מתוך 74 עיצובים')
 
   await shop.filterColour('black').click()
-  await expect(shop.card).toHaveCount(22)
-  await expect(shop.filterCount).toHaveText('מציג 22 מתוך 50 עיצובים')
+  await expect(shop.card).toHaveCount(28)
+  await expect(shop.filterCount).toHaveText('מציג 28 מתוך 74 עיצובים')
   await expect(shop.filterColour('black')).toHaveAttribute('aria-pressed', 'true')
-  await expect(shop.cardByDesign('are-you-gonna-short-that')).toBeVisible()
+  await expect(shop.cardByDesign('uncle-mojtaba')).toBeVisible()
   await expect(shop.cardByDesign('bear-annihilator')).toHaveCount(0)
 
   await shop.filterTheme('slogans').click()
-  await expect(shop.card).toHaveCount(8)
+  await expect(shop.card).toHaveCount(10)
   await expect(shop.cardByDesign('not-a-loss-if-you-dont-sell')).toBeVisible()
   await expect(shop.filterTheme('slogans')).toHaveAttribute('aria-pressed', 'true')
 
   await shop.filterColour('burgundy').click()
   await expect(shop.filterEmpty).toBeVisible()
   await expect(shop.card).toHaveCount(0)
-  await expect(shop.filterCount).toHaveText('מציג 0 מתוך 50 עיצובים')
+  await expect(shop.filterCount).toHaveText('מציג 0 מתוך 74 עיצובים')
 
   await shop.filterEmptyClear.click()
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
   await expect(shop.filterColour('all')).toHaveAttribute('aria-pressed', 'true')
   await expect(shop.filterTheme('all')).toHaveAttribute('aria-pressed', 'true')
   await expect(shop.filterClear).toHaveCount(0)
@@ -89,19 +89,19 @@ test('searches the catalogue by design name and clears with Escape', async ({ mo
   await shop.goto('/shop')
 
   await shop.search.fill('bag')
-  await expect(shop.card).toHaveCount(1)
-  await expect(shop.filterCount).toHaveText('מציג 1 מתוך 50 עיצובים')
+  await expect(shop.card).toHaveCount(4)
+  await expect(shop.filterCount).toHaveText('מציג 4 מתוך 74 עיצובים')
   await expect(shop.cardByDesign('we-are-bagholders')).toBeVisible()
   await expect(shop.cardByDesign('stonks-only-go-up')).toHaveCount(0)
 
   await shop.searchClear.click()
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
   await expect(shop.search).toHaveValue('')
 
   await shop.search.fill('moon')
-  await expect(shop.card).toHaveCount(3)
+  await expect(shop.card).toHaveCount(2)
   await shop.search.press('Escape')
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
   await expect(shop.filterClear).toHaveCount(0)
 })
 
@@ -113,7 +113,7 @@ test('keeps the filters usable in English and from the keyboard', async ({ mocke
   await green.focus()
   await mockedPage.keyboard.press('Enter')
   await expect(green).toHaveAttribute('aria-pressed', 'true')
-  await expect(shop.card).toHaveCount(3)
+  await expect(shop.card).toHaveCount(4)
   await expect(shop.cardByDesign('bear-annihilator')).toBeVisible()
   await expect(shop.filterTheme('bulls-bears')).toHaveText('Bulls & Bears')
   await expect(shop.filters).toContainText('Filter designs')
@@ -167,7 +167,7 @@ test('keeps the catalogue and product detail contained in both directions', asyn
   }
 })
 
-test('opens a real size chart, delivery estimate and returns policy', async ({ mockedPage }) => {
+test('opens a real size chart, shipping estimate and returns policy', async ({ mockedPage }) => {
   const shop = new ShopPage(mockedPage)
   await shop.goto('/shop/products/bought-the-dip')
 
@@ -180,8 +180,8 @@ test('opens a real size chart, delivery estimate and returns policy', async ({ m
   await expect(shop.sizeGuideRow('XXL')).toContainText('66')
   await expect(shop.sizeGuide).toContainText('גזרה רגילה')
 
-  await shop.toggleDetail(shop.detail('delivery'))
-  await expect(shop.detail('delivery')).toContainText('3-7')
+  await shop.toggleDetail(shop.detail('shipping'))
+  await expect(shop.detail('shipping')).toContainText('3-7')
 
   await shop.toggleDetail(shop.detail('returns'))
   await expect(shop.detail('returns')).toContainText('14 ימים')
@@ -260,19 +260,19 @@ test('renders the paid and failed thank-you states in both languages', async ({ 
 
 test('switches product slides and opens them full screen with zoom', async ({ mockedPage }) => {
   const shop = new ShopPage(mockedPage)
-  await shop.goto('/shop/products/bought-the-dip')
+  await shop.goto('/shop/products/we-are-bagholders')
 
-  await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, גב')
+  await expect(shop.galleryImage).toHaveAttribute('alt', 'We Are Bagholders, גב')
   await shop.galleryThumb('front').click()
-  await expect(shop.galleryImage).toHaveAttribute('alt', 'Bought the Dip, חזית')
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
+  await expect(shop.galleryImage).toHaveAttribute('alt', 'We Are Bagholders, חזית')
+  await expect(shop.galleryImage).toHaveAttribute('src', /we-are-bagholders-front\.png/)
 
   await shop.galleryMain.click()
   await expect(shop.galleryViewer).toBeVisible()
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /we-are-bagholders-front\.png/)
 
   await shop.galleryNext.click()
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /we-are-bagholders-back\.png/)
   await expect(shop.galleryViewer).toContainText('גב')
 
   await shop.galleryZoom.click()
@@ -284,60 +284,60 @@ test('switches product slides and opens them full screen with zoom', async ({ mo
 
 test('moves between product slides with a horizontal touch swipe', async ({ mockedPage }) => {
   const shop = new ShopPage(mockedPage)
-  await shop.goto('/shop/products/bought-the-dip')
+  await shop.goto('/shop/products/we-are-bagholders')
 
   // Full-screen viewer first, before any swipe has armed the click guard.
   await shop.galleryMain.click()
   await expect(shop.galleryViewer).toBeVisible()
   await shop.swipeViewer('next')
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /we-are-bagholders-front\.png/)
   await shop.swipeViewer('previous')
-  await expect(shop.galleryViewerImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
+  await expect(shop.galleryViewerImage).toHaveAttribute('src', /we-are-bagholders-back\.png/)
   await shop.galleryClose.click()
   await expect(shop.galleryViewer).toHaveCount(0)
 
   // The slider under the viewer takes the same gesture and does not open it.
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /we-are-bagholders-back\.png/)
   await shop.swipeGallery('next')
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-front\.webp/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /we-are-bagholders-front\.png/)
   await expect(shop.galleryViewer).toHaveCount(0)
 
   await shop.swipeGallery('previous')
-  await expect(shop.galleryImage).toHaveAttribute('src', /bought-the-dip-back\.webp/)
+  await expect(shop.galleryImage).toHaveAttribute('src', /we-are-bagholders-back\.png/)
 })
 
 test('restores filters from a deep link and follows back and forward', async ({
   mockedPage,
 }) => {
   const shop = new ShopPage(mockedPage)
-  await shop.goto('/shop?colour=black&theme=slogans&q=moon')
+  await shop.goto('/shop?colour=black&theme=slogans&q=loss')
 
   await expect(shop.card).toHaveCount(1)
-  await expect(shop.cardByDesign('to-the-moon-black')).toBeVisible()
+  await expect(shop.cardByDesign('not-a-loss-if-you-dont-sell')).toBeVisible()
   await expect(shop.filterColour('black')).toHaveAttribute('aria-pressed', 'true')
   await expect(shop.filterTheme('slogans')).toHaveAttribute('aria-pressed', 'true')
-  await expect(shop.search).toHaveValue('moon')
+  await expect(shop.search).toHaveValue('loss')
 
   // A filter click is a history entry; clearing the colour leaves the rest.
   await shop.filterColour('all').click()
-  await expect(mockedPage).toHaveURL(/\/shop\?theme=slogans&q=moon$/)
-  await expect(shop.card).toHaveCount(3)
+  await expect(mockedPage).toHaveURL(/\/shop\?theme=slogans&q=loss$/)
+  await expect(shop.card).toHaveCount(1)
 
   await mockedPage.goBack()
   await expect(shop.filterColour('black')).toHaveAttribute('aria-pressed', 'true')
   await expect(shop.card).toHaveCount(1)
 
   await mockedPage.goForward()
-  await expect(shop.card).toHaveCount(3)
+  await expect(shop.card).toHaveCount(1)
 
   await shop.filterClear.click()
   await expect(mockedPage).toHaveURL(/\/shop$/)
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
 
   await shop.sort.selectOption('name')
   await expect(mockedPage).toHaveURL(/\/shop\?sort=name$/)
   await expect(shop.sort).toHaveValue('name')
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
   // The name order is locale collation, so the exact first design is checked
   // in the unit test rather than pinned to one language here.
 })
@@ -352,14 +352,14 @@ test('serves a crawlable landing page for every print theme', async ({ mockedPag
   expect(
     await mockedPage.locator('link[rel="canonical"]').getAttribute('href'),
   ).toContain('/shop/themes/slogans')
-  await expect(shop.card).toHaveCount(13)
+  await expect(shop.card).toHaveCount(18)
   // The theme is locked, so its own chips are not offered.
   await expect(shop.filterTheme('all')).toHaveCount(0)
   await expect(shop.filterColour('black')).toBeVisible()
 
   await mockedPage.goto('/en/shop/themes/bulls-bears')
   await expect(shop.themeIntro).toContainText('Bulls & Bears')
-  await expect(shop.card).toHaveCount(11)
+  await expect(shop.card).toHaveCount(13)
 
   const missing = await mockedPage.goto('/shop/themes/not-a-theme')
   expect(missing?.status()).toBe(404)
@@ -382,7 +382,7 @@ for (const width of [360, 768, 1440] as const) {
 
     const shop = new ShopPage(mockedPage)
     await shop.goto('/shop')
-    await expect(shop.card).toHaveCount(50)
+    await expect(shop.card).toHaveCount(74)
 
     const firstCard = shop.card.first().locator('img').first()
     await firstCard.scrollIntoViewIfNeeded()
@@ -416,7 +416,7 @@ test.describe('hover image loading', () => {
 
     const shop = new ShopPage(mockedPage)
     await shop.goto('/shop')
-    await expect(shop.card).toHaveCount(50)
+    await expect(shop.card).toHaveCount(74)
 
     // The back photo is the card image; the front is only a hover reveal.
     expect(frontRequests).toHaveLength(0)
@@ -433,7 +433,7 @@ test('loads a card front image only after pointer intent', async ({ mockedPage }
 
   const shop = new ShopPage(mockedPage)
   await shop.goto('/shop')
-  await expect(shop.card).toHaveCount(50)
+  await expect(shop.card).toHaveCount(74)
   expect(frontRequests.filter((url) => url.includes('are-you-gonna-short-that'))).toHaveLength(0)
 
   const frontRequest = mockedPage.waitForRequest((request) =>

@@ -1,15 +1,11 @@
 import { LocaleShell } from './LocaleShell'
-import { HomePage } from '@/views/HomePage'
+import { NotFoundPage } from '@/components/NotFoundPage'
 
-/**
- * Legacy parity: the SPA's catch-all route rendered the home page for any
- * unknown URL. Next's notFound renders this instead - same content, correct
- * 404 status for crawlers (the SPA returned 200).
- */
+/** A real 404 page in the Hebrew locale, instead of re-rendering the home page. */
 export default function NotFound() {
   return (
     <LocaleShell>
-      <HomePage />
+      <NotFoundPage />
     </LocaleShell>
   )
 }

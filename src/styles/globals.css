@@ -186,10 +186,10 @@ strong {
   --surface-raised: #ffffff;
   --surface-soft: #f1f5ef;
   /* The product-photo surface. Deliberately LIGHT in both themes: the shop
-     photography is cut onto this exact colour, so the frame and the photo
-     background must match. A white product tile on a dark page is a normal
-     storefront treatment, not an oversight. */
-  --product-surface: #f6f6f4;
+     photography has a transparent background, so this neutral tile shows
+     through it. A white product tile on a dark page is a normal storefront
+     treatment, not an oversight. Keep it neutral rather than warm. */
+  --product-surface: #f2f3f3;
   --surface-modal: rgba(240, 248, 255, 0.98);
   /* Ink is channel-form so Tailwind's `text-ink/80`-style modifiers work. */
   --ink-rgb: 15 15 15;
