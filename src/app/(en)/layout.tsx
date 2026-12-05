@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description: en.translation.meta.homeDescription,
-  icons: { icon: '/images/icon.ico' },
+  icons: { icon: '/favicon.ico', shortcut: '/favicon.ico' },
   alternates: {
     canonical: '/en',
     languages: { he: '/', en: '/en' },

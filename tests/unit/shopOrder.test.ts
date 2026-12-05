@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   parseShopOrderRequest,
   shopOrderTotal,
+  shopSubtotal,
   soldOutSizes,
   stockBySize,
 } from '@/features/shop/order'
@@ -13,8 +14,12 @@ describe('parseShopOrderRequest', () => {
   const valid = { items: [line], locale: 'he' }
 
   it('accepts a valid cart and falls back to the Hebrew return page', () => {
-    expect(parseShopOrderRequest(valid)).toEqual(valid)
-    expect(parseShopOrderRequest({ ...valid, locale: 'fr' })).toEqual({ ...valid, locale: 'he' })
+    expect(parseShopOrderRequest(valid)).toEqual({ ...valid, discountCode: null })
+    expect(parseShopOrderRequest({ ...valid, locale: 'fr' })).toEqual({
+      ...valid,
+      locale: 'he',
+      discountCode: null,
+    })
   })
 
   it('accepts several lines, including the same design in different sizes', () => {
@@ -23,7 +28,20 @@ describe('parseShopOrderRequest', () => {
       { productId: 'bought-the-dip', size: 'L', quantity: 1 },
       { productId: 'stonks-only-go-up', size: 'XL', quantity: 1 },
     ]
-    expect(parseShopOrderRequest({ items, locale: 'en' })).toEqual({ items, locale: 'en' })
+    expect(parseShopOrderRequest({ items, locale: 'en' })).toEqual({
+      items,
+      locale: 'en',
+      discountCode: null,
+    })
+  })
+
+  it('normalizes a discount code and refuses an impossible one', () => {
+    expect(parseShopOrderRequest({ ...valid, discountCode: ' stonks-10 ' })?.discountCode).toBe(
+      'STONKS-10',
+    )
+    for (const discountCode of ['A', 'NOT VALID', 'STONKS_10', 10, {}]) {
+      expect(parseShopOrderRequest({ ...valid, discountCode }), String(discountCode)).toBeNull()
+    }
   })
 
   it('refuses unknown designs and sizes instead of guessing', () => {
@@ -80,27 +98,32 @@ describe('parseShopOrderRequest', () => {
 })
 
 describe('shopOrderTotal', () => {
-  const pricing = { unitPrice: 89, shipping: 15 }
-  const line = (quantity: number, size: 'S' | 'M' = 'S') => ({
-    productId: 'stonks-only-go-up',
-    size,
-    quantity,
+  const line = (quantity: number, unitPrice = 89) => ({ quantity, unitPrice })
+
+  it('charges each line its own price plus shipping once', () => {
+    expect(shopOrderTotal([line(1)], 15)).toBe(104)
+    expect(shopOrderTotal([line(1), line(2)], 15)).toBe(282)
   })
 
-  it('charges the unit price per shirt plus shipping once', () => {
-    expect(shopOrderTotal(pricing, [line(1)])).toBe(104)
-    expect(shopOrderTotal(pricing, [line(1), line(2, 'M')])).toBe(282)
+  it('mixes sale and full-price lines without averaging them', () => {
+    expect(
+      shopOrderTotal([line(1, 99), line(2, 129), line(1, 59.5)], 19),
+    ).toBe(435.5)
+    expect(shopSubtotal([line(1, 99), line(2, 129), line(1, 59.5)])).toBe(416.5)
   })
 
   it('rounds agora once and handles free shipping', () => {
-    expect(shopOrderTotal({ unitPrice: 89.99, shipping: 0 }, [line(2)])).toBe(179.98)
-    expect(shopOrderTotal({ unitPrice: 0.1, shipping: 0.2 }, [line(1)])).toBe(0.3)
+    expect(shopOrderTotal([line(2, 89.99)], 0)).toBe(179.98)
+    expect(shopOrderTotal([line(1, 0.1)], 0.2)).toBe(0.3)
+    expect(shopSubtotal([line(3, 33.33)])).toBe(99.99)
   })
 
   it('returns zero for a cart that should never have been accepted', () => {
-    expect(shopOrderTotal(pricing, [])).toBe(0)
-    expect(shopOrderTotal(pricing, [line(0)])).toBe(0)
-    expect(shopOrderTotal(pricing, [line(1.5)])).toBe(0)
+    expect(shopOrderTotal([], 15)).toBe(0)
+    expect(shopOrderTotal([line(0)], 15)).toBe(0)
+    expect(shopOrderTotal([line(1.5)], 15)).toBe(0)
+    expect(shopOrderTotal([line(1, -1)], 15)).toBe(0)
+    expect(shopOrderTotal([line(1)], -1)).toBe(0)
   })
 })
 

@@ -30,6 +30,23 @@ describe('buildReceiptEmail', () => {
     expect(content.text).toContain('Subtotal')
     expect(content.text).toContain('Shipping')
     expect(content.text).toContain('Total')
+    expect(content.text).not.toContain('Discount')
+  })
+
+  it('shows the code and the amount it took off', () => {
+    const content = buildReceiptEmail({
+      locale: 'en',
+      referenceId: 'ref-2',
+      items,
+      shipping: 15,
+      discount: 26.7,
+      discountCode: 'STONKS10',
+      total: 255.3,
+    })
+
+    expect(content.text).toContain('Discount (STONKS10)')
+    expect(content.text).toContain('255')
+    expect(content.html).toContain('STONKS10')
   })
 
   it('uses the buyer language and direction', () => {

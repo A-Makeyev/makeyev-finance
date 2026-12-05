@@ -2,7 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FaKey, FaRegUser, FaSignOutAlt, FaTrashAlt } from 'react-icons/fa'
+import {
+  FaClipboardList,
+  FaHeart,
+  FaKey,
+  FaRegUser,
+  FaShoppingBag,
+  FaSignOutAlt,
+  FaTrashAlt,
+} from 'react-icons/fa'
 import { AppModal } from '@/components/ui/AppModal'
 import { CodeInput } from '@/components/ui/CodeInput'
 import { PasswordInput } from '@/components/ui/PasswordInput'
@@ -10,7 +18,7 @@ import { FieldError } from '@/components/ui/FieldError'
 import { PendingContent } from '@/components/ui/PendingContent'
 import { authClient } from '@/lib/auth-client'
 import { setAccountPassword } from '@/server/auth/actions'
-import { useRouter } from '@/router'
+import { Link, useRouter } from '@/router'
 import { initialsFor } from '@/lib/avatar'
 import { matchesConfirmWord } from '@/lib/confirmWord'
 import { announceAccountDeleted, onAccountDeleted } from '@/lib/accountDeleted'
@@ -23,6 +31,10 @@ import {
 import { SavedMixesSection } from '@/features/mixes/SavedMixesSection'
 import { SavedComparisonsSection } from '@/features/comparisons/SavedComparisonsSection'
 import { SavedRefinancesSection } from '@/features/refinances/SavedRefinancesSection'
+import { cartUnits, useShopState } from '@/features/shop/cartStore'
+import { AddressBook } from '@/features/shop/AddressBook'
+import { useServerWishlist } from '@/features/shop/wishlistApi'
+import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { Confetti } from './Confetti'
 import { RepliesSection } from './RepliesSection'
 import type { Role } from '@/server/auth/roles'
@@ -120,11 +132,14 @@ export function ProfilePage({
   role,
   hasPassword,
   justVerified = false,
+  addresses,
 }: {
   name: string
   email: string
   image: string | null
   role: Role
+  /** The buyer's saved delivery addresses, already scoped to this user. */
+  addresses: SavedAddressView[]
   /**
    * Whether this account can be proved with a password. Resolved on the server
    * (src/server/auth/accounts) because it decides whether the delete modal
@@ -136,6 +151,16 @@ export function ProfilePage({
 }) {
   const { t, i18n } = useTranslation()
   const router = useRouter()
+  const shop = useShopState()
+  const bagUnits = cartUnits(shop.cart)
+  const serverWishlist = useServerWishlist(true)
+  const wishlistCount =
+    serverWishlist.data !== undefined ? serverWishlist.data.length : shop.wishlist.length
+
+  // Claim any guest orders placed with this email before sign-up. Idempotent.
+  useEffect(() => {
+    void fetch('/api/shop/orders/claim', { method: 'POST' }).catch(() => undefined)
+  }, [])
 
   // The celebration is one-off: the flag is dropped from the address bar as
   // soon as it has been read, so a reload (or a bookmark) does not replay it.
@@ -521,6 +546,16 @@ export function ProfilePage({
               <FaKey aria-hidden="true" />
               {t(hasPassword ? 'auth.profileChangePasswordTitle' : 'auth.profileSetPasswordTitle')}
             </button>
+            {role === 'admin' && (
+              <Link
+                to="/admin/orders"
+                data-testid="profile-admin-orders"
+                className={SECONDARY_BUTTON_CLASS}
+              >
+                <FaClipboardList aria-hidden="true" />
+                {t('shop.admin.profileLink')}
+              </Link>
+            )}
             <button
               type="button"
               data-testid="profile-sign-out"
@@ -553,6 +588,50 @@ export function ProfilePage({
             </button>
           </div>
         </section>
+
+        <section
+          className={`mt-5 profile-library-panel ${CARD_CLASS}`}
+          data-testid="profile-shop"
+        >
+          <h2 className="text-lg font-semibold text-ink">{t('shop.profileShopTitle')}</h2>
+          <p className="mt-1 text-sm text-ink-muted">{t('shop.profileShopIntro')}</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Link
+              to="/shop/wishlist"
+              className="flex items-center gap-3 rounded-xl border border-line-soft bg-surface-raised px-4 py-3 text-ink transition-colors hover:border-ink"
+            >
+              <FaHeart className="h-5 w-5 shrink-0 text-soft-red" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">
+                  {t('shop.profileWishlistLink')}
+                </span>
+                <span className="block text-xs text-ink-muted">
+                  {wishlistCount > 0
+                    ? t('shop.profileWishlistCount', { count: wishlistCount })
+                    : t('shop.profileWishlistEmpty')}
+                </span>
+              </span>
+            </Link>
+            <Link
+              to="/shop/bag"
+              className="flex items-center gap-3 rounded-xl border border-line-soft bg-surface-raised px-4 py-3 text-ink transition-colors hover:border-ink"
+            >
+              <FaShoppingBag className="h-5 w-5 shrink-0" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">
+                  {t('shop.profileBagLink')}
+                </span>
+                <span className="block text-xs text-ink-muted">
+                  {bagUnits > 0
+                    ? t('shop.profileBagCount', { count: bagUnits })
+                    : t('shop.profileBagEmpty')}
+                </span>
+              </span>
+            </Link>
+          </div>
+        </section>
+
+        <AddressBook addresses={addresses} />
 
         <section className={`mt-5 profile-library-panel ${CARD_CLASS}`}>
           <SavedMixesSection />

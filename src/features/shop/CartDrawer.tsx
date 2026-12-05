@@ -1,28 +1,26 @@
 'use client'
 
-import { useState } from 'react'
 import Image from 'next/image'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
 import { FaMinus, FaPlus, FaShoppingBag, FaTrashAlt, FaTimes } from 'react-icons/fa'
 import { Link } from '@/router'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, formatSignedCurrency } from '@/lib/format'
 import {
   MAX_SHOP_QUANTITY,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
-  findShopDesign,
 } from './product'
-import { shopOrderTotal } from './order'
-import { requestShopCheckout } from './checkout'
-import { trackShopEvent } from './analytics'
+import { shopOrderTotal, shopSubtotal, type ShopPricedLine } from './order'
 import {
   cartUnits,
   removeFromCart,
   setCartQuantity,
+  setDiscountCode,
   useShopState,
 } from './cartStore'
-import { PayPalMark } from './PayPalMark'
+import { DiscountCodeForm, useDiscountPreview } from './ShopDiscountCode'
+import { useFindShopDesign } from './ShopCatalogContext'
 
 interface CartDrawerProps {
   open: boolean
@@ -44,49 +42,37 @@ export function CartDrawer({
   shipping,
   paypalReady,
 }: CartDrawerProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const findDesign = useFindShopDesign()
   const state = useShopState()
-  const [pending, setPending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  const locale = i18n.language.startsWith('en') ? 'en' : 'he'
   const units = cartUnits(state.cart)
-  const hasPricing = unitPrice !== null && shipping !== null
-  const subtotal = unitPrice !== null ? unitPrice * units : null
-  const total =
-    unitPrice !== null && shipping !== null
-      ? shopOrderTotal({ unitPrice, shipping }, state.cart)
-      : null
-
-  async function startCheckout() {
-    setPending(true)
-    setError(null)
-    trackShopEvent('checkout_start')
-    const result = await requestShopCheckout(state.cart, locale)
-    if (!result.ok) {
-      setError(
-        result.error === 'sold_out'
-          ? result.sizes.length > 0
-            ? t('shop.soldOutSizes', { sizes: result.sizes.join(', ') })
-            : t('shop.soldOutError')
-          : result.error === 'rate_limited'
-            ? t('shop.rateLimited')
-            : result.error === 'unavailable'
-              ? t('shop.checkoutUnavailable')
-              : t('shop.orderError'),
-      )
-      setPending(false)
-      return
-    }
-    window.location.assign(result.approvalUrl)
-  }
+  // Each line is priced from its own design; the env price is only the
+  // fallback when the catalogue came from the static seed. Missing any price
+  // closes the summary rather than showing a partial total.
+  const pricedLines = state.cart.map((line) => {
+    const design = findDesign(line.productId)
+    const linePrice = design?.unitPrice ?? unitPrice
+    return linePrice === null || linePrice === undefined
+      ? null
+      : ({ unitPrice: linePrice, quantity: line.quantity } satisfies ShopPricedLine)
+  })
+  const allPriced = pricedLines.every((line) => line !== null)
+  const priced = pricedLines.filter((line): line is ShopPricedLine => line !== null)
+  const hasPricing = allPriced && shipping !== null
+  const subtotal = allPriced ? shopSubtotal(priced) : null
+  const total = hasPricing && shipping !== null ? shopOrderTotal(priced, shipping) : null
+  const previewState = useDiscountPreview(state.discountCode, state.cart, subtotal, shipping)
+  const preview = previewState.status === 'ready' ? previewState.preview : null
+  const discountError =
+    previewState.status === 'error' ? t(`shop.discount.errors.${previewState.reason}`) : null
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[1300] bg-black/50 backdrop-blur-sm" />
         <Dialog.Content
-          className="fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue"
+          className="shop-scope fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue"
           data-testid="shop-bag-drawer"
         >
           <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
@@ -135,8 +121,9 @@ export function CartDrawer({
           ) : (
             <ul className="flex-1 divide-y divide-line-soft overflow-y-auto px-5">
               {state.cart.map((line) => {
-                const design = findShopDesign(line.productId)
+                const design = findDesign(line.productId)
                 if (!design) return null
+                const lineUnitPrice = design.unitPrice ?? unitPrice
                 const lineKey = `${line.productId}:${line.size}`
                 return (
                   <li key={lineKey} className="flex gap-4 py-4" data-testid="shop-bag-line">
@@ -146,7 +133,7 @@ export function CartDrawer({
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
                       sizes="80px"
-                      className="aspect-[4/5] w-20 shrink-0 rounded-lg border border-line-soft bg-product object-contain"
+                      className="aspect-[4/5] w-20 shrink-0 rounded-lg border border-line-soft object-contain"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-3">
@@ -155,9 +142,9 @@ export function CartDrawer({
                           <p className="mt-0.5 text-xs text-ink-muted">
                             {t('shop.sizeLabel')}: <span dir="ltr">{line.size}</span>
                           </p>
-                          {unitPrice !== null && (
+                          {lineUnitPrice !== null && (
                             <p className="mt-0.5 text-xs text-ink-muted">
-                              {formatCurrency(unitPrice)} {t('shop.each')}
+                              {formatCurrency(lineUnitPrice)} {t('shop.each')}
                             </p>
                           )}
                         </div>
@@ -204,9 +191,9 @@ export function CartDrawer({
                             <FaPlus className="h-3 w-3" aria-hidden />
                           </button>
                         </div>
-                        {unitPrice !== null && (
+                        {lineUnitPrice !== null && (
                           <p className="text-sm font-semibold text-ink">
-                            {formatCurrency(unitPrice * line.quantity)}
+                            {formatCurrency(lineUnitPrice * line.quantity)}
                           </p>
                         )}
                       </div>
@@ -219,6 +206,15 @@ export function CartDrawer({
 
           {state.cart.length > 0 && (
             <div className="border-t border-line-soft bg-surface-card px-5 py-4">
+              <div className="mb-3">
+                <DiscountCodeForm
+                  code={state.discountCode}
+                  disabled={false}
+                  error={discountError}
+                  onApply={setDiscountCode}
+                  onRemove={() => setDiscountCode(null)}
+                />
+              </div>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>
@@ -230,20 +226,32 @@ export function CartDrawer({
                     {subtotal === null ? t('shop.priceUnavailable') : formatCurrency(subtotal)}
                   </dd>
                 </div>
+                {preview !== null && preview.discount > 0 && (
+                  <div className="flex justify-between gap-3" data-testid="shop-bag-discount">
+                    <dt className="text-ink-muted">{t('shop.discount.discountLabel')}</dt>
+                    <dd className="font-medium text-danger">
+                      {formatSignedCurrency(-preview.discount)}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.shippingLabel')}</dt>
                   <dd className="font-medium text-ink">
                     {shipping === null
                       ? t('shop.priceUnavailable')
-                      : shipping > 0
-                        ? formatCurrency(shipping)
-                        : t('shop.shippingFree')}
+                      : preview?.shipping === 0 || shipping === 0
+                        ? t('shop.shippingFree')
+                        : formatCurrency(preview?.shipping ?? shipping)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
                   <dt className="font-semibold text-ink">{t('shop.totalLabel')}</dt>
                   <dd className="font-bold text-ink" data-testid="shop-bag-total">
-                    {total === null ? t('shop.priceUnavailable') : formatCurrency(total)}
+                    {preview !== null
+                      ? formatCurrency(preview.total)
+                      : total === null
+                        ? t('shop.priceUnavailable')
+                        : formatCurrency(total)}
                   </dd>
                 </div>
               </dl>
@@ -252,28 +260,24 @@ export function CartDrawer({
                 {t('shop.cartShippingNote')}
               </p>
 
-              {error && (
-                <p className="mt-3 text-sm text-danger" role="alert" data-testid="shop-bag-error">
-                  {error}
-                </p>
+              {hasPricing && paypalReady ? (
+                <Link
+                  to="/shop/bag"
+                  onClick={() => onOpenChange(false)}
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] transition-colors hover:bg-[#f2ba36]"
+                  data-testid="shop-bag-checkout"
+                >
+                  {t('shop.checkout')}
+                </Link>
+              ) : (
+                <span
+                  className="mt-3 inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] opacity-60"
+                  aria-disabled="true"
+                  data-testid="shop-bag-checkout"
+                >
+                  {t('shop.checkout')}
+                </span>
               )}
-
-              <button
-                type="button"
-                onClick={startCheckout}
-                disabled={pending || !paypalReady || !hasPricing}
-                className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] transition-colors hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
-                data-testid="shop-bag-checkout"
-              >
-                {pending ? (
-                  t('shop.processing')
-                ) : (
-                  <>
-                    <span>{t('shop.payWith')}</span>
-                    <PayPalMark />
-                  </>
-                )}
-              </button>
               {(!paypalReady || !hasPricing) && (
                 <p
                   className="mt-2 text-center text-xs text-ink-muted"

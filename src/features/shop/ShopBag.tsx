@@ -5,70 +5,107 @@ import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import { FaMinus, FaPlus, FaShoppingBag, FaTrashAlt } from 'react-icons/fa'
 import { Link, useSearchParams } from '@/router'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, formatSignedCurrency } from '@/lib/format'
 import {
   MAX_SHOP_QUANTITY,
-  SHOP_DESIGNS,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
-  findShopDesign,
 } from './product'
-import { shopOrderTotal } from './order'
+import { shopOrderTotal, shopSubtotal, type ShopPricedLine } from './order'
+import type { SavedAddressView } from './adminAddress'
+import { parseShopCheckout } from './address'
 import { requestShopCheckout } from './checkout'
 import { trackShopEvent } from './analytics'
 import {
   cartUnits,
+  checkoutDetails,
   removeFromCart,
   setCartQuantity,
+  setDiscountCode,
   useShopState,
 } from './cartStore'
+import { ShopCheckoutForm } from './ShopCheckoutForm'
+import { DiscountCodeForm, useDiscountPreview } from './ShopDiscountCode'
 import { ProductCard } from './ProductCard'
-import { ShopHeader } from './ShopHeader'
 import { PayPalMark } from './PayPalMark'
+import { useFindShopDesign, useShopDesigns } from './ShopCatalogContext'
 
 interface ShopBagProps {
   unitPrice: number | null
   shipping: number | null
   paypalReady: boolean
+  /** The signed-in buyer's email, used only to prefill the checkout form. */
+  buyerEmail: string | null
+  /** Saved delivery addresses for signed-in buyers, used to prefill checkout. */
+  savedAddresses?: SavedAddressView[]
 }
 
 /**
  * The full-page bag, for buyers who prefer a page to the drawer. Both read the
  * same store and post the same validated cart, so they cannot disagree.
  */
-export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
+export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAddresses }: ShopBagProps) {
   const { t, i18n } = useTranslation()
+  const designs = useShopDesigns()
+  const findDesign = useFindShopDesign()
   const [params] = useSearchParams()
   const canceled = params.get('canceled') === '1'
   const state = useShopState()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [addressError, setAddressError] = useState<string | null>(null)
 
   const locale = i18n.language.startsWith('en') ? 'en' : 'he'
   const units = cartUnits(state.cart)
-  const hasPricing = unitPrice !== null && shipping !== null
-  const subtotal = unitPrice !== null ? unitPrice * units : null
-  const total =
-    unitPrice !== null && shipping !== null
-      ? shopOrderTotal({ unitPrice, shipping }, state.cart)
-      : null
+  // Prices are per design; the env price is only the seed fallback.
+  const pricedLines = state.cart.map((line) => {
+    const design = findDesign(line.productId)
+    const linePrice = design?.unitPrice ?? unitPrice
+    return linePrice === null || linePrice === undefined
+      ? null
+      : ({ unitPrice: linePrice, quantity: line.quantity } satisfies ShopPricedLine)
+  })
+  const allPriced = pricedLines.every((line) => line !== null)
+  const priced = pricedLines.filter((line): line is ShopPricedLine => line !== null)
+  const hasPricing = allPriced && shipping !== null
+  const subtotal = allPriced ? shopSubtotal(priced) : null
+  const total = hasPricing && shipping !== null ? shopOrderTotal(priced, shipping) : null
+  const previewState = useDiscountPreview(state.discountCode, state.cart, subtotal, shipping)
+  const preview = previewState.status === 'ready' ? previewState.preview : null
+  const discountError =
+    previewState.status === 'error' ? t(`shop.discount.errors.${previewState.reason}`) : null
 
   async function startCheckout() {
-    setPending(true)
     setError(null)
+    const details = checkoutDetails(state.checkout)
+    if (!parseShopCheckout(details)) {
+      setAddressError(t('shop.checkoutForm.error'))
+      return
+    }
+    setAddressError(null)
+    setPending(true)
     trackShopEvent('checkout_start')
-    const result = await requestShopCheckout(state.cart, locale)
+    const result = await requestShopCheckout(
+      state.cart,
+      locale,
+      details,
+      state.discountCode || undefined,
+    )
     if (!result.ok) {
       setError(
         result.error === 'sold_out'
           ? result.sizes.length > 0
             ? t('shop.soldOutSizes', { sizes: result.sizes.join(', ') })
             : t('shop.soldOutError')
-          : result.error === 'rate_limited'
-            ? t('shop.rateLimited')
-            : result.error === 'unavailable'
-              ? t('shop.checkoutUnavailable')
-              : t('shop.orderError'),
+          : result.error === 'invalid_discount'
+            ? t(`shop.discount.errors.${result.reason}`)
+            : result.error === 'invalid_address'
+              ? t('shop.checkoutForm.error')
+              : result.error === 'rate_limited'
+              ? t('shop.rateLimited')
+              : result.error === 'unavailable'
+                ? t('shop.checkoutUnavailable')
+                : t('shop.orderError'),
       )
       setPending(false)
       return
@@ -77,11 +114,16 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
   }
 
   return (
-    <main className="below-chrome min-h-screen bg-surface-page pb-24">
-      <ShopHeader unitPrice={unitPrice} shipping={shipping} paypalReady={paypalReady} />
-
+    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1000px] px-4 sm:px-6">
-        <h1 className="mt-8 text-3xl font-bold tracking-tight text-ink" data-testid="shop-bag-title">
+        <Link
+          to="/shop"
+          className="mt-8 inline-flex text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+          data-testid="shop-all-designs-link"
+        >
+          {t('shop.nav.all')}
+        </Link>
+        <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink" data-testid="shop-bag-title">
           {t('shop.bagTitle')}
         </h1>
 
@@ -123,8 +165,8 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
               <h2 className="text-lg font-bold tracking-tight text-ink">
                 {t('shop.bagSuggestions')}
               </h2>
-              <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
-                {SHOP_DESIGNS.slice(0, 4).map((design) => (
+              <ul className="mt-5 grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-6">
+                {designs.slice(0, 4).map((design) => (
                   <li key={design.slug}>
                     <ProductCard design={design} unitPrice={unitPrice} />
                   </li>
@@ -136,8 +178,9 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
           <div className="mt-6 grid gap-8 lg:grid-cols-[1.4fr_0.6fr]">
             <ul className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface-card px-5">
               {state.cart.map((line) => {
-                const design = findShopDesign(line.productId)
+                const design = findDesign(line.productId)
                 if (!design) return null
+                const lineUnitPrice = design.unitPrice ?? unitPrice
                 return (
                   <li key={`${line.productId}:${line.size}`} className="flex gap-4 py-5" data-testid="shop-bag-line">
                     <Image
@@ -146,7 +189,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
                       sizes="96px"
-                      className="aspect-[4/5] w-24 shrink-0 rounded-xl border border-line-soft bg-product object-contain"
+                      className="aspect-[4/5] w-24 shrink-0 rounded-xl border border-line-soft object-contain"
                     />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-3">
@@ -155,9 +198,9 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
                           <p className="mt-0.5 text-xs text-ink-muted">
                             {t('shop.sizeLabel')}: <span dir="ltr">{line.size}</span>
                           </p>
-                          {unitPrice !== null && (
+                          {lineUnitPrice !== null && (
                             <p className="mt-0.5 text-xs text-ink-muted">
-                              {formatCurrency(unitPrice)} {t('shop.each')}
+                              {formatCurrency(lineUnitPrice)} {t('shop.each')}
                             </p>
                           )}
                         </div>
@@ -194,9 +237,9 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
                             <FaPlus className="h-3 w-3" aria-hidden />
                           </button>
                         </div>
-                        {unitPrice !== null && (
+                        {lineUnitPrice !== null && (
                           <p className="text-sm font-semibold text-ink">
-                            {formatCurrency(unitPrice * line.quantity)}
+                            {formatCurrency(lineUnitPrice * line.quantity)}
                           </p>
                         )}
                       </div>
@@ -206,7 +249,24 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
               })}
             </ul>
 
-            <aside className="h-fit rounded-2xl border border-line-soft bg-surface-card p-5 lg:sticky lg:top-6">
+            <aside className="h-fit rounded-2xl border border-line-soft bg-surface-card p-5">
+              <div className="mb-4">
+                <ShopCheckoutForm
+                  defaultEmail={buyerEmail}
+                  savedAddresses={savedAddresses}
+                  disabled={pending}
+                  error={addressError}
+                />
+              </div>
+              <div className="mb-4 border-t border-line-soft pt-4">
+                <DiscountCodeForm
+                  code={state.discountCode}
+                  disabled={pending}
+                  error={discountError}
+                  onApply={setDiscountCode}
+                  onRemove={() => setDiscountCode(null)}
+                />
+              </div>
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>
@@ -218,20 +278,32 @@ export function ShopBag({ unitPrice, shipping, paypalReady }: ShopBagProps) {
                     {subtotal === null ? t('shop.priceUnavailable') : formatCurrency(subtotal)}
                   </dd>
                 </div>
+                {preview !== null && preview.discount > 0 && (
+                  <div className="flex justify-between gap-3" data-testid="shop-bag-discount">
+                    <dt className="text-ink-muted">{t('shop.discount.discountLabel')}</dt>
+                    <dd className="font-medium text-danger">
+                      {formatSignedCurrency(-preview.discount)}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.shippingLabel')}</dt>
                   <dd className="font-medium text-ink">
                     {shipping === null
                       ? t('shop.priceUnavailable')
-                      : shipping > 0
-                        ? formatCurrency(shipping)
-                        : t('shop.shippingFree')}
+                      : preview?.shipping === 0 || shipping === 0
+                        ? t('shop.shippingFree')
+                        : formatCurrency(preview?.shipping ?? shipping)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
                   <dt className="font-semibold text-ink">{t('shop.totalLabel')}</dt>
                   <dd className="font-bold text-ink" data-testid="shop-bag-total">
-                    {total === null ? t('shop.priceUnavailable') : formatCurrency(total)}
+                    {preview !== null
+                      ? formatCurrency(preview.total)
+                      : total === null
+                        ? t('shop.priceUnavailable')
+                        : formatCurrency(total)}
                   </dd>
                 </div>
               </dl>

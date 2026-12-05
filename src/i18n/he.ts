@@ -1184,7 +1184,7 @@ export const he = {
       },
       hero: {
         eyebrow: 'הקולקציה',
-        title: 'תלבשו את השוק.',
+        title: 'תלבשו את השוק',
         cta: 'לעיון בקולקציה',
       },
       catalogueHeading: 'כל העיצובים',
@@ -1205,6 +1205,10 @@ export const he = {
         sortLabel: 'סדר הצגה',
         sortCurated: 'הסדר המובחר',
         sortName: 'לפי שם',
+        page: 'עמוד {{page}} מתוך {{pages}}',
+        previousPage: 'העמוד הקודם',
+        nextPage: 'העמוד הבא',
+        paginationLabel: 'מעבר בין עמודי העיצובים',
       },
       colours: {
         black: 'שחור',
@@ -1263,125 +1267,38 @@ export const he = {
         'bear-annihilator': {
           description: 'התשובה של השוור לכל נר אדום: הדוב לא שורד את ההדפס.',
         },
-        'bought-the-dip': {
-          description: 'למי שתפס את הסכין הנופלת ועדיין מחייך.',
-        },
-        'bull-liquidator': {
-          description: 'שוור במסע חיסולים, למי שראה סקוויז מלמטה ומעדיף לא לזכור.',
-        },
-        'dead-bear-bounce': {
-          description: 'דוב מת שמנסה עוד קפיצה אחת, למי שהכריז על התחתית מוקדם מדי.',
-        },
-        'i-thought-stonks-only-go-up': {
-          description: 'השיעור שכל משקיע חדש לומד אחרי השבוע הירוק הראשון, בלי הרגשת הפספוס.',
-        },
-        '999-amc': {
-          description: 'מחווה לטיקר שסירב לכל תחזית, ישר מתיק הממים.',
-        },
-        'stonks-only-go-up': {
-          description: 'הגרף שמצביע רק לכיוון אחד, או לפחות כך זה הרגיש בשיא.',
-        },
-        'uncle-mojtaba': {
-          description: 'פורטרט משפחתי של הדוד שקנה בשיא ומאז לא מדבר על זה.',
-        },
-        'we-are-bagholders': {
-          description: 'קולאז׳ של כל מי שנשאר להחזיק: דיוקנאות של קהילת השקים היציבה ביותר בשוק.',
-        },
-        'my-bags-are-getting-heavy': {
-          description: 'סחיבת שקי PLTR: משפט לכל מי שהתיק שלו כבד יותר מהתוכנית המקורית.',
-        },
-        'not-a-loss-if-you-dont-sell': {
-          description: 'לא הפסד עד שלא מוכרים, משפט שמקל לקרוא את המספרים האדומים.',
-        },
-        'load-bearing-stocks': {
-          description: 'כשהתיק שלכם הוא התמיכה הקונסטרוקטיבית של השוק, כדאי ללבוש אזהרה.',
-        },
-        'market-open-eyes-closed': {
-          description: 'השוק פתוח והעיניים עצומות: שגרת היום של לקנות קודם ולקרוא אחר כך.',
-        },
-        'long-term': {
-          description: 'תזכורת לכך שהשקעה ארוכת טווח היא גם המתנה ארוכת טווח, על כותנה.',
-        },
-        'pepe-green-candle': {
-          description: 'נר ירוק אחד על מסך אדום, נחגג בעוצמה מלאה.',
-        },
-        'money-come-back': {
-          description: 'הודעה לכסף שיצא מהחשבון ולא טרח לשלוח גלויה.',
-        },
-        'see-chart-below': {
-          description: 'בלי הסברים, רק בקשה מנומסת להסתכל על הגרף למטה.',
-        },
-        'no-crying-in-the-casino': {
-          description: 'חוק בית לכל מי שמהמר בתחפושת של משקיע: להשאיר את הדמעות בחוץ.',
-        },
-        'shorted-bitcoin': {
-          description: 'למי ששורטט על ביטקוין ולמד בדיוק איך זה בדרך כלל נגמר.',
-        },
-        'fuck-your-portfolio': {
-          description: 'סקירה בשתי מילים על התיק, לכל מי שבדק את היתרה החודש.',
-        },
-        'jensun-reborn': {
-          description: 'הקאמבק שאף אחד לא ביקש, חזר לחולצה במקום שבו הוא שייך.',
-        },
-        'we-had-a-good-thing': {
-          description: 'מחווה שקטה לפוזיציה שנראתה כל כך טוב על הנייר.',
-        },
-        'bear-tear': {
-          description: 'דמעה אחת על הפוזיציה שלא שרדה עד המחזור הבא.',
-        },
-        'wall-street-bull': {
-          description: 'השוור שנושא את השוק על הגב, מודפס לפני התיקון הבא.',
-        },
-        'wall-st-bull-and-bear': {
-          description: 'הפסל המפורסם ביותר בפיננסים, עם שני הצדדים של העסקה משני צדדיו.',
-        },
-        'to-the-moon-cream': {
-          description: 'קנבס קרם להבטחה הוותיקה ביותר במסחר: הירח קרוב, הפעם באמת.',
-        },
-        'to-the-moon-charcoal': {
-          description: 'הבטחת הירח בגוון פחם, לאופטימיסט קצת יותר מאופק.',
-        },
-        'a-good-time': {
-          description: 'הסוללה החברתית של כל מפגש שוק, מודפסת כשאלה.',
-        },
-        'what-are-your-moves': {
-          description: 'השאלה שמסיימת כל ערב שקט ומתחילה כל רעיון רע.',
-        },
-        'the-trader': {
-          description: 'פורטרט של הטריידר שקורא כל כותרת וישן דרך כל נר.',
-        },
-        'its-fucking-over': {
-          description: 'ציטוט אגדי של וורן באפט, בגרסה שמתאימה בדיוק לתקופה הזאת בתיק.',
-        },
-        'babe-im-already-getting-fucked': {
-          description: 'קומיקס בשתי שורות על תיק שמחזיק חזק מדי את מה שכבר ירד.',
-        },
-        'palantir-will-be-back': {
-          description: 'ציוץ של ג׳ים קריימר, דוב עצבני וביטחון מלא שהכל יחזור. מתישהו.',
-        },
-        'green-candle': {
-          description: 'נר אחד, תקווה אחת, חולצה אחת למאמינים בשוק שנסגר בירוק.',
-        },
-        'ai-godfather': {
-          description: "פורטרט בג'קט עור לאיש שמוכר את האתים לכל מי שרודף אחרי ה-AI.",
-        },
-        bagholder: {
-          description: 'פורטרט שקט של המשקיע שקנה בשיא והפך את זה לאורח חיים.',
-        },
         'bear-extinction': {
           description: 'התרחיש החלומי של השוור, לכל מי שאי פעם חזה אפס דובים.',
         },
-        'bear-stearns': {
-          description: 'מחווה נוסטלגית לבנק שלימד את כולם איך נראית בעיית נזילות.',
+        'bear-inside': {
+          description: 'דוב שנכנס לגור בתיק ולא מתכוון לשלם שכר דירה.',
+        },
+        'bets': {
+          description: 'לחלק בתיק שבאופן כן מודה שהוא הימור.',
+        },
+        'bidens-market': {
+          description: 'ברוכים הבאים לאנליסט החדש של השוק, מי שלא מחזיק את הגרף.',
         },
         'bought-sold': {
           description: 'העסקה בשלמותה, מקנייה בטוחה ועד מכירה באי רצון, בשתי מילים.',
         },
-        'bull-and-bear-charge': {
-          description: 'הוויכוח הוותיק ביותר בשוק, עם שני הצדדים רצים זה אל זה.',
+        'bought-the-dip': {
+          description: 'למי שתפס את הסכין הנופלת ועדיין מחייך.',
         },
-        'bull-and-bear-smoke': {
-          description: 'שוור ודוב מעשנים בשקט בזמן שהשוק מחליט למי יש את המילה האחרונה.',
+        'buffett-quote': {
+          description: 'הקול הרגוע של האורקל, לארנק שבדיוק צריך אותו.',
+        },
+        'bull-and-bear': {
+          description: 'שני הדיירים הקבועים של וול סטריט, סוף סוף פנים מול פנים.',
+        },
+        'bull-liquidator': {
+          description: 'שוור במסע חיסולים, למי שראה סקוויז מלמטה ומעדיף לא לזכור.',
+        },
+        'bull-vs-bear': {
+          description: 'המאבק הוותיק ביותר בפיננסים, בצבע מלא.',
+        },
+        'bulls': {
+          description: 'עדר אופטימיסטים, לקראת הפתיחה הירוקה הבאה.',
         },
         'buy-high-sell-low': {
           description: 'אסטרטגיית המסחר שאף אחד לא מודה בה, באיור מלא ביטחון.',
@@ -1392,92 +1309,182 @@ export const he = {
         'buy-the-dip': {
           description: 'הוראת הקנייה הנצחית של כל משקיע, מודפסת בזמן שהמחיר עוד ירד.',
         },
-        'buy-the-market-and-do-nothing': {
-          description: 'האסטרטגיה הרווחית ביותר שאף אחד לא מצליח להתמיד בה, כתזכורת יומית.',
-        },
         'community-member': {
-          description: "קידום משקיע ל'חבר קהילה', עם כל הזכויות ובלי אף רווח.",
+          description: 'קידום משקיע ל\'חבר קהילה\', עם כל הזכויות ובלי אף רווח.',
+        },
+        'daddy-jensen': {
+          description: 'פורטרט בג\'קט עור לאיש שמוכר את האתים לכל מי שרודף אחרי ה-AI.',
+        },
+        'dead-bear-bounce': {
+          description: 'דוב מת שמנסה עוד קפיצה אחת, למי שהכריז על התחתית מוקדם מדי.',
         },
         'diamond-hands': {
           description: 'אחיזה כל כך חזקה שהגרף ויתר ועזב את החדר.',
         },
-        'dont-sell-take-a-screenshot': {
-          description: 'מעשה התקווה האחרון לפני שהפוזיציה הופכת לזיכרון.',
+        'do-nothing': {
+          description: 'האסטרטגיה הרווחית ביותר שאף אחד לא מצליח להתמיד בה, כתזכורת יומית.',
         },
         'extreme-fear': {
           description: 'כשמדד הפחד צריך אזהרה משל עצמו, מודפס על החזה.',
         },
-        'fa-fo': {
+        'fafo': {
           description: 'הסיכום הקצר של כל עסקה פזיזה: לגלות בדרך הקשה.',
         },
-        'fries-in-the-bag-now': {
-          description: 'דרישה מהשק שמחכה מספיק זמן לצ׳יפס שלו.',
+        'fries-bag': {
+          description: 'דרישה מהשק שמחכה מספיק זמן לצ\'יפס שלו.',
+        },
+        'fuck-your-portfolio': {
+          description: 'סקירה קצרה של התיק, לכל מי שבדק את היתרה החודש.',
+        },
+        'green-candle': {
+          description: 'נר אחד, תקווה אחת, חולצה אחת למאמינים בשוק שנסגר בירוק.',
         },
         'healthy-pullback': {
           description: 'השם האופטימי לירידה שעוד לא סיימה לרדת.',
         },
-        'how-is-trading-going': {
+        'how-is-trading': {
           description: 'שאלה מנומסת לתיק שברור שהוא לא עונה.',
         },
         'how-it-started': {
           description: 'צילום המסך האופטימי, רגע לפני ששאר הסיפור קרה.',
         },
+        'i-thought-stonks-only-go-up': {
+          description: 'השיעור שכל משקיע חדש לומד אחרי השבוע הירוק הראשון, בלי הרגשת הפספוס.',
+        },
+        'inverse-cramer': {
+          description: 'מה שתהיה הקריאה, החולצה הזו לוקחת את הצד השני.',
+        },
+        'investing-is-easy': {
+          description: 'השוק פתוח והעיניים עצומות: שגרת היום של לקנות קודם ולקרוא אחר כך.',
+        },
+        'its-fucking-over': {
+          description: 'סיכום שוק קצר לסוף של מחזור ארוך מאוד.',
+        },
         'its-over': {
           description: 'הפנים של הדוב אחרי הראלי, הורדת הריבית והדוחות הטובים.',
         },
-        'ken-liquidated-leopold': {
+        'jensun-reborn': {
+          description: 'הקאמבק שאף אחד לא ביקש, חזר לחולצה במקום שבו הוא שייך.',
+        },
+        'leopold-griffin': {
           description: 'מחווה למנהל הקרן שגילה את המינוף בדיוק בזמן הלא נכון.',
         },
-        'monke-money-back': {
+        'load-bearing-stocks': {
+          description: 'כשהתיק שלכם הוא התמיכה הקונסטרוקטיבית של השוק, כדאי ללבוש אזהרה.',
+        },
+        'meowbe': {
+          description: 'תזכורת לכך שהשקעה ארוכת טווח היא גם המתנה ארוכת טווח, על כותנה.',
+        },
+        'money-come-back': {
+          description: 'הודעה לכסף שיצא מהחשבון ולא טרח לשלוח גלויה.',
+        },
+        'monke': {
           description: 'קוף אחד, משימה אחת: להחזיר את הכסף, רצוי לפני הנר הבא.',
+        },
+        'my-bags-are-getting-heavy': {
+          description: 'סחיבת שקי PLTR: משפט לכל מי שהתיק שלו כבד יותר מהתוכנית המקורית.',
+        },
+        'no-crying-in-the-casino': {
+          description: 'חוק בית לכל מי שמהמר בתחפושת של משקיע: להשאיר את הדמעות בחוץ.',
+        },
+        'no-crying-in-the-casino-pepe': {
+          description: 'אותו חוק בית, עכשיו עם צפרדע שבטוח לא בוכה.',
+        },
+        'not-a-loss-if-you-dont-sell': {
+          description: 'לא הפסד עד שלא מוכרים, משפט שמקל לקרוא את המספרים האדומים.',
         },
         'nuclear-weapon': {
           description: 'הדפס עם ביטחון מלא ואפס מחלקת ניהול סיכונים.',
         },
+        'one-day-dark': {
+          description: 'יום אחד הגרף יתהפך, לחולצה של הסבלנים.',
+        },
+        'one-day-light': {
+          description: 'אותה הבטחה בגוון בהיר, לאותם סבלנים.',
+        },
         'panic-sell': {
           description: 'הכפתור המהיר ביותר באפליקציה, מודפס לרגע שבו לוחצים עליו.',
         },
-        'pepe-doorway': {
-          description: 'דלת כניסה לעסקה הבאה, עם מם בצד השני.',
+        'pepe-green-candle': {
+          description: 'נר ירוק אחד על מסך אדום, נחגג בעוצמה מלאה.',
         },
-        'pepe-doorway-black': {
-          description: 'אותה דלת, בשחור: גרסה שקטה יותר של עסקת המם הקלאסית.',
-        },
-        'red-light-therapy': {
+        'red-light': {
           description: 'סשן אור אדום לשוק, במרשם ובביטחון מלא.',
         },
         'revenge-trader': {
           description: 'עסקת הנקמה שמתחילה מיד אחרי שהקודמת נגמרת רע.',
         },
-        sell: {
+        'scared-bear': {
+          description: 'דוב שראה את הנר הבא ומעדיף לצאת.',
+        },
+        'see-chart-below': {
+          description: 'בלי הסברים, רק בקשה מנומסת להסתכל על הגרף למטה.',
+        },
+        'sell': {
           description: 'מילה אחת שכל פוזיציה שומעת בסוף, בדרך כלל קצת מאוחר מדי.',
         },
         'short-squeeze': {
           description: 'רווח קטן עם נר ענק, למוכר בחסר שנשאר יותר מדי זמן.',
         },
+        'shorted-bitcoin': {
+          description: 'למי ששורטט על ביטקוין ולמד בדיוק איך זה בדרך כלל נגמר.',
+        },
         'situational-unawareness': {
           description: 'טריידר שלא מודע לסיכון, וזה בדרך כלל הרגע שבו הכיף מתחיל.',
+        },
+        'stonks-only-go-up': {
+          description: 'הגרף שמצביע רק לכיוון אחד, או לפחות כך זה הרגיש בשיא.',
         },
         'stop-loss': {
           description: 'הקו שהבטחתם לעצמכם לכבד, מודפס במקום שבו רואים אותו.',
         },
-        'tariff-on-china': {
+        'take-profit': {
+          description: 'הכפתור הנדיר ביותר במסחר, לפני שאתם משכנעים את עצמכם לא ללחוץ.',
+        },
+        'tariff': {
           description: 'תג מחיר למלחמת הסחר, מודפס בביטחון של כותרת חדשות.',
         },
-        'up-005': {
-          description: 'רווח כל כך קטן שצריך שתי ספרות אחרי הנקודה, אבל חוגגים בכל זאת.',
+        'the-trader': {
+          description: 'פורטרט של הטריידר שקורא כל כותרת וישן דרך כל נר.',
         },
-        'us-economy': {
-          description: 'שלט לכלכלה שלכולם יש עליה דעה ולאף אחד אין מחיר.',
+        'to-the-moon-charcoal': {
+          description: 'הבטחת הירח בגוון פחם, לאופטימיסט קצת יותר מאופק.',
         },
-        'wall-st': {
+        'to-the-moon-cream': {
+          description: 'קנבס קרם להבטחה הוותיקה ביותר במסחר: הירח קרוב, הפעם באמת.',
+        },
+        'uncle-mojtaba': {
+          description: 'פורטרט משפחתי של הדוד שקנה בשיא ומאז לא מדבר על זה.',
+        },
+        'wall-st-bull-and-bear': {
+          description: 'הפסל המפורסם ביותר בפיננסים, עם שני הצדדים של העסקה משני צדדיו.',
+        },
+        'wall-street': {
           description: 'הרחוב שבו נולד כל בועה ושבו מתה כל תזה.',
         },
-        'wall-st-betz': {
-          description: 'שלט וול סטריט קלאסי לטריידרים הכי משובחים במשפחה.',
+        'we-are-bagholders': {
+          description: 'קולאז׳ של כל מי שנשאר להחזיק: דיוקנאות של קהילת השקים היציבה ביותר בשוק.',
         },
-        'wallstreetbets-dashboard': {
+        'we-had-a-good-thing': {
+          description: 'מחווה שקטה לפוזיציה שנראתה כל כך טוב על הנייר.',
+        },
+        'what-are-your-moves': {
+          description: 'השאלה שמסיימת כל ערב שקט ומתחילה כל רעיון רע.',
+        },
+        'wsb': {
           description: 'עמוד הבית של קהילת המסחר הממושמעת ביותר באינטרנט, לכאורה.',
+        },
+        '999-amc': {
+          description: 'מחווה לטיקר שסירב לכל תחזית, ישר מתיק הממים.',
+        },
+        'a-good-time': {
+          description: 'הסוללה החברתית של כל מפגש שוק, מודפסת כשאלה.',
+        },
+        'babe-im-already-getting-fucked': {
+          description: 'קומיקס בשתי שורות על תיק שמחזיק חזק מדי את מה שכבר ירד.',
+        },
+        'bagholder': {
+          description: 'פורטרט שקט של המשקיע שקנה בשיא והפך את זה לאורח חיים.',
         },
       },
       viewProduct: 'לצפייה במוצר',
@@ -1488,8 +1495,9 @@ export const he = {
         detail: 'תקריב הדפס',
         open: 'פתיחת התמונה בגודל מלא',
         close: 'סגירת התמונה',
-        zoomIn: 'הגדלת התמונה',
-        zoomOut: 'הקטנת התמונה',
+        openModal: 'תצוגה מוגדלת',
+        clickToZoom: 'לחיצה להגדלה',
+        lensHint: 'הזזת העכבר להגדלה',
         next: 'התמונה הבאה',
         previous: 'התמונה הקודמת',
         counter: '{{current}} מתוך {{total}}',
@@ -1515,6 +1523,41 @@ export const he = {
       shippingAtCheckout: 'משלוח {{amount}} להזמנה',
       totalLabel: 'סך לתשלום',
       subtotalLabel: 'סכום ביניים',
+      discount: {
+        label: 'קוד הנחה',
+        placeholder: 'הקלידו קוד',
+        apply: 'החלה',
+        applied: 'קוד שהוחל:',
+        remove: 'הסרת הקוד',
+        invalidCode: 'הקוד יכול להכיל אותיות באנגלית, ספרות ומקפים, 2 עד 32 תווים.',
+        discountLabel: 'הנחה',
+        errors: {
+          not_found: 'הקוד לא נמצא.',
+          inactive: 'הקוד אינו פעיל.',
+          not_started: 'הקוד עדיין לא פעיל.',
+          expired: 'תוקף הקוד פג.',
+          min_subtotal: 'הקוד דורש סכום קנייה גבוה יותר.',
+          exhausted: 'הקוד מיצה את מכסת השימושים.',
+          per_user_limit: 'הקוד כבר נוצל בחשבון הזה.',
+          invalid: 'הקוד אינו תקין.',
+          unavailable: 'בדיקת הקוד נכשלה. נסו שוב.',
+        },
+      },
+      checkoutForm: {
+        title: 'פרטי משלוח',
+        intro: 'ההזמנה תישלח לכתובת הזו, והקבלה תישלח לכתובת המייל.',
+        email: 'כתובת מייל',
+        fullName: 'שם מלא',
+        phone: 'טלפון',
+        street: 'רחוב ומספר בית',
+        apartment: 'דירה או קומה (לא חובה)',
+        city: 'עיר',
+        postalCode: 'מיקוד',
+        country: 'המשלוח לישראל בלבד.',
+        error: 'מלאו שם מלא, טלפון, רחוב, עיר, מיקוד תקין וכתובת מייל.',
+        savedAddress: 'כתובת שמורה',
+        savedAddressPlaceholder: 'בחרו כתובת שמורה (לא חובה)',
+      },
       itemsLabel: 'פריטים',
       each: 'ליחידה',
       inStock: 'במלאי',
@@ -1559,6 +1602,48 @@ export const he = {
         invalid: 'הקישור אינו תקין או שפג תוקפו.',
         noSoldOut: 'אף אחד מהעיצובים השמורים לא אזל כרגע.',
       },
+      profileShopTitle: 'החנות שלי',
+      profileShopIntro: 'המועדפים והעגלה נשמרים בדפדפן הזה ומחוברים לפרופיל שלכם.',
+      profileWishlistLink: 'מועדפים',
+      profileBagLink: 'עגלה',
+      profileWishlistCount: '{{count}} עיצובים שמורים',
+      profileWishlistEmpty: 'לא נשמרו עדיין עיצובים.',
+      profileBagCount: '{{count}} פריטים בעגלה',
+      profileBagEmpty: 'העגלה ריקה.',
+      addresses: {
+        title: 'כתובות למשלוח',
+        intro:
+          'שמרו כתובות לשימוש חוזר. הכתובת שסומנת כברירת מחדל תמולא אוטומטית בעגלה, ואפשר לשנות אותה לפני התשלום.',
+        empty: 'עוד לא נשמרו כתובות.',
+        add: 'הוספת כתובת',
+        label: 'שם לכתובת',
+        labelHint: 'למשל: בית או עבודה',
+        fullName: 'שם מלא',
+        phone: 'טלפון',
+        postalCode: 'מיקוד',
+        street: 'רחוב ומספר בית',
+        apartment: 'דירה או קומה (לא חובה)',
+        city: 'עיר',
+        makeDefault: 'להשתמש בכתובת הזו כברירת מחדל',
+        countryHint: 'המשלוח לישראל בלבד.',
+        save: 'שמירה',
+        edit: 'עריכה',
+        delete: 'מחיקה',
+        deleteConfirm: 'למחוק את הכתובת הזו?',
+        setDefault: 'קביעה כברירת מחדל',
+        defaultBadge: 'ברירת מחדל',
+        messages: {
+          created: 'הכתובת נשמרה.',
+          saved: 'השינויים נשמרו.',
+          deleted: 'הכתובת נמחקה.',
+          defaulted: 'הכתובת סומנה כברירת מחדל.',
+          forbidden: 'צריך להתחבר כדי לשמור כתובות.',
+          invalid_address: 'מלאו שם מלא, טלפון, רחוב, עיר ומיקוד תקין.',
+          limit: 'אפשר לשמור עד 10 כתובות.',
+          not_found: 'הכתובת לא נמצאה.',
+          error: 'השמירה נכשלה. נסו שוב.',
+        },
+      },
       bagTitle: 'העגלה שלכם',
       bagEmpty: 'העגלה ריקה.',
       bagEmptyHint: 'הוסיפו עיצוב כדי להתחיל.',
@@ -1572,6 +1657,9 @@ export const he = {
       continueShopping: 'המשך קנייה',
       close: 'סגירה',
       priceUnavailable: 'המחיר טרם הוגדר',
+      priceWas: 'מחיר קודם:',
+      priceNow: 'מחיר עכשיו:',
+      percentOff: '{{percent}}% הנחה',
       soldOut: 'אזל מהמלאי',
       soldOutError: 'אחת המידות בעגלה אזלה מהמלאי. עדכנו את הכמות ונסו שוב.',
       soldOutSizes: 'המידות הבאות אזלו מהמלאי: {{sizes}}. עדכנו את הכמות ונסו שוב.',
@@ -1624,6 +1712,125 @@ export const he = {
         },
       },
       admin: {
+        profileLink: 'ניהול החנות',
+        products: {
+          metaTitle: 'ניהול מוצרים | Makeyev Finance',
+          title: 'ניהול מוצרים',
+          intro:
+            'הקטלוג החי של החנות. אפשר להוסיף עיצוב, לערוך שם, צבע, תג, תיאור ותמונות, או להעביר עיצוב לארכיון בלי למחוק אותו מההזמנות.',
+          add: 'הוספת עיצוב',
+          edit: 'עריכת עיצוב',
+          save: 'שמירה',
+          archive: 'העברה לארכיון',
+          restore: 'החזרה לקטלוג',
+          archiveConfirm:
+            'להעביר את העיצוב לארכיון? הוא ייעלם מהחנות אבל יישאר בהזמנות קיימות.',
+          name: 'שם העיצוב',
+          slug: 'מזהה בכתובת',
+          slugHint: 'למשל: bull-run-shirt',
+          colour: 'צבע החולצה',
+          theme: 'סדרת הדפסים',
+          badge: 'תג',
+          noBadge: 'בלי תג',
+          descriptionHe: 'תיאור בעברית',
+          descriptionEn: 'תיאור באנגלית',
+          backImage: 'תמונת גב',
+          frontImage: 'תמונת חזית (לא חובה)',
+          replaceBack: 'החלפת תמונת גב',
+          replaceFront: 'החלפת תמונת חזית',
+          removeFront: 'הסרת תמונת החזית',
+          featured: 'עיצוב מוביל',
+          price: 'מחיר החולצה (₪)',
+          priceFromEnv: 'ברירת המחדל מהשרת',
+          salePrice: 'מחיר מבצע (₪)',
+          saleEndsAt: 'המבצע מסתיים',
+          salePriceShort: 'במבצע: {{price}} ₪',
+          imageHint: 'PNG, JPEG או WebP, עד 8MB.',
+          archived: 'בארכיון',
+          activeCount: 'עיצובים פעילים ({{count}})',
+          archivedCount: 'עיצובים בארכיון ({{count}})',
+          backToOrders: 'חזרה להזמנות',
+          messages: {
+            created: 'העיצוב נוסף לקטלוג.',
+            saved: 'השינויים נשמרו.',
+            archived: 'העיצוב הועבר לארכיון.',
+            restored: 'העיצוב חזר לקטלוג.',
+            invalid_name: 'השם חייב להכיל 2 עד 80 תווים.',
+            invalid_slug:
+              'המזהה יכול להכיל אותיות באנגלית קטנות, ספרות ומקפים בלבד.',
+            invalid_colour: 'צבע לא מוכר.',
+            invalid_theme: 'סדרת הדפסים לא מוכרת.',
+            invalid_badge: 'תג לא מוכר.',
+            invalid_description:
+              'צריך למלא תיאור בעברית ובאנגלית, עד 400 תווים כל אחד.',
+            invalid_price: 'המחיר חייב להיות סכום חיובי עם עד שתי ספרות אחרי הנקודה.',
+            invalid_sale_price: 'מחיר המבצע חייב להיות נמוך מהמחיר הרגיל.',
+            invalid_sale_end: 'תאריך סיום המבצע אינו תקין.',
+            missing_back: 'צריך להעלות תמונת גב.',
+            image_too_large: 'התמונה גדולה מדי. הגודל המרבי הוא 8MB.',
+            invalid_image: 'הקובץ חייב להיות PNG, JPEG או WebP.',
+            duplicate_slug: 'המזהה הזה כבר קיים.',
+            not_found: 'העיצוב לא נמצא.',
+            forbidden: 'אין הרשאה לפעולה הזו.',
+            error: 'השמירה נכשלה. נסו שוב.',
+          },
+        },
+        discounts: {
+          metaTitle: 'קודי הנחה | Makeyev Finance',
+          title: 'קודי הנחה',
+          intro:
+            'קוד אחד לכל הזמנה, אחרי מחירי המבצע. קוד אחוזים או סכום מוריד מהסכום ביניים, וקוד משלוח חינם מוותר על המשלוח בלבד. אפשר להגביל את מספר השימושים הכולל ולהגביל שימוש אחד לכל חשבון.',
+          add: 'קוד חדש',
+          save: 'יצירת הקוד',
+          code: 'הקוד',
+          kind: 'סוג ההנחה',
+          kinds: {
+            percent: 'אחוז מהסכום',
+            fixed: 'סכום בשקלים',
+            free_shipping: 'משלוח חינם',
+          },
+          value: 'ערך ההנחה',
+          valueHint: 'אחוז שלם או סכום בשקלים',
+          minSubtotal: 'סכום קנייה מינימלי (₪)',
+          startsAt: 'מתחיל ב',
+          endsAt: 'מסתיים ב',
+          maxRedemptions: 'מספר שימושים כולל',
+          perUserLimit: 'שימושים לחשבון',
+          noLimit: 'בלי הגבלה',
+          createHint: 'קוד ערך ההנחה אינו נדרש לקוד משלוח חינם.',
+          usage: 'נוצל {{count}} פעמים',
+          usageOfMax: 'מתוך {{max}}',
+          minimumShort: 'מעל {{amount}}',
+          perUserShort: 'עד {{count}} לחשבון',
+          always: 'פעיל ללא תאריכים.',
+          dates: 'מ-{{start}} עד {{end}}',
+          now: 'עכשיו',
+          noEnd: 'בלי תאריך סיום',
+          paused: 'מושהה',
+          pause: 'השהיה',
+          resume: 'הפעלה מחדש',
+          count: 'קודים ({{count}})',
+          empty: 'עוד לא נוצרו קודים.',
+          backToOrders: 'חזרה להזמנות',
+          percentValue: '{{percent}}% הנחה',
+          fixedValue: '{{amount}} הנחה',
+          messages: {
+            created: 'הקוד נוצר.',
+            paused: 'הקוד הושהה.',
+            resumed: 'הקוד הופעל מחדש.',
+            forbidden: 'אין הרשאה לפעולה הזו.',
+            invalid_code:
+              'הקוד יכול להכיל אותיות באנגלית, ספרות ומקפים, 2 עד 32 תווים.',
+            invalid_kind: 'סוג הנחה לא מוכר.',
+            invalid_value: 'הערך חייב להיות אחוז שלם בין 1 ל-100 או סכום חיובי.',
+            invalid_min_subtotal: 'סכום הקנייה המינימלי אינו תקין.',
+            invalid_dates: 'התאריכים אינם תקינים או שתאריך הסיום מוקדם מתאריך ההתחלה.',
+            invalid_limit: 'המגבלות חייבות להיות מספרים שלמים חיוביים.',
+            duplicate_code: 'הקוד הזה כבר קיים.',
+            not_found: 'הקוד לא נמצא.',
+            error: 'הפעולה נכשלה. נסו שוב.',
+          },
+        },
         metaTitle: 'הזמנות החנות | Makeyev Finance',
         title: 'הזמנות החנות',
         intro:
@@ -1687,6 +1894,17 @@ export const he = {
           design: 'מוצר',
           noActivity: 'אין פעילות בחנות בתקופה זו.',
           unavailable: 'נתוני האנליטיקה אינם זמינים כרגע.',
+          rangeLabel: 'טווח זמן',
+          range7: '7 ימים',
+          range30: '30 ימים',
+          range90: '90 ימים',
+          conversionTitle: 'שיעורי המרה',
+          conversionIntro: 'אחוז מתוך השלב הקודם. קו מפריד פירושו שאין עדיין מספיק נתונים.',
+          viewToBag: 'מצפייה להוספה לסל',
+          bagToPurchase: 'מהוספה לסל לרכישה',
+          viewToPurchase: 'מצפייה לרכישה',
+          exportCsv: 'ייצוא ל-CSV',
+          exportEmpty: 'אין נתונים לייצוא בטווח הזה.',
         },
         stock: {
           title: 'מלאי',
@@ -1741,6 +1959,7 @@ export const he = {
           quantityLabel: 'כמות',
           priceLabel: 'מחיר',
           subtotalLabel: 'סכום ביניים',
+          discountLabel: 'הנחה',
           shippingLabel: 'משלוח',
           freeShipping: 'חינם',
           totalLabel: 'סך לתשלום',

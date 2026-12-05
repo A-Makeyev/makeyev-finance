@@ -1,6 +1,6 @@
 import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
-import { formatCurrency } from '@/lib/format'
+import { formatCurrency, formatSignedCurrency } from '@/lib/format'
 import { escapeHtml } from './html'
 
 /**
@@ -25,6 +25,10 @@ export interface ReceiptEmailParams {
   referenceId: string
   items: readonly ReceiptEmailItem[]
   shipping: number
+  /** The amount a discount code took off the subtotal, in ILS. */
+  discount?: number
+  /** The code, shown next to the discount row when one was used. */
+  discountCode?: string | null
   total: number
 }
 
@@ -66,8 +70,19 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
       `<td style="${cell}">${item.quantity}</td>` +
       `<td style="${cell}">${escapeHtml(formatCurrency(item.unitPrice))}</td></tr>`,
   )
+  const discount = params.discount !== undefined && params.discount > 0 ? params.discount : 0
   const summaryRows = [
     [copy.subtotalLabel, formatCurrency(subtotal)],
+    ...(discount > 0
+      ? [
+          [
+            params.discountCode
+              ? `${copy.discountLabel} (${params.discountCode})`
+              : copy.discountLabel,
+            formatSignedCurrency(-discount),
+          ],
+        ]
+      : []),
     [copy.shippingLabel, shippingText],
     [copy.totalLabel, formatCurrency(params.total)],
   ].map(
@@ -105,6 +120,11 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
     ),
     '',
     `${copy.subtotalLabel}: ${formatCurrency(subtotal)}`,
+    ...(discount > 0
+      ? [
+          `${copy.discountLabel}${params.discountCode ? ` (${params.discountCode})` : ''}: ${formatSignedCurrency(-discount)}`,
+        ]
+      : []),
     `${copy.shippingLabel}: ${shippingText}`,
     `${copy.totalLabel}: ${formatCurrency(params.total)}`,
     '',

@@ -14,6 +14,13 @@ import {
 import sitemap from '@/app/sitemap'
 import robots from '@/app/robots'
 
+// The sitemap reads the live catalogue; this suite tests its static shape, so
+// it should not wait on a database connection.
+vi.mock('@/server/shop/products', async () => {
+  const { SHOP_DESIGNS: designs } = await import('@/features/shop/product')
+  return { getStorefrontDesigns: async () => designs }
+})
+
 const origin = 'https://shop.example'
 const design = findShopDesign('stonks-only-go-up')!
 const offer = { price: 129, currency: 'ILS' as const, inStock: true }
@@ -137,9 +144,9 @@ describe('product structured data', () => {
 })
 
 describe('sitemap and robots', () => {
-  it('lists every design and theme in both languages, paired as alternates', () => {
+  it('lists every design and theme in both languages, paired as alternates', async () => {
     vi.stubEnv('SITE_URL', origin)
-    const entries = sitemap()
+    const entries = await sitemap()
     const urls = entries.map((entry) => entry.url)
 
     expect(new Set(urls).size).toBe(urls.length)

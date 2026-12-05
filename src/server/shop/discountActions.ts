@@ -1,0 +1,122 @@
+'use server'
+
+import { MongoServerError } from 'mongodb'
+import { revalidatePath } from 'next/cache'
+import {
+  isShopDiscountKind,
+  normalizeShopDiscountCode,
+  parseDiscountDateInput,
+  parseDiscountLimitInput,
+  parseDiscountPercentInput,
+} from '@/features/shop/discount'
+import { parseMoneyInput } from '@/features/shop/pricing'
+import type { DiscountActionState } from '@/features/shop/adminDiscount'
+import { requireAdminSession } from '../auth/admin'
+import { createShopDiscount, setShopDiscountActive } from './discounts'
+
+function text(formData: FormData, key: string): string {
+  const value = formData.get(key)
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function state(ok: boolean, message: string): DiscountActionState {
+  return { ok, message }
+}
+
+function revalidateAdminViews(): void {
+  revalidatePath('/admin/discounts')
+  revalidatePath('/en/admin/discounts')
+  revalidatePath('/admin/orders')
+  revalidatePath('/en/admin/orders')
+}
+
+/**
+ * Creates a discount code. A server action is a public POST endpoint, so it
+ * authorizes the session itself, validates every field and never trusts the
+ * select values from the form. A duplicate code is reported, not overwritten.
+ */
+export async function createDiscountAction(
+  _previous: DiscountActionState,
+  formData: FormData,
+): Promise<DiscountActionState> {
+  const access = await requireAdminSession()
+  if (!access.ok) return state(false, 'forbidden')
+
+  const code = normalizeShopDiscountCode(text(formData, 'code'))
+  if (!code) return state(false, 'invalid_code')
+
+  const kind = formData.get('kind')
+  if (!isShopDiscountKind(kind)) return state(false, 'invalid_kind')
+
+  let value = 0
+  if (kind === 'percent') {
+    const parsed = parseDiscountPercentInput(text(formData, 'value'))
+    if (parsed === null) return state(false, 'invalid_value')
+    value = parsed
+  } else if (kind === 'fixed') {
+    const parsed = parseMoneyInput(text(formData, 'value'))
+    if (!parsed.ok || parsed.agorot === null) return state(false, 'invalid_value')
+    value = parsed.agorot
+  }
+
+  const minSubtotal = parseMoneyInput(text(formData, 'minSubtotal'))
+  if (!minSubtotal.ok) return state(false, 'invalid_min_subtotal')
+
+  const startsAt = parseDiscountDateInput(text(formData, 'startsAt'), 'start')
+  const endsAt = parseDiscountDateInput(text(formData, 'endsAt'), 'end')
+  if (!startsAt.ok || !endsAt.ok) return state(false, 'invalid_dates')
+  if (startsAt.date && endsAt.date && startsAt.date.getTime() >= endsAt.date.getTime()) {
+    return state(false, 'invalid_dates')
+  }
+
+  const maxRedemptions = parseDiscountLimitInput(text(formData, 'maxRedemptions'))
+  const perUserLimit = parseDiscountLimitInput(text(formData, 'perUserLimit'))
+  if (!maxRedemptions.ok || !perUserLimit.ok) return state(false, 'invalid_limit')
+
+  try {
+    await createShopDiscount({
+      code,
+      kind,
+      value,
+      minSubtotalAgorot: minSubtotal.agorot ?? 0,
+      startsAt: startsAt.date,
+      endsAt: endsAt.date,
+      maxRedemptions: maxRedemptions.value,
+      perUserLimit: perUserLimit.value,
+      createdBy: access.session.user.email ?? null,
+    })
+    revalidateAdminViews()
+    return state(true, 'created')
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) {
+      return state(false, 'duplicate_code')
+    }
+    console.error(
+      `[shop] create discount failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+    )
+    return state(false, 'error')
+  }
+}
+
+/** Pauses or resumes a code. The id is checked here, not only in the page. */
+export async function setDiscountActiveAction(
+  _previous: DiscountActionState,
+  formData: FormData,
+): Promise<DiscountActionState> {
+  const access = await requireAdminSession()
+  if (!access.ok) return state(false, 'forbidden')
+
+  const id = text(formData, 'id')
+  const active = formData.get('active') === 'true'
+  try {
+    const updated = await setShopDiscountActive(id, active)
+    if (!updated) return state(false, 'not_found')
+    revalidateAdminViews()
+    return state(true, active ? 'resumed' : 'paused')
+  } catch (error) {
+    console.error(
+      `[shop] discount status failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+    )
+    return state(false, 'error')
+  }
+}

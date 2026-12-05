@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LocaleShell } from '../../../LocaleShell'
 import { ShopProduct } from '@/features/shop/ShopProduct'
-import { SHOP_SIZES, findShopDesign } from '@/features/shop/product'
+import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
+import { SHOP_SIZES } from '@/features/shop/product'
+import { getStorefrontDesign, getStorefrontDesigns } from '@/server/shop/products'
 import {
   shopBreadcrumbJsonLd,
   shopProductJsonLd,
@@ -21,9 +23,9 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const design = findShopDesign(slug)
+  const design = await getStorefrontDesign(slug)
   if (!design) return {}
-  const description = shopDesignDescription('en', design.slug)
+  const description = design.description?.en || shopDesignDescription('en', design.slug)
   return {
     title: design.name,
     description,
@@ -53,7 +55,8 @@ export default async function Page({
   searchParams: Promise<{ canceled?: string | string[] }>
 }) {
   const { slug } = await params
-  const design = findShopDesign(slug)
+  const designs = await getStorefrontDesigns()
+  const design = designs.find((item) => item.slug === slug)
   if (!design) notFound()
   const query = await searchParams
   const pricing = getShopPricing()
@@ -67,7 +70,7 @@ export default async function Page({
   }
 
   const origin = siteOrigin()
-  const description = shopDesignDescription('en', design.slug)
+  const description = design.description?.en || shopDesignDescription('en', design.slug)
   const totalStock =
     stock === null ? null : SHOP_SIZES.reduce((sum, size) => sum + stock[size], 0)
   const structuredData = [
@@ -83,8 +86,12 @@ export default async function Page({
       origin,
       locale: 'en',
       offer:
-        pricing && totalStock !== null
-          ? { price: pricing.unitPrice, currency: 'ILS', inStock: totalStock > 0 }
+        (design.unitPrice ?? pricing?.unitPrice) !== undefined && totalStock !== null
+          ? {
+              price: (design.unitPrice ?? pricing?.unitPrice) as number,
+              currency: 'ILS',
+              inStock: totalStock > 0,
+            }
           : null,
     }),
   ]
@@ -95,14 +102,21 @@ export default async function Page({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
-      <ShopProduct
-        design={design}
+      <ShopCatalogProvider
+        designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
-        stock={stock}
         paypalReady={getPayPalConfig() !== null}
-        canceled={query.canceled === '1'}
-      />
+      >
+        <ShopProduct
+          design={design}
+          unitPrice={pricing?.unitPrice ?? null}
+          shipping={pricing?.shipping ?? null}
+          stock={stock}
+          paypalReady={getPayPalConfig() !== null}
+          canceled={query.canceled === '1'}
+        />
+      </ShopCatalogProvider>
     </LocaleShell>
   )
 }

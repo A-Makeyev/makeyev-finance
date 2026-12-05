@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { LocaleShell } from '../../LocaleShell'
 import { ShopWishlist } from '@/features/shop/ShopWishlist'
+import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
+import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { canSendMail } from '@/server/mail/config'
 import { getStockSnapshot } from '@/server/shop/stock'
@@ -14,17 +16,23 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic'
 
 export default async function Page() {
+  const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
   const stock = await getStockSnapshot().catch(() => null)
   return (
     <LocaleShell>
-      <ShopWishlist
+      <ShopCatalogProvider
+        designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
         paypalReady={getPayPalConfig() !== null}
-        stock={stock}
-        stockNotifyReady={canSendMail()}
-      />
+      >
+        <ShopWishlist
+          unitPrice={pricing?.unitPrice ?? null}
+          stock={stock}
+          stockNotifyReady={canSendMail()}
+        />
+      </ShopCatalogProvider>
     </LocaleShell>
   )
 }

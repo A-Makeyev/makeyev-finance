@@ -1,11 +1,13 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
+import type { ShopCheckoutAddress, ShopCheckoutDetails } from './address'
+import { normalizeShopDiscountCode } from './discount'
 import {
   MAX_CART_QUANTITY,
   MAX_SHOP_QUANTITY,
-  isShopDesign,
   isShopSize,
+  isShopSlugFormat,
   type ShopSize,
 } from './product'
 
@@ -29,12 +31,36 @@ export interface CartLine {
   quantity: number
 }
 
+export interface CheckoutDraft {
+  email: string
+  fullName: string
+  phone: string
+  street: string
+  apartment: string
+  city: string
+  postalCode: string
+}
+
+export const EMPTY_CHECKOUT: CheckoutDraft = {
+  email: '',
+  fullName: '',
+  phone: '',
+  street: '',
+  apartment: '',
+  city: '',
+  postalCode: '',
+}
+
 export interface ShopState {
   cart: CartLine[]
   wishlist: string[]
+  /** The applied code, uppercase, or '' when none. The server revalidates it. */
+  discountCode: string
+  /** Checkout details from the last attempt, kept so a buyer edits rather than retypes. */
+  checkout: CheckoutDraft
 }
 
-const EMPTY: ShopState = { cart: [], wishlist: [] }
+const EMPTY: ShopState = { cart: [], wishlist: [], discountCode: '', checkout: EMPTY_CHECKOUT }
 
 let state: ShopState = EMPTY
 let hydrated = false
@@ -73,7 +99,7 @@ function sanitize(raw: unknown): ShopState {
     for (const entry of record.cart) {
       if (typeof entry !== 'object' || entry === null) continue
       const line = entry as Record<string, unknown>
-      if (!isShopDesign(line.productId) || !isShopSize(line.size)) continue
+      if (!isShopSlugFormat(line.productId) || !isShopSize(line.size)) continue
       const quantity = line.quantity
       if (typeof quantity !== 'number' || !Number.isInteger(quantity)) continue
       const capped = Math.min(MAX_SHOP_QUANTITY, Math.max(1, quantity))
@@ -89,11 +115,31 @@ function sanitize(raw: unknown): ShopState {
   const wishlist: string[] = []
   if (Array.isArray(record.wishlist)) {
     for (const slug of record.wishlist) {
-      if (isShopDesign(slug) && !wishlist.includes(slug)) wishlist.push(slug)
+      if (isShopSlugFormat(slug) && !wishlist.includes(slug)) wishlist.push(slug)
     }
   }
 
-  return { cart, wishlist }
+  const discountCode = normalizeShopDiscountCode(record.discountCode) ?? ''
+
+  const rawCheckout =
+    typeof record.checkout === 'object' && record.checkout !== null
+      ? (record.checkout as Record<string, unknown>)
+      : {}
+  const field = (key: keyof CheckoutDraft, max: number) => {
+    const value = rawCheckout[key]
+    return typeof value === 'string' ? value.slice(0, max) : ''
+  }
+  const checkout: CheckoutDraft = {
+    email: field('email', 254),
+    fullName: field('fullName', 80),
+    phone: field('phone', 24),
+    street: field('street', 120),
+    apartment: field('apartment', 80),
+    city: field('city', 80),
+    postalCode: field('postalCode', 10),
+  }
+
+  return { cart, wishlist, discountCode, checkout }
 }
 
 export function hydrateShopState(): void {
@@ -136,7 +182,7 @@ export function cartUnits(cart: readonly CartLine[]): number {
 
 /** Adds a line, merging with an existing design/size and respecting both caps. */
 export function addToCart(line: CartLine): boolean {
-  if (!isShopDesign(line.productId) || !isShopSize(line.size)) return false
+  if (!isShopSlugFormat(line.productId) || !isShopSize(line.size)) return false
   const key = lineKey(line.productId, line.size)
   const existing = state.cart.find((item) => lineKey(item.productId, item.size) === key)
   const quantity = Math.max(1, Math.min(MAX_SHOP_QUANTITY, Math.trunc(line.quantity)))
@@ -188,16 +234,45 @@ export function removeFromCart(productId: string, size: ShopSize): void {
   setState({
     ...state,
     cart: state.cart.filter((item) => lineKey(item.productId, item.size) !== key),
+    // An empty bag has nothing for a code to discount, and a code stored with
+    // no cart would otherwise surprise the next order.
+    discountCode: state.cart.length === 1 ? '' : state.discountCode,
   })
 }
 
 export function clearCart(): void {
   if (state.cart.length === 0) return
-  setState({ ...state, cart: [] })
+  setState({ ...state, cart: [], discountCode: '' })
+}
+
+/** Stores the applied code. The order endpoint still checks it from scratch. */
+export function setCheckoutField(field: keyof CheckoutDraft, value: string): void {
+  if (state.checkout[field] === value) return
+  setState({ ...state, checkout: { ...state.checkout, [field]: value } })
+}
+
+/** Builds the request payload from the draft; the server validates all of it. */
+export function checkoutDetails(draft: CheckoutDraft): ShopCheckoutDetails {
+  const address: ShopCheckoutAddress = {
+    fullName: draft.fullName.trim(),
+    phone: draft.phone.trim(),
+    street: draft.street.trim(),
+    apartment: draft.apartment.trim(),
+    city: draft.city.trim(),
+    postalCode: draft.postalCode.trim(),
+    countryCode: 'IL',
+  }
+  return { email: draft.email.trim(), address }
+}
+
+export function setDiscountCode(code: string | null): void {
+  const normalized = code === null ? '' : (normalizeShopDiscountCode(code) ?? '')
+  if (normalized === state.discountCode) return
+  setState({ ...state, discountCode: normalized })
 }
 
 export function toggleWishlist(productId: string): void {
-  if (!isShopDesign(productId)) return
+  if (!isShopSlugFormat(productId)) return
   const saved = state.wishlist.includes(productId)
   setState({
     ...state,
@@ -205,6 +280,18 @@ export function toggleWishlist(productId: string): void {
       ? state.wishlist.filter((slug) => slug !== productId)
       : [...state.wishlist, productId],
   })
+}
+
+/** Replaces the wishlist array (used to reflect a server sync). */
+export function setWishlist(slugs: readonly unknown[]): void {
+  const next: string[] = []
+  const seen = new Set<string>()
+  for (const slug of slugs) {
+    if (!isShopSlugFormat(slug) || seen.has(slug)) continue
+    seen.add(slug)
+    next.push(slug)
+  }
+  setState({ ...state, wishlist: next })
 }
 
 /** Opens the bag drawer wherever the shop header is mounted. */

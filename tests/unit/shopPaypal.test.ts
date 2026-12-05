@@ -15,6 +15,15 @@ const config: PayPalConfig = {
   webhookId: 'WH-TEST',
 }
 
+const shipping = {
+  fullName: 'Dana Levi',
+  street: 'Herzl 1',
+  apartment: 'Apt 2',
+  city: 'Tel Aviv',
+  postalCode: '6100000',
+  countryCode: 'IL',
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -82,6 +91,7 @@ describe('createPayPalOrder', () => {
       referenceId: 'ref-1',
       amount: 104,
       description: 'Stonks Only Go Up T-shirt',
+      shipping,
       returnUrl: 'https://shop.example/api/shop/paypal/return?locale=he',
       cancelUrl: 'https://shop.example/shop/products/stonks-only-go-up?canceled=1',
       fetchImpl,
@@ -103,13 +113,57 @@ describe('createPayPalOrder', () => {
     expect(body.purchase_units[0]).toMatchObject({
       reference_id: 'ref-1',
       description: 'Stonks Only Go Up T-shirt',
+      shipping: {
+        name: { full_name: 'Dana Levi' },
+        address: {
+          address_line_1: 'Herzl 1',
+          address_line_2: 'Apt 2',
+          admin_area_2: 'Tel Aviv',
+          postal_code: '6100000',
+          country_code: 'IL',
+        },
+      },
       amount: { currency_code: 'ILS', value: '104.00' },
     })
     expect(body.payment_source.paypal.experience_context).toMatchObject({
       return_url: 'https://shop.example/api/shop/paypal/return?locale=he',
       cancel_url: 'https://shop.example/shop/products/stonks-only-go-up?canceled=1',
       user_action: 'PAY_NOW',
-      shipping_preference: 'GET_FROM_FILE',
+      shipping_preference: 'SET_PROVIDED_ADDRESS',
+    })
+  })
+
+  it('sends a breakdown whose parts add up to the charged amount', async () => {
+    const calls: Array<{ init?: RequestInit }> = []
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/v1/oauth2/token')) {
+        return jsonResponse({ access_token: 'token-1', expires_in: 3600 })
+      }
+      calls.push({ init })
+      return jsonResponse({
+        id: 'ORDER-BREAKDOWN',
+        links: [{ rel: 'approve', href: 'https://paypal.example/approve' }],
+      })
+    })
+
+    await createPayPalOrder({
+      config: { ...config, clientId: 'breakdown-client' },
+      referenceId: 'ref-breakdown',
+      amount: 134.65,
+      description: 'Two shirts',
+      shipping,
+      returnUrl: 'https://shop.example/return',
+      cancelUrl: 'https://shop.example/cancel',
+      breakdown: { itemTotal: 129, shipping: 25, discount: 19.35 },
+      fetchImpl,
+    })
+
+    const amount = JSON.parse(String(calls[0].init?.body)).purchase_units[0].amount
+    expect(amount.value).toBe('134.65')
+    expect(amount.breakdown).toEqual({
+      item_total: { currency_code: 'ILS', value: '129.00' },
+      shipping: { currency_code: 'ILS', value: '25.00' },
+      discount: { currency_code: 'ILS', value: '19.35' },
     })
   })
 
@@ -127,6 +181,7 @@ describe('createPayPalOrder', () => {
           referenceId: 'ref-2',
           amount: 10,
           description: 'Shirt',
+          shipping,
           returnUrl: 'https://shop.example/return',
           cancelUrl: 'https://shop.example/cancel',
           fetchImpl: approve,
@@ -141,6 +196,7 @@ describe('createPayPalOrder', () => {
         referenceId: 'ref-3',
         amount: 10,
         description: 'Shirt',
+        shipping,
         returnUrl: 'https://shop.example/return',
         cancelUrl: 'https://shop.example/cancel',
         fetchImpl: noLink,

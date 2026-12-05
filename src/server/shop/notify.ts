@@ -47,7 +47,7 @@ export async function notifyShippedOrder(
     locale: order.locale === 'en' ? 'en' : 'he',
     referenceId: order.referenceId,
     items: order.items.map((item) => ({
-      name: findShopDesign(item.productId)?.name ?? item.productId,
+      name: item.name ?? findShopDesign(item.productId)?.name ?? item.productId,
       size: item.size,
       quantity: item.quantity,
     })),
@@ -93,12 +93,14 @@ export async function notifyPaidOrder(
     locale: order.locale === 'en' ? 'en' : 'he',
     referenceId: order.referenceId,
     items: order.items.map((item) => ({
-      name: findShopDesign(item.productId)?.name ?? item.productId,
+      name: item.name ?? findShopDesign(item.productId)?.name ?? item.productId,
       size: item.size,
       quantity: item.quantity,
       unitPrice: item.unitPrice,
     })),
     shipping: order.shipping,
+    discount: order.discount?.amount ?? 0,
+    discountCode: order.discount?.code ?? null,
     total: order.total,
   })
 

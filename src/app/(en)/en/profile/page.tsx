@@ -5,6 +5,8 @@ import { ProfilePage } from '@/features/profile/ProfilePage'
 import { getServerSession } from '@/server/auth/session'
 import { accountHasPassword } from '@/server/auth/accounts'
 import { toRole } from '@/server/auth/roles'
+import { listShopAddresses } from '@/server/shop/addresses'
+import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -33,6 +35,18 @@ export default async function Page({
   // Same contract as the Hebrew page: the delete modal asks for a password
   // only when the account has one.
   const hasPassword = await accountHasPassword()
+  const docs = await listShopAddresses(session.user.id).catch(() => [])
+  const addresses: SavedAddressView[] = docs.map((address) => ({
+    id: address._id.toHexString(),
+    label: address.label,
+    fullName: address.fullName,
+    phone: address.phone,
+    street: address.street,
+    apartment: address.apartment,
+    city: address.city,
+    postalCode: address.postalCode,
+    isDefault: address.isDefault,
+  }))
 
   return (
     <LocaleShell>
@@ -43,6 +57,7 @@ export default async function Page({
         role={toRole((session.user as { role?: unknown }).role)}
         hasPassword={hasPassword}
         justVerified={verified === '1'}
+        addresses={addresses}
       />
     </LocaleShell>
   )

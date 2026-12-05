@@ -1,0 +1,50 @@
+/**
+ * Shared, client-safe pieces of the admin product forms.
+ *
+ * The server action lives in `src/server/shop/productActions.ts`; this module
+ * only holds the state shape and small helpers so the client component can use
+ * them without importing a server-only module.
+ */
+
+import type {
+  ShopBadge,
+  ShopColour,
+  ShopTheme,
+} from './product'
+
+export interface ProductActionState {
+  ok: boolean
+  message: string
+}
+
+/** A product row as the admin list renders it, with no Mongo-only fields. */
+export interface AdminProductView {
+  slug: string
+  name: string
+  colour: ShopColour
+  theme: ShopTheme
+  badge: ShopBadge | null
+  featured: boolean
+  active: boolean
+  gallery: string[]
+  description: { he: string; en: string }
+  /** Per-product base price in ILS, or null when the env price applies. */
+  price: number | null
+  /** Sale price in ILS, or null when there is no sale. */
+  salePrice: number | null
+  /** The sale end as YYYY-MM-DD for the date input, or null. */
+  saleEndsAt: string | null
+}
+
+export const EMPTY_PRODUCT_ACTION_STATE: ProductActionState = { ok: false, message: '' }
+
+/** A readable slug from an English name; Hebrew names fall back to a timestamp. */
+export function slugifyProductName(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 72)
+  return slug.length >= 2 ? slug : `design-${Date.now().toString(36)}`
+}

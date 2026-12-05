@@ -99,6 +99,24 @@ function numberValue(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null
 }
 
+export interface PayPalBreakdown {
+  /** Sum of the lines after sale prices, in ILS. */
+  itemTotal: number
+  /** Shipping after any free-shipping code, in ILS. */
+  shipping: number
+  /** The discount taken off the items, in ILS. */
+  discount: number
+}
+
+export interface PayPalShippingAddress {
+  fullName: string
+  street: string
+  apartment: string
+  city: string
+  postalCode: string
+  countryCode: string
+}
+
 export interface CreatePayPalOrderInput {
   config: PayPalConfig
   referenceId: string
@@ -106,6 +124,10 @@ export interface CreatePayPalOrderInput {
   description: string
   returnUrl: string
   cancelUrl: string
+  /** The buyer-entered delivery address, fixed for this order. */
+  shipping: PayPalShippingAddress
+  /** Sent as PayPal's amount.breakdown so its total matches ours. */
+  breakdown?: PayPalBreakdown
   fetchImpl?: FetchLike
 }
 
@@ -125,9 +147,39 @@ export async function createPayPalOrder(input: CreatePayPalOrderInput): Promise<
         {
           reference_id: input.referenceId,
           description: input.description,
+          shipping: {
+            name: { full_name: input.shipping.fullName },
+            address: {
+              address_line_1: input.shipping.street,
+              ...(input.shipping.apartment
+                ? { address_line_2: input.shipping.apartment }
+                : {}),
+              admin_area_2: input.shipping.city,
+              postal_code: input.shipping.postalCode,
+              country_code: input.shipping.countryCode,
+            },
+          },
           amount: {
             currency_code: 'ILS',
             value: formatPayPalAmount(input.amount),
+            ...(input.breakdown
+              ? {
+                  breakdown: {
+                    item_total: {
+                      currency_code: 'ILS',
+                      value: formatPayPalAmount(input.breakdown.itemTotal),
+                    },
+                    shipping: {
+                      currency_code: 'ILS',
+                      value: formatPayPalAmount(input.breakdown.shipping),
+                    },
+                    discount: {
+                      currency_code: 'ILS',
+                      value: formatPayPalAmount(input.breakdown.discount),
+                    },
+                  },
+                }
+              : {}),
           },
         },
       ],
@@ -137,7 +189,9 @@ export async function createPayPalOrder(input: CreatePayPalOrderInput): Promise<
             return_url: input.returnUrl,
             cancel_url: input.cancelUrl,
             user_action: 'PAY_NOW',
-            shipping_preference: 'GET_FROM_FILE',
+            // The order ships to the address validated here, not to whatever
+            // PayPal's wallet happens to contain.
+            shipping_preference: 'SET_PROVIDED_ADDRESS',
           },
         },
       },

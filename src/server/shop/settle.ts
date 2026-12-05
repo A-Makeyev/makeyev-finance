@@ -17,6 +17,7 @@ import type { ShopOrderDoc } from './types'
 export type SettleFailure =
   | 'not_found'
   | 'sold_out'
+  | 'discount_unavailable'
   | 'not_completed'
   | 'missing_capture'
   | 'amount_mismatch'
@@ -84,7 +85,11 @@ export async function settleOrderCapture(
   const paid = await markShopOrderPaid(order.referenceId, {
     captureId: capture.captureId as string,
     buyerEmail: capture.payerEmail,
-    shippingAddress: capture.shippingAddress,
+    // PayPal returns the provided address without the phone number, so the
+    // checkout copy stays authoritative when PayPal sends nothing better.
+    shippingAddress: capture.shippingAddress
+      ? { ...capture.shippingAddress, phone: order.shippingAddress?.phone ?? null }
+      : order.shippingAddress,
     total: capture.amount as number,
     currency: capture.currency as string,
   })

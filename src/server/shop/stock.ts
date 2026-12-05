@@ -3,6 +3,7 @@ import { getDb } from '../auth/mongo'
 import { stockBySize } from '@/features/shop/order'
 import { MAX_RESTOCK_QUANTITY, SHOP_SIZES, type ShopSize } from '@/features/shop/product'
 import { DEMO_STOCK_BY_SIZE } from './catalog'
+import { getShopDiscount, releaseShopDiscount, reserveShopDiscount } from './discounts'
 import type { ShopOrderDoc } from './types'
 
 /**
@@ -238,6 +239,14 @@ async function releaseHold(order: WithId<ShopOrderDoc>): Promise<boolean> {
   )
   if (result.modifiedCount !== 1) return false
   await releaseQuantities(orderQuantities(order))
+  // The code hold follows the stock hold. Releasing twice is harmless.
+  await releaseShopDiscount(order.referenceId).catch((error: unknown) => {
+    console.error(
+      `[shop] releasing discount for ${order.referenceId} failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`,
+    )
+  })
   return true
 }
 
@@ -291,7 +300,7 @@ export async function releaseOrderHold(referenceId: string): Promise<boolean> {
 
 export type BeginCaptureResult =
   | { ok: true; order: WithId<ShopOrderDoc>; alreadyPaid: boolean }
-  | { ok: false; reason: 'not_found' | 'sold_out' }
+  | { ok: false; reason: 'not_found' | 'sold_out' | 'discount_unavailable' }
 
 /**
  * Locks an order for capture, re-taking stock if its hold expired.
@@ -330,6 +339,27 @@ export async function beginCapture(
     const quantities = orderQuantities(current)
     if (!(await reserveQuantities(quantities, env))) {
       return { ok: false, reason: 'sold_out' }
+    }
+    if (current.discount) {
+      // The code hold was returned with the stock. Re-take it before charging,
+      // because the code may have expired or hit its limit in the meantime.
+      const doc = await getShopDiscount(current.discount.code).catch(() => null)
+      const subtotal =
+        current.subtotal ??
+        current.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
+      const reserved =
+        doc === null
+          ? 'not_found'
+          : await reserveShopDiscount({
+              doc,
+              orderId: current.referenceId,
+              userId: current.userId,
+              subtotal,
+            })
+      if (reserved !== 'reserved') {
+        await releaseQuantities(quantities)
+        return { ok: false, reason: 'discount_unavailable' }
+      }
     }
     const locked = await collection.findOneAndUpdate(
       { _id: current._id, status: 'failed' },

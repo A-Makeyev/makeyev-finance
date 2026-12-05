@@ -5,17 +5,13 @@ import { useTranslation } from 'react-i18next'
 import { FaCheck, FaEnvelope, FaExclamationTriangle, FaTruck } from 'react-icons/fa'
 import { Link } from '@/router'
 import { clearCart } from './cartStore'
-import { ShopHeader } from './ShopHeader'
 
 interface ShopThanksProps {
   paid: boolean
-  unitPrice: number | null
-  shipping: number | null
-  paypalReady: boolean
 }
 
 /** The return page's only job: confirm or deny, with no order data in the URL. */
-export function ShopThanks({ paid, unitPrice, shipping, paypalReady }: ShopThanksProps) {
+export function ShopThanks({ paid }: ShopThanksProps) {
   const { t } = useTranslation()
 
   // A confirmed payment empties the bag. It is cleared here, on the paid
@@ -26,10 +22,8 @@ export function ShopThanks({ paid, unitPrice, shipping, paypalReady }: ShopThank
   }, [paid])
 
   return (
-    <main className="below-chrome min-h-screen bg-surface-page pb-24">
-      <ShopHeader unitPrice={unitPrice} shipping={shipping} paypalReady={paypalReady} />
-
-      <div className="mx-auto w-full max-w-[640px] px-4 pt-10 sm:px-6">
+    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+      <div className="mx-auto w-full max-w-[640px] px-4 pt-14 sm:px-6">
         <div
           className="rounded-2xl border border-line-soft bg-surface-card p-6 sm:p-8"
           data-testid="shop-thank-you"

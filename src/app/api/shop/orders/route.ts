@@ -1,8 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import { parseShopCheckout } from '@/features/shop/address'
+import {
+  applyShopDiscount,
+  type ShopDiscountFailure,
+  type ShopDiscountTotals,
+} from '@/features/shop/discount'
 import {
   parseShopOrderRequest,
   shopOrderTotal,
+  shopSubtotal,
   soldOutSizes,
   stockBySize,
 } from '@/features/shop/order'
@@ -10,9 +17,16 @@ import { getServerSession } from '@/server/auth/session'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
+import {
+  evaluateShopDiscount,
+  getShopDiscount,
+  releaseShopDiscount,
+  reserveShopDiscount,
+} from '@/server/shop/discounts'
 import { requestOrigin } from '@/server/shop/origin'
 import { createPayPalOrder } from '@/server/shop/paypal'
 import { insertShopOrder } from '@/server/shop/repo'
+import { getStorefrontDesigns } from '@/server/shop/products'
 import {
   getStockSnapshot,
   releaseQuantities,
@@ -43,6 +57,14 @@ function fail(status: number, error: string) {
   return NextResponse.json({ ok: false, error }, { status, headers: NO_STORE })
 }
 
+/** A 409 tells the bag why a code was refused, without inventing a discount. */
+function invalidDiscount(reason: ShopDiscountFailure | 'exhausted' | 'per_user_limit') {
+  return NextResponse.json(
+    { ok: false, error: 'invalid_discount', reason },
+    { status: 409, headers: NO_STORE },
+  )
+}
+
 /** A 409 names the sizes, so the bag can ask for a specific correction. */
 function soldOut(sizes: ShopSize[]) {
   return NextResponse.json(
@@ -65,15 +87,65 @@ export async function POST(request: Request) {
     return fail(400, 'invalid')
   }
 
-  const input = parseShopOrderRequest(body)
+  // The delivery address is required for every order, guest or signed in. The
+  // browser sends it nested under `checkout`; accept that shape and the flat
+  // shape used by direct callers/tests alike.
+  const checkout = parseShopCheckout((body as { checkout?: unknown } | null)?.checkout ?? body)
+  if (!checkout) return fail(422, 'invalid_address')
+
+  // The product list is the live catalogue, not only the static seed: an
+  // admin-created design must be purchasable, and an archived one must not.
+  const catalogue = await getStorefrontDesigns()
+  const known = new Map(catalogue.map((design) => [design.slug, design]))
+  const input = parseShopOrderRequest(body, (slug) => known.has(slug))
   if (!input) return fail(400, 'invalid')
 
   const pricing = getShopPricing()
   const paypal = getPayPalConfig()
   if (!pricing || !paypal) {
     // The shop renders either way; checkout is an explicit 503 until both the
-    // price and the PayPal credentials are configured.
+    // shipping rate and the PayPal credentials are configured.
     return fail(503, 'unavailable')
+  }
+
+  // Every line is priced from the catalogue's own resolved price, never from
+  // the request. A line without a price closes checkout instead of guessing.
+  const pricedItems = input.items.map((item) => {
+    const design = known.get(item.productId)
+    return {
+      ...item,
+      name: design?.name,
+      unitPrice: design?.unitPrice,
+      compareAtPrice: design?.compareAtPrice ?? null,
+    }
+  })
+  if (pricedItems.some((item) => typeof item.unitPrice !== 'number')) {
+    return fail(503, 'unavailable')
+  }
+  const lines = pricedItems as (typeof pricedItems[number] & { unitPrice: number })[]
+
+  const referenceId = randomUUID()
+  const session = await getServerSession()
+  const userId = session?.user.id ?? null
+  const subtotal = shopSubtotal(lines)
+
+  // The code is looked up and evaluated against our own subtotal before any
+  // stock or money moves. The browser's idea of the discount is never used.
+  let discountDoc: Awaited<ReturnType<typeof getShopDiscount>> = null
+  let totals: ShopDiscountTotals = {
+    subtotal,
+    discount: 0,
+    shipping: pricing.shipping,
+    total: shopOrderTotal(lines, pricing.shipping),
+  }
+  if (input.discountCode) {
+    discountDoc = await getShopDiscount(input.discountCode).catch(() => null)
+    if (!discountDoc) return invalidDiscount('not_found')
+    const evaluated = evaluateShopDiscount(discountDoc, subtotal)
+    if (!evaluated.ok) return invalidDiscount(evaluated.reason)
+    const applied = applyShopDiscount(subtotal, pricing.shipping, evaluated.rule)
+    if (!applied) return invalidDiscount('invalid')
+    totals = applied
   }
 
   const quantities = stockBySize(input.items)
@@ -91,8 +163,21 @@ export async function POST(request: Request) {
   }
   const holdExpiresAt = new Date(Date.now() + STOCK_HOLD_MS)
 
-  const total = shopOrderTotal(pricing, input.items)
-  const referenceId = randomUUID()
+  // Reserve the code once its stock is held, so a failed reservation can put
+  // the stock straight back. Same order id, so a retry is idempotent.
+  if (discountDoc) {
+    const reserved = await reserveShopDiscount({
+      doc: discountDoc,
+      orderId: referenceId,
+      userId,
+      subtotal,
+    })
+    if (reserved !== 'reserved') {
+      await releaseQuantities(quantities).catch(() => undefined)
+      return invalidDiscount(reserved)
+    }
+  }
+
   const origin = requestOrigin(request)
   const description =
     input.locale === 'en'
@@ -104,14 +189,28 @@ export async function POST(request: Request) {
     created = await createPayPalOrder({
       config: paypal,
       referenceId,
-      amount: total,
+      amount: totals.total,
       description,
+      shipping: {
+        fullName: checkout.address.fullName,
+        street: checkout.address.street,
+        apartment: checkout.address.apartment,
+        city: checkout.address.city,
+        postalCode: checkout.address.postalCode,
+        countryCode: checkout.address.countryCode,
+      },
+      breakdown: {
+        itemTotal: totals.subtotal,
+        shipping: totals.shipping,
+        discount: totals.discount,
+      },
       returnUrl: `${origin}/api/shop/paypal/return?locale=${input.locale}`,
       cancelUrl: `${origin}/api/shop/paypal/cancel?ref=${referenceId}&locale=${input.locale}`,
     })
   } catch (error) {
     // Never echo PayPal's body: it can contain buyer data. The status is enough
     // to diagnose a credential or environment problem.
+    await releaseShopDiscount(referenceId).catch(() => undefined)
     await releaseQuantities(quantities).catch(() => undefined)
     console.error(
       `[shop] create order failed: ${error instanceof Error ? error.message : 'unknown error'}`,
@@ -119,32 +218,52 @@ export async function POST(request: Request) {
     return fail(502, 'paypal_error')
   }
 
-  const session = await getServerSession()
   try {
     await insertShopOrder({
       referenceId,
       paypalOrderId: created.id,
       paypalCaptureId: null,
-      userId: session?.user.id ?? null,
-      items: input.items.map((item) => ({
+      userId,
+      items: lines.map((item) => ({
         productId: item.productId,
+        name: item.name,
         size: item.size,
         quantity: item.quantity,
-        unitPrice: pricing.unitPrice,
+        unitPrice: item.unitPrice,
+        compareAtPrice: item.compareAtPrice,
       })),
-      shipping: pricing.shipping,
-      total,
+      subtotal: totals.subtotal,
+      discount:
+        discountDoc && input.discountCode
+          ? {
+              code: input.discountCode,
+              kind: discountDoc.kind,
+              amount: totals.discount,
+              codeId: discountDoc._id.toHexString(),
+            }
+          : null,
+      shipping: totals.shipping,
+      total: totals.total,
       currency: 'ILS',
       status: 'created',
       stockReserved: input.items.reduce((sum, item) => sum + item.quantity, 0),
       holdExpiresAt,
       locale: input.locale,
-      buyerEmail: null,
-      shippingAddress: null,
+      buyerEmail: checkout.email,
+      shippingAddress: {
+        name: checkout.address.fullName,
+        line1: checkout.address.street,
+        line2: checkout.address.apartment || null,
+        city: checkout.address.city,
+        postalCode: checkout.address.postalCode,
+        countryCode: checkout.address.countryCode,
+        phone: checkout.address.phone,
+      },
       createdAt: new Date(),
       paidAt: null,
     })
   } catch (error) {
+    await releaseShopDiscount(referenceId).catch(() => undefined)
     await releaseQuantities(quantities).catch(() => undefined)
     console.error(
       `[shop] storing order ${referenceId} failed: ${

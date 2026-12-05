@@ -42,6 +42,13 @@ const nextConfig: NextConfig = {
   images: {
     qualities: [75],
   },
+  // Admin product uploads go through a server action. The default 1MB body
+  // limit is below one shirt photo, so allow two capped images plus form data.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: '18mb',
+    },
+  },
   // Pin the workspace root so Turbopack does not guess (and warn) on every build.
   turbopack: {
     root: __dirname,

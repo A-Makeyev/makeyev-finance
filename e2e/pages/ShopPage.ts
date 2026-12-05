@@ -5,6 +5,7 @@ export class ShopPage {
   readonly page: Page
   readonly heading: Locator
   readonly hero: Locator
+  readonly heroLink: Locator
   readonly filters: Locator
   readonly search: Locator
   readonly searchClear: Locator
@@ -27,6 +28,24 @@ export class ShopPage {
   readonly bagDrawer: Locator
   readonly bagClose: Locator
   readonly bagCheckout: Locator
+  readonly bagTotal: Locator
+  readonly bagDiscount: Locator
+  readonly discountForm: Locator
+  readonly discountInput: Locator
+  readonly discountApply: Locator
+  readonly discountApplied: Locator
+  readonly discountRemove: Locator
+  readonly discountError: Locator
+  readonly bagError: Locator
+  readonly checkoutForm: Locator
+  readonly checkoutError: Locator
+  readonly checkoutEmail: Locator
+  readonly checkoutFullName: Locator
+  readonly checkoutPhone: Locator
+  readonly checkoutStreet: Locator
+  readonly checkoutApartment: Locator
+  readonly checkoutCity: Locator
+  readonly checkoutPostalCode: Locator
   readonly bagTitle: Locator
   readonly bagEmpty: Locator
   readonly wishlistTitle: Locator
@@ -34,13 +53,16 @@ export class ShopPage {
   readonly product: Locator
   readonly breadcrumb: Locator
   readonly galleryMain: Locator
+  readonly galleryOpen: Locator
   readonly galleryImage: Locator
   readonly galleryViewer: Locator
   readonly galleryViewerImage: Locator
   readonly galleryClose: Locator
   readonly galleryNext: Locator
   readonly galleryPrevious: Locator
-  readonly galleryZoom: Locator
+  readonly pagination: Locator
+  readonly paginationNext: Locator
+  readonly paginationPrevious: Locator
   readonly price: Locator
   readonly description: Locator
   readonly size: Locator
@@ -56,6 +78,7 @@ export class ShopPage {
     this.page = page
     this.heading = page.getByRole('heading', { level: 1 })
     this.hero = page.getByTestId('shop-hero')
+    this.heroLink = page.getByTestId('shop-hero-link')
     this.filters = page.getByTestId('shop-filters')
     this.search = page.getByTestId('shop-search')
     this.searchClear = page.getByTestId('shop-search-clear')
@@ -78,6 +101,24 @@ export class ShopPage {
     this.bagDrawer = page.getByTestId('shop-bag-drawer')
     this.bagClose = page.getByTestId('shop-bag-close')
     this.bagCheckout = page.getByTestId('shop-bag-checkout')
+    this.bagTotal = page.getByTestId('shop-bag-total')
+    this.bagDiscount = page.getByTestId('shop-bag-discount')
+    this.discountForm = page.getByTestId('shop-discount-form')
+    this.discountInput = page.getByTestId('shop-discount-input')
+    this.discountApply = page.getByTestId('shop-discount-apply')
+    this.discountApplied = page.getByTestId('shop-discount-applied')
+    this.discountRemove = page.getByTestId('shop-discount-remove')
+    this.discountError = page.getByTestId('shop-discount-error')
+    this.bagError = page.getByTestId('shop-bag-error')
+    this.checkoutForm = page.getByTestId('shop-checkout-form')
+    this.checkoutError = page.getByTestId('shop-checkout-error')
+    this.checkoutEmail = page.getByTestId('shop-checkout-email')
+    this.checkoutFullName = page.getByTestId('shop-checkout-fullName')
+    this.checkoutPhone = page.getByTestId('shop-checkout-phone')
+    this.checkoutStreet = page.getByTestId('shop-checkout-street')
+    this.checkoutApartment = page.getByTestId('shop-checkout-apartment')
+    this.checkoutCity = page.getByTestId('shop-checkout-city')
+    this.checkoutPostalCode = page.getByTestId('shop-checkout-postalCode')
     this.bagTitle = page.getByTestId('shop-bag-title')
     this.bagEmpty = page.getByTestId('shop-bag-empty')
     this.wishlistTitle = page.getByTestId('shop-wishlist-title')
@@ -85,13 +126,16 @@ export class ShopPage {
     this.product = page.getByTestId('shop-product')
     this.breadcrumb = page.getByTestId('shop-breadcrumb-current')
     this.galleryMain = page.getByTestId('shop-gallery-main')
+    this.galleryOpen = page.getByTestId('shop-gallery-open')
     this.galleryImage = page.getByTestId('shop-gallery-image')
     this.galleryViewer = page.getByTestId('shop-gallery-viewer')
     this.galleryViewerImage = page.getByTestId('shop-gallery-viewer-image')
     this.galleryClose = page.getByTestId('shop-gallery-close')
     this.galleryNext = page.getByTestId('shop-gallery-next')
     this.galleryPrevious = page.getByTestId('shop-gallery-previous')
-    this.galleryZoom = page.getByTestId('shop-gallery-zoom')
+    this.pagination = page.getByTestId('shop-pagination')
+    this.paginationNext = page.getByTestId('shop-pagination-next')
+    this.paginationPrevious = page.getByTestId('shop-pagination-previous')
     this.price = page.getByTestId('shop-price')
     this.description = page.getByTestId('shop-description')
     this.size = page.getByTestId('shop-size-S')
@@ -107,6 +151,14 @@ export class ShopPage {
   async goto(path = '/shop') {
     await this.page.goto(path)
     await this.page.waitForFunction("document.documentElement.dataset.hydrated === 'true'")
+  }
+
+  /** Seeds the persisted bag before the page loads, without adding through the UI. */
+  async seedBag(cart: Array<{ productId: string; size: ShopSize; quantity: number }>): Promise<void> {
+    await this.page.addInitScript(
+      (state) => window.localStorage.setItem('shop_state_v1', JSON.stringify(state)),
+      { cart, wishlist: [], discountCode: '' },
+    )
   }
 
   cardByDesign(slug: string): Locator {

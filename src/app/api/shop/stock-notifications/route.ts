@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { findShopDesign, isShopSize } from '@/features/shop/product'
+import { isShopSize } from '@/features/shop/product'
+import { getStorefrontDesign } from '@/server/shop/products'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
 import { canSendMail } from '@/server/mail/config'
@@ -64,13 +65,14 @@ export async function POST(request: Request) {
   if (
     !email ||
     !productId ||
-    !findShopDesign(productId) ||
     !isShopSize(size) ||
     (payload.locale !== 'he' && payload.locale !== 'en') ||
     payload.consent !== true
   ) {
     return fail(400, 'invalid')
   }
+  const design = await getStorefrontDesign(productId)
+  if (!design) return fail(400, 'invalid')
 
   if (!canSendMail()) return fail(503, 'unavailable')
 
@@ -84,10 +86,9 @@ export async function POST(request: Request) {
     size,
     locale: payload.locale,
   })
-  const design = findShopDesign(productId)
   const content = buildStockConfirmationEmail({
     locale: payload.locale,
-    designName: design?.name ?? productId,
+    designName: design.name,
     size,
     confirmUrl: `${siteOrigin()}/api/shop/stock-notifications/confirm?token=${encodeURIComponent(subscription.confirmToken)}`,
     unsubscribeUrl: `${siteOrigin()}/api/shop/stock-notifications/unsubscribe?token=${encodeURIComponent(subscription.unsubscribeToken)}`,

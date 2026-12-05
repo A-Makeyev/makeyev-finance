@@ -20,7 +20,13 @@ function order(overrides: Partial<ShopOrderDoc> = {}): ShopOrderDoc {
     paypalCaptureId: 'CAPTURE-1',
     userId: null,
     items: [
-      { productId: 'stonks-only-go-up', size: 'M', quantity: 2, unitPrice: 89 },
+      {
+        productId: 'stonks-only-go-up',
+        name: 'Stonks Only Go Up',
+        size: 'M',
+        quantity: 2,
+        unitPrice: 89,
+      },
     ],
     shipping: 15,
     total: 193,
@@ -123,7 +129,15 @@ describe('admin order view', () => {
 
     expect(view).toEqual({
       referenceId: 'ref-1',
-      items: [{ productId: 'stonks-only-go-up', size: 'M', quantity: 2, unitPrice: 89 }],
+      items: [
+        {
+          productId: 'stonks-only-go-up',
+          name: 'Stonks Only Go Up',
+          size: 'M',
+          quantity: 2,
+          unitPrice: 89,
+        },
+      ],
       total: 193,
       buyerEmail: 'buyer@example.com',
       shippingAddress: null,
@@ -146,6 +160,14 @@ describe('admin order view', () => {
     })
     expect(view).not.toHaveProperty('paypalCaptureId')
     expect(view).not.toHaveProperty('userId')
+  })
+
+  it('keeps the design name of an order stored before names were saved as empty', () => {
+    const [item] = toAdminOrderView(
+      order({ items: [{ productId: 'stonks-only-go-up', size: 'M', quantity: 1, unitPrice: 89 }] }),
+    ).items
+
+    expect(item.name).toBe('')
   })
 
   it('exposes a stored refund with its amount and date', () => {

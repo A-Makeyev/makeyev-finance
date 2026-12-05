@@ -1,3 +1,4 @@
+import type { ShopDiscountKind } from '@/features/shop/discount'
 import type { ShopFulfillmentStatus } from '@/features/shop/fulfillment'
 import type { ShopSize } from '@/features/shop/product'
 
@@ -6,7 +7,16 @@ export interface ShopOrderItem {
   productId: string
   size: ShopSize
   quantity: number
+  /** The charged price for this line, in ILS. */
   unitPrice: number
+  /** The struck-through base price when the line was bought on sale. */
+  compareAtPrice?: number | null
+  /**
+   * The design name at purchase time. Older orders lack it and fall back to the
+   * live catalogue; new orders keep the name even if the product is renamed or
+   * archived later.
+   */
+  name?: string
 }
 
 /**
@@ -28,6 +38,40 @@ export interface ShopShippingAddress {
   city: string | null
   postalCode: string | null
   countryCode: string | null
+  /** Entered at checkout; PayPal does not return it, so it is kept here. */
+  phone?: string | null
+}
+
+/** The code and the amount it took off, frozen with the order. */
+export interface ShopOrderDiscount {
+  /** The code as the buyer typed it, normalized to uppercase. */
+  code: string
+  kind: ShopDiscountKind
+  /** The amount taken off the subtotal, in ILS. */
+  amount: number
+  /** The discount document's id, for usage reporting. */
+  codeId: string
+}
+
+/** One reusable code. Counters live here; redemptions are separate rows. */
+export interface ShopDiscountDoc {
+  code: string
+  kind: ShopDiscountKind
+  /** Percent points or an amount in agorot; 0 for free shipping. */
+  value: number
+  /** Minimum subtotal in agorot; 0 means none. */
+  minSubtotalAgorot: number
+  startsAt: Date | null
+  endsAt: Date | null
+  /** Total reservations allowed; null means no limit. */
+  maxRedemptions: number | null
+  /** Reservations per signed-in user; null means no limit. */
+  perUserLimit: number | null
+  active: boolean
+  /** Reservations currently held or used, kept by atomic increments. */
+  redeemedCount: number
+  createdAt: Date
+  createdBy: string | null
 }
 
 export type ShopOrderStatus = 'created' | 'capturing' | 'paid' | 'failed'
@@ -45,6 +89,10 @@ export interface ShopOrderDoc {
   paypalCaptureId: string | null
   userId: string | null
   items: ShopOrderItem[]
+  /** Sum of the item lines before shipping; absent on older orders. */
+  subtotal?: number
+  /** The code applied at checkout; absent when no code was used. */
+  discount?: ShopOrderDiscount | null
   shipping: number
   total: number
   currency: 'ILS'

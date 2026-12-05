@@ -22,20 +22,45 @@ export function ShareButton({ design }: { design: ShopDesign }) {
     return () => window.clearTimeout(timer)
   }, [status])
 
+  async function copyLink(url: string): Promise<boolean> {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url)
+        return true
+      }
+    } catch {
+      // Fall through to the legacy path: clipboard access can be refused on
+      // an insecure origin or by a browser permission.
+    }
+    try {
+      const field = document.createElement('textarea')
+      field.value = url
+      field.setAttribute('readonly', '')
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.appendChild(field)
+      field.select()
+      const copied = document.execCommand('copy')
+      document.body.removeChild(field)
+      return copied
+    } catch {
+      return false
+    }
+  }
+
   async function share() {
     const url = window.location.href
-    try {
-      if (typeof navigator.share === 'function') {
+    if (typeof navigator.share === 'function') {
+      try {
         await navigator.share({ title: design.name, url })
         return
+      } catch (error) {
+        // Closing the native share sheet is not a failure; any other refusal
+        // falls through to copying the link instead of doing nothing.
+        if (error instanceof DOMException && error.name === 'AbortError') return
       }
-      await navigator.clipboard.writeText(url)
-      setStatus('copied')
-    } catch (error) {
-      // Closing the native share sheet is not a failure.
-      if (error instanceof DOMException && error.name === 'AbortError') return
-      setStatus('failed')
     }
+    setStatus((await copyLink(url)) ? 'copied' : 'failed')
   }
 
   return (
@@ -49,7 +74,13 @@ export function ShareButton({ design }: { design: ShopDesign }) {
         <FaShareAlt className="h-3.5 w-3.5" aria-hidden />
         {t('shop.share')}
       </button>
-      <span className="sr-only" role="status" aria-live="polite">
+      <span
+        role="status"
+        aria-live="polite"
+        className={`text-xs font-medium ${
+          status === 'failed' ? 'text-danger' : 'text-ink-muted'
+        }`}
+      >
         {status === 'copied'
           ? t('shop.shareCopied')
           : status === 'failed'

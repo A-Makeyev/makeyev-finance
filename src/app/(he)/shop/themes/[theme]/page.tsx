@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { LocaleShell } from '../../../LocaleShell'
 import { ShopCatalogue } from '@/features/shop/ShopCatalogue'
+import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
+import { getStorefrontDesigns } from '@/server/shop/products'
 import { isShopTheme, type ShopTheme } from '@/features/shop/product'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStockSnapshot } from '@/server/shop/stock'
@@ -45,6 +47,7 @@ export async function generateMetadata({
 export default async function Page({ params }: { params: Promise<{ theme: string }> }) {
   const { theme } = await params
   if (!isShopTheme(theme)) notFound()
+  const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
   // A database failure leaves the page browsable but closes checkout.
   const stock = await getStockSnapshot().catch((error: unknown) => {
@@ -58,13 +61,19 @@ export default async function Page({ params }: { params: Promise<{ theme: string
 
   return (
     <LocaleShell>
-      <ShopCatalogue
-        lockedTheme={theme}
-        stock={stock}
+      <ShopCatalogProvider
+        designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
         paypalReady={getPayPalConfig() !== null}
-      />
+      >
+        <ShopCatalogue
+          designs={designs}
+          lockedTheme={theme}
+          stock={stock}
+          unitPrice={pricing?.unitPrice ?? null}
+        />
+      </ShopCatalogProvider>
     </LocaleShell>
   )
 }

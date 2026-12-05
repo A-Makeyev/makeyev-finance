@@ -3,17 +3,24 @@
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
-import { FaChevronDown, FaSearch, FaTimes } from 'react-icons/fa'
+import {
+  FaChevronDown,
+  FaChevronLeft,
+  FaChevronRight,
+  FaSearch,
+  FaTimes,
+} from 'react-icons/fa'
 import { Link } from '@/router'
 import {
   SHOP_COLOUR_SWATCH,
   SHOP_COLOURS,
-  SHOP_DESIGNS,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
   SHOP_THEMES,
   filterShopDesigns,
+  pickShopHero,
   sortShopDesigns,
+  type ShopDesign,
   type ShopSize,
   type ShopSort,
   type ShopTheme,
@@ -26,7 +33,18 @@ import {
   type ShopFilters,
 } from './filters'
 import { ProductCard } from './ProductCard'
-import { ShopHeader } from './ShopHeader'
+
+/**
+ * Designs per catalogue page. A multiple of the three-column grid so every
+ * page ends on a full row instead of one or two orphaned cards.
+ */
+const PAGE_SIZE = 15
+
+function readPage(search: string): number {
+  const raw = new URLSearchParams(search).get('page')
+  const parsed = raw === null ? 1 : Number.parseInt(raw, 10)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1
+}
 
 function FilterChip({
   active,
@@ -66,9 +84,8 @@ function FilterChip({
 }
 
 interface ShopCatalogueProps {
+  designs: readonly ShopDesign[]
   unitPrice: number | null
-  shipping: number | null
-  paypalReady: boolean
   stock?: Record<ShopSize, number> | null
   /** A theme landing page: the theme is fixed and its chips are hidden. */
   lockedTheme?: ShopTheme
@@ -82,9 +99,8 @@ interface ShopCatalogueProps {
  * and the curated grid order is never rebuilt.
  */
 export function ShopCatalogue({
+  designs: catalogue,
   unitPrice,
-  shipping,
-  paypalReady,
   stock = null,
   lockedTheme,
 }: ShopCatalogueProps) {
@@ -92,6 +108,7 @@ export function ShopCatalogue({
   const [filters, setFilters] = useState<ShopFilters>(
     lockedTheme ? { ...EMPTY_SHOP_FILTERS, theme: lockedTheme } : EMPTY_SHOP_FILTERS,
   )
+  const [page, setPage] = useState(1)
 
   // Read the deep link after hydration, then follow back/forward. A theme page
   // always reapplies its own theme even if the URL names another one.
@@ -99,6 +116,7 @@ export function ShopCatalogue({
     function applyUrl() {
       const fromUrl = parseShopFilters(window.location.search)
       setFilters(lockedTheme ? { ...fromUrl, theme: lockedTheme } : fromUrl)
+      setPage(readPage(window.location.search))
     }
     applyUrl()
     window.addEventListener('popstate', applyUrl)
@@ -112,31 +130,69 @@ export function ShopCatalogue({
   function commitFilters(next: ShopFilters, mode: 'push' | 'replace') {
     const resolved = lockedTheme ? { ...next, theme: lockedTheme } : next
     setFilters(resolved)
+    // Any filter change starts the results from the first page.
+    setPage(1)
     const url = `${window.location.pathname}${serializeShopFilters(resolved)}${window.location.hash}`
     if (mode === 'push') window.history.pushState(null, '', url)
     else window.history.replaceState(null, '', url)
   }
 
+  function goToPage(next: number, totalPages: number) {
+    const target = Math.min(totalPages, Math.max(1, next))
+    setPage(target)
+    const params = new URLSearchParams(serializeShopFilters(filters).replace(/^\?/, ''))
+    if (target > 1) params.set('page', String(target))
+    else params.delete('page')
+    const query = params.toString()
+    window.history.pushState(
+      null,
+      '',
+      `${window.location.pathname}${query === '' ? '' : `?${query}`}${window.location.hash}`,
+    )
+  }
+
   const designs = sortShopDesigns(
-    filterShopDesigns(SHOP_DESIGNS, filters.colour, filters.theme, filters.query),
+    filterShopDesigns(catalogue, filters.colour, filters.theme, filters.query),
     filters.sort,
     i18n.language,
   )
   const filtered = hasShopFilters(filters)
-  const featured = SHOP_DESIGNS.find((design) => design.featured) ?? SHOP_DESIGNS[0]
+  const featured = pickShopHero(catalogue)
+  const totalPages = Math.max(1, Math.ceil(designs.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const visibleDesigns = designs.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
+  )
+  const rtl = i18n.dir() === 'rtl'
+  const PagePreviousIcon = rtl ? FaChevronRight : FaChevronLeft
+  const PageNextIcon = rtl ? FaChevronLeft : FaChevronRight
 
   function resetFilters() {
     commitFilters(EMPTY_SHOP_FILTERS, 'push')
   }
 
   return (
-    <main className="below-chrome min-h-screen bg-surface-page pb-24">
-      <ShopHeader unitPrice={unitPrice} shipping={shipping} paypalReady={paypalReady} />
-
+    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         {lockedTheme ? (
           <section className="mt-8 max-w-2xl" data-testid="shop-theme-intro">
-            <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-ink-muted">
+            {/* The old header strip carried the only "all designs" link on
+                this page. A compact breadcrumb keeps the way back without a
+                second strip above the collection. */}
+            <Link
+              to="/shop"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+              data-testid="shop-all-designs-link"
+            >
+              {rtl ? (
+                <FaChevronRight className="h-2.5 w-2.5" aria-hidden />
+              ) : (
+                <FaChevronLeft className="h-2.5 w-2.5" aria-hidden />
+              )}
+              {t('shop.nav.all')}
+            </Link>
+            <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.3em] text-ink-muted">
               {t('shop.themesLabel')}
             </p>
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
@@ -147,42 +203,56 @@ export function ShopCatalogue({
             </p>
           </section>
         ) : (
-        <section
-          className="mt-6 overflow-hidden rounded-3xl bg-soft-black text-white"
-          data-testid="shop-hero"
-        >
-          <div className="grid items-stretch lg:grid-cols-[1.05fr_1fr]">
-            <div className="flex flex-col justify-center px-6 py-10 sm:px-10 lg:py-14">
-              <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-white/60">
-                {t('shop.hero.eyebrow')}
-              </p>
-              <h1 className="mt-4 max-w-md text-4xl font-bold leading-[1.05] tracking-tight sm:text-5xl">
-                {t('shop.hero.title')}
-              </h1>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+        // One composed panel: the title block and the featured shirt share a
+        // tinted surface instead of sitting in two columns with a gap. On
+        // wide screens the photo tucks slightly under the copy column.
+                <section className="mt-6" data-testid="shop-hero">
+          <div className="relative flex min-h-[440px] items-center overflow-hidden rounded-3xl md:min-h-[560px]">
+            {featured && (
+              <>
+                {featured.gallery[1] && (
+                  <Image
+                    src={featured.gallery[1]}
+                    alt=""
+                    aria-hidden
+                    width={SHOP_IMAGE_WIDTH}
+                    height={SHOP_IMAGE_HEIGHT}
+                    sizes="100vw"
+                    className="shop-hero-stack-shirt"
+                  />
+                )}
+                <Link
+                  to={`/shop/products/${featured.slug}`}
+                  className="shop-hero-shirt-link"
+                  aria-label={featured.name}
+                  data-testid="shop-hero-link"
+                >
+                  <Image
+                    src={featured.gallery[0]}
+                    alt={featured.name}
+                    width={SHOP_IMAGE_WIDTH}
+                    height={SHOP_IMAGE_HEIGHT}
+                    sizes="100vw"
+                    priority
+                    className="h-full w-full rotate-[10deg] scale-95 object-contain"
+                  />
+                </Link>
+              </>
+            )}
+            <div className="relative z-10 flex h-full w-full items-center px-4 py-8 sm:px-6">
+              <div className="flex w-full -rotate-6 translate-y-12 flex-col items-start text-start ms-4 sm:ms-8 md:w-1/2">
+                <h1 className="shop-hero-title whitespace-nowrap text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl">
+                  {t('shop.hero.title')}
+                </h1>
                 <a
                   href="#collection"
-                  className="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-soft-black transition-colors hover:bg-white/90"
+                  className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-semibold text-surface-card ring-1 ring-ink/10 transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
                   data-testid="shop-hero-cta"
                 >
                   {t('shop.hero.cta')}
                 </a>
               </div>
             </div>
-            <Link
-              to={`/shop/products/${featured.slug}`}
-              className="relative m-4 block min-h-[260px] overflow-hidden rounded-2xl bg-product p-4 sm:m-6 sm:p-6"
-              aria-label={featured.name}
-            >
-              <Image
-                src={featured.gallery[0]}
-                alt={featured.name}
-                width={SHOP_IMAGE_WIDTH}
-                height={SHOP_IMAGE_HEIGHT}
-                sizes="(max-width: 1024px) 90vw, 560px"
-                className="h-full w-full object-contain"
-              />
-            </Link>
           </div>
         </section>
         )}
@@ -198,12 +268,12 @@ export function ShopCatalogue({
               </p>
             </div>
             <p className="text-xs font-medium text-ink-muted">
-              {t('shop.designCount', { count: SHOP_DESIGNS.length })}
+              {t('shop.designCount', { count: catalogue.length })}
             </p>
           </div>
 
           <div
-            className="mt-6 rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5"
+            className="mt-6 rounded-2xl border border-line-soft p-4 sm:p-5"
             data-testid="shop-filters"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -217,7 +287,7 @@ export function ShopCatalogue({
                 >
                   {t('shop.filters.showing', {
                     count: designs.length,
-                    total: SHOP_DESIGNS.length,
+                    total: catalogue.length,
                   })}
                 </p>
                 <label className="relative inline-flex items-center text-xs text-ink-muted">
@@ -351,17 +421,50 @@ export function ShopCatalogue({
           </div>
 
           {designs.length > 0 ? (
+            <>
             <ul
               id="shop-grid"
-              className="mt-7 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4"
+              className="mt-7 grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-6"
               data-testid="shop-grid"
             >
-              {designs.map((design) => (
+              {visibleDesigns.map((design) => (
                 <li key={design.slug}>
                   <ProductCard design={design} unitPrice={unitPrice} stock={stock} />
                 </li>
               ))}
             </ul>
+            {totalPages > 1 && (
+              <nav
+                className="mt-8 flex items-center justify-center gap-2"
+                aria-label={t('shop.filters.paginationLabel')}
+                data-testid="shop-pagination"
+              >
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage - 1, totalPages)}
+                  disabled={currentPage === 1}
+                  aria-label={t('shop.filters.previousPage')}
+                  className="inline-flex h-9 w-9 items-center justify-center text-ink transition-colors hover:text-ink-muted disabled:cursor-not-allowed disabled:opacity-40"
+                  data-testid="shop-pagination-previous"
+                >
+                  <PagePreviousIcon className="h-3.5 w-3.5" aria-hidden />
+                </button>
+                <span className="text-xs font-medium text-ink-muted" aria-live="polite">
+                  {t('shop.filters.page', { page: currentPage, pages: totalPages })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => goToPage(currentPage + 1, totalPages)}
+                  disabled={currentPage === totalPages}
+                  aria-label={t('shop.filters.nextPage')}
+                  className="inline-flex h-9 w-9 items-center justify-center text-ink transition-colors hover:text-ink-muted disabled:cursor-not-allowed disabled:opacity-40"
+                  data-testid="shop-pagination-next"
+                >
+                  <PageNextIcon className="h-3.5 w-3.5" aria-hidden />
+                </button>
+              </nav>
+            )}
+            </>
           ) : (
             <div
               className="mt-7 rounded-2xl border border-line-soft bg-surface-card px-6 py-12 text-center"

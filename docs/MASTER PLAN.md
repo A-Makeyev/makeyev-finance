@@ -26,7 +26,7 @@
 - Keep this progress ledger in sync with the implementation. If the plan changes, update this same file before proceeding, preserve completed history, and explain any changed scope. Do not mark future steps complete in advance.
 - The checkboxes in this delivered copy start unchecked because the repository was not available for a fresh code audit. This does **not** mean every feature is unimplemented; verify the actual repository before choosing the first task.
 
-**Resume point:** Steps 0-24 are complete. At the user's request, Step 45's shop was built ahead of the plan and then rebuilt as a multi-design storefront: `/shop` lists thirty-four shirt designs, each design has its own page with a front/back/print-close-up gallery, the browser keeps a bag and wishlist, and checkout posts the whole validated cart to a server-priced PayPal order. PayPal returns to a capture route and a verified webhook settles the same order idempotently. Fulfilment now records an append-only trail, carrier/tracking fields, a one-time shipping email through the existing Resend setup, and an admin restock panel. Full refunds, first-party cookieless analytics and double opt-in wishlist back-in-stock alerts are now implemented. It is still not live on the real domain: confirm the price, shipping and starting stock, finish the PayPal app/webhook registration, and decide partial refunds, invoices/VAT and order retention. Next planned step remains Step 25 (reviewed OCR extraction for in-principle approvals and payoff statements). Prior work: Steps 0-24 and 5A/5B are complete.
+**Resume point (updated 2026-12-05, third pass):** The shop overhaul has started. Phase 0 (UI fixes) and Phase 0b (storefront palette) are complete and verified. Phase 1 is **partial**: per-product pricing and sales, server line pricing, discount codes with atomic redemption and the bag preview, the PayPal breakdown and their tests are shipped. The next action is to build the checkout address step and address book, then the database wishlist and guest-order claiming. Do not start Phase 2 until Phase 1 is complete, because ratings eligibility reads the paid-order model. The mortgage track below is unchanged: Steps 0-24 are complete. At the user's request," Step 45's shop was built ahead of the plan and then rebuilt as a multi-design storefront: `/shop` lists thirty-four shirt designs, each design has its own page with a front/back/print-close-up gallery, the browser keeps a bag and wishlist, and checkout posts the whole validated cart to a server-priced PayPal order. PayPal returns to a capture route and a verified webhook settles the same order idempotently. Fulfilment now records an append-only trail, carrier/tracking fields, a one-time shipping email through the existing Resend setup, and an admin restock panel. Full refunds, first-party cookieless analytics and double opt-in wishlist back-in-stock alerts are now implemented. It is still not live on the real domain: confirm the price, shipping and starting stock, finish the PayPal app/webhook registration, and decide partial refunds, invoices/VAT and order retention. Next planned step remains Step 25 (reviewed OCR extraction for in-principle approvals and payoff statements). Prior work: Steps 0-24 and 5A/5B are complete.
 
 ### Persistent implementation checklist
 
@@ -2122,4 +2122,102 @@ Source images retained locally, excluded from this commit: the review is not fin
 After enabling full access, typecheck, lint, all 76 test files (1,115 tests), and the production build passed. Removed the unused opening-fee math parameter and constant as well; all 270 affected amortization, transaction-cost and comparison tests passed again. Prior permission-blocker entries above are historical, not current blockers. Source images remain local pending the documented sample-date and Mizrahi precision checks.
 
 Browser verification: 52 of 55 targeted checks passed initially. Three layout assertions incorrectly measured controls in collapsed grace disclosures; updated the existing layout helper to check visible controls and chevrons. All three passed on rerun across Hebrew/English and phone/tablet/desktop widths. Theme suite passed. This does not replace dedicated interaction coverage for opening the grace disclosure or loading sample quotes.
+
+## Shop overhaul (started 2026-12-05)
+
+This section tracks the shop-overhaul brief separately from the mortgage steps. It follows the same rules: verify before ticking, do not build a proposed phase before the owner approves it.
+
+### Phase 0: UI fixes - complete 2026-12-05
+
+- [x] **Card price edge.** `ProductCard.tsx`: the text block carries `px-2`, so the name, meta and price line up with the photo's rounded corners instead of the card border. The price `data-testid` is unchanged.
+- [x] **Header strip removed.** `ShopHeader.tsx` is deleted. The shop pages no longer render a bordered strip under the navbar; the bag drawer moved to the navbar (below).
+- [x] **"כל העיצובים" link.** It is now a small breadcrumb-style link above the heading on the theme, bag and wishlist pages. The catalogue page drops it because its own heading is the collection; the product page already has the back button plus a breadcrumb.
+- [x] **Wishlist and bag in the navbar.** `ShopNavActions.tsx` renders inside `.nav-bar-controls` beside the account avatar. The wishlist is a red heart (outline empty, filled with items, count badge kept); the bag uses `text-ink` and keeps the `bg-ink text-surface-card` badge. The drawer stays mounted there and still opens on `shop:open-bag`. Server pricing reaches the drawer through the new `pricingStore.ts`, published by `ShopCatalogProvider` (all shop pages now pass it their pricing). The controls render on `/shop` and `/shop/*` only; making them site-wide is one condition in `Navbar.tsx`.
+- [x] **Hero.** Interpretation: one composed tinted panel (`bg-surface-soft`, rounded, hairline border) holding the "תלבשו את השוק." copy and the featured shirt; at `md` the photo tucks slightly under the copy column. Test ids `shop-hero` and `shop-hero-cta` are unchanged. Easy to reverse: the two blocks are still separate children of one panel.
+- [x] **Bigger cards.** Grid is 2 columns on phones and 3 from `lg`; name and price `text-base`, meta `text-sm`. Stretched link and keyboard behaviour untouched.
+- [x] **Tile background.** `.shop-tile-surface` is a very light warm gradient with a `border-line` hairline, light in both themes because the shirt photos are transparent. Applied to the card tile, the product gallery frame and its thumbnails.
+- [x] **Featured shirt.** Logic unchanged, and now documented here: `ShopCatalogue` takes the first design with `featured: true`, else the first in catalogue order; in code that is `stonks-only-go-up`. The admin form already clears `featured` on every other product when one is ticked. No UI change was made to the admin form.
+- Tests: `npm run typecheck` and `npm run lint` pass; `npx playwright test e2e/tests/ui/shop.spec.ts --project=ui-chromium` passed 21/21 after a production build. The catalogue hero, grid, product page and bag page were viewed at 360, 768 and 1440 in Hebrew and English, light and dark, with no horizontal overflow.
+
+### Phase 0b: storefront palette - complete 2026-12-05
+
+- Research notes for Redbubble, Threadless, Bonobos, Everlane, Cotton Bureau and Uniqlo are in `docs/SHOP-DESIGN-NOTES.md`, each with its source URL and an explicit "not verifiable" note where a site blocked scraping or did not expose a value.
+- The palette lives in `src/styles/globals.css` under `.shop-scope` and `:root[data-theme='dark'] .shop-scope`: warm page, white/dark card, soft panel, light tile gradient, hairline, accent, sale red and star amber. It re-points `--surface-page`, `--surface-card`, `--surface-soft`, `--line-soft`, `--line-strong` and `--hairline` inside the scope only. The shop pages and the bag drawer carry `shop-scope`; the footer, strips and hero overlays do not.
+- WCAG AA checks are recorded in the notes (all text pairs pass; the star amber passes the 3:1 graphics threshold).
+- The accent is used on the design badges; sale and star tokens are defined but unused until Phases 1 and 2.
+
+### Phase 1: order model v2 - PARTIAL (pricing/sales and discount codes shipped 2026-12-05)
+
+The owner's `continue` was taken as approval of this shape with the defaults below. The pricing/sales and discount-code slices are implemented; addresses/shipping, guest-order claiming and the database wishlist remain open and are still unbuilt. The proposal below is the agreed shape.
+
+**Pricing and sales**
+
+- Prices are stored as integer agorot, not floating ILS: `priceAgorot` (optional per-product override) and `salePriceAgorot` plus `saleEndsAt` (both optional). The env value `SHOP_PRODUCT_PRICE_ILS` remains the fallback base price, so existing designs and old orders keep working without a migration. `discountPercent` is not stored: the percent-off chip is computed from the two prices, so there is one source of truth.
+- **Implemented 2026-12-05:** `shop_products` now carries optional `priceAgorot`, `salePriceAgorot` and `saleEndsAt`. `src/features/shop/pricing.ts` resolves the display and charged price in integer agorot; a sale applies only while it is genuinely below the base price and before its end date. The catalogue attaches `unitPrice`, `compareAtPrice` and `percentOff` to each design for display. The order endpoint prices every line from the catalogue's own resolved price, stores `unitPrice` and `compareAtPrice` per line plus `subtotal`, and recomputes the total; a line without a price closes checkout with 503 instead of guessing. `shopOrderTotal` now takes the priced lines and rounds once in agorot. The admin product form has base price, sale price and sale-end fields with server validation (the sale must be below the product or env base). Cards and the product page show the struck base price, the sale price and a percent-off chip with visually hidden "was/now" labels in both languages.
+- Tests: `shopPricing.test.ts` (12: fallback, override, active/expired/invalid sale, percent, money parsing, sale dates), `shopOrder.test.ts` (19: per-line prices, mixed sale/full, rounding, invalid carts), full suite 127 files / 1,592 tests; typecheck and lint pass; production build and `shop.spec.ts` 21/21 pass. The sale UI itself was not viewed with a live sale because the local catalogue has none; the non-sale path was browser-tested and the resolver is unit-tested.
+- Effective price per line = `salePriceAgorot` when the sale is set and `saleEndsAt` is in the future, else `priceAgorot`, else the env base. The server computes it from `productId`, `size` and `quantity`; the browser still sends only those plus a code string.
+- `shopOrderTotal()` becomes a per-line sum with one final rounding step. A line stores the charged unit price and the original unit price, so a receipt can show "was / now" without re-reading the product, which may have changed. Old order lines without these fields are read as their stored `unitPrice`.
+- Struck prices get visually hidden "was" / "now" labels in both languages.
+
+**Remaining Phase 1 slices (not built)**
+
+- [x] Discount codes, preview endpoint and admin screens.
+- [x] PayPal `amount.breakdown` (unit-tested; sandbox verification still outstanding).
+- [ ] Checkout address step, `SET_PROVIDED_ADDRESS`, `shop_addresses` and the profile address book.
+- [ ] Guest email requirement, `userId` ownership and verified guest-order claiming.
+- [ ] `shop_wishlists` with the login merge.
+- [ ] PayPal sandbox verification with `npm run paypal:doctor` against a real sandbox app.
+
+**Discount codes**
+
+- **Implemented 2026-12-05:** `src/features/shop/discount.ts` holds the pure rules: normalize/validate a code, parse admin values and dates, check active dates and minimum spend, and apply percent/fixed/free-shipping in integer agorot. A percent is rounded once and capped at the subtotal, a fixed amount is capped at the subtotal, free shipping waives only shipping, and no result can go negative. One code per order; it applies after sale prices and the browser never supplies an amount.
+- `src/server/shop/discounts.ts` stores `shop_discount_codes`, `shop_discount_redemptions` and one counter row per code/user. The total cap is a single `findOneAndUpdate` guarded by `$expr`, so simultaneous orders cannot cross `maxRedemptions`; the per-user cap uses a unique `(codeId, userId)` counter. Reserving is idempotent per order id, releases give the counters back once, and a released row is reopened when a capture re-takes an expired hold. If the code cannot be re-taken, capture is refused with `discount_unavailable` rather than charging an unearned discount.
+- The order endpoint evaluates and reserves the code against its own catalogue subtotal, sends PayPal the discounted total plus `amount.breakdown`, and stores `subtotal`, `discount` (`code`, `kind`, `amount`, `codeId`), the charged shipping and the total. `POST /api/shop/discount/preview` returns the same recomputed figures for the bag; it is rate-limited per IP and per signed-in user, reserves nothing, and is not trusted by the order.
+- The bag and drawer share a code field and preview; a code is stored in the cart store, normalized uppercase, and cleared when the last line leaves the bag. Admin screens at `/admin/discounts` and `/en/admin/discounts` create, pause, resume and show usage; every action re-checks the admin session and validates all fields server-side. Receipts now show a discount row with the code.
+- Original design notes (implemented above):
+- Tests: `shopDiscount.test.ts` (16: normalization, percent/fixed/free-shipping math, rounding, floors, dates, minimum-spend boundary, admin parsing), `shopDiscounts.test.ts` (9: idempotent reserve, total cap, concurrent last-slot race, per-user limit and concurrent first uses, release/reopen, pause, expired code), `shopPaypal.test.ts` breakdown shape, `shopReceipt.test.ts` discount row, and the new browser test applying a code and removing it at 360px. Full suite 129 files / 1,620 tests, typecheck and lint pass, production build passes, `shop.spec.ts` 22/22 passes. The bag was visually checked in Hebrew RTL light and dark at 360px and desktop; the admin discounts page was built and typechecked but was not opened in a browser because it needs an admin session.
+
+- `shop_discount_codes`: `code` (uppercase, unique), `type` (`percent` | `fixed` | `free_shipping`), `value` (percent points or agorot), `minSubtotalAgorot`, `startsAt`, `endsAt`, `maxRedemptions`, `perUserLimit`, `active`, `createdAt`, `createdBy`.
+- `shop_discount_redemptions`: `codeId`, `orderId`, `userId` (nullable), `reservedAt`, `releasedAt`. A redemption is reserved atomically when the order is created (`findOneAndUpdate` with a count guard), so two simultaneous orders cannot cross `maxRedemptions`. An expired or cancelled hold releases it through the same sweep that already releases stock holds.
+- Default rules: one code per order; it applies to the subtotal after sale prices; the total never goes negative; a `free_shipping` code only waives shipping. These are the defaults, not a claim the owner has confirmed them.
+- A lightweight `POST /api/shop/discount/preview` returns the recomputed total for the bag UI; creation revalidates everything. Both are rate-limited per IP and per signed-in user.
+- PayPal receives `amount.breakdown` (`item_total`, `shipping`, `discount`) so its total matches ours. Sandbox verification with `npm run paypal:doctor` flow only.
+- Admin screens under the existing admin area: create, pause and view usage.
+
+**Address and shipping**
+
+- A checkout step before PayPal: full name, phone, street, apartment/notes, city, postal code, country. Zod on the server. Country list is config, default Israel only.
+- The address is sent to PayPal with `shipping_preference: 'SET_PROVIDED_ADDRESS'` and stored on the order at creation, not only after payment.
+- Shipping is computed server-side from config; the first version is the existing flat rate plus an optional free-shipping threshold, structured so a per-country or per-method table fits later. The bag shows the same figure before the buyer commits.
+- `shop_addresses` for signed-in users (`userId`, `label`, fields, `isDefault`), every query scoped by `session.user.id`, with edit and delete on the profile. Guests must supply an email at checkout.
+- `userId` is attached whenever the buyer is signed in. A "claim guest orders" step links past orders only on a verified email match.
+
+**Wishlist in the database**
+
+- `shop_wishlists` keyed by user; on login the localStorage list merges once, following `pendingSave.ts` and the `/api/mixes` shape.
+
+**Indexes**
+
+- Done: unique `shop_discount_codes.code`; unique `shop_discount_redemptions.orderId`; `(codeId, userId)` on redemptions; unique `(codeId, userId)` on the user counters. Pending: `shop_addresses (userId, isDefault)`; unique `shop_wishlists.productSlug` inside each user document (or `(userId, productSlug)` if kept as rows); `shop_orders.userId`. Every reader tolerates absent fields; old orders are never rewritten.
+
+**Tests planned**
+
+- One line, several lines, mixed sale and full price, percent rounding, free-shipping threshold, zero and maximum quantity, discount floor, code limits and the atomic redemption race. Address validation and PayPal breakdown shape. Guest-versus-signed-in order ownership.
+
+**Open questions for the owner (not guessed)**
+
+1. Israel-only shipping for now?
+2. May a discount code stack on a sale price (the default above says yes, applied after the sale), and should codes ever stack with each other?
+3. Should any product be able to override the env base price, or is per-product sale price enough?
+4. Is the current 129 ILS price and 25 ILS shipping still the real figure before the pricing model is rewritten around them?
+
+### Phases 2 to 5
+
+Not started. Ratings and buyer-only comments (Phase 2), product questions and admin inbox (Phase 3), marketing consent (Phase 4) and the profile/hardening pass (Phase 5) each still start with a written proposal in this file, as the brief requires.
+
+### Security review for this change
+
+Phase 0 and 0b touch no auth, orders, payments, addresses, email or personal data. The navbar drawer reads display-only pricing from the page's own server props; the order endpoint recomputes every figure and validates the cart server-side, and no client-supplied price is trusted.
+
+The discount slice got an explicit review. Codes are evaluated only from the database, never from the browser; the order recomputes the subtotal and discount after pricing every line. The total cap is atomic, so two simultaneous checkouts cannot cross `maxRedemptions`; the per-user cap is a unique counter, so one signed-in account cannot exceed its limit through parallel requests. Guests have no pre-payment identity, so the guest per-user cap cannot be enforced before payment; the total cap still applies and this limitation is recorded rather than hidden. Reserving is idempotent per order, releases are guarded so a retry cannot return a slot twice, and a code that can no longer be reserved stops the capture. The preview endpoint is rate-limited per IP and per signed-in user (40 requests per 10 minutes) and reserves nothing. Admin actions authorize the session themselves and validate every field, including limits, dates and the discount type; duplicate codes are refused by the unique index. No code value, buyer data or secret is logged. PayPal receives an explicit breakdown whose parts sum to the amount, and settlement still compares the captured amount with the stored total.
 

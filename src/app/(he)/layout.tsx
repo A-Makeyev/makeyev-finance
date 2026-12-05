@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE.name}`,
   },
   description: he.translation.meta.homeDescription,
-  icons: { icon: '/images/icon.ico' },
+  icons: { icon: '/favicon.ico', shortcut: '/favicon.ico' },
   alternates: {
     canonical: '/',
     languages: { he: '/', en: '/en' },

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { LocaleShell } from '../LocaleShell'
 import { ShopCatalogue } from '@/features/shop/ShopCatalogue'
+import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
+import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStockSnapshot } from '@/server/shop/stock'
 import { he } from '@/i18n/he'
@@ -17,6 +19,7 @@ export const metadata: Metadata = {
 /** Price and credentials come from server env, so this page is not baked at build. */
 export const dynamic = 'force-dynamic'
 export default async function Page() {
+  const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
   // A stock read failure must not hide the catalogue; cards simply show no
   // stock state and checkout still re-checks it server-side.
@@ -30,12 +33,18 @@ export default async function Page() {
   })
   return (
     <LocaleShell>
-      <ShopCatalogue
-        stock={stock}
+      <ShopCatalogProvider
+        designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
         paypalReady={getPayPalConfig() !== null}
-      />
+      >
+        <ShopCatalogue
+          designs={designs}
+          stock={stock}
+          unitPrice={pricing?.unitPrice ?? null}
+        />
+      </ShopCatalogProvider>
     </LocaleShell>
   )
 }

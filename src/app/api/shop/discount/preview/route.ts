@@ -1,0 +1,108 @@
+import { NextResponse } from 'next/server'
+import { applyShopDiscount } from '@/features/shop/discount'
+import { parseShopOrderRequest, shopSubtotal } from '@/features/shop/order'
+import { getServerSession } from '@/server/auth/session'
+import { clientIp } from '@/server/contact/request'
+import { consumeRateLimit } from '@/server/ratelimit'
+import {
+  evaluateShopDiscount,
+  getShopDiscount,
+} from '@/server/shop/discounts'
+import { getShopPricing } from '@/server/shop/config'
+import { getStorefrontDesigns } from '@/server/shop/products'
+
+/**
+ * Preview of a discount code for the bag.
+ *
+ * Prices come from the live catalogue, exactly like the order endpoint, and the
+ * code is read from the database. The bag shows this number, but creating the
+ * order evaluates the code again, so a stale or edited preview cannot change
+ * what is charged. Nothing is reserved here.
+ */
+export const runtime = 'nodejs'
+export const dynamic = 'force-dynamic'
+
+const NO_STORE = { 'Cache-Control': 'no-store' } as const
+const PREVIEW_RATE_LIMIT = { bucket: 'shop-discount-preview', windowSeconds: 600, max: 40 }
+
+function fail(status: number, error: string) {
+  return NextResponse.json({ ok: false, error }, { status, headers: NO_STORE })
+}
+
+export async function POST(request: Request) {
+  const allowed = await consumeRateLimit({
+    ...PREVIEW_RATE_LIMIT,
+    key: clientIp(request.headers),
+  })
+  if (!allowed) return fail(429, 'rate_limited')
+
+  const session = await getServerSession()
+  if (session) {
+    const perUser = await consumeRateLimit({
+      ...PREVIEW_RATE_LIMIT,
+      key: `user:${session.user.id}`,
+    })
+    if (!perUser) return fail(429, 'rate_limited')
+  }
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return fail(400, 'invalid')
+  }
+
+  const catalogue = await getStorefrontDesigns().catch(() => [])
+  const known = new Map(catalogue.map((design) => [design.slug, design]))
+  const input = parseShopOrderRequest(body, (slug) => known.has(slug))
+  if (!input || !input.discountCode) return fail(400, 'invalid')
+
+  const lines = input.items.map((item) => {
+    const design = known.get(item.productId)
+    return {
+      unitPrice: design?.unitPrice,
+      quantity: item.quantity,
+    }
+  })
+  if (lines.some((line) => typeof line.unitPrice !== 'number')) {
+    return fail(503, 'unavailable')
+  }
+
+  const subtotal = shopSubtotal(
+    lines as { unitPrice: number; quantity: number }[],
+  )
+  const doc = await getShopDiscount(input.discountCode).catch(() => null)
+  if (!doc) {
+    return NextResponse.json(
+      { ok: false, error: 'invalid_discount', reason: 'not_found' },
+      { status: 409, headers: NO_STORE },
+    )
+  }
+  const evaluated = evaluateShopDiscount(doc, subtotal)
+  if (!evaluated.ok) {
+    return NextResponse.json(
+      { ok: false, error: 'invalid_discount', reason: evaluated.reason },
+      { status: 409, headers: NO_STORE },
+    )
+  }
+  const applied = applyShopDiscount(subtotal, getShopPricing()?.shipping ?? 0, evaluated.rule)
+  if (!applied) {
+    return NextResponse.json(
+      { ok: false, error: 'invalid_discount', reason: 'invalid' },
+      { status: 409, headers: NO_STORE },
+    )
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      code: input.discountCode,
+      kind: doc.kind,
+      subtotal: applied.subtotal,
+      discount: applied.discount,
+      shipping: applied.shipping,
+      total: applied.total,
+    },
+    { status: 200, headers: NO_STORE },
+  )
+}

@@ -1,7 +1,12 @@
 import type { Metadata } from 'next'
 import { LocaleShell } from '../../LocaleShell'
 import { ShopBag } from '@/features/shop/ShopBag'
+import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
+import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
+import { getServerSession } from '@/server/auth/session'
+import { listShopAddresses } from '@/server/shop/addresses'
+import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -11,15 +16,40 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic'
 
-export default function Page() {
+export default async function Page() {
+  const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
+  const session = await getServerSession()
+  const addressDocs = session
+    ? await listShopAddresses(session.user.id).catch(() => [])
+    : []
+  const savedAddresses: SavedAddressView[] = addressDocs.map((address) => ({
+    id: address._id.toHexString(),
+    label: address.label,
+    fullName: address.fullName,
+    phone: address.phone,
+    street: address.street,
+    apartment: address.apartment,
+    city: address.city,
+    postalCode: address.postalCode,
+    isDefault: address.isDefault,
+  }))
   return (
     <LocaleShell>
-      <ShopBag
+      <ShopCatalogProvider
+        designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
         paypalReady={getPayPalConfig() !== null}
-      />
+      >
+        <ShopBag
+          unitPrice={pricing?.unitPrice ?? null}
+          shipping={pricing?.shipping ?? null}
+          paypalReady={getPayPalConfig() !== null}
+          buyerEmail={session?.user.email ?? null}
+          savedAddresses={savedAddresses}
+        />
+      </ShopCatalogProvider>
     </LocaleShell>
   )
 }

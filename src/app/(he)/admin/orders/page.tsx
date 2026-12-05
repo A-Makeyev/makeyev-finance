@@ -7,7 +7,11 @@ import { requireAdminSession } from '@/server/auth/admin'
 import { searchPaidShopOrders } from '@/server/shop/repo'
 import { parseAdminOrderSearch } from '@/server/shop/orderSearch'
 import { getStockSnapshot } from '@/server/shop/stock'
-import { getShopAnalyticsSummary } from '@/server/shop/analytics'
+import { getAdminProductDocs } from '@/server/shop/products'
+import {
+  getShopAnalyticsSummary,
+  parseAnalyticsDays,
+} from '@/server/shop/analytics'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -26,6 +30,7 @@ export default async function Page({
     q?: string | string[]
     status?: string | string[]
     page?: string | string[]
+    days?: string | string[]
   }>
 }) {
   const access = await requireAdminSession()
@@ -33,7 +38,9 @@ export default async function Page({
     redirect(access.reason === 'signed_out' ? '/login?next=/admin/orders' : '/client')
   }
 
-  const search = parseAdminOrderSearch(await searchParams)
+  const resolvedSearch = await searchParams
+  const search = parseAdminOrderSearch(resolvedSearch)
+  const analyticsDays = parseAnalyticsDays(resolvedSearch.days)
   const result = await searchPaidShopOrders({
     query: search.query,
     status: search.status,
@@ -49,7 +56,11 @@ export default async function Page({
     )
     return null
   })
-  const analytics = await getShopAnalyticsSummary(7).catch((error: unknown) => {
+  const productDocs = await getAdminProductDocs().catch(() => [])
+  const productNames = Object.fromEntries(
+    productDocs.map((product) => [product.slug, product.name]),
+  )
+  const analytics = await getShopAnalyticsSummary(analyticsDays).catch((error: unknown) => {
     console.error(
       `[shop] admin analytics lookup failed: ${
         error instanceof Error ? error.message : 'unknown error'
@@ -68,6 +79,7 @@ export default async function Page({
         total={result.total}
         pageSize={result.pageSize}
         analytics={analytics}
+        productNames={productNames}
       />
     </LocaleShell>
   )

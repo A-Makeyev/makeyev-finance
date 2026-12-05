@@ -189,7 +189,7 @@ strong {
      photography has a transparent background, so this neutral tile shows
      through it. A white product tile on a dark page is a normal storefront
      treatment, not an oversight. Keep it neutral rather than warm. */
-  --product-surface: #f2f3f3;
+  --product-surface: #ffffff;
   --surface-modal: rgba(240, 248, 255, 0.98);
   /* Ink is channel-form so Tailwind's `text-ink/80`-style modifiers work. */
   --ink-rgb: 15 15 15;
@@ -13825,4 +13825,185 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 @media (prefers-reduced-motion: reduce) {
   nav#navbar .nav-calculators-chevron,
   nav#navbar .nav-calculators-menu { transition: none; }
+}
+
+/* ===========================================================================
+   SHOP STOREFRONT PALETTE
+   Scoped to `.shop-scope` (every shop page's <main> and the bag drawer's
+   portal), so the calculator, articles and the rest of the site keep their
+   own surface roles. The shop is a storefront: a warm neutral page, light
+   photographic tiles, hairline edges, one green accent, one sale red and one
+   star amber. Values and their WCAG checks are recorded in
+   docs/SHOP-DESIGN-NOTES.md.
+
+   The product photography is transparent PNG, so its tile stays LIGHT in both
+   themes; only the page around it flips. Deliberately dark chrome (footer,
+   strips, hero overlays) is outside the scope and untouched.
+=========================================================================== */
+.shop-scope {
+  --shop-page: #f7f5f1;
+  --shop-card: #ffffff;
+  --shop-soft: #f1ede6;
+  --shop-tile-top: #fcfbf9;
+  --shop-tile-bottom: #f0ece4;
+  --shop-line: rgba(28, 25, 20, 0.14);
+  --shop-accent: #2f5d50;
+  --shop-sale: #b3261e;
+  --shop-star: #a87400;
+
+  /* Re-point the shared roles so every existing `bg-surface-page`,
+     `text-ink`, `border-line-*` inside the shop follows the storefront
+     palette without touching the components' utility names. */
+  --surface-page: var(--shop-page);
+  --surface-card: var(--shop-card);
+  --surface-soft: var(--shop-soft);
+  --line-soft: var(--shop-line);
+  --line-strong: rgba(28, 25, 20, 0.28);
+  --hairline: var(--shop-line);
+}
+
+:root[data-theme='dark'] .shop-scope {
+  --shop-page: #141210;
+  --shop-card: #1c1917;
+  --shop-soft: #221e1b;
+  /* Still light: the transparent product photos need a light tile in the
+     dark theme too. Slightly dimmed from the light value so it does not
+     glare, but nowhere near an inverted tile. */
+  --shop-tile-top: #f4f0e8;
+  --shop-tile-bottom: #e6e0d5;
+  --shop-line: rgba(235, 231, 224, 0.16);
+  --shop-accent: #7cc0ab;
+  --shop-sale: #ff8f85;
+  --shop-star: #f0c14b;
+
+  --surface-page: var(--shop-page);
+  --surface-card: var(--shop-card);
+  --surface-soft: var(--shop-soft);
+  --line-soft: var(--shop-line);
+  --line-strong: rgba(235, 231, 224, 0.3);
+  --hairline: var(--shop-line);
+}
+
+/* The product tile: a very light warm grey with a soft top-to-bottom wash,
+   edged by the shop hairline instead of the old heavy field outline. */
+.shop-scope .shop-tile-surface {
+  background: linear-gradient(180deg, var(--shop-tile-top), var(--shop-tile-bottom));
+}
+
+/* The hero headline sits over the shirt photo, which is dark in both themes.
+   A tight halo in the opposite colour keeps the ink readable where the letters
+   cross the print: white in light mode, black in dark mode. */
+.shop-scope .shop-hero-title {
+  text-shadow:
+    0 1px 2px rgba(255, 255, 255, 1),
+    0 4px 14px rgba(255, 255, 255, 0.9),
+    0 10px 34px rgba(255, 255, 255, 0.7);
+}
+
+:root[data-theme='dark'] .shop-scope .shop-hero-title {
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 1),
+    0 4px 14px rgba(0, 0, 0, 0.9),
+    0 10px 34px rgba(0, 0, 0, 0.7);
+}
+
+/* Keep the product link on the shirt itself rather than covering the whole
+   hero, so empty space below the headline and CTA stays inert. */
+.shop-scope .shop-hero-shirt-link {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  transform: translateX(-50%);
+}
+
+/* The front shirt is the back layer of the hero stack. It sits toward the
+   inline end, away from the headline, so roughly half of it stays visible
+   behind the main shirt. */
+.shop-scope .shop-hero-stack-shirt {
+  position: absolute;
+  inset-block: 3%;
+  inset-inline-start: 23%;
+  height: 94%;
+  width: 100%;
+  object-fit: contain;
+  transform: rotate(-20deg) scale(0.95);
+  filter: saturate(0.85);
+}
+
+/* Narrow screens do not have room for the stacked front shirt, so the hero
+   shows only the main shirt there. */
+@media (max-width: 1023px) {
+  .shop-scope .shop-hero-stack-shirt {
+    display: none;
+  }
+}
+
+/* Wishlist and bag controls in the navbar (shop routes only). The bar starts
+   solid on those pages, so the theme roles are the right colours in both
+   themes. This is a CSS rule rather than utilities because `nav#navbar
+   button` paints every nav button white with a higher specificity than a
+   utility class. */
+nav#navbar .nav-bar-controls .nav-shop-action {
+  position: relative;
+  display: inline-flex;
+  width: 40px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  color: var(--ink);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+nav#navbar .nav-bar-controls a.nav-shop-action {
+  color: var(--ink);
+  padding: 0;
+  margin: 0;
+}
+
+/* Match the account control's gentle lift: the glyph grows a little on hover
+   without painting a circle behind it. Keyboard focus keeps its soft ring. */
+nav#navbar .nav-bar-controls .nav-shop-action svg {
+  transition: transform 0.2s ease;
+}
+
+nav#navbar .nav-bar-controls .nav-shop-action:hover {
+  color: var(--ink);
+}
+
+nav#navbar .nav-bar-controls .nav-shop-action:focus-visible {
+  background: var(--surface-soft);
+  color: var(--ink);
+  box-shadow: 0 0 0 2px var(--surface-soft);
+}
+
+nav#navbar .nav-bar-controls .nav-shop-action:hover svg,
+nav#navbar .nav-bar-controls .nav-shop-action:focus-visible svg {
+  transform: scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav#navbar .nav-bar-controls .nav-shop-action svg {
+    transition: none;
+  }
+
+  nav#navbar .nav-bar-controls .nav-shop-action:hover svg,
+  nav#navbar .nav-bar-controls .nav-shop-action:focus-visible svg {
+    transform: none;
+  }
+}
+
+/* The account control plus two shop controls must still clear the centred
+   logo on a 360px phone. */
+@media screen and (max-width: 650px) {
+  nav#navbar .nav-bar-controls {
+    gap: 4px;
+  }
+
+  nav#navbar .nav-bar-controls .nav-shop-action {
+    width: 36px;
+    height: 36px;
+  }
 }

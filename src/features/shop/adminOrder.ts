@@ -20,6 +20,7 @@ export interface AdminFulfillmentEventView {
  */
 export interface AdminOrderItemView {
   productId: string
+  name: string
   size: string
   quantity: number
   unitPrice: number
@@ -78,6 +79,7 @@ export function toAdminOrderView(order: ShopOrderDoc): AdminOrderView {
     referenceId: order.referenceId,
     items: order.items.map((item) => ({
       productId: item.productId,
+      name: item.name ?? '',
       size: item.size,
       quantity: item.quantity,
       unitPrice: item.unitPrice,

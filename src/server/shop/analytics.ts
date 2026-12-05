@@ -86,6 +86,20 @@ export function clampAnalyticsDays(days: number): number {
   return Math.min(90, Math.max(1, Math.trunc(days)))
 }
 
+/** The admin range selector offers exactly these three windows. */
+export const SHOP_ANALYTICS_RANGES = [7, 30, 90] as const
+export type ShopAnalyticsRange = (typeof SHOP_ANALYTICS_RANGES)[number]
+
+/**
+ * Resolves the selector from an untrusted query string. Anything other than
+ * 30 or 90 falls back to 7 rather than an arbitrary number of days.
+ */
+export function parseAnalyticsDays(value: unknown): ShopAnalyticsRange {
+  const raw = Array.isArray(value) ? value[0] : value
+  const days = typeof raw === 'string' ? Number.parseInt(raw, 10) : 7
+  return days === 30 || days === 90 ? days : 7
+}
+
 /**
  * The admin summary for the last N UTC days, including today.
  *

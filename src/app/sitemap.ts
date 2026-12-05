@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { siteOrigin } from '@/config/siteUrl'
-import { SHOP_DESIGNS, SHOP_THEMES } from '@/features/shop/product'
+import { SHOP_THEMES } from '@/features/shop/product'
+import { getStorefrontDesigns } from '@/server/shop/products'
 
 /**
  * The crawlable shop surface, in both locales.
@@ -19,8 +20,9 @@ const LOCALES = [
   { path: '/en', language: 'en' },
 ] as const
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin()
+  const designs = await getStorefrontDesigns()
 
   function entries(
     hePath: string,
@@ -41,7 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...entries('/', 'weekly', 1),
     ...entries('/shop', 'daily', 0.9),
     ...SHOP_THEMES.flatMap((theme) => entries(`/shop/themes/${theme}`, 'weekly', 0.6)),
-    ...SHOP_DESIGNS.flatMap((design) =>
+    ...designs.flatMap((design) =>
       entries(`/shop/products/${design.slug}`, 'weekly', 0.7),
     ),
   ]

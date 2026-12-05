@@ -57,6 +57,18 @@ export async function findShopOrderByPaypalId(
   return db.collection<ShopOrderDoc>(COLLECTION).findOne({ paypalOrderId })
 }
 
+export async function claimGuestShopOrders(userId: string, email: string): Promise<number> {
+  await ensureIndexes()
+  const normalized = email.trim().toLowerCase()
+  if (!normalized || !userId) return 0
+  const collection = (await getDb()).collection<ShopOrderDoc>(COLLECTION)
+  const result = await collection.updateMany(
+    { userId: null, buyerEmail: { $regex: new RegExp(`^${escapeRegex(normalized)}$`, 'i') } },
+    { $set: { userId } },
+  )
+  return result.modifiedCount
+}
+
 export async function findShopOrderByReference(
   referenceId: string,
 ): Promise<WithId<ShopOrderDoc> | null> {

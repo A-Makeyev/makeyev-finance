@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import { usePathname } from '@/router'
+import { Link, usePathname } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import { MAX_ADMIN_ORDER_QUERY_LENGTH } from '@/server/shop/orderSearch'
 import { refundShopOrder, updateFulfillmentStatus } from '@/server/shop/adminActions'
@@ -29,6 +29,7 @@ export function AdminOrders({
   total,
   pageSize,
   analytics,
+  productNames,
 }: {
   orders: AdminOrderView[]
   stock: Record<ShopSize, number> | null
@@ -37,6 +38,7 @@ export function AdminOrders({
   total: number
   pageSize: number
   analytics: ShopAnalyticsSummary | null
+  productNames: Record<string, string>
 }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
@@ -47,6 +49,7 @@ export function AdminOrders({
     const params = new URLSearchParams()
     if (search.query !== '') params.set('q', search.query)
     if (search.status !== null) params.set('status', search.status)
+    if (analytics && analytics.days !== 7) params.set('days', String(analytics.days))
     if (target > 1) params.set('page', String(target))
     const query = params.toString()
     return query === '' ? pathname : `${pathname}?${query}`
@@ -70,8 +73,22 @@ export function AdminOrders({
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
           {t('shop.admin.intro')}
         </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            to={isEnglish ? '/en/admin/products' : '/admin/products'}
+            className="inline-flex rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+          >
+            {t('shop.admin.products.title')}
+          </Link>
+          <Link
+            to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
+            className="inline-flex rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+          >
+            {t('shop.admin.discounts.title')}
+          </Link>
+        </div>
 
-        <AdminAnalytics summary={analytics} />
+        <AdminAnalytics summary={analytics} productNames={productNames} />
 
         <AdminStock stock={stock} />
 
@@ -81,6 +98,9 @@ export function AdminOrders({
           className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"
           data-testid="admin-orders-filter"
         >
+          {analytics && analytics.days !== 7 && (
+            <input type="hidden" name="days" value={analytics.days} />
+          )}
           <label className="min-w-0 text-xs text-ink-muted">
             <span className="mb-1 block font-medium">{t('shop.admin.searchLabel')}</span>
             <input
@@ -188,7 +208,10 @@ export function AdminOrders({
                         <dd className="text-end text-ink" data-testid="admin-order-items">
                           {order.items.map((item) => (
                             <span key={`${item.productId}:${item.size}`} className="block">
-                              {findShopDesign(item.productId)?.name ?? item.productId}{' '}
+                              {item.name ||
+                                productNames[item.productId] ||
+                                findShopDesign(item.productId)?.name ||
+                                item.productId}{' '}
                               <span dir="ltr" className="text-ink-muted">
                                 {item.size} × {item.quantity}
                               </span>

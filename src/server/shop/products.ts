@@ -1,0 +1,296 @@
+import { cache } from 'react'
+import type { Collection } from 'mongodb'
+import { getDb } from '../auth/mongo'
+import {
+  SHOP_DESIGNS,
+  SHOP_HERO_SLUG,
+  isShopBadge,
+  isShopColour,
+  isShopTheme,
+  type ShopBadge,
+  type ShopColour,
+  type ShopDesign,
+  type ShopGallery,
+  type ShopTheme,
+} from '@/features/shop/product'
+import { en } from '@/i18n/en'
+import { he } from '@/i18n/he'
+import { resolveShopPrice } from '@/features/shop/pricing'
+import { getShopPricing } from './config'
+
+/**
+ * The live product catalogue.
+ *
+ * The code catalogue in `product.ts` is the seed and the fallback. On the first
+ * read the seed rows are written to `shop_products`; after that the database is
+ * the storefront's source of truth, so an admin can add, edit or archive a
+ * design without a deploy. If the database is unavailable the static catalogue
+ * is returned, which keeps the public shop readable and lets checkout fail
+ * safely on its own stock/pricing checks.
+ *
+ * Price and stock are deliberately NOT per product: every design is the same
+ * blank shirt, so the shop keeps one server-set price and one per-size stock.
+ */
+
+export const SHOP_PRODUCTS_COLLECTION = 'shop_products'
+
+export interface ShopProductDoc {
+  slug: string
+  name: string
+  colour: ShopColour
+  theme: ShopTheme
+  badge?: ShopBadge
+  featured: boolean
+  gallery: string[]
+  description: { he: string; en: string }
+  active: boolean
+  position: number
+  /** Per-product base price in agorot; absent falls back to the env price. */
+  priceAgorot?: number | null
+  /** Temporary sale price in agorot; only charges while below the base price. */
+  salePriceAgorot?: number | null
+  /** When the sale ends; absent means it does not expire. */
+  saleEndsAt?: Date | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+function seedDescription(slug: string): { he: string; en: string } {
+  const heDesigns = he.translation.shop.designs as Record<string, { description: string }>
+  const enDesigns = en.translation.shop.designs as Record<string, { description: string }>
+  return {
+    he: heDesigns[slug]?.description ?? '',
+    en: enDesigns[slug]?.description ?? '',
+  }
+}
+
+function seedDocs(): ShopProductDoc[] {
+  const now = new Date()
+  return SHOP_DESIGNS.map((design, index) => ({
+    slug: design.slug,
+    name: design.name,
+    colour: design.colour,
+    theme: design.theme,
+    ...(design.badge ? { badge: design.badge } : {}),
+    featured: design.featured === true,
+    gallery: [...design.gallery],
+    description: seedDescription(design.slug),
+    active: true,
+    position: index,
+    createdAt: now,
+    updatedAt: now,
+  }))
+}
+
+function toDesign(
+  doc: ShopProductDoc,
+  fallbackUnitPrice: number | null,
+  now: Date,
+): ShopDesign | null {
+  if (
+    typeof doc.slug !== 'string' ||
+    typeof doc.name !== 'string' ||
+    !isShopColour(doc.colour) ||
+    !isShopTheme(doc.theme) ||
+    !Array.isArray(doc.gallery) ||
+    doc.gallery.length === 0 ||
+    !doc.gallery.every((src) => typeof src === 'string' && src.length > 0)
+  ) {
+    return null
+  }
+  const price = resolveShopPrice(fallbackUnitPrice, {
+    priceAgorot: doc.priceAgorot,
+    salePriceAgorot: doc.salePriceAgorot,
+    saleEndsAt: doc.saleEndsAt,
+  }, now)
+
+  return {
+    slug: doc.slug,
+    name: doc.name,
+    gallery: doc.gallery as unknown as ShopGallery,
+    colour: doc.colour,
+    theme: doc.theme,
+    ...(isShopBadge(doc.badge) ? { badge: doc.badge } : {}),
+    ...(doc.featured ? { featured: true } : {}),
+    description:
+      doc.description && typeof doc.description.he === 'string' && typeof doc.description.en === 'string'
+        ? { he: doc.description.he, en: doc.description.en }
+        : { he: '', en: '' },
+    ...(price
+      ? {
+          unitPrice: price.unitPrice,
+          compareAtPrice: price.compareAtPrice,
+          percentOff: price.percentOff,
+        }
+      : {}),
+  }
+}
+
+let indexesEnsured: Promise<void> | null = null
+
+function ensureIndexes(): Promise<void> {
+  if (!indexesEnsured) {
+    indexesEnsured = getDb()
+      .then(async (db) => {
+        await db
+          .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+          .createIndex({ slug: 1 }, { unique: true })
+        await db
+          .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+          .createIndex({ active: 1, position: 1 })
+      })
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        indexesEnsured = null
+        throw error
+      })
+  }
+  return indexesEnsured
+}
+
+async function seedIfEmpty(): Promise<void> {
+  const db = await getDb()
+  const collection = db.collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+  if ((await collection.estimatedDocumentCount()) > 0) return
+  try {
+    await collection.insertMany(seedDocs(), { ordered: false })
+  } catch (error) {
+    // A concurrent first request may have won the race; the unique slug index
+    // means that is not a real failure as long as rows now exist.
+    if ((await collection.estimatedDocumentCount()) === 0) throw error
+  }
+}
+
+/** The first seed promoted this design; later seeds moved the hero flag. */
+const LEGACY_FEATURED_SLUG = 'stonks-only-go-up'
+
+/**
+ * Seeding only runs on an empty collection, so an existing database keeps the
+ * old seed's featured flag after the catalogue changes its hero. Move that flag
+ * once, but only while the old row is untouched (an admin edit changes
+ * `updatedAt`), so a deliberate later choice is never reverted.
+ */
+async function migrateLegacyHero(
+  collection: Collection<ShopProductDoc>,
+  docs: ShopProductDoc[],
+): Promise<void> {
+  const hero = docs.find((doc) => doc.slug === SHOP_HERO_SLUG && doc.active)
+  const legacy = docs.find((doc) => doc.slug === LEGACY_FEATURED_SLUG && doc.featured)
+  if (!hero || !legacy || hero.featured) return
+  const untouched = legacy.updatedAt?.getTime() === legacy.createdAt?.getTime()
+  if (!untouched) return
+  await collection.updateOne({ slug: hero.slug }, { $set: { featured: true } })
+  await collection.updateOne({ slug: legacy.slug }, { $set: { featured: false } })
+  // The caller already has these documents; keep its view in sync.
+  hero.featured = true
+  legacy.featured = false
+}
+
+async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
+  try {
+    await ensureIndexes()
+    await seedIfEmpty()
+    const collection = (await getDb()).collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    const docs = await collection.find({ active: true }).sort({ position: 1, name: 1 }).toArray()
+    // A failed write must not hide the catalogue; the picker has its own
+    // fallback and the migration will retry on the next read.
+    await migrateLegacyHero(collection, docs).catch(() => undefined)
+    // An empty list is a real answer: an admin can archive every design. It
+    // must not fall back to the static seed or archived products reappear.
+    const fallbackUnitPrice = getShopPricing()?.unitPrice ?? null
+    const now = new Date()
+    return docs
+      .map((doc) => toDesign(doc, fallbackUnitPrice, now))
+      .filter((design): design is ShopDesign => design !== null)
+  } catch {
+    return SHOP_DESIGNS
+  }
+}
+
+/** Active designs for the public storefront, seeded and ordered. */
+export const getStorefrontDesigns = cache(loadStorefrontDesigns)
+
+export async function getStorefrontDesign(slug: string): Promise<ShopDesign | null> {
+  const designs = await getStorefrontDesigns()
+  return designs.find((design) => design.slug === slug) ?? null
+}
+
+/** Every product, including archived ones, for the admin panel. */
+export async function getAdminProductDocs(): Promise<ShopProductDoc[]> {
+  await ensureIndexes()
+  await seedIfEmpty()
+  return (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .find({})
+    .sort({ active: -1, position: 1, name: 1 })
+    .toArray()
+}
+
+export async function getProductDoc(slug: string): Promise<ShopProductDoc | null> {
+  await ensureIndexes()
+  return (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .findOne({ slug })
+}
+
+export interface ShopProductInput {
+  slug: string
+  name: string
+  colour: ShopColour
+  theme: ShopTheme
+  badge: ShopBadge | null
+  featured: boolean
+  gallery: string[]
+  description: { he: string; en: string }
+  priceAgorot?: number | null
+  salePriceAgorot?: number | null
+  saleEndsAt?: Date | null
+}
+
+export async function createProduct(input: ShopProductInput): Promise<void> {
+  await ensureIndexes()
+  const db = await getDb()
+  const collection = db.collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+  const last = await collection.find({}).sort({ position: -1 }).limit(1).next()
+  const now = new Date()
+  const { badge, ...rest } = input
+  await collection.insertOne({
+    ...rest,
+    ...(badge ? { badge } : {}),
+    active: true,
+    position: (last?.position ?? -1) + 1,
+    createdAt: now,
+    updatedAt: now,
+  })
+}
+
+export async function updateProduct(
+  slug: string,
+  input: Omit<ShopProductInput, 'slug'>,
+): Promise<boolean> {
+  await ensureIndexes()
+  const { badge, ...rest } = input
+  const set = { ...rest, updatedAt: new Date(), ...(badge ? { badge } : {}) }
+  const result = await (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .updateOne(
+      { slug },
+      badge ? { $set: set } : { $set: set, $unset: { badge: '' } },
+    )
+  return result.matchedCount === 1
+}
+
+export async function clearFeaturedExcept(slug: string): Promise<void> {
+  await ensureIndexes()
+  await (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .updateMany({ slug: { $ne: slug }, featured: true }, { $set: { featured: false } })
+}
+
+export async function setProductActive(slug: string, active: boolean): Promise<boolean> {
+  await ensureIndexes()
+  const result = await (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .updateOne({ slug }, { $set: { active, updatedAt: new Date() } })
+  return result.matchedCount === 1
+}

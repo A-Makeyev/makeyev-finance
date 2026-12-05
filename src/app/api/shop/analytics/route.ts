@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { findShopDesign } from '@/features/shop/product'
+import { getStorefrontDesign } from '@/server/shop/products'
 import {
   isShopAnalyticsEvent,
   recordShopAnalyticsEvent,
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   const productId = typeof payload.productId === 'string' ? payload.productId : null
   if (
     (payload.event === 'product_view' || payload.event === 'add_to_bag') &&
-    (!productId || !findShopDesign(productId))
+    (!productId || !(await getStorefrontDesign(productId)))
   ) {
     return fail(400)
   }

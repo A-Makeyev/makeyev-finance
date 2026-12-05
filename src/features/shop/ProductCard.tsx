@@ -15,7 +15,9 @@ import {
   type ShopDesign,
   type ShopSize,
 } from './product'
+import { authClient } from '@/lib/auth-client'
 import { toggleWishlist, useShopState } from './cartStore'
+import { persistWishlistToggle } from './wishlistApi'
 
 /**
  * One card in the grid. A stretched link makes the whole card a single
@@ -29,8 +31,8 @@ import { toggleWishlist, useShopState } from './cartStore'
  * per card. It is decorative, so it is hidden from assistive tech and skipped
  * for reduced-motion users.
  */
-/** Two columns on phones, three on tablets, four on desktop. */
-const CARD_SIZES = '(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw'
+/** Three columns at every width, so every card is about a third of the grid. */
+const CARD_SIZES = '33vw'
 
 export function ProductCard({
   design,
@@ -43,12 +45,17 @@ export function ProductCard({
 }) {
   const { t, i18n } = useTranslation()
   const state = useShopState()
+  const { data: session } = authClient.useSession()
   const [showFront, setShowFront] = useState(false)
   const saved = state.wishlist.includes(design.slug)
   const rtl = i18n.dir() === 'rtl'
   const Arrow = rtl ? FaArrowLeft : FaArrowRight
   const frontImage = design.gallery[1]
   const totalStock = stock === null ? null : SHOP_SIZES.reduce((sum, size) => sum + stock[size], 0)
+  // The catalogue resolves each product's own price; the prop is the env
+  // fallback for a database outage, when designs carry no price fields.
+  const price = design.unitPrice ?? unitPrice
+  const compareAtPrice = design.compareAtPrice ?? null
 
   /** Fetch the front image only for a device that can hover and a real intent. */
   function revealFront() {
@@ -65,7 +72,7 @@ export function ProductCard({
       onPointerEnter={revealFront}
       onFocus={revealFront}
     >
-      <div className="relative overflow-hidden rounded-2xl border border-line-soft bg-product">
+      <div className="shop-tile-surface relative overflow-hidden rounded-2xl border border-line">
         <Image
           src={design.gallery[0]}
           alt={design.name}
@@ -73,7 +80,7 @@ export function ProductCard({
           height={SHOP_IMAGE_HEIGHT}
           sizes={CARD_SIZES}
           loading="lazy"
-          className="aspect-[4/5] w-full object-contain transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className="aspect-[4/5] w-full object-contain transition duration-300 group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
         {showFront && frontImage && (
           <Image
@@ -84,19 +91,23 @@ export function ProductCard({
             sizes={CARD_SIZES}
             loading="lazy"
             data-testid="shop-card-front-image"
-            className="object-contain opacity-0 transition-opacity duration-500 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
+            className="object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
           />
         )}
 
         {design.badge && (
-          <span className="absolute start-3 top-3 rounded-full bg-soft-black/90 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-white backdrop-blur">
+          <span className="absolute start-3 top-3 rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)] backdrop-blur">
             {t(`shop.badges.${design.badge}`)}
           </span>
         )}
 
         <button
           type="button"
-          onClick={() => toggleWishlist(design.slug)}
+          onClick={() => {
+            const next = !saved
+            toggleWishlist(design.slug)
+            if (session?.user) void persistWishlistToggle(design.slug, next)
+          }}
           aria-pressed={saved}
           aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
           className="absolute end-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-soft-black shadow-sm backdrop-blur transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
@@ -111,16 +122,19 @@ export function ProductCard({
         </button>
       </div>
 
-      <div className="mt-3 flex flex-1 flex-col">
+      {/* The text block carries the same inline padding as the tile's rounded
+          corners, so the name and price line up with the photo, not the card
+          edge. */}
+      <div className="mt-3 flex flex-1 flex-col px-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold leading-snug text-ink">{design.name}</h3>
+            <h3 className="text-base font-semibold leading-snug text-ink">{design.name}</h3>
             {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
               <p className="mt-1 text-xs font-semibold text-danger" data-testid="shop-card-stock">
                 {totalStock === 0 ? t('shop.soldOut') : t('shop.lowStock')}
               </p>
             )}
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
@@ -133,11 +147,32 @@ export function ProductCard({
               <span>{t(`shop.themes.${design.theme}`)}</span>
             </p>
           </div>
-          <p className="shrink-0 text-sm font-semibold text-ink" data-testid="shop-card-price">
-            {unitPrice === null ? t('shop.priceUnavailable') : formatCurrency(unitPrice)}
-          </p>
+          <div className="shrink-0 text-end">
+            {compareAtPrice !== null ? (
+              <>
+                <p
+                  className="text-base font-semibold text-[var(--shop-sale)]"
+                  data-testid="shop-card-price"
+                >
+                  <span className="sr-only">{t('shop.priceNow')} </span>
+                  {formatCurrency(price ?? compareAtPrice)}
+                </p>
+                <p
+                  className="mt-0.5 text-xs text-ink-muted line-through"
+                  data-testid="shop-card-compare-price"
+                >
+                  <span className="sr-only">{t('shop.priceWas')} </span>
+                  {formatCurrency(compareAtPrice)}
+                </p>
+              </>
+            ) : (
+              <p className="text-base font-semibold text-ink" data-testid="shop-card-price">
+                {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
+              </p>
+            )}
+          </div>
         </div>
-        <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
           {t('shop.viewProduct')}
           <Arrow
             className={`h-2.5 w-2.5 transition-transform motion-reduce:transition-none ${
