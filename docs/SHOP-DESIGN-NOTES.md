@@ -122,7 +122,7 @@ Source: https://www.uniqlo.com/us/en/
 - Amber is the star/rating hue where ratings exist (Redbubble's yellow ramp is
   the clearest published example).
 
-## Proposed shop palette (shop-scoped)
+## Shop palette (shop-scoped)
 
 Applied only inside `.shop-scope` (shop pages and the bag drawer), so the
 calculator, articles and the rest of the site keep their existing roles. The
@@ -131,23 +131,27 @@ PNG.
 
 | Role | Light | Dark | Where it is used |
 | --- | --- | --- | --- |
-| Page | `#f7f5f1` | `#141210` | `.shop-scope --surface-page` |
-| Card | `#ffffff` | `#1c1917` | `.shop-scope --surface-card` |
-| Soft panel | `#f1ede6` | `#221e1b` | `.shop-scope --surface-soft` |
-| Product tile | `#fcfbf9` to `#f0ece4` | `#f4f0e8` to `#e6e0d5` | `.shop-tile-surface` gradient |
-| Hairline | `rgba(28, 25, 20, 0.14)` | `rgba(235, 231, 224, 0.16)` | `border-line`, `--line-soft` |
-| Strong line | `rgba(28, 25, 20, 0.28)` | `rgba(235, 231, 224, 0.3)` | `border-line-strong` |
-| Accent | `#2f5d50` | `#7cc0ab` | `--shop-accent` (badges, selected states later) |
-| Sale red | `#b3261e` | `#ff8f85` | `--shop-sale` (Phase 1 prices) |
-| Star amber | `#a87400` | `#f0c14b` | `--shop-star` (Phase 2 ratings) |
+| Page | `#f5f7fa` | `#101720` | `.shop-scope --surface-page` |
+| Card | `#ffffff` | `#1c2632` | `.shop-scope --surface-card` |
+| Soft panel | `#eef2f6` | `#2a3542` | `.shop-scope --surface-soft` |
+| Product tile | `#ffffff` to `#f4f7fa` | cool translucent glass | `.shop-tile-surface` gradient |
+| Hairline | `rgba(15, 23, 42, 0.14)` | `rgba(226, 232, 240, 0.16)` | `border-line`, `--line-soft` |
+| Strong line | `rgba(15, 23, 42, 0.3)` | `rgba(226, 232, 240, 0.3)` | `border-line-strong` |
+| Accent | `#0f766e` | `#5eead4` | `--shop-accent` (badges, totals) |
+| Sale red | `#b42318` | `#fca5a5` | `--shop-sale` (sale prices) |
+| Star amber | `#b45309` | `#fbbf24` | `--shop-star` (ratings) |
 
-Why these: the page is a warm neutral between Bonobos' `253 250 245` and
-Everlane's `243 243 243`, rather than the old cool aliceblue, because the shop
-photos are warm-toned shirts. The hairline matches the reference weight
-(Threadless mixes its ink down, Cotton Bureau uses `#eaedf0`). The accent is a
-deep green that belongs to the finance subject without becoming a second sale
-colour. The sale red and star amber are deliberately separate hues so a
-discount does not read as a rating.
+Why these: the page is a cool blue-grey rather than a warm beige, so the
+warm-toned shirt photos stand out and the storefront reads modern and
+professional instead of cream/brown. White cards match the reference shops
+(Everlane uses white tiles on a grey page, Redbubble and Bonobos use white
+product panels). In dark mode the page, cards and controls stay in the same
+dark family but sit far enough apart that a card reads as a card rather than a
+hole in the page; none of them drop to near-black. The hairline matches the
+reference weight (Threadless mixes its ink down, Cotton Bureau uses `#eaedf0`).
+The accent is a deep teal that belongs to the finance subject without becoming
+a second sale colour. The sale red and star amber are deliberately separate
+hues so a discount does not read as a rating.
 
 ## Contrast check (WCAG 2.1)
 
@@ -157,25 +161,32 @@ graphics threshold applies.
 
 | Pair | Ratio | Result |
 | --- | --- | --- |
-| Light ink `#0f0f0f` on page `#f7f5f1` | 17.60 | AAA |
-| Light muted `#646464` on page | 5.43 | AA |
-| Light muted on soft panel `#f1ede6` | 5.07 | AA |
+| Light ink `#0f0f0f` on page `#f5f7fa` | 17.86 | AAA |
+| Light muted `#646464` on page | 5.51 | AA |
+| Light muted on soft panel `#eef2f6` | 5.26 | AA |
 | Light muted on card `#ffffff` | 5.92 | AA |
-| Light accent on page | 6.88 | AA |
-| Light sale on page | 6.00 | AA |
-| Light star `#a87400` on tile `#faf7f2` | 3.81 | passes 3:1 graphics |
-| Light ink on tile bottom `#f0ece4` | 16.27 | AAA |
-| Dark ink `#e9f1ef` on page `#141210` | 16.28 | AAA |
-| Dark muted `#a3b3b1` on page | 8.58 | AAA |
-| Dark muted on card `#1c1917` | 8.03 | AAA |
-| Dark accent `#7cc0ab` on page | 8.89 | AAA |
-| Dark sale `#ff8f85` on page | 8.47 | AAA |
-| Dark star `#f0c14b` on page | 11.07 | AAA |
+| Light accent on page | 5.10 | AA |
+| Light accent on card | 5.47 | AA |
+| Light sale on page | 6.13 | AA |
+| Light star `#b45309` on tile `#f8fafc` | 4.80 | AA |
+| Light ink on tile bottom `#edf1f6` | 16.90 | AAA |
+| Page text on light accent badge | 5.10 | AA |
+| Page text on light sale badge | 6.13 | AA |
+| Dark ink `#e9eef5` on page `#101720` | 15.46 | AAA |
+| Dark muted `#a3b0bf` on page | 8.17 | AAA |
+| Dark muted on card `#1c2632` | 6.94 | AA |
+| Dark muted on soft panel `#2a3542` | 5.65 | AA |
+| Dark accent `#5eead4` on page | 12.18 | AAA |
+| Dark sale `#fca5a5` on page | 9.49 | AAA |
+| Dark star `#fbbf24` on page | 10.79 | AAA |
+| Dark page text on dark accent badge | 12.18 | AAA |
+| Dark page text on dark sale badge | 9.49 | AAA |
 
 ## What was not changed
 
 - The footer, the Indexes and Markets strips, and hero image overlays remain
   deliberately dark in both themes and are outside `.shop-scope`.
-- No chart or rating UI was added in this pass. Sale and star tokens exist for
-  Phases 1 and 2, and no product shows a discount or rating until those phases
-  ship.
+- Rating and sale UI are data-driven: cards and the product page render stars
+  only when published reviews exist in `shop_reviews`, and a struck-through
+  price only when `shop_products` has a live `salePriceAgorot`. They are hidden
+  (rather than showing a fake zero) until a real review or sale is recorded.

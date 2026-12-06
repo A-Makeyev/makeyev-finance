@@ -13930,28 +13930,32 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    SHOP STOREFRONT PALETTE
    Scoped to `.shop-scope` (every shop page's <main> and the bag drawer's
    portal), so the calculator, articles and the rest of the site keep their
-   own surface roles. The shop is a storefront: a warm neutral page, light
-   photographic tiles, hairline edges, one green accent, one sale red and one
-   star amber. Values and their WCAG checks are recorded in
+   own surface roles. The shop is a storefront: a cool neutral page, clean
+   white tiles, hairline edges, one teal accent, one sale red and one star
+   amber. Values and their WCAG checks are recorded in
    docs/SHOP-DESIGN-NOTES.md.
+
+   The page is deliberately cool (blue-grey) rather than warm (beige/brown),
+   so the warm-toned shirt photos stand out without the whole storefront
+   reading as cream.
 
    The product photography is transparent PNG, so its tile stays LIGHT in both
    themes; only the page around it flips. Deliberately dark chrome (footer,
    strips, hero overlays) is outside the scope and untouched.
 =========================================================================== */
 .shop-scope {
-  --shop-page: #ece9e3;
-  --shop-card: #fdfbf7;
-  --shop-soft: #e3ded5;
-  --shop-tile-top: #f8f3ea;
-  --shop-tile-bottom: #ece2d2;
-  --shop-line: rgba(28, 25, 20, 0.2);
-  --shop-accent: #2f5d50;
-  --shop-sale: #b3261e;
-  --shop-star: #a87400;
+  --shop-page: #f5f7fa;
+  --shop-card: #ffffff;
+  --shop-soft: #eef2f6;
+  --shop-tile-top: #fbfcfe;
+  --shop-tile-bottom: #edf1f6;
+  --shop-line: rgba(15, 23, 42, 0.14);
+  --shop-accent: #0f766e;
+  --shop-sale: #b42318;
+  --shop-star: #b45309;
   /* Outline around a colour swatch, so a black shirt's dot still reads on
      the tile. Flips with the theme (see the dark override below). */
-  --shop-swatch-ring: rgba(28, 25, 20, 0.35);
+  --shop-swatch-ring: rgba(15, 23, 42, 0.3);
 
   /* Re-point the shared roles so every existing `bg-surface-page`,
      `text-ink`, `border-line-*` inside the shop follows the storefront
@@ -13960,52 +13964,55 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --surface-card: var(--shop-card);
   --surface-soft: var(--shop-soft);
   --line-soft: var(--shop-line);
-  --line-strong: rgba(28, 25, 20, 0.34);
+  --line-strong: rgba(15, 23, 42, 0.3);
   --hairline: var(--shop-line);
 }
 
 :root[data-theme='dark'] .shop-scope {
-  --shop-page: #100e0c;
-  --shop-card: #302b25;
-  --shop-soft: #3b352e;
+  /* Lifted off near-black: the page, cards and controls stay in the same
+     dark family but with enough separation that a card reads as a card, not
+     as a hole in the page. */
+  --shop-page: #101720;
+  --shop-card: #1c2632;
+  --shop-soft: #2a3542;
   /* Still light: the transparent product photos need a light tile in the
-     dark theme too. Slightly dimmed from the light value so it does not
-     glare, but nowhere near an inverted tile. */
-  --shop-tile-top: #f4f0e8;
-  --shop-tile-bottom: #e6e0d5;
-  --shop-line: rgba(235, 231, 224, 0.16);
-  --shop-accent: #7cc0ab;
-  --shop-sale: #ff8f85;
-  --shop-star: #f0c14b;
-  --shop-swatch-ring: rgba(235, 231, 224, 0.6);
+     dark theme too. Cool grey rather than cream, so it does not glow warm
+     against the dark page. */
+  --shop-tile-top: #f6f8fa;
+  --shop-tile-bottom: #e7ecf2;
+  --shop-line: rgba(226, 232, 240, 0.16);
+  --shop-accent: #5eead4;
+  --shop-sale: #fca5a5;
+  --shop-star: #fbbf24;
+  --shop-swatch-ring: rgba(226, 232, 240, 0.6);
 
   --surface-page: var(--shop-page);
   --surface-card: var(--shop-card);
   --surface-soft: var(--shop-soft);
   --line-soft: var(--shop-line);
-  --line-strong: rgba(235, 231, 224, 0.3);
+  --line-strong: rgba(226, 232, 240, 0.3);
   --hairline: var(--shop-line);
 }
 
-/* A slow, barely-there drift behind the shop pages: three soft washes moving
+/* A slow, barely-there drift behind the shop pages: three cool washes moving
    at different rates, so the page surface feels alive without competing with
    the product photos or the copy. Reduced-motion users get one still frame. */
 .shop-page {
   background-image:
-    radial-gradient(80% 60% at 15% 10%, rgba(196, 166, 118, 0.2), transparent 62%),
-    radial-gradient(70% 60% at 85% 30%, rgba(98, 143, 128, 0.14), transparent 62%),
-    radial-gradient(60% 50% at 50% 90%, rgba(198, 138, 94, 0.12), transparent 66%);
+    radial-gradient(80% 60% at 15% 10%, rgba(15, 118, 110, 0.04), transparent 62%),
+    radial-gradient(70% 60% at 85% 30%, rgba(100, 116, 139, 0.06), transparent 62%),
+    radial-gradient(60% 50% at 50% 90%, rgba(148, 163, 184, 0.08), transparent 66%);
   background-size: 160% 160%, 150% 150%, 140% 140%;
   animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
 
 :root[data-theme='dark'] .shop-page {
-  background-color: #090b0a;
+  background-color: #101720;
   background-image:
-    radial-gradient(120% 90% at 12% 0%, #1a2621 0%, rgba(26, 38, 33, 0) 58%),
-    radial-gradient(100% 80% at 88% 22%, #241e18 0%, rgba(36, 30, 24, 0) 55%),
-    radial-gradient(90% 80% at 50% 100%, #12201c 0%, rgba(18, 32, 28, 0) 62%),
-    linear-gradient(135deg, #080a09 0%, #0d1210 48%, #120e0b 100%);
+    radial-gradient(120% 90% at 12% 0%, #18242e 0%, rgba(24, 36, 46, 0) 58%),
+    radial-gradient(100% 80% at 88% 22%, #16233a 0%, rgba(22, 35, 58, 0) 55%),
+    radial-gradient(90% 80% at 50% 100%, #142622 0%, rgba(20, 38, 34, 0) 62%),
+    linear-gradient(135deg, #10151b 0%, #141b24 48%, #121d22 100%);
   background-size: 160% 160%, 150% 150%, 140% 140%, 140% 140%;
 }
 
@@ -14029,30 +14036,32 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   }
 }
 
-/* The product tile: a very light warm grey with a soft top-to-bottom wash,
-   edged by the shop hairline instead of the old heavy field outline. */
+/* The product tile: a clean near-white surface with a barely-there cool
+   wash, edged by the shop hairline instead of the old heavy field outline. */
 .shop-scope .shop-tile-surface {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 252, 246, 0.74),
-    rgba(244, 235, 222, 0.6)
-  );
-  -webkit-backdrop-filter: blur(16px) saturate(1.05);
-  backdrop-filter: blur(16px) saturate(1.05);
-  box-shadow: 0 1px 2px rgba(28, 25, 20, 0.05);
+  background: linear-gradient(180deg, #ffffff, #f4f7fa);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
-/* In dark mode the photo frame reads as smoked glass instead of a bright
-   light box (user-requested): a translucent white wash with a blur, so the
-   page's dark surface still shows through it. */
+/* In dark mode the photo frame reads as cool, light glass instead of a flat
+   grey box: a brighter translucent wash with a slight blue-cyan tint, so the
+   page's surface still shows through without making the product look muddy. */
 :root[data-theme='dark'] .shop-scope .shop-tile-surface {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.14)),
-    rgba(20, 17, 14, 0.5);
-  border-color: rgba(235, 231, 224, 0.36);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(224, 242, 254, 0.24) 55%,
+      rgba(148, 197, 214, 0.18) 100%
+    ),
+    rgba(42, 58, 76, 0.58);
+  border-color: rgba(226, 240, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
 }
 
 /* The small product photos in the bag drawer and the bag page are not on a
@@ -14062,14 +14071,18 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 :root[data-theme='dark'] .shop-scope .shop-image-glass {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.14),
-    rgba(255, 255, 255, 0.055)
-  );
-  border-color: rgba(235, 231, 224, 0.22);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.42),
+      rgba(224, 242, 254, 0.2) 60%,
+      rgba(148, 197, 214, 0.16)
+    ),
+    rgba(42, 58, 76, 0.55);
+  border-color: rgba(226, 240, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
 }
 
 /* The hero headline sits over the shirt photo, which is dark in both themes.
