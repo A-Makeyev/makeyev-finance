@@ -260,6 +260,9 @@ test('requires a delivery address before starting PayPal', async ({ mockedPage }
 
   await shop.goto('/shop/bag')
   await expect(shop.checkoutForm).toBeVisible()
+  // The email follows the page direction; a hard-coded dir="ltr" put Hebrew
+  // typing at the wrong edge.
+  await expect(shop.checkoutEmail).not.toHaveAttribute('dir')
 
   // The browser checks before any network call, so an empty address never
   // reaches PayPal and the buyer sees what is missing.

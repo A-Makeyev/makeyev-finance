@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setCheckoutField,
   useShopState,
   type CheckoutDraft,
 } from './cartStore'
+import { decideEmailPrefill } from './checkoutEmail'
 import type { SavedAddressView } from './adminAddress'
 
 const INPUT_CLASS =
@@ -70,6 +71,8 @@ export function ShopCheckoutForm({
   const { t } = useTranslation()
   const state = useShopState()
   const draft = state.checkout
+  /** The account email that was offered once, so deleting it does not refill. */
+  const emailPrefilled = useRef<string | null>(null)
 
   function applySavedAddress(address: SavedAddressView) {
     setCheckoutField('fullName', address.fullName)
@@ -82,9 +85,11 @@ export function ShopCheckoutForm({
 
   useEffect(() => {
     // A signed-in buyer's email is a convenience prefill, not an authority.
-    if (defaultEmail && draft.email.trim() === '') {
-      setCheckoutField('email', defaultEmail)
-    }
+    // Offer it once per account: an existing draft wins, and once the buyer
+    // clears or replaces the field, the effect must not put it back.
+    const decision = decideEmailPrefill(defaultEmail, draft.email, emailPrefilled.current)
+    emailPrefilled.current = decision.offered
+    if (decision.prefill) setCheckoutField('email', decision.prefill)
   }, [defaultEmail, draft.email])
 
   useEffect(() => {
@@ -132,6 +137,8 @@ export function ShopCheckoutForm({
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
+          {/* No dir override: like the auth fields, the email follows the page
+              direction, so Hebrew text and the caret start at the right edge. */}
           <Field
             name="email"
             label={t('shop.checkoutForm.email')}
@@ -139,7 +146,6 @@ export function ShopCheckoutForm({
             type="email"
             inputMode="email"
             autoComplete="email"
-            dir="ltr"
           />
         </div>
         <div className="sm:col-span-2">
