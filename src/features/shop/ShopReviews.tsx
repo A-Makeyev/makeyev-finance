@@ -1,0 +1,605 @@
+'use client'
+
+import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import {
+  FaCheckCircle,
+  FaPen,
+  FaRegStar,
+  FaStar,
+  FaTrashAlt,
+} from 'react-icons/fa'
+import { Link, usePathname } from '@/router'
+import { initialsFor } from '@/lib/avatar'
+import {
+  SHOP_REVIEW_MAX_BODY,
+  SHOP_REVIEW_MAX_TITLE,
+  type ShopRatingSummary,
+  type ShopReviewView,
+} from './reviews'
+import type { ShopReviewsState } from './useShopReviews'
+
+function formatAverage(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value)
+}
+
+function formatCount(value: number, locale: string): string {
+  return new Intl.NumberFormat(locale).format(value)
+}
+
+/** Five stars, filled up to the rounded value. Decorative beside a text value. */
+export function ShopStars({
+  value,
+  className = 'h-4 w-4',
+}: {
+  value: number
+  className?: string
+}) {
+  const filled = Math.max(0, Math.min(5, Math.round(value)))
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-hidden>
+      {[1, 2, 3, 4, 5].map((star) =>
+        star <= filled ? (
+          <FaStar key={star} className={`${className} text-[var(--shop-star)]`} />
+        ) : (
+          <FaRegStar key={star} className={`${className} text-ink-muted/40`} />
+        ),
+      )}
+    </span>
+  )
+}
+
+/** Compact aggregate shown near the product title and in the card meta. */
+export function ShopRatingSummary({ summary }: { summary: ShopRatingSummary | null }) {
+  const { t, i18n } = useTranslation()
+  if (!summary || summary.count === 0) return null
+  const average = formatAverage(summary.average, i18n.language)
+  const count = formatCount(summary.count, i18n.language)
+  return (
+    <div
+      className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink"
+      data-testid="shop-rating-summary"
+    >
+      <ShopStars value={summary.average} className="h-3.5 w-3.5" />
+      <span className="font-semibold">{average}</span>
+      <span className="text-ink-muted">({count})</span>
+      <span className="sr-only">
+        {t('shop.reviews.ratingValue', { rating: average })}
+      </span>
+    </div>
+  )
+}
+
+function ReviewAvatar({ review }: { review: ShopReviewView }) {
+  if (review.userImage) {
+    return (
+      <img
+        src={review.userImage}
+        alt=""
+        referrerPolicy="no-referrer"
+        className="h-9 w-9 shrink-0 rounded-full object-cover"
+      />
+    )
+  }
+  const initials = initialsFor(review.userName)
+  return (
+    <span
+      aria-hidden
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-soft text-xs font-semibold text-ink"
+    >
+      {initials || '•'}
+    </span>
+  )
+}
+
+function ReviewCard({
+  review,
+  dateFormatter,
+  own = false,
+  pending = false,
+  onEdit,
+  onDelete,
+}: {
+  review: ShopReviewView
+  dateFormatter: Intl.DateTimeFormat
+  own?: boolean
+  pending?: boolean
+  onEdit?: () => void
+  onDelete?: () => void
+}) {
+  const { t, i18n } = useTranslation()
+  const average = formatAverage(review.rating, i18n.language)
+  return (
+    <article
+      className={`rounded-2xl border bg-surface-card p-4 sm:p-5 ${
+        own ? 'border-[var(--shop-accent)]/45' : 'border-line-soft'
+      }`}
+      data-testid={own ? 'shop-own-review' : 'shop-review'}
+    >
+      <div className="flex items-start gap-3">
+        <ReviewAvatar review={review} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <p className="font-semibold text-ink">{review.userName}</p>
+            {review.authorDeleted && (
+              <span className="text-xs text-ink-muted">
+                ({t('shop.reviews.deletedAccount')})
+              </span>
+            )}
+            {own && (
+              <span className="text-xs font-semibold text-[var(--shop-accent)]">
+                {t('shop.reviews.yourReview')}
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
+              <FaCheckCircle className="h-3 w-3" aria-hidden />
+              {t('shop.reviews.verifiedBuyer')}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{dateFormatter.format(new Date(review.createdAt))}</span>
+            {review.editedAt && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{t('shop.reviews.edited')}</span>
+              </>
+            )}
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+            <span className="sr-only">
+              {t('shop.reviews.ratingValue', { rating: average })}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {review.hidden && (
+        <p className="mt-3 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-sm text-ink-muted">
+          {t('shop.reviews.hiddenReview')}
+        </p>
+      )}
+
+      {review.title && (
+        <h4 className="mt-3 text-base font-semibold text-ink">{review.title}</h4>
+      )}
+      {review.body ? (
+        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+          {review.body}
+        </p>
+      ) : (
+        <p className="mt-2 text-sm italic text-ink-muted">{t('shop.reviews.noText')}</p>
+      )}
+
+      {own && (onEdit || onDelete) && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              data-testid="shop-review-edit"
+            >
+              <FaPen className="h-3 w-3" aria-hidden />
+              {t('shop.reviews.editReview')}
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={pending}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm font-semibold text-danger transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              data-testid="shop-review-delete"
+            >
+              <FaTrashAlt className="h-3 w-3" aria-hidden />
+              {t('shop.reviews.deleteReview')}
+            </button>
+          )}
+        </div>
+      )}
+    </article>
+  )
+}
+
+function ReviewForm({
+  initial,
+  onCancel,
+  onSave,
+}: {
+  initial?: ShopReviewView | null
+  onCancel: () => void
+  onSave: (input: { rating: number; title: string; body: string }) => Promise<string | null>
+}) {
+  const { t, i18n } = useTranslation()
+  const [rating, setRating] = useState(initial?.rating ?? 0)
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [body, setBody] = useState(initial?.body ?? '')
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (rating < 1) {
+      setError(t('shop.reviews.errors.invalid'))
+      return
+    }
+    setPending(true)
+    setError(null)
+    const result = await onSave({ rating, title: title.trim(), body: body.trim() })
+    if (result) {
+      setError(result)
+      setPending(false)
+    }
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      className="mt-4 rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5"
+      data-testid="shop-review-form"
+    >
+      <fieldset disabled={pending}>
+        <legend className="text-sm font-semibold text-ink">
+          {t('shop.reviews.ratingLabel')}
+        </legend>
+        <div className="mt-2 flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <label
+              key={star}
+              className="cursor-pointer rounded-md p-1 text-[var(--shop-star)] transition-transform hover:scale-110 focus-within:ring-2 focus-within:ring-ink focus-within:ring-offset-2 focus-within:ring-offset-surface-card"
+              data-testid={`shop-review-rating-${star}`}
+            >
+              <input
+                type="radio"
+                name="shop-review-rating"
+                value={star}
+                checked={rating === star}
+                onChange={() => setRating(star)}
+                className="sr-only"
+              />
+              {star <= rating ? (
+                <FaStar className="h-7 w-7" aria-hidden />
+              ) : (
+                <FaRegStar className="h-7 w-7 text-ink-muted/40" aria-hidden />
+              )}
+              <span className="sr-only">{t('shop.reviews.stars', { count: star })}</span>
+            </label>
+          ))}
+        </div>
+        {rating > 0 && (
+          <p className="mt-1 text-xs text-ink-muted">
+            {t('shop.reviews.ratingValue', {
+              rating: formatAverage(rating, i18n.language),
+            })}
+          </p>
+        )}
+
+        <label className="mt-4 block text-sm font-medium text-ink">
+          {t('shop.reviews.titleLabel')}
+          <input
+            type="text"
+            value={title}
+            maxLength={SHOP_REVIEW_MAX_TITLE}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder={t('shop.reviews.titlePlaceholder')}
+            className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-start text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            data-testid="shop-review-title"
+          />
+          <span className="mt-1 block text-end text-xs text-ink-muted">
+            {t('shop.reviews.characters', {
+              count: title.length,
+              max: SHOP_REVIEW_MAX_TITLE,
+            })}
+          </span>
+        </label>
+
+        <label className="mt-3 block text-sm font-medium text-ink">
+          {t('shop.reviews.bodyLabel')}
+          <textarea
+            value={body}
+            maxLength={SHOP_REVIEW_MAX_BODY}
+            rows={4}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder={t('shop.reviews.bodyPlaceholder')}
+            className="mt-1 w-full resize-y rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-start text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            data-testid="shop-review-body"
+          />
+          <span className="mt-1 block text-end text-xs text-ink-muted">
+            {t('shop.reviews.characters', {
+              count: body.length,
+              max: SHOP_REVIEW_MAX_BODY,
+            })}
+          </span>
+        </label>
+      </fieldset>
+
+      {error && (
+        <p className="mt-3 text-sm text-danger" role="alert" data-testid="shop-review-error">
+          {error}
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          disabled={pending || rating < 1}
+          className="inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
+          data-testid="shop-review-submit"
+        >
+          {initial ? t('shop.reviews.save') : t('shop.reviews.submit')}
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={pending}
+          className="rounded-full border border-line-strong px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {t('shop.reviews.cancel')}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** The product page's full reviews section. */
+export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsState }) {
+  const { t, i18n } = useTranslation()
+  const pathname = usePathname()
+  const [mode, setMode] = useState<'idle' | 'write' | 'edit'>('idle')
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const locale = i18n.language.startsWith('en') ? 'en-GB' : 'he-IL'
+  const dateFormatter = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeZone: 'Asia/Jerusalem',
+  })
+  const summary = state.summary
+  const own = state.ownReview
+  const otherReviews = state.reviews.filter((review) => review.id !== own?.id)
+
+  function mapError(code: string | undefined): string {
+    switch (code) {
+      case 'blocked':
+        return t('shop.reviews.errors.blocked')
+      case 'already_reviewed':
+        return t('shop.reviews.errors.already_reviewed')
+      case 'not_eligible':
+        return t('shop.reviews.errors.not_eligible')
+      case 'rate_limited':
+        return t('shop.reviews.errors.rate_limited')
+      case 'invalid':
+        return t('shop.reviews.errors.invalid')
+      case 'not_found':
+        return t('shop.reviews.errors.not_found')
+      default:
+        return t('shop.reviews.errors.unavailable')
+    }
+  }
+
+  async function saveReview(input: {
+    rating: number
+    title: string
+    body: string
+  }): Promise<string | null> {
+    const editing = mode === 'edit' && own
+    try {
+      const response = await fetch(
+        editing
+          ? `/api/shop/reviews/${encodeURIComponent(own.id)}`
+          : `/api/shop/products/${encodeURIComponent(slug)}/reviews`,
+        {
+          method: editing ? 'PATCH' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(input),
+        },
+      )
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as
+          | { error?: string }
+          | null
+        return mapError(payload?.error)
+      }
+      setMode('idle')
+      state.reload()
+      return null
+    } catch {
+      return t('shop.reviews.errors.unavailable')
+    }
+  }
+
+  async function removeReview() {
+    if (!own) return
+    if (!window.confirm(t('shop.reviews.deleteConfirm'))) return
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      const response = await fetch(`/api/shop/reviews/${encodeURIComponent(own.id)}`, {
+        method: 'DELETE',
+      })
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as
+          | { error?: string }
+          | null
+        setDeleteError(mapError(payload?.error))
+        return
+      }
+      state.reload()
+    } catch {
+      setDeleteError(t('shop.reviews.errors.unavailable'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return (
+    <section className="mt-16" data-testid="shop-reviews">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-xl font-bold tracking-tight text-ink">
+          {t('shop.reviews.heading')}
+        </h2>
+        {state.eligible && !own && mode === 'idle' && (
+          <button
+            type="button"
+            onClick={() => setMode('write')}
+            className="inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+            data-testid="shop-review-write"
+          >
+            {t('shop.reviews.writeReview')}
+          </button>
+        )}
+      </div>
+
+      {state.loading && !summary && (
+        <p className="mt-4 text-sm text-ink-muted" role="status">
+          {t('shop.reviews.loading')}
+        </p>
+      )}
+
+      {state.error && (
+        <div className="mt-4 rounded-xl border border-line-soft bg-surface-card p-4">
+          <p className="text-sm text-ink-muted">{t('shop.reviews.loadError')}</p>
+          <button
+            type="button"
+            onClick={state.reload}
+            className="mt-2 text-sm font-semibold text-ink underline underline-offset-4"
+          >
+            {t('shop.reviews.retry')}
+          </button>
+        </div>
+      )}
+
+      {summary && summary.count > 0 && (
+        <div className="mt-5 grid gap-5 rounded-2xl border border-line-soft bg-surface-card p-5 sm:grid-cols-[auto_1fr] sm:items-center">
+          <div className="flex items-center gap-4 sm:block sm:text-center">
+            <p className="text-4xl font-bold text-ink">
+              {formatAverage(summary.average, i18n.language)}
+            </p>
+            <div className="mt-1">
+              <ShopStars value={summary.average} />
+            </div>
+            <p className="mt-1 text-sm text-ink-muted">
+              {t('shop.reviews.count', { count: summary.count })}
+            </p>
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-ink">
+              {t('shop.reviews.distribution')}
+            </p>
+            <div className="mt-2 space-y-1.5">
+              {[5, 4, 3, 2, 1].map((star) => {
+                const count =
+                  summary.distribution[String(star) as '1' | '2' | '3' | '4' | '5']
+                const percent = summary.count > 0 ? Math.round((count / summary.count) * 100) : 0
+                return (
+                  <div
+                    key={star}
+                    role="img"
+                    className="flex items-center gap-2"
+                    aria-label={t('shop.reviews.distributionRow', {
+                      stars: star,
+                      count,
+                    })}
+                  >
+                    <span className="w-3 text-xs text-ink-muted" aria-hidden>
+                      {star}
+                    </span>
+                    <FaStar className="h-3 w-3 shrink-0 text-[var(--shop-star)]" aria-hidden />
+                    <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-soft" aria-hidden>
+                      <span
+                        className="block h-full rounded-full bg-[var(--shop-star)]"
+                        style={{ width: `${percent}%` }}
+                      />
+                    </span>
+                    <span className="w-8 text-end text-xs text-ink-muted" aria-hidden>
+                      {formatCount(count, i18n.language)}
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {summary && summary.count === 0 && !state.loading && !state.error && (
+        <div className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5">
+          <p className="text-base font-semibold text-ink">{t('shop.reviews.noReviews')}</p>
+          {state.eligible && <p className="mt-1 text-sm text-ink-muted">{t('shop.reviews.beFirst')}</p>}
+        </div>
+      )}
+
+      {!state.signedIn && !state.loading && !state.error && (
+        <p
+          className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-line-soft bg-surface-card px-4 py-3 text-sm text-ink-muted"
+          data-testid="shop-review-signin"
+        >
+          {t('shop.reviews.signInHint')}
+          <Link
+            to={`/login?next=${encodeURIComponent(pathname)}`}
+            className="font-semibold text-ink underline underline-offset-4"
+          >
+            {t('shop.reviews.signIn')}
+          </Link>
+        </p>
+      )}
+
+      {state.signedIn && !state.eligible && !state.loading && !state.error && (
+        <p
+          className="mt-5 rounded-xl border border-line-soft bg-surface-card px-4 py-3 text-sm text-ink-muted"
+          data-testid="shop-review-verified-only"
+        >
+          {t('shop.reviews.verifiedOnly')}
+        </p>
+      )}
+
+      {own && mode !== 'edit' && (
+        <div className="mt-5">
+          <ReviewCard
+            review={own}
+            dateFormatter={dateFormatter}
+            own
+            pending={deleting}
+            onEdit={state.eligible ? () => setMode('edit') : undefined}
+            onDelete={removeReview}
+          />
+        </div>
+      )}
+
+      {mode === 'write' && (
+        <ReviewForm
+          onCancel={() => setMode('idle')}
+          onSave={saveReview}
+        />
+      )}
+      {mode === 'edit' && own && (
+        <ReviewForm
+          key={own.id}
+          initial={own}
+          onCancel={() => setMode('idle')}
+          onSave={saveReview}
+        />
+      )}
+
+      {deleteError && (
+        <p className="mt-3 text-sm text-danger" role="alert">
+          {deleteError}
+        </p>
+      )}
+
+      {otherReviews.length > 0 && (
+        <ul className="mt-5 space-y-4" data-testid="shop-reviews-list">
+          {otherReviews.map((review) => (
+            <li key={review.id}>
+              <ReviewCard review={review} dateFormatter={dateFormatter} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

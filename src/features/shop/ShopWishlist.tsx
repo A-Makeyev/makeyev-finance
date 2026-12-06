@@ -39,7 +39,7 @@ export function ShopWishlist({
       : null
 
   return (
-    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <Link
           to="/shop"
@@ -93,7 +93,7 @@ export function ShopWishlist({
           </div>
         ) : (
           <>
-            <ul className="mt-7 grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-6">
+            <ul className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">
               {saved.map((design) => (
                 <li key={design.slug}>
                   <ProductCard design={design} unitPrice={unitPrice} />

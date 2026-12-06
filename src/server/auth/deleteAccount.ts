@@ -12,10 +12,11 @@ import { getDb } from './mongo'
  *    my account" has to mean the mixes go too.
  *  - `saved_comparisons`: the same private saved work, stored as snapshots.
  *
- * `article_comments` is deliberately NOT on the list. A comment is part of a
- * public thread other people replied to, so deleting the account keeps it under
- * the name it was posted with, and the thread shows it as coming from a deleted
- * account (see src/server/comments/repo.ts). The comment carries a keyed hash
+ * `article_comments` and `shop_reviews` are deliberately NOT on the list. A
+ * comment or a verified product review is part of public history, so deleting
+ * the account keeps it under the name it was posted with, and the UI shows it
+ * as coming from a deleted account (see src/server/comments/repo.ts and
+ * src/server/shop/reviews.ts). The comment carries a keyed hash
  * of the author's address, so registering again with that verified address
  * re-attaches those comments and replies to the new account. That is a product
  * decision rather than a technical one: say the word and the alternative

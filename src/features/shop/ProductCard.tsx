@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
-import { FaArrowLeft, FaArrowRight, FaHeart, FaRegHeart } from 'react-icons/fa'
+import { FaArrowLeft, FaArrowRight, FaHeart, FaRegHeart, FaStar } from 'react-icons/fa'
 import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import {
@@ -31,8 +31,8 @@ import { persistWishlistToggle } from './wishlistApi'
  * per card. It is decorative, so it is hidden from assistive tech and skipped
  * for reduced-motion users.
  */
-/** Three columns at every width, so every card is about a third of the grid. */
-const CARD_SIZES = '33vw'
+/** Two columns on phones, three from the tablet tier up. */
+const CARD_SIZES = '(max-width: 639px) 50vw, 33vw'
 
 export function ProductCard({
   design,
@@ -47,6 +47,7 @@ export function ProductCard({
   const state = useShopState()
   const { data: session } = authClient.useSession()
   const [showFront, setShowFront] = useState(false)
+  const [imageLoaded, setImageLoaded] = useState(false)
   const saved = state.wishlist.includes(design.slug)
   const rtl = i18n.dir() === 'rtl'
   const Arrow = rtl ? FaArrowLeft : FaArrowRight
@@ -56,6 +57,7 @@ export function ProductCard({
   // fallback for a database outage, when designs carry no price fields.
   const price = design.unitPrice ?? unitPrice
   const compareAtPrice = design.compareAtPrice ?? null
+  const percentOff = design.percentOff ?? null
 
   /** Fetch the front image only for a device that can hover and a real intent. */
   function revealFront() {
@@ -72,7 +74,10 @@ export function ProductCard({
       onPointerEnter={revealFront}
       onFocus={revealFront}
     >
-      <div className="shop-tile-surface relative overflow-hidden rounded-2xl border border-line">
+      <div className="shop-tile-surface relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-strong">
+        {/* Every source photo is a square canvas with the shirt trimmed and
+            centred. Fixing the rendered HEIGHT makes all shirts read at the
+            same size regardless of how much transparent padding a canvas has. */}
         <Image
           src={design.gallery[0]}
           alt={design.name}
@@ -80,23 +85,32 @@ export function ProductCard({
           height={SHOP_IMAGE_HEIGHT}
           sizes={CARD_SIZES}
           loading="lazy"
-          className="aspect-[4/5] w-full object-contain transition duration-300 group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          onLoad={() => setImageLoaded(true)}
+          className="absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-300 group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
+        {!imageLoaded && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 animate-pulse bg-surface-soft motion-reduce:animate-none"
+            data-testid="shop-card-skeleton"
+          />
+        )}
         {showFront && frontImage && (
           <Image
             src={frontImage}
             alt=""
             aria-hidden
-            fill
+            width={SHOP_IMAGE_WIDTH}
+            height={SHOP_IMAGE_HEIGHT}
             sizes={CARD_SIZES}
             loading="lazy"
             data-testid="shop-card-front-image"
-            className="object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
+            className="absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
           />
         )}
 
         {design.badge && (
-          <span className="absolute start-3 top-3 rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)] backdrop-blur">
+          <span className="absolute start-3 top-3 rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)] backdrop-blur">
             {t(`shop.badges.${design.badge}`)}
           </span>
         )}
@@ -110,7 +124,7 @@ export function ProductCard({
           }}
           aria-pressed={saved}
           aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
-          className="absolute end-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-soft-black shadow-sm backdrop-blur transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
+          className="absolute end-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface-soft/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
           data-testid="shop-wishlist-toggle"
           data-saved={saved ? 'true' : 'false'}
         >
@@ -128,17 +142,17 @@ export function ProductCard({
       <div className="mt-3 flex flex-1 flex-col px-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base font-semibold leading-snug text-ink">{design.name}</h3>
+            <h3 className="text-lg font-semibold leading-snug text-ink">{design.name}</h3>
             {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
-              <p className="mt-1 text-xs font-semibold text-danger" data-testid="shop-card-stock">
+              <p className="mt-1 text-sm font-semibold text-danger" data-testid="shop-card-stock">
                 {totalStock === 0 ? t('shop.soldOut') : t('shop.lowStock')}
               </p>
             )}
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-base text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
-                  className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/15"
+                  className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[var(--shop-swatch-ring)]"
                   style={{ backgroundColor: SHOP_COLOUR_SWATCH[design.colour] }}
                 />
                 {t(`shop.colours.${design.colour}`)}
@@ -146,33 +160,66 @@ export function ProductCard({
               <span aria-hidden>·</span>
               <span>{t(`shop.themes.${design.theme}`)}</span>
             </p>
+            {design.rating && design.rating.count > 0 && (
+              <p
+                className="mt-1 flex items-center gap-1.5 text-sm text-ink"
+                data-testid="shop-card-rating"
+              >
+                <FaStar className="h-3 w-3 text-[var(--shop-star)]" aria-hidden />
+                <span className="font-semibold">
+                  {new Intl.NumberFormat(i18n.language, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  }).format(design.rating.average)}
+                </span>
+                <span className="text-ink-muted">
+                  ({new Intl.NumberFormat(i18n.language).format(design.rating.count)})
+                </span>
+                <span className="sr-only">
+                  {t('shop.reviews.ratingValue', {
+                    rating: new Intl.NumberFormat(i18n.language, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }).format(design.rating.average),
+                  })}
+                </span>
+              </p>
+            )}
           </div>
           <div className="shrink-0 text-end">
             {compareAtPrice !== null ? (
               <>
                 <p
-                  className="text-base font-semibold text-[var(--shop-sale)]"
+                  className="text-lg font-semibold text-[var(--shop-sale)]"
                   data-testid="shop-card-price"
                 >
                   <span className="sr-only">{t('shop.priceNow')} </span>
                   {formatCurrency(price ?? compareAtPrice)}
                 </p>
                 <p
-                  className="mt-0.5 text-xs text-ink-muted line-through"
+                  className="mt-0.5 text-sm text-ink-muted line-through"
                   data-testid="shop-card-compare-price"
                 >
                   <span className="sr-only">{t('shop.priceWas')} </span>
                   {formatCurrency(compareAtPrice)}
                 </p>
+                {percentOff !== null && (
+                  <span
+                    className="mt-1 inline-flex rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold text-[var(--shop-page)]"
+                    data-testid="shop-card-percent-off"
+                  >
+                    {t('shop.percentOff', { percent: percentOff })}
+                  </span>
+                )}
               </>
             ) : (
-              <p className="text-base font-semibold text-ink" data-testid="shop-card-price">
+              <p className="text-lg font-semibold text-ink" data-testid="shop-card-price">
                 {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
               </p>
             )}
           </div>
         </div>
-        <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink">
+        <span className="mt-3 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
           {t('shop.viewProduct')}
           <Arrow
             className={`h-2.5 w-2.5 transition-transform motion-reduce:transition-none ${

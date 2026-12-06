@@ -86,6 +86,12 @@ export function AdminOrders({
           >
             {t('shop.admin.discounts.title')}
           </Link>
+          <Link
+            to={isEnglish ? '/en/admin/reviews' : '/admin/reviews'}
+            className="inline-flex rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+          >
+            {t('shop.admin.reviews.title')}
+          </Link>
         </div>
 
         <AdminAnalytics summary={analytics} productNames={productNames} />

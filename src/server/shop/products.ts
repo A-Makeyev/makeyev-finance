@@ -17,6 +17,7 @@ import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { resolveShopPrice } from '@/features/shop/pricing'
 import { getShopPricing } from './config'
+import { getShopReviewSummaries } from './reviews'
 
 /**
  * The live product catalogue.
@@ -186,6 +187,42 @@ async function migrateLegacyHero(
   legacy.featured = false
 }
 
+/**
+ * Seeding only runs on an empty collection, so an existing database keeps the
+ * old seed copy. Refresh descriptions on rows that have never been edited
+ * (createdAt still equals updatedAt), matching the current seed strings.
+ * Rows changed by an admin keep their copy.
+ */
+async function migrateSeedDescriptions(
+  collection: Collection<ShopProductDoc>,
+  docs: ShopProductDoc[],
+): Promise<void> {
+  const pending = docs.filter((doc) => {
+    if (doc.updatedAt?.getTime() !== doc.createdAt?.getTime()) return false
+    const seed = seedDescription(doc.slug)
+    return doc.description?.he !== seed.he || doc.description?.en !== seed.en
+  })
+  if (pending.length === 0) return
+  await collection.bulkWrite(
+    pending.map((doc) => {
+      const description = seedDescription(doc.slug)
+      return {
+        updateOne: {
+          filter: {
+            slug: doc.slug,
+            updatedAt: doc.updatedAt,
+            'description.he': doc.description?.he ?? null,
+            'description.en': doc.description?.en ?? null,
+          },
+          update: { $set: { description } },
+        },
+      }
+    }),
+  )
+  // The caller already has these documents; keep its view in sync.
+  for (const doc of pending) doc.description = seedDescription(doc.slug)
+}
+
 async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
   try {
     await ensureIndexes()
@@ -195,13 +232,24 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
     // A failed write must not hide the catalogue; the picker has its own
     // fallback and the migration will retry on the next read.
     await migrateLegacyHero(collection, docs).catch(() => undefined)
+    await migrateSeedDescriptions(collection, docs).catch(() => undefined)
     // An empty list is a real answer: an admin can archive every design. It
     // must not fall back to the static seed or archived products reappear.
     const fallbackUnitPrice = getShopPricing()?.unitPrice ?? null
     const now = new Date()
-    return docs
+    const designs = docs
       .map((doc) => toDesign(doc, fallbackUnitPrice, now))
       .filter((design): design is ShopDesign => design !== null)
+    // Ratings are read at request time; a review-store failure must not hide
+    // the catalogue, so cards simply render without stars in that case.
+    const ratings = await getShopReviewSummaries(designs.map((design) => design.slug)).catch(
+      () => null,
+    )
+    if (!ratings) return designs
+    return designs.map((design) => {
+      const rating = ratings.get(design.slug)
+      return rating && rating.count > 0 ? { ...design, rating } : design
+    })
   } catch {
     return SHOP_DESIGNS
   }

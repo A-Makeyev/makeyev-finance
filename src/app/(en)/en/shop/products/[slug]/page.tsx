@@ -42,7 +42,7 @@ export async function generateMetadata({
       type: 'website',
       locale: 'en_GB',
       url: `/en/shop/products/${design.slug}`,
-      images: [{ url: design.gallery[0], width: 900, height: 1125, alt: design.name }],
+      images: [{ url: design.gallery[0], width: 1200, height: 1200, alt: design.name }],
     },
   }
 }

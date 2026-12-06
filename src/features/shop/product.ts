@@ -1,3 +1,5 @@
+import type { ShopRatingSummary } from './reviews'
+
 /**
  * The merch catalogue.
  *
@@ -125,11 +127,12 @@ export function isShopTheme(value: unknown): value is ShopTheme {
 }
 
 /**
- * Every slide is photographed on the same 4:5 product surface, so the frame,
- * the card and the photo share one shape and one background colour.
+ * Every slide is normalized to a square transparent canvas with the shirt
+ * trimmed to its artwork and centered. The cards, gallery and bag crop or fit
+ * that square, so one shirt never renders smaller than another.
  */
-export const SHOP_IMAGE_WIDTH = 900
-export const SHOP_IMAGE_HEIGHT = 1125
+export const SHOP_IMAGE_WIDTH = 1200
+export const SHOP_IMAGE_HEIGHT = 1200
 
 /**
  * The design's slides, in viewing order: back first, then the front when the
@@ -171,6 +174,8 @@ export interface ShopDesign {
   compareAtPrice?: number | null
   /** Whole percent off while a sale is active. */
   percentOff?: number | null
+  /** Published buyer rating aggregate, attached by the server catalogue. */
+  rating?: ShopRatingSummary
 }
 
 const gallery = (slug: string): ShopGallery => [
@@ -730,6 +735,32 @@ export function pickShopHero(designs: readonly ShopDesign[]): ShopDesign | null 
     designs[0] ??
     null
   )
+}
+
+/**
+ * The rotating hero pool: the featured design first, then up to four other
+ * designs in random order. The first slide is stable so a reload never swaps
+ * the image the visitor is already looking at; only the later slides vary.
+ *
+ * This is selected on the server and passed into the client component, so the
+ * server HTML and the hydrated tree use the same pool. Picking it again in an
+ * effect caused every reload to flash from the featured shirt to a new set.
+ * `random` is injectable so the shuffle can be tested with concrete values.
+ */
+export function pickShopHeroPool(
+  designs: readonly ShopDesign[],
+  count: number,
+  random: () => number = Math.random,
+): ShopDesign[] {
+  if (count <= 0) return []
+  const lead = pickShopHero(designs)
+  if (!lead) return []
+  const rest = designs.filter((design) => design.slug !== lead.slug)
+  for (let index = rest.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1))
+    ;[rest[index], rest[swap]] = [rest[swap], rest[index]]
+  }
+  return [lead, ...rest].slice(0, count)
 }
 
 /**

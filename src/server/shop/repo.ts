@@ -33,6 +33,9 @@ function ensureIndexes(): Promise<void> {
         await collection.createIndex({ status: 1, paidAt: -1 })
         // One refund per order; a retried request must not create a second one.
         await collection.createIndex({ refundId: 1 }, { unique: true, sparse: true })
+        // Review eligibility looks up a signed-in buyer's paid order for one
+        // design; refunded orders are filtered out by the same query.
+        await collection.createIndex({ userId: 1, status: 1, 'items.productId': 1 })
       })
       .then(() => undefined)
       .catch((error: unknown) => {
@@ -67,6 +70,28 @@ export async function claimGuestShopOrders(userId: string, email: string): Promi
     { $set: { userId } },
   )
   return result.modifiedCount
+}
+
+/**
+ * The paid, unrefunded order that lets `userId` review `productId`.
+ * Guest orders become eligible only after `claimGuestShopOrders` attaches them.
+ * Returns only the reference, never buyer or address data.
+ */
+export async function findReviewableShopOrder(
+  userId: string,
+  productId: string,
+): Promise<{ referenceId: string } | null> {
+  await ensureIndexes()
+  if (!userId || !productId) return null
+  return (await getDb()).collection<ShopOrderDoc>(COLLECTION).findOne(
+    {
+      userId,
+      status: 'paid',
+      'items.productId': productId,
+      $or: [{ refundId: { $exists: false } }, { refundId: null }],
+    },
+    { projection: { referenceId: 1, _id: 0 }, sort: { paidAt: -1 } },
+  )
 }
 
 export async function findShopOrderByReference(

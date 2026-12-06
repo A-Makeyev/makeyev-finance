@@ -17,11 +17,30 @@ import {
 } from './repo'
 import { addStock } from './stock'
 import { notifyStockWatchers } from './stockNotify'
+import {
+  hideShopReview,
+  hideShopReviewsForOrder,
+  softDeleteShopReview,
+  unhideShopReview,
+} from './reviews'
 
 /** Both locales read the same documents, so both pages are refreshed. */
 function revalidateAdminViews(): void {
   revalidatePath('/admin/orders')
   revalidatePath('/en/admin/orders')
+}
+
+function revalidateAdminReviewViews(): void {
+  revalidatePath('/admin/reviews')
+  revalidatePath('/en/admin/reviews')
+}
+
+function reviewIdFrom(formData: FormData): string {
+  const id = formData.get('id')
+  if (typeof id !== 'string' || id.length === 0) {
+    throw new Error('[shop] missing review id')
+  }
+  return id
 }
 
 /**
@@ -101,7 +120,9 @@ export async function refundShopOrder(formData: FormData): Promise<void> {
   const order = await findShopOrderByReference(referenceId)
   if (!order || order.status !== 'paid') throw new Error('[shop] paid order not found')
   if (order.refundId) {
-    // Already refunded: a repeated submission is not an error.
+    // Already refunded: a repeated submission is not an error, but it still
+    // reconciles any review that a failed earlier cleanup left published.
+    await hideShopReviewsForOrder(referenceId).catch(() => undefined)
     revalidateAdminViews()
     return
   }
@@ -123,7 +144,54 @@ export async function refundShopOrder(formData: FormData): Promise<void> {
   })
   if (!saved) throw new Error('[shop] order could not be marked refunded')
 
+  // The refund is already recorded. A review-store failure must not make the
+  // admin think the money was not returned, so it is logged and reconciled by
+  // a repeat of this action.
+  await hideShopReviewsForOrder(referenceId).catch((error: unknown) => {
+    console.error(
+      `[shop] refunded-order review hide failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`,
+    )
+  })
+
   revalidateAdminViews()
+}
+
+/** Hides a published review from the storefront. Admin-only. */
+export async function hideShopReviewAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const id = reviewIdFrom(formData)
+  const rawReason = formData.get('reason')
+  const reason = typeof rawReason === 'string' ? rawReason.trim().slice(0, 200) : ''
+  const hidden = await hideShopReview(id, access.session.user.email ?? null, reason)
+  if (!hidden) throw new Error('[shop] published review not found')
+  revalidateAdminReviewViews()
+}
+
+/** Restores a hidden review to the storefront. Admin-only. */
+export async function unhideShopReviewAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const restored = await unhideShopReview(reviewIdFrom(formData))
+  if (!restored) throw new Error('[shop] hidden review not found')
+  revalidateAdminReviewViews()
+}
+
+/** Soft-deletes a review, clearing its public text. Admin-only. */
+export async function deleteShopReviewAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const deleted = await softDeleteShopReview(
+    reviewIdFrom(formData),
+    access.session.user.email ?? null,
+  )
+  if (!deleted) throw new Error('[shop] review not found')
+  revalidateAdminReviewViews()
 }
 
 /**

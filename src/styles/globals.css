@@ -594,14 +594,20 @@ img {
    login-cover.jpg. */
 .auth-card {
   border-color: var(--auth-card-border);
+  background-color: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
 }
 
+/* A translucent dark wash instead of an opaque one, so the cover photo reads
+   through the page and the card sits on a glassy backdrop in both themes. */
 .auth-page {
-  background-color: var(--surface-page);
+  background-color: #0d1112;
   background-size: cover;
   background-position: center;
   background-image:
-    linear-gradient(var(--soft-black-background), var(--soft-black-background)),
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(rgba(9, 13, 15, 0.46), rgba(9, 13, 15, 0.62)),
     url(/images/login-cover.jpg);
 }
 
@@ -2693,9 +2699,22 @@ nav#navbar.links-dark .nav-avatar-img {
   background: rgba(15, 15, 15, 0.05);
 }
 
+/* The solid slab in DARK mode is ink, so the dark ring above disappears into
+   it. Keep the avatar circle's ring light there (user-requested), the same
+   way it reads on the transparent top slab. */
+:root[data-theme='dark'] nav#navbar.links-dark .nav-avatar-img {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+}
+
 nav#navbar.links-dark button[data-testid='nav-avatar']:hover .nav-avatar-img,
 nav#navbar.links-dark button[data-testid='nav-avatar']:focus-visible .nav-avatar-img {
   box-shadow: 0 0 0 2px rgba(15, 15, 15, 0.2);
+}
+
+:root[data-theme='dark'] nav#navbar.links-dark button[data-testid='nav-avatar']:hover .nav-avatar-img,
+:root[data-theme='dark'] nav#navbar.links-dark button[data-testid='nav-avatar']:focus-visible .nav-avatar-img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
 }
 
 /* The account trigger is vertically centered, never grows or shrinks, and
@@ -3065,6 +3084,21 @@ nav#navbar .menu-icon .line:hover {
 nav#navbar.navbar-scrolling {
   color: var(--ink);
   background-color: var(--nav-glass-scrolled);
+}
+
+/* The profile page opens with the solid slab on a theme-coloured page, so in
+   dark mode the bar and the page are two near-identical inks. A hairline in
+   the light border role gives the bar an edge again (user-requested). */
+:root[data-theme='dark'] nav#navbar.nav-profile {
+  border-bottom: 1px solid rgba(235, 231, 224, 0.45);
+}
+
+/* The mobile nav tier strips .navbar-scrolling's border on purpose; the
+   profile border is separate and must survive that rule at every width. */
+@media screen and (max-width: 1200px) {
+  :root[data-theme='dark'] nav#navbar.nav-profile {
+    border-bottom: 1px solid rgba(235, 231, 224, 0.45);
+  }
 }
 
 /* The mobile menu sheet is `position: fixed`. A backdrop-filter makes the
@@ -13827,6 +13861,71 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   nav#navbar .nav-calculators-menu { transition: none; }
 }
 
+/* Shop drawer + viewer transitions. Radix keeps a closed dialog mounted until
+   its exit animation ends, so both states can animate. The drawer enters from
+   its own inline end, which flips with the page direction. */
+@keyframes shop-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes shop-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes shop-drawer-in-ltr {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes shop-drawer-in-rtl {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes shop-drawer-out-ltr {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes shop-drawer-out-rtl {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+.shop-overlay[data-state='open'] {
+  animation: shop-overlay-in 220ms ease-out both;
+}
+
+.shop-overlay[data-state='closed'] {
+  animation: shop-overlay-out 180ms ease-in both;
+}
+
+.shop-drawer-ltr[data-state='open'] {
+  animation: shop-drawer-in-ltr 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shop-drawer-ltr[data-state='closed'] {
+  animation: shop-drawer-out-ltr 240ms ease-in both;
+}
+
+.shop-drawer-rtl[data-state='open'] {
+  animation: shop-drawer-in-rtl 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shop-drawer-rtl[data-state='closed'] {
+  animation: shop-drawer-out-rtl 240ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-overlay,
+  .shop-drawer-ltr,
+  .shop-drawer-rtl {
+    animation-duration: 1ms !important;
+  }
+}
+
 /* ===========================================================================
    SHOP STOREFRONT PALETTE
    Scoped to `.shop-scope` (every shop page's <main> and the bag drawer's
@@ -13841,15 +13940,18 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    strips, hero overlays) is outside the scope and untouched.
 =========================================================================== */
 .shop-scope {
-  --shop-page: #f7f5f1;
-  --shop-card: #ffffff;
-  --shop-soft: #f1ede6;
-  --shop-tile-top: #fcfbf9;
-  --shop-tile-bottom: #f0ece4;
-  --shop-line: rgba(28, 25, 20, 0.14);
+  --shop-page: #ece9e3;
+  --shop-card: #fdfbf7;
+  --shop-soft: #e3ded5;
+  --shop-tile-top: #f8f3ea;
+  --shop-tile-bottom: #ece2d2;
+  --shop-line: rgba(28, 25, 20, 0.2);
   --shop-accent: #2f5d50;
   --shop-sale: #b3261e;
   --shop-star: #a87400;
+  /* Outline around a colour swatch, so a black shirt's dot still reads on
+     the tile. Flips with the theme (see the dark override below). */
+  --shop-swatch-ring: rgba(28, 25, 20, 0.35);
 
   /* Re-point the shared roles so every existing `bg-surface-page`,
      `text-ink`, `border-line-*` inside the shop follows the storefront
@@ -13858,14 +13960,14 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --surface-card: var(--shop-card);
   --surface-soft: var(--shop-soft);
   --line-soft: var(--shop-line);
-  --line-strong: rgba(28, 25, 20, 0.28);
+  --line-strong: rgba(28, 25, 20, 0.34);
   --hairline: var(--shop-line);
 }
 
 :root[data-theme='dark'] .shop-scope {
-  --shop-page: #141210;
-  --shop-card: #1c1917;
-  --shop-soft: #221e1b;
+  --shop-page: #100e0c;
+  --shop-card: #302b25;
+  --shop-soft: #3b352e;
   /* Still light: the transparent product photos need a light tile in the
      dark theme too. Slightly dimmed from the light value so it does not
      glare, but nowhere near an inverted tile. */
@@ -13875,6 +13977,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --shop-accent: #7cc0ab;
   --shop-sale: #ff8f85;
   --shop-star: #f0c14b;
+  --shop-swatch-ring: rgba(235, 231, 224, 0.6);
 
   --surface-page: var(--shop-page);
   --surface-card: var(--shop-card);
@@ -13884,27 +13987,121 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --hairline: var(--shop-line);
 }
 
+/* A slow, barely-there drift behind the shop pages: three soft washes moving
+   at different rates, so the page surface feels alive without competing with
+   the product photos or the copy. Reduced-motion users get one still frame. */
+.shop-page {
+  background-image:
+    radial-gradient(80% 60% at 15% 10%, rgba(196, 166, 118, 0.2), transparent 62%),
+    radial-gradient(70% 60% at 85% 30%, rgba(98, 143, 128, 0.14), transparent 62%),
+    radial-gradient(60% 50% at 50% 90%, rgba(198, 138, 94, 0.12), transparent 66%);
+  background-size: 160% 160%, 150% 150%, 140% 140%;
+  animation: shop-bg-drift 28s ease-in-out infinite alternate;
+}
+
+:root[data-theme='dark'] .shop-page {
+  background-color: #090b0a;
+  background-image:
+    radial-gradient(120% 90% at 12% 0%, #1a2621 0%, rgba(26, 38, 33, 0) 58%),
+    radial-gradient(100% 80% at 88% 22%, #241e18 0%, rgba(36, 30, 24, 0) 55%),
+    radial-gradient(90% 80% at 50% 100%, #12201c 0%, rgba(18, 32, 28, 0) 62%),
+    linear-gradient(135deg, #080a09 0%, #0d1210 48%, #120e0b 100%);
+  background-size: 160% 160%, 150% 150%, 140% 140%, 140% 140%;
+}
+
+@keyframes shop-bg-drift {
+  0% {
+    background-position: 0% 0%, 100% 20%, 50% 100%;
+  }
+
+  50% {
+    background-position: 40% 20%, 70% 0%, 30% 80%;
+  }
+
+  100% {
+    background-position: 10% 30%, 90% 40%, 60% 70%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-page {
+    animation: none;
+  }
+}
+
 /* The product tile: a very light warm grey with a soft top-to-bottom wash,
    edged by the shop hairline instead of the old heavy field outline. */
 .shop-scope .shop-tile-surface {
-  background: linear-gradient(180deg, var(--shop-tile-top), var(--shop-tile-bottom));
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 246, 0.74),
+    rgba(244, 235, 222, 0.6)
+  );
+  -webkit-backdrop-filter: blur(16px) saturate(1.05);
+  backdrop-filter: blur(16px) saturate(1.05);
+  box-shadow: 0 1px 2px rgba(28, 25, 20, 0.05);
+}
+
+/* In dark mode the photo frame reads as smoked glass instead of a bright
+   light box (user-requested): a translucent white wash with a blur, so the
+   page's dark surface still shows through it. */
+:root[data-theme='dark'] .shop-scope .shop-tile-surface {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.14)),
+    rgba(20, 17, 14, 0.5);
+  border-color: rgba(235, 231, 224, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+/* The small product photos in the bag drawer and the bag page are not on a
+   tile, so they carry the same glass treatment directly. */
+.shop-scope .shop-image-glass {
+  background: var(--shop-tile-top);
+}
+
+:root[data-theme='dark'] .shop-scope .shop-image-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.055)
+  );
+  border-color: rgba(235, 231, 224, 0.22);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 /* The hero headline sits over the shirt photo, which is dark in both themes.
    A tight halo in the opposite colour keeps the ink readable where the letters
    cross the print: white in light mode, black in dark mode. */
+/* A crisp theme-aware outline, not a wide glow, so the dark headline stays
+   readable over a dark shirt in light mode and the light headline keeps its
+   edge over the same photo in dark mode. */
 .shop-scope .shop-hero-title {
   text-shadow:
-    0 1px 2px rgba(255, 255, 255, 1),
-    0 4px 14px rgba(255, 255, 255, 0.9),
-    0 10px 34px rgba(255, 255, 255, 0.7);
+    0 1px 0 rgba(255, 255, 255, 0.95),
+    1px 0 0 rgba(255, 255, 255, 0.95),
+    -1px 0 0 rgba(255, 255, 255, 0.95),
+    0 -1px 0 rgba(255, 255, 255, 0.95),
+    1px 1px 0 rgba(255, 255, 255, 0.9),
+    -1px -1px 0 rgba(255, 255, 255, 0.9),
+    1px -1px 0 rgba(255, 255, 255, 0.9),
+    -1px 1px 0 rgba(255, 255, 255, 0.9),
+    0 3px 10px rgba(255, 255, 255, 0.65);
 }
 
 :root[data-theme='dark'] .shop-scope .shop-hero-title {
   text-shadow:
-    0 1px 2px rgba(0, 0, 0, 1),
-    0 4px 14px rgba(0, 0, 0, 0.9),
-    0 10px 34px rgba(0, 0, 0, 0.7);
+    0 1px 0 rgba(0, 0, 0, 0.95),
+    1px 0 0 rgba(0, 0, 0, 0.95),
+    -1px 0 0 rgba(0, 0, 0, 0.95),
+    0 -1px 0 rgba(0, 0, 0, 0.95),
+    1px 1px 0 rgba(0, 0, 0, 0.9),
+    -1px -1px 0 rgba(0, 0, 0, 0.9),
+    1px -1px 0 rgba(0, 0, 0, 0.9),
+    -1px 1px 0 rgba(0, 0, 0, 0.9),
+    0 3px 10px rgba(0, 0, 0, 0.75);
 }
 
 /* Keep the product link on the shirt itself rather than covering the whole
@@ -13927,9 +14124,17 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   inset-inline-start: 23%;
   height: 94%;
   width: 100%;
+  top: -5%;
   object-fit: contain;
-  transform: rotate(-20deg) scale(0.95);
+  transform: rotate(-25deg) scale(0.95);
   filter: saturate(0.85);
+}
+
+/* English mirrors the Hebrew hero: the main shirt's 10deg becomes -10deg and
+   the stacked front shirt's -20deg becomes 20deg (user-requested), so the two
+   layouts lean opposite ways rather than one being a copy of the other. */
+[dir='ltr'] .shop-scope .shop-hero-stack-shirt {
+  transform: rotate(20deg) scale(0.95);
 }
 
 /* Narrow screens do not have room for the stacked front shirt, so the hero
@@ -13982,6 +14187,21 @@ nav#navbar .nav-bar-controls .nav-shop-action:focus-visible {
 nav#navbar .nav-bar-controls .nav-shop-action:hover svg,
 nav#navbar .nav-bar-controls .nav-shop-action:focus-visible svg {
   transform: scale(1.12);
+}
+
+/* On the transparent top slab the bar is the shared dark glass in BOTH themes,
+   so the shop glyphs follow the links and stay light there. Once the slab
+   scrolls in (or the shop page starts solid) the theme ink above applies. The
+   menu-open bar is also a page-coloured surface, hence the third guard. */
+nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-action,
+nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-action:hover,
+nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-action:focus-visible {
+  color: var(--soft-white);
+}
+
+nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-action:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.24);
 }
 
 @media (prefers-reduced-motion: reduce) {

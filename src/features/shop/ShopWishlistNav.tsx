@@ -52,7 +52,7 @@ export function ShopWishlistNav() {
         <FiHeart className="h-5 w-5" aria-hidden />
         {saved > 0 && (
           <span
-            className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white ring-2 ring-surface-page"
+            className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white"
             data-testid="shop-wishlist-count"
           >
             {saved}

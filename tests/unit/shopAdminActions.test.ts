@@ -12,6 +12,12 @@ const stockNotify = vi.hoisted(() => ({ notifyStockWatchers: vi.fn() }))
 const paypal = vi.hoisted(() => ({ refundPayPalCapture: vi.fn() }))
 const config = vi.hoisted(() => ({ getPayPalConfig: vi.fn() }))
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }))
+const reviewStore = vi.hoisted(() => ({
+  hideShopReview: vi.fn(),
+  hideShopReviewsForOrder: vi.fn(),
+  softDeleteShopReview: vi.fn(),
+  unhideShopReview: vi.fn(),
+}))
 
 vi.mock('@/server/auth/admin', () => auth)
 vi.mock('@/server/shop/repo', () => repo)
@@ -20,11 +26,15 @@ vi.mock('@/server/shop/stock', () => stock)
 vi.mock('@/server/shop/stockNotify', () => stockNotify)
 vi.mock('@/server/shop/paypal', () => paypal)
 vi.mock('@/server/shop/config', () => config)
+vi.mock('@/server/shop/reviews', () => reviewStore)
 vi.mock('next/cache', () => cache)
 
 import {
+  deleteShopReviewAction,
+  hideShopReviewAction,
   refundShopOrder,
   restockSize,
+  unhideShopReviewAction,
   updateFulfillmentStatus,
 } from '@/server/shop/adminActions'
 
@@ -140,12 +150,14 @@ describe('refundShopOrder', () => {
     paypal.refundPayPalCapture.mockReset()
     config.getPayPalConfig.mockReset()
     cache.revalidatePath.mockReset()
+    reviewStore.hideShopReviewsForOrder.mockReset()
     auth.requireAdminSession.mockResolvedValue({
       ok: true,
       session: { user: { email: 'admin@example.com' } },
     })
     repo.findShopOrderByReference.mockResolvedValue(paidOrder)
     repo.markShopOrderRefunded.mockResolvedValue(true)
+    reviewStore.hideShopReviewsForOrder.mockResolvedValue(1)
     config.getPayPalConfig.mockReturnValue({ clientId: 'id', clientSecret: 'secret' })
     paypal.refundPayPalCapture.mockResolvedValue({
       id: 'REFUND-1',
@@ -206,6 +218,7 @@ describe('refundShopOrder', () => {
     })
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
     expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
+    expect(reviewStore.hideShopReviewsForOrder).toHaveBeenCalledWith('ref-1')
   })
 
   it('is a no-op for an order that already carries a refund', async () => {
@@ -217,6 +230,8 @@ describe('refundShopOrder', () => {
     await refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' }))
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
     expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+    // A retry still reconciles reviews left published by an earlier failure.
+    expect(reviewStore.hideShopReviewsForOrder).toHaveBeenCalledWith('ref-1')
   })
 
   it('refuses when PayPal is not configured and leaves the order untouched', async () => {
@@ -303,5 +318,74 @@ describe('restockSize', () => {
     await expect(restockSize(form({ size: 'M', quantity: '5' }))).resolves.toBeUndefined()
     expect(stock.addStock).toHaveBeenCalledWith('M', 5)
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
+  })
+})
+
+describe('review moderation actions', () => {
+  beforeEach(() => {
+    auth.requireAdminSession.mockReset()
+    reviewStore.hideShopReview.mockReset()
+    reviewStore.unhideShopReview.mockReset()
+    reviewStore.softDeleteShopReview.mockReset()
+    cache.revalidatePath.mockReset()
+    auth.requireAdminSession.mockResolvedValue({
+      ok: true,
+      session: { user: { email: 'admin@example.com' } },
+    })
+    reviewStore.hideShopReview.mockResolvedValue(true)
+    reviewStore.unhideShopReview.mockResolvedValue(true)
+    reviewStore.softDeleteShopReview.mockResolvedValue(true)
+  })
+
+  it('refuses a non-admin caller before touching a review', async () => {
+    auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
+
+    await expect(hideShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
+      'admin access required',
+    )
+    await expect(unhideShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
+      'admin access required',
+    )
+    await expect(deleteShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
+      'admin access required',
+    )
+    expect(reviewStore.hideShopReview).not.toHaveBeenCalled()
+    expect(reviewStore.unhideShopReview).not.toHaveBeenCalled()
+    expect(reviewStore.softDeleteShopReview).not.toHaveBeenCalled()
+  })
+
+  it('rejects a missing id and reports a review that no longer matches', async () => {
+    await expect(hideShopReviewAction(form({}))).rejects.toThrow('missing review id')
+
+    reviewStore.hideShopReview.mockResolvedValue(false)
+    await expect(hideShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
+      'published review not found',
+    )
+    expect(cache.revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('hides with a trimmed reason and refreshes both admin pages', async () => {
+    await hideShopReviewAction(form({ id: 'review-1', reason: '  spam  ' }))
+
+    expect(reviewStore.hideShopReview).toHaveBeenCalledWith(
+      'review-1',
+      'admin@example.com',
+      'spam',
+    )
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/reviews')
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/reviews')
+  })
+
+  it('restores and soft-deletes through the same admin guard', async () => {
+    await unhideShopReviewAction(form({ id: 'review-1' }))
+    await deleteShopReviewAction(form({ id: 'review-1' }))
+
+    expect(reviewStore.unhideShopReview).toHaveBeenCalledWith('review-1')
+    expect(reviewStore.softDeleteShopReview).toHaveBeenCalledWith(
+      'review-1',
+      'admin@example.com',
+    )
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/reviews')
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/reviews')
   })
 })

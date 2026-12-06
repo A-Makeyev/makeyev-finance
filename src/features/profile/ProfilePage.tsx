@@ -484,12 +484,12 @@ export function ProfilePage({
                 src={image}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="h-20 w-20 shrink-0 self-center rounded-full object-cover sm:self-auto"
+                className="h-20 w-20 shrink-0 self-center rounded-full border border-line-strong object-cover sm:self-auto"
                 data-testid="profile-avatar-img"
               />
             ) : initials ? (
               <span
-                className="flex h-20 w-20 shrink-0 items-center justify-center self-center rounded-full bg-surface-soft text-2xl font-semibold text-ink sm:self-auto"
+                className="flex h-20 w-20 shrink-0 items-center justify-center self-center rounded-full border border-line-strong bg-surface-soft text-2xl font-semibold text-ink sm:self-auto"
                 aria-hidden="true"
                 data-testid="profile-avatar-initials"
               >
@@ -497,7 +497,7 @@ export function ProfilePage({
               </span>
             ) : (
               <span
-                className="flex h-20 w-20 shrink-0 items-center justify-center self-center rounded-full bg-surface-soft text-ink-muted sm:self-auto"
+                className="flex h-20 w-20 shrink-0 items-center justify-center self-center rounded-full border border-line-strong bg-surface-soft text-ink-muted sm:self-auto"
                 aria-hidden="true"
                 data-testid="profile-avatar-empty"
               >

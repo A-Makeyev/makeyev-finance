@@ -42,7 +42,8 @@ export function CartDrawer({
   shipping,
   paypalReady,
 }: CartDrawerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const rtl = i18n.dir() === 'rtl'
   const findDesign = useFindShopDesign()
   const state = useShopState()
 
@@ -70,9 +71,9 @@ export function CartDrawer({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-[1300] bg-black/50 backdrop-blur-sm" />
+        <Dialog.Overlay className="shop-overlay fixed inset-0 z-[1300] bg-black/50 backdrop-blur-sm" />
         <Dialog.Content
-          className="shop-scope fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue"
+          className={`shop-scope shop-drawer-${rtl ? 'rtl' : 'ltr'} fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue`}
           data-testid="shop-bag-drawer"
         >
           <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
@@ -80,7 +81,7 @@ export function CartDrawer({
               <Dialog.Title className="text-lg font-bold text-ink">
                 {t('shop.bagTitle')}
               </Dialog.Title>
-              <Dialog.Description className="mt-0.5 text-xs text-ink-muted">
+              <Dialog.Description className="mt-0.5 text-sm text-ink-muted">
                 {units === 0
                   ? t('shop.bagEmpty')
                   : units === 1
@@ -106,13 +107,13 @@ export function CartDrawer({
                 <FaShoppingBag className="h-6 w-6" />
               </span>
               <div>
-                <p className="text-base font-semibold text-ink">{t('shop.bagEmpty')}</p>
-                <p className="mt-1 text-sm text-ink-muted">{t('shop.bagEmptyHint')}</p>
+                <p className="text-lg font-semibold text-ink">{t('shop.bagEmpty')}</p>
+                <p className="mt-1 text-base text-ink-muted">{t('shop.bagEmptyHint')}</p>
               </div>
               <Dialog.Close asChild>
                 <Link
                   to="/shop"
-                  className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90"
+                  className="rounded-full bg-ink px-5 py-2.5 text-base font-semibold text-surface-card transition-colors hover:bg-ink/90"
                 >
                   {t('shop.bagEmptyCta')}
                 </Link>
@@ -124,27 +125,58 @@ export function CartDrawer({
                 const design = findDesign(line.productId)
                 if (!design) return null
                 const lineUnitPrice = design.unitPrice ?? unitPrice
+                const lineCompareAtPrice = design.compareAtPrice ?? null
+                const linePercentOff = design.percentOff ?? null
                 const lineKey = `${line.productId}:${line.size}`
                 return (
                   <li key={lineKey} className="flex gap-4 py-4" data-testid="shop-bag-line">
-                    <Image
-                      src={design.gallery[0]}
-                      alt={design.name}
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="80px"
-                      className="aspect-[4/5] w-20 shrink-0 rounded-lg border border-line-soft object-contain"
-                    />
+                    <Link
+                      to={`/shop/products/${design.slug}`}
+                      onClick={() => onOpenChange(false)}
+                      className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      aria-label={t('shop.viewProductNamed', { design: design.name })}
+                    >
+                      <Image
+                        src={design.gallery[0]}
+                        alt={design.name}
+                        width={SHOP_IMAGE_WIDTH}
+                        height={SHOP_IMAGE_HEIGHT}
+                        sizes="80px"
+                        className="shop-image-glass aspect-[4/5] w-20 rounded-lg border border-line-soft object-contain"
+                      />
+                    </Link>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-ink">{design.name}</p>
-                          <p className="mt-0.5 text-xs text-ink-muted">
+                          <Link
+                            to={`/shop/products/${design.slug}`}
+                            onClick={() => onOpenChange(false)}
+                            className="block truncate text-base font-semibold text-ink underline-offset-4 hover:underline"
+                          >
+                            {design.name}
+                          </Link>
+                          <p className="mt-0.5 text-sm text-ink-muted">
                             {t('shop.sizeLabel')}: <span dir="ltr">{line.size}</span>
                           </p>
                           {lineUnitPrice !== null && (
-                            <p className="mt-0.5 text-xs text-ink-muted">
-                              {formatCurrency(lineUnitPrice)} {t('shop.each')}
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
+                              <span>
+                                {formatCurrency(lineUnitPrice)} {t('shop.each')}
+                              </span>
+                              {lineCompareAtPrice !== null && (
+                                <span
+                                  className="line-through"
+                                  data-testid="shop-bag-compare-price"
+                                >
+                                  <span className="sr-only">{t('shop.priceWas')} </span>
+                                  {formatCurrency(lineCompareAtPrice)}
+                                </span>
+                              )}
+                              {linePercentOff !== null && (
+                                <span className="rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--shop-page)]">
+                                  {t('shop.percentOff', { percent: linePercentOff })}
+                                </span>
+                              )}
                             </p>
                           )}
                         </div>
@@ -173,7 +205,7 @@ export function CartDrawer({
                             <FaMinus className="h-3 w-3" aria-hidden />
                           </button>
                           <span
-                            className="min-w-[28px] text-center text-sm font-semibold text-ink"
+                            className="min-w-[28px] text-center text-base font-semibold text-ink"
                             data-testid="shop-bag-quantity"
                           >
                             {line.quantity}
@@ -192,7 +224,7 @@ export function CartDrawer({
                           </button>
                         </div>
                         {lineUnitPrice !== null && (
-                          <p className="text-sm font-semibold text-ink">
+                          <p className="text-base font-semibold text-ink">
                             {formatCurrency(lineUnitPrice * line.quantity)}
                           </p>
                         )}
@@ -215,7 +247,7 @@ export function CartDrawer({
                   onRemove={() => setDiscountCode(null)}
                 />
               </div>
-              <dl className="space-y-2 text-sm">
+              <dl className="space-y-2 text-base">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>
                   <dd className="font-medium text-ink">{units}</dd>
@@ -246,7 +278,10 @@ export function CartDrawer({
                 </div>
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
                   <dt className="font-semibold text-ink">{t('shop.totalLabel')}</dt>
-                  <dd className="font-bold text-ink" data-testid="shop-bag-total">
+                  <dd
+                    className="font-bold text-[var(--shop-accent)]"
+                    data-testid="shop-bag-total"
+                  >
                     {preview !== null
                       ? formatCurrency(preview.total)
                       : total === null
@@ -256,7 +291,7 @@ export function CartDrawer({
                 </div>
               </dl>
 
-              <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
                 {t('shop.cartShippingNote')}
               </p>
 
@@ -264,14 +299,14 @@ export function CartDrawer({
                 <Link
                   to="/shop/bag"
                   onClick={() => onOpenChange(false)}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] transition-colors hover:bg-[#f2ba36]"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-base font-semibold text-[#111] transition-colors hover:bg-[#f2ba36]"
                   data-testid="shop-bag-checkout"
                 >
                   {t('shop.checkout')}
                 </Link>
               ) : (
                 <span
-                  className="mt-3 inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] opacity-60"
+                  className="mt-3 inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-base font-semibold text-[#111] opacity-60"
                   aria-disabled="true"
                   data-testid="shop-bag-checkout"
                 >

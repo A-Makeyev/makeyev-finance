@@ -22,7 +22,7 @@ export function ShopThanks({ paid }: ShopThanksProps) {
   }, [paid])
 
   return (
-    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[640px] px-4 pt-14 sm:px-6">
         <div
           className="rounded-2xl border border-line-soft bg-surface-card p-6 sm:p-8"

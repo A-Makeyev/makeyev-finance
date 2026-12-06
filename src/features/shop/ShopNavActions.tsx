@@ -12,13 +12,13 @@ import { fetchWishlist, mergeWishlistToServer } from './wishlistApi'
 
 /**
  * The shop's wishlist and bag controls, mounted in the site navbar beside the
- * account control. The icons only render on `/shop` routes (see Navbar); the
- * bag drawer stays mounted here so the existing `shop:open-bag` window event
- * from an add-to-bag still opens it now that the old shop header is gone.
+ * account control on every page, the same way the wishlist already was. The bag
+ * drawer stays mounted here so the existing `shop:open-bag` window event from an
+ * add-to-bag still opens it now that the old shop header is gone.
  *
- * Colours come from the theme roles. On shop pages the navbar always starts in
- * its solid treatment, so the roles are the bar's own surface and stay readable
- * in both themes.
+ * Colours come from the theme roles. On shop pages, and on every page once the
+ * bar is scrolled, the roles are the bar's own surface and stay readable in
+ * both themes. The transparent top slab keeps its light glyphs via globals.css.
  */
 export function ShopNavActions() {
   const { t } = useTranslation()
@@ -26,6 +26,10 @@ export function ShopNavActions() {
   const state = useShopState()
   const { unitPrice, shipping, paypalReady } = useShopPricing()
   const [bagOpen, setBagOpen] = useState(false)
+  // Off the shop routes the pricing store is empty on a hard load, so the
+  // drawer would show an unpriced bag. The cart there is a link to the bag
+  // page, which is a shop page and has everything it needs.
+  const isShopRoute = pathname === '/shop' || pathname.startsWith('/shop/')
   const units = cartUnits(state.cart)
   const saved = state.wishlist.length
   const { data: session } = authClient.useSession()
@@ -81,7 +85,7 @@ export function ShopNavActions() {
           <FiHeart className="h-5 w-5" aria-hidden />
           {saved > 0 && (
             <span
-              className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white ring-2 ring-surface-page"
+              className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white"
               aria-live="polite"
               data-testid="shop-wishlist-count"
             >
@@ -90,24 +94,45 @@ export function ShopNavActions() {
           )}
         </Link>
 
-        <button
-          type="button"
-          onClick={() => setBagOpen(true)}
-          className="nav-shop-action"
-          data-testid="shop-bag-button"
-          aria-label={t('shop.nav.bag')}
-        >
-          <FiShoppingCart className="h-5 w-5" aria-hidden />
-          {units > 0 && (
-            <span
-              className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white ring-2 ring-surface-page"
-              aria-live="polite"
-              data-testid="shop-bag-count"
-            >
-              {units}
-            </span>
-          )}
-        </button>
+        {isShopRoute ? (
+          <button
+            type="button"
+            onClick={() => setBagOpen(true)}
+            className="nav-shop-action"
+            data-testid="shop-bag-button"
+            aria-label={t('shop.nav.bag')}
+          >
+            <FiShoppingCart className="h-5 w-5" aria-hidden />
+            {units > 0 && (
+              <span
+                className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white"
+                aria-live="polite"
+                data-testid="shop-bag-count"
+              >
+                {units}
+              </span>
+            )}
+          </button>
+        ) : (
+          <Link
+            to="/shop/bag"
+            className="nav-shop-action"
+            data-testid="shop-bag-link"
+            aria-label={t('shop.nav.bag')}
+            aria-current={pathname === '/shop/bag' ? 'page' : undefined}
+          >
+            <FiShoppingCart className="h-5 w-5" aria-hidden />
+            {units > 0 && (
+              <span
+                className="absolute -end-1 -top-1 inline-flex min-w-[18px] items-center justify-center rounded-full bg-soft-red px-1.5 py-0.5 text-[10px] font-bold text-soft-white"
+                aria-live="polite"
+                data-testid="shop-bag-count"
+              >
+                {units}
+              </span>
+            )}
+          </Link>
+        )}
       </li>
 
       <CartDrawer

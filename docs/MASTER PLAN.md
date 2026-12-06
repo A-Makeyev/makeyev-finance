@@ -26,7 +26,7 @@
 - Keep this progress ledger in sync with the implementation. If the plan changes, update this same file before proceeding, preserve completed history, and explain any changed scope. Do not mark future steps complete in advance.
 - The checkboxes in this delivered copy start unchecked because the repository was not available for a fresh code audit. This does **not** mean every feature is unimplemented; verify the actual repository before choosing the first task.
 
-**Resume point (updated 2026-12-05, third pass):** The shop overhaul has started. Phase 0 (UI fixes) and Phase 0b (storefront palette) are complete and verified. Phase 1 is **partial**: per-product pricing and sales, server line pricing, discount codes with atomic redemption and the bag preview, the PayPal breakdown and their tests are shipped. The next action is to build the checkout address step and address book, then the database wishlist and guest-order claiming. Do not start Phase 2 until Phase 1 is complete, because ratings eligibility reads the paid-order model. The mortgage track below is unchanged: Steps 0-24 are complete. At the user's request," Step 45's shop was built ahead of the plan and then rebuilt as a multi-design storefront: `/shop` lists thirty-four shirt designs, each design has its own page with a front/back/print-close-up gallery, the browser keeps a bag and wishlist, and checkout posts the whole validated cart to a server-priced PayPal order. PayPal returns to a capture route and a verified webhook settles the same order idempotently. Fulfilment now records an append-only trail, carrier/tracking fields, a one-time shipping email through the existing Resend setup, and an admin restock panel. Full refunds, first-party cookieless analytics and double opt-in wishlist back-in-stock alerts are now implemented. It is still not live on the real domain: confirm the price, shipping and starting stock, finish the PayPal app/webhook registration, and decide partial refunds, invoices/VAT and order retention. Next planned step remains Step 25 (reviewed OCR extraction for in-principle approvals and payoff statements). Prior work: Steps 0-24 and 5A/5B are complete.
+**Resume point (updated 2026-12-06, fifth pass):** The shop overhaul has started. Phase 0 (UI fixes) and Phase 0b (storefront palette) are complete and verified. Phase 1 is complete except PayPal sandbox verification: per-product pricing and sales, server line pricing, discount codes with atomic redemption and the bag preview, the checkout address step and address book, guest-order claiming, the database wishlist and their tests are shipped. Phase 2 (verified buyer ratings and buyer-only comments) is now implemented: eligibility, review repository, public and owner routes, refund hiding, admin moderation, storefront stars and review form, both admin pages, and unit and route tests. The remaining Phase 2 step is a browser pass with a real paid test order and an admin session (the local catalogue has no reviews, so only the empty states were visually checked). The mortgage track below is unchanged: Steps 0-24 are complete. At the user's request," Step 45's shop was built ahead of the plan and then rebuilt as a multi-design storefront: `/shop` lists thirty-four shirt designs, each design has its own page with a front/back/print-close-up gallery, the browser keeps a bag and wishlist, and checkout posts the whole validated cart to a server-priced PayPal order. PayPal returns to a capture route and a verified webhook settles the same order idempotently. Fulfilment now records an append-only trail, carrier/tracking fields, a one-time shipping email through the existing Resend setup, and an admin restock panel. Full refunds, first-party cookieless analytics and double opt-in wishlist back-in-stock alerts are now implemented. It is still not live on the real domain: confirm the price, shipping and starting stock, finish the PayPal app/webhook registration, and decide partial refunds, invoices/VAT and order retention. Next planned step remains Step 25 (reviewed OCR extraction for in-principle approvals and payoff statements). Prior work: Steps 0-24 and 5A/5B are complete.
 
 ### Persistent implementation checklist
 
@@ -2146,9 +2146,17 @@ This section tracks the shop-overhaul brief separately from the mortgage steps. 
 - WCAG AA checks are recorded in the notes (all text pairs pass; the star amber passes the 3:1 graphics threshold).
 - The accent is used on the design badges; sale and star tokens are defined but unused until Phases 1 and 2.
 
+### Storefront polish and image normalization - 2026-12-06
+
+- The wishlist and bag controls now render in the navbar on every page. On shop routes the bag opens the animated drawer; elsewhere it links to `/shop/bag`, where pricing is available. The red count badges no longer carry a ring.
+- The hero rotates through three designs every 10 seconds with a crossfade, front and back visible together. English mirrors the Hebrew shirt rotation, and reduced-motion users get a still hero.
+- `ProductCard` shows the resolved percent-off chip next to the sale price, using the same `percentOff` value as the product page.
+- All 150 product PNGs were trimmed to their opaque shirt bounds and re-padded to square canvases, with the shirt centered. The cards render a fixed image height, so portrait, square-ish and landscape photos now read at one size. The shop page, filter panel, card tiles, product gallery frame and bag thumbnails share the updated palette and stronger hairlines.
+- Checks: `npx vitest run tests/unit/shop*.test.ts` passed 36 files / 320 tests; `npm run typecheck` and `npm run lint` pass.
+
 ### Phase 1: order model v2 - PARTIAL (pricing/sales and discount codes shipped 2026-12-05)
 
-The owner's `continue` was taken as approval of this shape with the defaults below. The pricing/sales and discount-code slices are implemented; addresses/shipping, guest-order claiming and the database wishlist remain open and are still unbuilt. The proposal below is the agreed shape.
+The owner's `continue` was taken as approval of this shape with the defaults below. The pricing/sales, discount-code, address/shipping, guest-order claiming and database-wishlist slices are implemented; only PayPal sandbox verification remains open. The proposal below is the agreed shape.
 
 **Pricing and sales**
 
@@ -2159,13 +2167,13 @@ The owner's `continue` was taken as approval of this shape with the defaults bel
 - `shopOrderTotal()` becomes a per-line sum with one final rounding step. A line stores the charged unit price and the original unit price, so a receipt can show "was / now" without re-reading the product, which may have changed. Old order lines without these fields are read as their stored `unitPrice`.
 - Struck prices get visually hidden "was" / "now" labels in both languages.
 
-**Remaining Phase 1 slices (not built)**
+**Phase 1 slices and status**
 
 - [x] Discount codes, preview endpoint and admin screens.
 - [x] PayPal `amount.breakdown` (unit-tested; sandbox verification still outstanding).
-- [ ] Checkout address step, `SET_PROVIDED_ADDRESS`, `shop_addresses` and the profile address book.
-- [ ] Guest email requirement, `userId` ownership and verified guest-order claiming.
-- [ ] `shop_wishlists` with the login merge.
+- [x] Checkout address step, `SET_PROVIDED_ADDRESS`, `shop_addresses` and the profile address book. Verified 2026-12-06 in code and by the shop unit suite: addresses are loaded from `shop_addresses` scoped to the session user for the bag and profile, and PayPal receives `SET_PROVIDED_ADDRESS`.
+- [x] Guest email requirement, `userId` ownership and verified guest-order claiming. Verified 2026-12-06: `/api/shop/orders/claim` runs after sign-in, and `shopOrderClaim.test.ts` passes.
+- [x] `shop_wishlists` with the login merge. Verified 2026-12-06: the wishlist repo and merge route are covered by `shopWishlistRepo.test.ts`, and the navbar merges the browser list once the session lands.
 - [ ] PayPal sandbox verification with `npm run paypal:doctor` against a real sandbox app.
 
 **Discount codes**
@@ -2211,13 +2219,101 @@ The owner's `continue` was taken as approval of this shape with the defaults bel
 3. Should any product be able to override the env base price, or is per-product sale price enough?
 4. Is the current 129 ILS price and 25 ILS shipping still the real figure before the pricing model is rewritten around them?
 
-### Phases 2 to 5
+### Phase 2: verified buyer ratings and buyer-only comments - IMPLEMENTED (2026-12-06)
 
-Not started. Ratings and buyer-only comments (Phase 2), product questions and admin inbox (Phase 3), marketing consent (Phase 4) and the profile/hardening pass (Phase 5) each still start with a written proposal in this file, as the brief requires.
+**Status:** implemented. The five product decisions below are recorded and live. The remaining verification is a browser pass with a real paid order and admin session, since the local catalogue currently has no reviews.
+
+**Goal:** a signed-in buyer can rate a design from 1 to 5 stars and leave an optional short comment only after a paid order that contains that design. Product cards and product pages show the aggregate, and an admin can hide or delete a review. There are no public comment threads, no replies and no photos in v1.
+
+**Why this needs approval:** ratings become public product data and depend on the paid-order model. The shape below chooses eligibility, moderation timing, refund handling and account-deletion behavior. Those are product decisions, not implementation details.
+
+**Eligibility**
+
+- Signed-in accounts only. Guest orders become reviewable only after `/api/shop/orders/claim` attaches them to a verified account.
+- An order qualifies when its `status` is `paid`, its `userId` is the session user, and its `items[]` contains the product id. The purchase date and order reference are copied onto the review as a verified-purchase record.
+- One review per buyer per product. The buyer may edit or delete their own review later; editing changes the text and keeps the rating, or updates both.
+- A fully refunded order is NOT eligible, and a review attached to it is hidden when the refund is recorded. A buyer who got their money back did not keep the product, so their rating must not keep moving the public average.
+- A product that is archived later keeps its reviews in the database but stops showing them on the storefront. They are not deleted.
+
+**Data model: `shop_reviews`**
+
+- `productId` (slug, validated against the catalogue), `userId`, `orderReferenceId` (the order that proved the purchase), `rating` (integer 1-5), `title` (optional, max 80 characters), `body` (optional, max 600 characters, the same cap as article comments).
+- `status`: `published` | `hidden` | `deleted`. A hidden review is excluded from public reads and aggregates but remains visible to admins. A deleted review is a soft delete, like an article comment.
+- `userName` and `userImage` are snapshots taken when the review is written, so a later rename does not rewrite old reviews. No email address, order total or shipping data is stored on the review.
+- `createdAt`, `updatedAt`, `editedAt`, `hiddenAt`, `hiddenBy`, `hiddenReason`. The hidden fields are admin-only.
+- Indexes: unique `(productId, userId)` so one buyer cannot post twice; `(productId, status, createdAt: -1)` for the public list; `(userId, createdAt: -1)` for the buyer's own reviews; `(orderReferenceId)` for refund-time cleanup.
+
+**Aggregates**
+
+- The average, count and 1-5 star distribution are computed at read time from `published` reviews. The catalogue attaches a summary to each design with one grouped aggregation for the designs being listed; the product page reads the same summary for one product.
+- Cards show a small star row with the average and count only when at least one review exists, so zero-review cards keep their current layout.
+- No denormalized rating fields on `shop_products` in v1. That avoids drift between the review rows and the product document; if the grouped read is measured as slow later, a cached summary can be added without changing the API shape.
+
+**API and server rules**
+
+- `GET /api/shop/products/[slug]/reviews`: published reviews, newest first, plus the aggregate and, for a signed-in caller, their own review and whether they are eligible. `no-store`; no email or order data is returned.
+- `POST /api/shop/products/[slug]/reviews`: creates the caller's review. The server re-checks the session, that the product exists, the paid-order eligibility, that no review already exists, the rating bounds, the text lengths and the moderation filter. It never accepts a userId, order id or aggregate from the client.
+- `PATCH /api/shop/reviews/[id]` and `DELETE /api/shop/reviews/[id]`: the caller's own review only. Edits are re-moderated. Missing, someone else's and already-deleted reviews all answer 404, matching the comment routes.
+- Admin actions live under `/admin/reviews` and `/en/admin/reviews`, follow the existing `requireAdminSession` pattern, and revalidate both locale pages. They can hide, unhide and soft-delete a review. No public route can hide or delete anything.
+- Both write routes use the existing `consumeRateLimit` helper with a reviews-specific bucket. The moderation check reuses `checkText` from `src/lib/moderation.ts`, server-side, exactly like article comments.
+
+**Storefront UI**
+
+- Product page: star summary near the title, and a reviews section below the details with the distribution, newest-first list and a "Write a review" action. The action renders only when the viewer is eligible; signed-out visitors see a sign-in hint, and signed-in non-buyers see a short "only verified buyers can review" note.
+- Product card: a compact star row and count under the existing design meta. No stars when there are no reviews.
+- Review form: a keyboard-operable 1-5 star radio group with visible labels, optional title and comment, a character counter, and submit/cancel. Own reviews can be edited and deleted from the product page.
+- The average is shown as one decimal and the count as a localized number. Distribution bars have a text equivalent, not colour alone.
+- All strings go through `react-i18next` with keys added to every language file. The layout is checked at 360, 768 and 1440 in Hebrew RTL and English LTR, light and dark theme, with no horizontal overflow.
+
+**Moderation and admin**
+
+- v1 publishes a review immediately after the server-side text filter, matching article comments, and lets an admin hide it afterward. Pre-approval would delay every legitimate review and add an inbox the shop does not have yet; the buyer-only eligibility already removes most low-quality submissions.
+- The admin page lists newest first with a status filter, the product, the rating, the buyer name and the review text. A hidden or deleted review is never shown on the storefront.
+- No report button, helpful votes, replies or photo uploads in v1. Photo reviews need storage, image moderation and a retention rule, so they belong in a later phase.
+
+**Security and privacy notes**
+
+- Eligibility is decided entirely on the server from the session user id and a paid order. A disabled button or hidden form is not access control.
+- The unique index is the final guard against a double review under a race; the route also checks first so the buyer gets a clear answer.
+- Public reads expose only the display name and avatar snapshot, rating, text, dates and verified-purchase badge. No email, order reference, total or address is public.
+- Review text is rendered as text, never HTML. Logs carry review ids and error codes, never review text or buyer data.
+- Account deletion keeps reviews under the name they were posted with and marks them as coming from a deleted account, the same product decision already used for article comments. Removing them would let a seller erase honest product history by deleting an account, and the reviews contain no address or order data.
+
+**Tests added**
+
+- Pure: rating bounds, eligibility from paid, unpaid, refunded, guest and other-user orders, aggregate average/count/distribution, moderation text.
+- Repo: one-review rule, delete-then-resubmit, owner-only edit, hide/unhide/soft delete, hidden excluded from public reads and aggregates, refund hiding and idempotence, grouped summaries across products.
+- Routes: signed-out, not-a-buyer, duplicate, malformed rating/text, moderation block, rate limit, another user's review, no-store reads and archived products.
+- Visual: empty state checked at 1440 and 390 in Hebrew, and at 1440 in English dark mode. Populated reviews, the write/edit flow and the admin list still need a browser pass with a seeded paid order and an admin session.
+
+**Rollout**
+
+1. Done: collection and indexes created on first use; no migration is needed.
+2. Done: server rules, routes and admin moderation.
+3. Done: product-page summary and reviews section, then compact card stars.
+4. Still to verify: seed a review only in development with a real paid test order; never seed production.
+
+**Out of scope for v1**
+
+- Photo reviews, video, helpful votes, replies, review Q&A, reviewer badges, imported reviews, anonymous star-only ratings, incentive or coupon-for-review mechanics, and any AI moderation beyond the existing `checkText` filter.
+
+**Decisions recorded 2026-12-06**
+
+1. A fully refunded order loses eligibility, and an existing review attached to it is hidden. The public average should reflect products buyers kept.
+2. Reviews publish immediately after the server-side text filter. Admins can hide or soft-delete afterward; no pre-approval queue in v1.
+3. Account deletion keeps reviews as deleted-account reviews. The product history stays honest without keeping addresses or order data public.
+4. The title stays optional. It helps scanning without forcing every buyer to write one.
+5. Reviewers are shown by their account-name snapshot, matching article comments. No anonymous or first-name-only variant in v1.
+
+### Phases 3 to 5
+
+Not started. Product questions and admin inbox (Phase 3), marketing consent (Phase 4) and the profile/hardening pass (Phase 5) each still start with a written proposal in this file, as the brief requires. Phase 2 is implemented above and awaits the browser verification noted in its status.
 
 ### Security review for this change
 
 Phase 0 and 0b touch no auth, orders, payments, addresses, email or personal data. The navbar drawer reads display-only pricing from the page's own server props; the order endpoint recomputes every figure and validates the cart server-side, and no client-supplied price is trusted.
+
+Phase 2 got a security-focused review. Eligibility is decided server-side from the session user id and a paid, unrefunded order, never from a client field; the POST route accepts no user or order id. The unique `(productId, userId)` index is the final guard against a double review under a race, and the route also pre-checks it. Edits and deletes are scoped to the session owner, and someone else's review id answers 404. Public reads expose only the name/avatar snapshot, rating, text and dates, never an email, order reference, total or address. Review text is rendered as text and passes the same server-side `checkText` filter as comments, before publishing and again on every edit. Write routes use a dedicated rate-limit bucket. Admin hide, unhide and soft delete re-check `requireAdminSession` inside each action. Logs carry review ids and error codes, not review text. Account deletion keeps the review and marks the author as a deleted account.
 
 The discount slice got an explicit review. Codes are evaluated only from the database, never from the browser; the order recomputes the subtotal and discount after pricing every line. The total cap is atomic, so two simultaneous checkouts cannot cross `maxRedemptions`; the per-user cap is a unique counter, so one signed-in account cannot exceed its limit through parallel requests. Guests have no pre-payment identity, so the guest per-user cap cannot be enforced before payment; the total cap still applies and this limitation is recorded rather than hidden. Reserving is idempotent per order, releases are guarded so a retry cannot return a slot twice, and a code that can no longer be reserved stops the capture. The preview endpoint is rate-limited per IP and per signed-in user (40 requests per 10 minutes) and reserves nothing. Admin actions authorize the session themselves and validate every field, including limits, dates and the discount type; duplicate codes are refused by the unique index. No code value, buyer data or secret is logged. PayPal receives an explicit breakdown whose parts sum to the amount, and settlement still compares the captured amount with the stored total.
 

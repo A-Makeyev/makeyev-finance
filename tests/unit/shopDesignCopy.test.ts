@@ -50,7 +50,7 @@ describe('per-design product copy', () => {
 
   it('looks up the copy for a known slug and returns nothing for an unknown one', () => {
     expect(shopDesignDescription('en', 'stonks-only-go-up')).toContain('chart')
-    expect(shopDesignDescription('he', 'stonks-only-go-up')).toContain('הגרף')
+    expect(shopDesignDescription('he', 'stonks-only-go-up')).toContain('גרף')
     expect(shopDesignDescription('en', 'not-a-design')).toBe('')
   })
 })

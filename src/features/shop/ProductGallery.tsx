@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
@@ -43,6 +43,17 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   const slides: readonly SlideKey[] = design.gallery.map(slideKeyFor)
   const slide = slides[index] ?? 'front'
   const altFor = (key: SlideKey) => `${design.name}, ${t(`shop.gallery.${key}`)}`
+
+  // Warm every slide as soon as the page mounts. Without this, changing the
+  // slide swaps `src` to a file the browser has never fetched, so the frame
+  // stays blank until that request lands. The thumbnails alone are not enough:
+  // they are small variants, not the full-size photo.
+  useEffect(() => {
+    for (const src of design.gallery) {
+      const image = new window.Image()
+      image.src = src
+    }
+  }, [design.gallery])
 
   const next = () => setIndex((current) => (current + 1) % slides.length)
   const previous = () =>
@@ -113,7 +124,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="relative">
-        <div className="shop-tile-surface relative overflow-hidden rounded-3xl border border-line">
+        <div className="shop-tile-surface relative overflow-hidden rounded-3xl border border-line-strong">
           <button
             type="button"
             onClick={openViewer}
@@ -136,7 +147,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               data-testid="shop-gallery-image"
             />
 
-            <span className="pointer-events-none absolute bottom-3 start-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-soft-black shadow-sm">
+            <span className="pointer-events-none absolute bottom-3 start-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-soft-black shadow-sm">
               {t('shop.gallery.counter', { current: index + 1, total: slides.length })}
             </span>
           </button>
@@ -187,7 +198,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 current: slideIndex + 1,
                 total: slides.length,
               })}
-              className={`shop-tile-surface relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl border transition-colors ${
+              className={`shop-tile-surface relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-xl border transition-colors sm:w-24 ${
                 active
                   ? 'border-soft-black ring-1 ring-soft-black'
                   : 'border-line hover:border-line-strong'
@@ -199,9 +210,9 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 alt=""
                 width={SHOP_IMAGE_WIDTH}
                 height={SHOP_IMAGE_HEIGHT}
-                sizes="72px"
+                sizes="96px"
                 loading="lazy"
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain p-1"
               />
             </button>
           )
@@ -210,19 +221,19 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
 
       <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-[1300] bg-black/80 backdrop-blur-sm" />
+          <Dialog.Overlay className="shop-overlay fixed inset-0 z-[1300] bg-black/80 backdrop-blur-sm" />
           <Dialog.Content
-            className="fixed left-1/2 top-1/2 z-[1301] flex h-[94vh] max-h-[94vh] w-[min(96vw,1240px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#101010] text-white shadow-2xl outline-none"
+            className="fixed left-1/2 top-1/2 z-[1301] flex h-[94vh] max-h-[94vh] w-[min(96vw,1240px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#101010] text-white shadow-2xl outline-none data-[state=open]:animate-[app-modal-pop-in_260ms_cubic-bezier(0.34,1.3,0.64,1)_forwards] data-[state=closed]:animate-[app-modal-pop-out_150ms_ease-in_forwards]"
             aria-describedby={undefined}
             onKeyDown={onKeyDown}
             data-testid="shop-gallery-viewer"
           >
             <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 sm:px-5">
               <div className="min-w-0">
-                <Dialog.Title className="truncate text-sm font-semibold sm:text-base">
+                <Dialog.Title className="truncate text-base font-semibold sm:text-lg">
                   {design.name}
                 </Dialog.Title>
-                <p className="mt-0.5 text-xs text-white/60">
+                <p className="mt-0.5 text-sm text-white/70">
                   {t(`shop.gallery.${slide}`)} ·{' '}
                   {t('shop.gallery.counter', {
                     current: index + 1,
@@ -232,11 +243,11 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <Dialog.Close
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#111] shadow-sm transition-colors hover:bg-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#101010]"
+                  className="inline-flex h-11 w-11 items-center justify-center text-white transition-opacity hover:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#101010]"
                   aria-label={t('shop.gallery.close')}
                   data-testid="shop-gallery-close"
                 >
-                  <FaTimes className="h-3.5 w-3.5" aria-hidden />
+                  <FaTimes className="h-6 w-6" aria-hidden />
                 </Dialog.Close>
               </div>
             </div>
@@ -285,7 +296,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                         current: slideIndex + 1,
                         total: slides.length,
                       })}
-                      className={`h-14 w-11 overflow-hidden rounded-md border transition-opacity ${
+                      className={`h-16 w-14 overflow-hidden rounded-md border transition-opacity ${
                         slideIndex === index
                           ? 'border-white opacity-100'
                           : 'border-white/30 opacity-60 hover:opacity-100'
@@ -297,7 +308,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                         width={SHOP_IMAGE_WIDTH}
                         height={SHOP_IMAGE_HEIGHT}
                         sizes="44px"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-contain p-0.5"
                       />
                     </button>
                   ))}

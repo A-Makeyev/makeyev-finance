@@ -1188,6 +1188,7 @@ export const he = {
         cta: 'לעיון בקולקציה',
       },
       catalogueHeading: 'כל העיצובים',
+      loading: 'טוען עיצובים...',
       catalogueIntro: 'בחרו עיצוב, מידה וכמות. כל החולצות באותו מחיר.',
       designCount: '{{count}} עיצובים',
       filters: {
@@ -1262,229 +1263,229 @@ export const he = {
       productType: 'חולצת טריקו',
       designs: {
         'are-you-gonna-short-that': {
-          description: 'השאלה שכל מוכר בחסר שומע ברגע הכי לא מתאים, באותיות גדולות על החזה.',
+          description: 'דוב במשקפי שמש, והשאלה מודפסת על החזה.',
         },
         'bear-annihilator': {
-          description: 'התשובה של השוור לכל נר אדום: הדוב לא שורד את ההדפס.',
+          description: 'שוור מסתער על דוב מעל גרף אדום.',
         },
         'bear-extinction': {
-          description: 'התרחיש החלומי של השוור, לכל מי שאי פעם חזה אפס דובים.',
+          description: 'שוור עומד מעל דוב שנפל, סוף לשוק דובי.',
         },
         'bear-inside': {
-          description: 'דוב שנכנס לגור בתיק ולא מתכוון לשלם שכר דירה.',
+          description: 'דוב שמסתתר בתוך התיק, מודפס על החזה.',
         },
         'bets': {
-          description: 'לחלק בתיק שבאופן כן מודה שהוא הימור.',
+          description: 'המילה BETS באותיות מודגשות, לחלק הספקולטיבי של התיק.',
         },
         'bidens-market': {
-          description: 'ברוכים הבאים לאנליסט החדש של השוק, מי שלא מחזיק את הגרף.',
+          description: 'פורטרט של ג\'ו ביידן מעל גרף שוק.',
         },
         'bought-sold': {
-          description: 'העסקה בשלמותה, מקנייה בטוחה ועד מכירה באי רצון, בשתי מילים.',
+          description: 'המילים Bought ו-Sold, סיכום עסקה בשתי מילים.',
         },
         'bought-the-dip': {
-          description: 'למי שתפס את הסכין הנופלת ועדיין מחייך.',
+          description: 'יד תופסת נר אדום שנופל.',
         },
         'buffett-quote': {
-          description: 'הקול הרגוע של האורקל, לארנק שבדיוק צריך אותו.',
+          description: 'פורטרט של וורן באפט עם אחד המשפטים שלו.',
         },
         'bull-and-bear': {
-          description: 'שני הדיירים הקבועים של וול סטריט, סוף סוף פנים מול פנים.',
+          description: 'שוור ודוב עומדים פנים מול פנים.',
         },
         'bull-liquidator': {
-          description: 'שוור במסע חיסולים, למי שראה סקוויז מלמטה ומעדיף לא לזכור.',
+          description: 'שוור מחזיק גרף של חיסול פוזיציות.',
         },
         'bull-vs-bear': {
-          description: 'המאבק הוותיק ביותר בפיננסים, בצבע מלא.',
+          description: 'שוור ודוב זה מול זה, בצבע מלא.',
         },
         'bulls': {
-          description: 'עדר אופטימיסטים, לקראת הפתיחה הירוקה הבאה.',
+          description: 'עדר שוורים רץ על ההדפס.',
         },
         'buy-high-sell-low': {
-          description: 'אסטרטגיית המסחר שאף אחד לא מודה בה, באיור מלא ביטחון.',
+          description: 'גרף שמתאר את עסקת הקנייה בשיא והמכירה בשפל.',
         },
         'buy-low-sell-lower': {
-          description: 'למשקיע שנכנס מוקדם ויצא אפילו מוקדם יותר.',
+          description: 'גרף שקונה נמוך ומוכר אפילו נמוך יותר.',
         },
         'buy-the-dip': {
-          description: 'הוראת הקנייה הנצחית של כל משקיע, מודפסת בזמן שהמחיר עוד ירד.',
+          description: 'המילים Buy the Dip מעל גרף יורד.',
         },
         'community-member': {
-          description: 'קידום משקיע ל\'חבר קהילה\', עם כל הזכויות ובלי אף רווח.',
+          description: 'תג חבר לקהילת השקים.',
         },
         'daddy-jensen': {
-          description: 'פורטרט בג\'קט עור לאיש שמוכר את האתים לכל מי שרודף אחרי ה-AI.',
+          description: 'פורטרט של ג\'נסן הואנג בג\'קט העור שלו.',
         },
         'dead-bear-bounce': {
-          description: 'דוב מת שמנסה עוד קפיצה אחת, למי שהכריז על התחתית מוקדם מדי.',
+          description: 'דוב קופץ בפעם האחרונה על גרף אדום.',
         },
         'diamond-hands': {
-          description: 'אחיזה כל כך חזקה שהגרף ויתר ועזב את החדר.',
+          description: 'שתי ידי יהלום מחזיקות גרף.',
         },
         'do-nothing': {
-          description: 'האסטרטגיה הרווחית ביותר שאף אחד לא מצליח להתמיד בה, כתזכורת יומית.',
+          description: 'המילים Do Nothing, כתזכורת למשקיע.',
         },
         'extreme-fear': {
-          description: 'כשמדד הפחד צריך אזהרה משל עצמו, מודפס על החזה.',
+          description: 'מדד פחד בקריאה קיצונית.',
         },
         'fafo': {
-          description: 'הסיכום הקצר של כל עסקה פזיזה: לגלות בדרך הקשה.',
+          description: 'האותיות FAFO באותיות כבדות.',
         },
         'fries-bag': {
-          description: 'דרישה מהשק שמחכה מספיק זמן לצ\'יפס שלו.',
+          description: 'שק צ\'יפס עם דרישה לתוספת.',
         },
         'fuck-your-portfolio': {
-          description: 'סקירה קצרה של התיק, לכל מי שבדק את היתרה החודש.',
+          description: 'סקירה קצרה של התיק, בשפה פשוטה.',
         },
         'green-candle': {
-          description: 'נר אחד, תקווה אחת, חולצה אחת למאמינים בשוק שנסגר בירוק.',
+          description: 'נר ירוק בודד על גרף כהה.',
         },
         'healthy-pullback': {
-          description: 'השם האופטימי לירידה שעוד לא סיימה לרדת.',
+          description: 'גרף יורד שמוגדר כתיקון בריא.',
         },
         'how-is-trading': {
-          description: 'שאלה מנומסת לתיק שברור שהוא לא עונה.',
+          description: 'השאלה How is trading? מודפסת על החזה.',
         },
         'how-it-started': {
-          description: 'צילום המסך האופטימי, רגע לפני ששאר הסיפור קרה.',
+          description: 'גרף עולה, רגע לפני ששאר הסיפור קרה.',
         },
         'i-thought-stonks-only-go-up': {
-          description: 'השיעור שכל משקיע חדש לומד אחרי השבוע הירוק הראשון, בלי הרגשת הפספוס.',
+          description: 'השיעור הראשון של משקיע חדש, מודפס במלואו.',
         },
         'inverse-cramer': {
-          description: 'מה שתהיה הקריאה, החולצה הזו לוקחת את הצד השני.',
+          description: 'גרף שנע נגד הקריאה.',
         },
         'investing-is-easy': {
-          description: 'השוק פתוח והעיניים עצומות: שגרת היום של לקנות קודם ולקרוא אחר כך.',
+          description: 'טריידר בעיניים עצומות מול שוק פתוח.',
         },
         'its-fucking-over': {
-          description: 'סיכום שוק קצר לסוף של מחזור ארוך מאוד.',
+          description: 'המילים It\'s Fucking Over על החזה.',
         },
         'its-over': {
-          description: 'הפנים של הדוב אחרי הראלי, הורדת הריבית והדוחות הטובים.',
+          description: 'הפנים של דוב בסוף ראלי.',
         },
         'jensun-reborn': {
-          description: 'הקאמבק שאף אחד לא ביקש, חזר לחולצה במקום שבו הוא שייך.',
+          description: 'פורטרט שמש של ג\'נסן הואנג, חזרה על חולצה.',
         },
         'leopold-griffin': {
-          description: 'מחווה למנהל הקרן שגילה את המינוף בדיוק בזמן הלא נכון.',
+          description: 'פורטרט של מנהל הקרן והמינוף שלו.',
         },
         'load-bearing-stocks': {
-          description: 'כשהתיק שלכם הוא התמיכה הקונסטרוקטיבית של השוק, כדאי ללבוש אזהרה.',
+          description: 'גרף שנושא את כל משקל השוק.',
         },
         'meowbe': {
-          description: 'תזכורת לכך שהשקעה ארוכת טווח היא גם המתנה ארוכת טווח, על כותנה.',
+          description: 'חתול שממתין לפוזיציה ארוכת טווח.',
         },
         'money-come-back': {
-          description: 'הודעה לכסף שיצא מהחשבון ולא טרח לשלוח גלויה.',
+          description: 'הודעה שמבקשת מהכסף לחזור.',
         },
         'monke': {
-          description: 'קוף אחד, משימה אחת: להחזיר את הכסף, רצוי לפני הנר הבא.',
+          description: 'קוף במשימה להחזיר את הכסף.',
         },
         'my-bags-are-getting-heavy': {
-          description: 'סחיבת שקי PLTR: משפט לכל מי שהתיק שלו כבד יותר מהתוכנית המקורית.',
+          description: 'טריידר שסחב שק PLTR כבד.',
         },
         'no-crying-in-the-casino': {
-          description: 'חוק בית לכל מי שמהמר בתחפושת של משקיע: להשאיר את הדמעות בחוץ.',
+          description: 'חוק הבית, מודפס לקומת המסחר.',
         },
         'no-crying-in-the-casino-pepe': {
-          description: 'אותו חוק בית, עכשיו עם צפרדע שבטוח לא בוכה.',
+          description: 'אותו חוק בית, עם פפה.',
         },
         'not-a-loss-if-you-dont-sell': {
-          description: 'לא הפסד עד שלא מוכרים, משפט שמקל לקרוא את המספרים האדומים.',
+          description: 'המשפט שמשאיר את המספרים האדומים על המסך.',
         },
         'nuclear-weapon': {
-          description: 'הדפס עם ביטחון מלא ואפס מחלקת ניהול סיכונים.',
+          description: 'תווית אזהרה לפוזיציה גדולה מדי.',
         },
         'one-day-dark': {
-          description: 'יום אחד הגרף יתהפך, לחולצה של הסבלנים.',
+          description: 'חולצה כהה עם הבטחת גרף ליום אחד.',
         },
         'one-day-light': {
-          description: 'אותה הבטחה בגוון בהיר, לאותם סבלנים.',
+          description: 'אותה הבטחה בגוון בהיר.',
         },
         'panic-sell': {
-          description: 'הכפתור המהיר ביותר באפליקציה, מודפס לרגע שבו לוחצים עליו.',
+          description: 'כפתור המכירה בהיסטריה, מודפס בגודל מלא.',
         },
         'pepe-green-candle': {
-          description: 'נר ירוק אחד על מסך אדום, נחגג בעוצמה מלאה.',
+          description: 'פפה חוגג נר ירוק על מסך אדום.',
         },
         'red-light': {
-          description: 'סשן אור אדום לשוק, במרשם ובביטחון מלא.',
+          description: 'סשן אדום בגרף, במרשם ובביטחון מלא.',
         },
         'revenge-trader': {
-          description: 'עסקת הנקמה שמתחילה מיד אחרי שהקודמת נגמרת רע.',
+          description: 'טריידר שחוזר לשוק אחרי יציאה רעה.',
         },
         'scared-bear': {
-          description: 'דוב שראה את הנר הבא ומעדיף לצאת.',
+          description: 'דוב שראה את הנר הבא.',
         },
         'see-chart-below': {
-          description: 'בלי הסברים, רק בקשה מנומסת להסתכל על הגרף למטה.',
+          description: 'בקשה מנומסת לבדוק את הגרף למטה.',
         },
         'sell': {
-          description: 'מילה אחת שכל פוזיציה שומעת בסוף, בדרך כלל קצת מאוחר מדי.',
+          description: 'המילה SELL באותיות מודגשות.',
         },
         'short-squeeze': {
-          description: 'רווח קטן עם נר ענק, למוכר בחסר שנשאר יותר מדי זמן.',
+          description: 'פוזיציית שורט שנלכדה בנר ירוק חד.',
         },
         'shorted-bitcoin': {
-          description: 'למי ששורטט על ביטקוין ולמד בדיוק איך זה בדרך כלל נגמר.',
+          description: 'עסקת שורט על ביטקוין והסוף המוכר שלה.',
         },
         'situational-unawareness': {
-          description: 'טריידר שלא מודע לסיכון, וזה בדרך כלל הרגע שבו הכיף מתחיל.',
+          description: 'טריידר שלא שם לב לסיכון.',
         },
         'stonks-only-go-up': {
-          description: 'הגרף שמצביע רק לכיוון אחד, או לפחות כך זה הרגיש בשיא.',
+          description: 'גרף שמצביע רק למעלה.',
         },
         'stop-loss': {
-          description: 'הקו שהבטחתם לעצמכם לכבד, מודפס במקום שבו רואים אותו.',
+          description: 'קו הסטופ לוס, מודפס במקום שבו רואים אותו.',
         },
         'take-profit': {
-          description: 'הכפתור הנדיר ביותר במסחר, לפני שאתם משכנעים את עצמכם לא ללחוץ.',
+          description: 'כפתור לקיחת הרווח, לפני שמשכנעים את עצמכם לא ללחוץ.',
         },
         'tariff': {
-          description: 'תג מחיר למלחמת הסחר, מודפס בביטחון של כותרת חדשות.',
+          description: 'תג מחיר למלחמת הסחר.',
         },
         'the-trader': {
-          description: 'פורטרט של הטריידר שקורא כל כותרת וישן דרך כל נר.',
+          description: 'פורטרט של טריידר שקורא כותרות.',
         },
         'to-the-moon-charcoal': {
-          description: 'הבטחת הירח בגוון פחם, לאופטימיסט קצת יותר מאופק.',
+          description: 'הבטחת הירח בגוון פחם.',
         },
         'to-the-moon-cream': {
-          description: 'קנבס קרם להבטחה הוותיקה ביותר במסחר: הירח קרוב, הפעם באמת.',
+          description: 'הבטחת הירח על חולצת קרם.',
         },
         'uncle-mojtaba': {
-          description: 'פורטרט משפחתי של הדוד שקנה בשיא ומאז לא מדבר על זה.',
+          description: 'פורטרט משפחתי של הדוד שקנה בשיא.',
         },
         'wall-st-bull-and-bear': {
-          description: 'הפסל המפורסם ביותר בפיננסים, עם שני הצדדים של העסקה משני צדדיו.',
+          description: 'פסל השור והדוב של וול סטריט.',
         },
         'wall-street': {
-          description: 'הרחוב שבו נולד כל בועה ושבו מתה כל תזה.',
+          description: 'שלט רחוב למקום שבו מתחיל השוק.',
         },
         'we-are-bagholders': {
-          description: 'קולאז׳ של כל מי שנשאר להחזיק: דיוקנאות של קהילת השקים היציבה ביותר בשוק.',
+          description: 'פורטרט קבוצתי של קהילת השקים.',
         },
         'we-had-a-good-thing': {
-          description: 'מחווה שקטה לפוזיציה שנראתה כל כך טוב על הנייר.',
+          description: 'הדפס שקט לפוזיציה שנראתה טוב על הנייר.',
         },
         'what-are-your-moves': {
-          description: 'השאלה שמסיימת כל ערב שקט ומתחילה כל רעיון רע.',
+          description: 'השאלה שמתחילה כל שיחת מסחר.',
         },
         'wsb': {
-          description: 'עמוד הבית של קהילת המסחר הממושמעת ביותר באינטרנט, לכאורה.',
+          description: 'הדפס לקהל WallStreetBets.',
         },
         '999-amc': {
-          description: 'מחווה לטיקר שסירב לכל תחזית, ישר מתיק הממים.',
+          description: 'מחווה לטיקר AMC.',
         },
         'a-good-time': {
-          description: 'הסוללה החברתית של כל מפגש שוק, מודפסת כשאלה.',
+          description: 'המילים A Good Time על החזה.',
         },
         'babe-im-already-getting-fucked': {
-          description: 'קומיקס בשתי שורות על תיק שמחזיק חזק מדי את מה שכבר ירד.',
+          description: 'קומיקס בשתי שורות על פוזיציה שכבר ירדה.',
         },
         'bagholder': {
-          description: 'פורטרט שקט של המשקיע שקנה בשיא והפך את זה לאורח חיים.',
+          description: 'פורטרט של המשקיע שקנה בשיא.',
         },
       },
       viewProduct: 'לצפייה במוצר',
@@ -1509,6 +1510,51 @@ export const he = {
         new: 'חדש',
         limited: 'מהדורה מוגבלת',
       },
+      reviews: {
+        heading: 'ביקורות קונים',
+        summaryLabel: 'דירוג הקונים',
+        count_one: 'ביקורת אחת',
+        count_other: '{{count}} ביקורות',
+        noReviews: 'עוד אין ביקורות על העיצוב הזה.',
+        beFirst: 'אפשר לכתוב את הביקורת הראשונה אחרי רכישה.',
+        writeReview: 'כתיבת ביקורת',
+        editReview: 'עריכת הביקורת',
+        deleteReview: 'מחיקת הביקורת',
+        cancel: 'ביטול',
+        ratingLabel: 'דירוג',
+        stars: '{{count}} כוכבים',
+        ratingValue: '{{rating}} מתוך 5 כוכבים',
+        titleLabel: 'כותרת (לא חובה)',
+        titlePlaceholder: 'לדוגמה: איכות מצוינת',
+        bodyLabel: 'הביקורת שלכם (לא חובה)',
+        bodyPlaceholder: 'איך החולצה מרגישה, איך ההדפס ואיך המידה?',
+        characters: '{{count}} / {{max}}',
+        submit: 'שליחת הביקורת',
+        save: 'שמירת השינויים',
+        deleteConfirm: 'למחוק את הביקורת? הפעולה אינה ניתנת לביטול.',
+        signInHint: 'כדי לכתוב ביקורת צריך להתחבר לחשבון.',
+        signIn: 'התחברות',
+        verifiedOnly: 'רק קונים עם הזמנה ששולמה יכולים לכתוב ביקורת.',
+        verifiedBuyer: 'רכישה מאומתת',
+        yourReview: 'הביקורת שלכם',
+        edited: 'נערכה',
+        hiddenReview: 'הביקורת הזו הוסתרה על ידי מנהל ולא מוצגת בחנות.',
+        deletedAccount: 'חשבון שנמחק',
+        distribution: 'התפלגות הדירוגים',
+        distributionRow: '{{stars}} כוכבים: {{count}} ביקורות',
+        loading: 'טוען ביקורות...',
+        loadError: 'לא הצלחנו לטעון את הביקורות.',
+        retry: 'ניסיון נוסף',
+        errors: {
+          blocked: 'הביקורת נחסמה על ידי סינון התוכן. נסחו אותה מחדש.',
+          already_reviewed: 'כבר כתבתם ביקורת על העיצוב הזה.',
+          not_eligible: 'אפשר לכתוב ביקורת רק אחרי רכישה ששולמה.',
+          rate_limited: 'נשלחו יותר מדי ביקורות. נסו שוב בעוד דקה.',
+          invalid: 'צריך לבחור דירוג בין 1 ל-5.',
+          not_found: 'הביקורת לא נמצאה.',
+          unavailable: 'השליחה נכשלה. נסו שוב.',
+        },
+      },
       relatedTitle: 'עוד עיצובים',
       backToShop: 'חזרה לחנות',
       sizeLabel: 'מידה',
@@ -1526,7 +1572,7 @@ export const he = {
       discount: {
         label: 'קוד הנחה',
         placeholder: 'הקלידו קוד',
-        apply: 'החלה',
+        apply: 'אישור',
         applied: 'קוד שהוחל:',
         remove: 'הסרת הקוד',
         invalidCode: 'הקוד יכול להכיל אותיות באנגלית, ספרות ומקפים, 2 עד 32 תווים.',
@@ -1602,7 +1648,7 @@ export const he = {
         invalid: 'הקישור אינו תקין או שפג תוקפו.',
         noSoldOut: 'אף אחד מהעיצובים השמורים לא אזל כרגע.',
       },
-      profileShopTitle: 'החנות שלי',
+      profileShopTitle: 'המוצרים השמורים',
       profileShopIntro: 'המועדפים והעגלה נשמרים בדפדפן הזה ומחוברים לפרופיל שלכם.',
       profileWishlistLink: 'מועדפים',
       profileBagLink: 'עגלה',
@@ -1830,6 +1876,34 @@ export const he = {
             not_found: 'הקוד לא נמצא.',
             error: 'הפעולה נכשלה. נסו שוב.',
           },
+        },
+        reviews: {
+          metaTitle: 'ביקורות קונים | Makeyev Finance',
+          title: 'ביקורות קונים',
+          intro:
+            'ביקורות מאומתות של קונים. אפשר להסתיר ביקורת מהחנות או למחוק אותה בלי לאבד את ההיסטוריה.',
+          empty: 'אין ביקורות בסטטוס הזה.',
+          statusFilter: 'סטטוס',
+          allStatuses: 'כל הסטטוסים',
+          statuses: {
+            published: 'פורסמה',
+            hidden: 'מוסתרת',
+            deleted: 'נמחקה',
+          },
+          product: 'עיצוב',
+          buyer: 'קונה',
+          rating: 'דירוג',
+          review: 'הביקורת',
+          created: 'נכתבה',
+          hiddenBy: 'הוסתרה על ידי',
+          reason: 'סיבה (לא חובה)',
+          hide: 'הסתרה',
+          unhide: 'החזרה לחנות',
+          delete: 'מחיקה',
+          deleteConfirm: 'למחוק את הביקורת? הטקסט יוסר מהחנות.',
+          backToOrders: 'חזרה להזמנות',
+          count: 'ביקורות ({{count}})',
+          noText: 'בלי טקסט.',
         },
         metaTitle: 'הזמנות החנות | Makeyev Finance',
         title: 'הזמנות החנות',

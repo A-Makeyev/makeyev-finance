@@ -114,22 +114,22 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
   }
 
   return (
-    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
-      <div className="mx-auto w-full max-w-[1000px] px-4 sm:px-6">
+    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+      <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6">
         <Link
           to="/shop"
-          className="mt-8 inline-flex text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+          className="mt-8 inline-flex text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
           data-testid="shop-all-designs-link"
         >
           {t('shop.nav.all')}
         </Link>
-        <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink" data-testid="shop-bag-title">
+        <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink" data-testid="shop-bag-title">
           {t('shop.bagTitle')}
         </h1>
 
         {canceled && (
           <p
-            className="mt-5 rounded-xl border border-line-soft bg-surface-soft px-4 py-3 text-sm text-ink"
+            className="mt-5 rounded-xl border border-line-soft bg-surface-soft px-4 py-3 text-base text-ink"
             role="status"
             data-testid="shop-canceled"
           >
@@ -149,23 +149,23 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
               >
                 <FaShoppingBag className="h-6 w-6" />
               </span>
-              <p className="mt-4 text-lg font-semibold text-ink">{t('shop.bagEmpty')}</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">
+              <p className="mt-4 text-xl font-semibold text-ink">{t('shop.bagEmpty')}</p>
+              <p className="mx-auto mt-1 max-w-sm text-base text-ink-muted">
                 {t('shop.bagEmptyHint')}
               </p>
               <Link
                 to="/shop"
-                className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90"
+                className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-base font-semibold text-surface-card transition-colors hover:bg-ink/90"
               >
                 {t('shop.bagEmptyCta')}
               </Link>
             </div>
 
             <section className="mt-12">
-              <h2 className="text-lg font-bold tracking-tight text-ink">
+              <h2 className="text-xl font-bold tracking-tight text-ink">
                 {t('shop.bagSuggestions')}
               </h2>
-              <ul className="mt-5 grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-6">
+              <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">
                 {designs.slice(0, 4).map((design) => (
                   <li key={design.slug}>
                     <ProductCard design={design} unitPrice={unitPrice} />
@@ -175,32 +175,61 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
             </section>
           </>
         ) : (
-          <div className="mt-6 grid gap-8 lg:grid-cols-[1.4fr_0.6fr]">
+          <div className="mt-7 grid gap-10 lg:grid-cols-[1.45fr_0.55fr]">
             <ul className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface-card px-5">
               {state.cart.map((line) => {
                 const design = findDesign(line.productId)
                 if (!design) return null
                 const lineUnitPrice = design.unitPrice ?? unitPrice
+                const lineCompareAtPrice = design.compareAtPrice ?? null
+                const linePercentOff = design.percentOff ?? null
                 return (
-                  <li key={`${line.productId}:${line.size}`} className="flex gap-4 py-5" data-testid="shop-bag-line">
-                    <Image
-                      src={design.gallery[0]}
-                      alt={design.name}
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="96px"
-                      className="aspect-[4/5] w-24 shrink-0 rounded-xl border border-line-soft object-contain"
-                    />
+                  <li key={`${line.productId}:${line.size}`} className="flex gap-5 py-6" data-testid="shop-bag-line">
+                    <Link
+                      to={`/shop/products/${design.slug}`}
+                      className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      aria-label={t('shop.viewProductNamed', { design: design.name })}
+                    >
+                      <Image
+                        src={design.gallery[0]}
+                        alt={design.name}
+                        width={SHOP_IMAGE_WIDTH}
+                        height={SHOP_IMAGE_HEIGHT}
+                        sizes="128px"
+                        className="shop-image-glass aspect-[4/5] w-32 rounded-xl border border-line-soft object-contain"
+                      />
+                    </Link>
                     <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="text-sm font-semibold text-ink">{design.name}</p>
-                          <p className="mt-0.5 text-xs text-ink-muted">
+                          <Link
+                            to={`/shop/products/${design.slug}`}
+                            className="block text-lg font-semibold text-ink underline-offset-4 hover:underline"
+                          >
+                            {design.name}
+                          </Link>
+                          <p className="mt-1 text-base text-ink-muted">
                             {t('shop.sizeLabel')}: <span dir="ltr">{line.size}</span>
                           </p>
                           {lineUnitPrice !== null && (
-                            <p className="mt-0.5 text-xs text-ink-muted">
-                              {formatCurrency(lineUnitPrice)} {t('shop.each')}
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-ink-muted">
+                              <span>
+                                {formatCurrency(lineUnitPrice)} {t('shop.each')}
+                              </span>
+                              {lineCompareAtPrice !== null && (
+                                <span
+                                  className="line-through"
+                                  data-testid="shop-bag-compare-price"
+                                >
+                                  <span className="sr-only">{t('shop.priceWas')} </span>
+                                  {formatCurrency(lineCompareAtPrice)}
+                                </span>
+                              )}
+                              {linePercentOff !== null && (
+                                <span className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold text-[var(--shop-page)]">
+                                  {t('shop.percentOff', { percent: linePercentOff })}
+                                </span>
+                              )}
                             </p>
                           )}
                         </div>
@@ -224,7 +253,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                           >
                             <FaMinus className="h-3 w-3" aria-hidden />
                           </button>
-                          <span className="min-w-[28px] text-center text-sm font-semibold text-ink" data-testid="shop-bag-quantity">
+                          <span className="min-w-[28px] text-center text-base font-semibold text-ink" data-testid="shop-bag-quantity">
                             {line.quantity}
                           </span>
                           <button
@@ -238,7 +267,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                           </button>
                         </div>
                         {lineUnitPrice !== null && (
-                          <p className="text-sm font-semibold text-ink">
+                          <p className="text-lg font-semibold text-ink">
                             {formatCurrency(lineUnitPrice * line.quantity)}
                           </p>
                         )}
@@ -249,7 +278,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
               })}
             </ul>
 
-            <aside className="h-fit rounded-2xl border border-line-soft bg-surface-card p-5">
+            <aside className="h-fit rounded-2xl border border-line-soft bg-surface-card p-6">
               <div className="mb-4">
                 <ShopCheckoutForm
                   defaultEmail={buyerEmail}
@@ -267,7 +296,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                   onRemove={() => setDiscountCode(null)}
                 />
               </div>
-              <dl className="space-y-2 text-sm">
+              <dl className="space-y-2.5 text-base">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>
                   <dd className="font-medium text-ink">{units}</dd>
@@ -298,7 +327,10 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 </div>
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
                   <dt className="font-semibold text-ink">{t('shop.totalLabel')}</dt>
-                  <dd className="font-bold text-ink" data-testid="shop-bag-total">
+                  <dd
+                    className="font-bold text-[var(--shop-accent)]"
+                    data-testid="shop-bag-total"
+                  >
                     {preview !== null
                       ? formatCurrency(preview.total)
                       : total === null
@@ -309,7 +341,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
               </dl>
 
               {error && (
-                <p className="mt-3 text-sm text-danger" role="alert" data-testid="shop-bag-error">
+                <p className="mt-3 text-base text-danger" role="alert" data-testid="shop-bag-error">
                   {error}
                 </p>
               )}
@@ -318,7 +350,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 type="button"
                 onClick={startCheckout}
                 disabled={pending || !paypalReady || !hasPricing}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-sm font-semibold text-[#111] hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-5 py-3 text-base font-semibold text-[#111] hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
                 data-testid="shop-bag-checkout"
               >
                 {pending ? (
@@ -332,7 +364,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
               </button>
               {(!paypalReady || !hasPricing) && (
                 <p
-                  className="mt-2 text-center text-xs text-ink-muted"
+                  className="mt-2 text-center text-sm text-ink-muted"
                   role="status"
                   data-testid="shop-bag-unavailable"
                 >
@@ -341,7 +373,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
               )}
               <Link
                 to="/shop"
-                className="mt-4 inline-flex text-xs font-semibold text-ink underline-offset-4 hover:underline"
+                className="mt-4 inline-flex text-sm font-semibold text-ink underline-offset-4 hover:underline"
               >
                 {t('shop.continueShopping')}
               </Link>

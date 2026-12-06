@@ -65,7 +65,7 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
+      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
         active
           ? 'border-ink bg-ink text-surface-card'
           : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
@@ -74,7 +74,7 @@ function FilterChip({
       {swatch && (
         <span
           aria-hidden
-          className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/15"
+          className="h-3 w-3 shrink-0 rounded-full ring-1 ring-[var(--shop-swatch-ring)]"
           style={{ backgroundColor: swatch }}
         />
       )}
@@ -89,6 +89,12 @@ interface ShopCatalogueProps {
   stock?: Record<ShopSize, number> | null
   /** A theme landing page: the theme is fixed and its chips are hidden. */
   lockedTheme?: ShopTheme
+  /**
+   * The rotating hero pool, selected on the server so the first render and
+   * hydration use the same designs. When omitted, the featured design plus
+   * the next catalogue designs are used, with no client-side reshuffle.
+   */
+  heroDesigns?: readonly ShopDesign[]
 }
 
 /**
@@ -103,12 +109,23 @@ export function ShopCatalogue({
   unitPrice,
   stock = null,
   lockedTheme,
+  heroDesigns,
 }: ShopCatalogueProps) {
   const { t, i18n } = useTranslation()
   const [filters, setFilters] = useState<ShopFilters>(
     lockedTheme ? { ...EMPTY_SHOP_FILTERS, theme: lockedTheme } : EMPTY_SHOP_FILTERS,
   )
   const [page, setPage] = useState(1)
+  const [heroStep, setHeroStep] = useState(0)
+  // The server picks the rotating pool once per request. Starting from that
+  // exact list keeps loading and hydration on the same image: selecting a
+  // second random pool here used to flash the hero on every reload.
+  const [heroPool] = useState<ShopDesign[]>(() => {
+    if (heroDesigns && heroDesigns.length > 0) return heroDesigns.slice()
+    const lead = pickShopHero(catalogue)
+    if (!lead) return []
+    return [lead, ...catalogue.filter((design) => design.slug !== lead.slug)].slice(0, 5)
+  })
 
   // Read the deep link after hydration, then follow back/forward. A theme page
   // always reapplies its own theme even if the URL names another one.
@@ -157,7 +174,9 @@ export function ShopCatalogue({
     i18n.language,
   )
   const filtered = hasShopFilters(filters)
-  const featured = pickShopHero(catalogue)
+  // The hero rotates through the server-selected designs, front and back
+  // together, every 10 seconds. All slides are stacked so the swap is a
+  // crossfade rather than a blank frame while a new photo loads.
   const totalPages = Math.max(1, Math.ceil(designs.length / PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const visibleDesigns = designs.slice(
@@ -168,12 +187,21 @@ export function ShopCatalogue({
   const PagePreviousIcon = rtl ? FaChevronRight : FaChevronLeft
   const PageNextIcon = rtl ? FaChevronLeft : FaChevronRight
 
+  useEffect(() => {
+    if (heroPool.length < 2) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = window.setInterval(() => {
+      setHeroStep((step) => step + 1)
+    }, 10_000)
+    return () => window.clearInterval(timer)
+  }, [heroPool.length])
+
   function resetFilters() {
     commitFilters(EMPTY_SHOP_FILTERS, 'push')
   }
 
   return (
-    <main className="below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         {lockedTheme ? (
           <section className="mt-8 max-w-2xl" data-testid="shop-theme-intro">
@@ -182,7 +210,7 @@ export function ShopCatalogue({
                 second strip above the collection. */}
             <Link
               to="/shop"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
               data-testid="shop-all-designs-link"
             >
               {rtl ? (
@@ -192,7 +220,7 @@ export function ShopCatalogue({
               )}
               {t('shop.nav.all')}
             </Link>
-            <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.3em] text-ink-muted">
+            <p className="mt-5 text-xs font-bold uppercase tracking-[0.3em] text-ink-muted">
               {t('shop.themesLabel')}
             </p>
             <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
@@ -208,45 +236,59 @@ export function ShopCatalogue({
         // wide screens the photo tucks slightly under the copy column.
                 <section className="mt-6" data-testid="shop-hero">
           <div className="relative flex min-h-[440px] items-center overflow-hidden rounded-3xl md:min-h-[560px]">
-            {featured && (
-              <>
-                {featured.gallery[1] && (
-                  <Image
-                    src={featured.gallery[1]}
-                    alt=""
-                    aria-hidden
-                    width={SHOP_IMAGE_WIDTH}
-                    height={SHOP_IMAGE_HEIGHT}
-                    sizes="100vw"
-                    className="shop-hero-stack-shirt"
-                  />
-                )}
-                <Link
-                  to={`/shop/products/${featured.slug}`}
-                  className="shop-hero-shirt-link"
-                  aria-label={featured.name}
-                  data-testid="shop-hero-link"
+            {heroPool.map((design, index) => {
+              const active = index === heroStep % Math.max(1, heroPool.length)
+              return (
+                <div
+                  key={design.slug}
+                  aria-hidden={!active}
+                  className={`absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none ${
+                    active ? 'opacity-100' : 'pointer-events-none opacity-0'
+                  }`}
                 >
-                  <Image
-                    src={featured.gallery[0]}
-                    alt={featured.name}
-                    width={SHOP_IMAGE_WIDTH}
-                    height={SHOP_IMAGE_HEIGHT}
-                    sizes="100vw"
-                    priority
-                    className="h-full w-full rotate-[10deg] scale-95 object-contain"
-                  />
-                </Link>
-              </>
-            )}
+                  {design.gallery[1] && (
+                    <Image
+                      src={design.gallery[1]}
+                      alt=""
+                      aria-hidden
+                      width={SHOP_IMAGE_WIDTH}
+                      height={SHOP_IMAGE_HEIGHT}
+                      sizes="100vw"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      className="shop-hero-stack-shirt"
+                    />
+                  )}
+                  <Link
+                    to={`/shop/products/${design.slug}`}
+                    className="shop-hero-shirt-link"
+                    aria-label={design.name}
+                    data-testid={active ? 'shop-hero-link' : undefined}
+                    tabIndex={active ? 0 : -1}
+                  >
+                    <Image
+                      src={design.gallery[0]}
+                      alt={active ? design.name : ''}
+                      width={SHOP_IMAGE_WIDTH}
+                      height={SHOP_IMAGE_HEIGHT}
+                      sizes="100vw"
+                      priority={index === 0}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      className={`h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
+                        rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
+                      }`}
+                    />
+                  </Link>
+                </div>
+              )
+            })}
             <div className="relative z-10 flex h-full w-full items-center px-4 py-8 sm:px-6">
-              <div className="flex w-full -rotate-6 translate-y-12 flex-col items-start text-start ms-4 sm:ms-8 md:w-1/2">
+              <div className="flex w-full -rotate-6 translate-y-20 flex-col items-start text-start ms-4 sm:ms-12 md:w-1/2">
                 <h1 className="shop-hero-title whitespace-nowrap text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl">
                   {t('shop.hero.title')}
                 </h1>
                 <a
                   href="#collection"
-                  className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-sm font-semibold text-surface-card ring-1 ring-ink/10 transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
+                  className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-base font-semibold text-surface-card ring-1 ring-ink/10 transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
                   data-testid="shop-hero-cta"
                 >
                   {t('shop.hero.cta')}
@@ -263,24 +305,18 @@ export function ShopCatalogue({
               <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                 {t('shop.catalogueHeading')}
               </h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-muted">
-                {t('shop.catalogueIntro')}
-              </p>
             </div>
-            <p className="text-xs font-medium text-ink-muted">
-              {t('shop.designCount', { count: catalogue.length })}
-            </p>
           </div>
 
           <div
-            className="mt-6 rounded-2xl border border-line-soft p-4 sm:p-5"
+            className="shop-tile-surface mt-6 rounded-2xl border border-line-strong p-4 sm:p-5"
             data-testid="shop-filters"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p className="text-sm font-semibold text-ink">{t('shop.filters.title')}</p>
+              <p                   className="text-base font-semibold text-ink">{t('shop.filters.title')}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p
-                  className="text-xs text-ink-muted"
+                  className="text-sm text-ink-muted"
                   role="status"
                   aria-live="polite"
                   data-testid="shop-filter-count"
@@ -290,7 +326,7 @@ export function ShopCatalogue({
                     total: catalogue.length,
                   })}
                 </p>
-                <label className="relative inline-flex items-center text-xs text-ink-muted">
+                <label className="relative inline-flex items-center text-sm text-ink-muted">
                   <span className="sr-only">{t('shop.filters.sortLabel')}</span>
                   <select
                     value={filters.sort}
@@ -300,7 +336,7 @@ export function ShopCatalogue({
                         'push',
                       )
                     }
-                    className="appearance-none rounded-full border border-line-strong bg-surface-card py-1.5 pe-5 ps-3 text-xs font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
+                    className="appearance-none rounded-full border border-line-strong bg-surface-card py-1.5 pe-5 ps-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
                     data-testid="shop-sort"
                   >
                     <option value="curated">{t('shop.filters.sortCurated')}</option>
@@ -315,7 +351,7 @@ export function ShopCatalogue({
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="text-xs font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
+                    className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
                     data-testid="shop-filter-clear"
                   >
                     {t('shop.filters.clear')}
@@ -348,7 +384,7 @@ export function ShopCatalogue({
                 placeholder={t('shop.filters.searchPlaceholder')}
                 autoComplete="off"
                 aria-controls="shop-grid"
-                className="w-full rounded-full border border-line-strong bg-surface-card py-2.5 pe-10 ps-10 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card [&::-webkit-search-cancel-button]:appearance-none"
+                className="w-full rounded-full border border-line-strong bg-surface-card py-2.5 pe-10 ps-10 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card [&::-webkit-search-cancel-button]:appearance-none"
                 data-testid="shop-search"
               />
               {filters.query !== '' && (
@@ -366,7 +402,7 @@ export function ShopCatalogue({
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <fieldset className="min-w-0">
-                <legend className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                   {t('shop.filters.colour')}
                 </legend>
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -393,7 +429,7 @@ export function ShopCatalogue({
 
               {!lockedTheme && (
                 <fieldset className="min-w-0">
-                  <legend className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+                  <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                     {t('shop.filters.theme')}
                   </legend>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -424,7 +460,7 @@ export function ShopCatalogue({
             <>
             <ul
               id="shop-grid"
-              className="mt-7 grid grid-cols-3 gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-6"
+              className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
               data-testid="shop-grid"
             >
               {visibleDesigns.map((design) => (
@@ -449,7 +485,7 @@ export function ShopCatalogue({
                 >
                   <PagePreviousIcon className="h-3.5 w-3.5" aria-hidden />
                 </button>
-                <span className="text-xs font-medium text-ink-muted" aria-live="polite">
+                <span className="text-sm font-medium text-ink-muted" aria-live="polite">
                   {t('shop.filters.page', { page: currentPage, pages: totalPages })}
                 </span>
                 <button
@@ -477,13 +513,13 @@ export function ShopCatalogue({
                 <FaSearch className="h-5 w-5" />
               </span>
               <p className="mt-4 text-base font-semibold text-ink">{t('shop.filters.empty')}</p>
-              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-muted">
+              <p className="mx-auto mt-2 max-w-md text-base leading-relaxed text-ink-muted">
                 {t('shop.filters.emptyHint')}
               </p>
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90"
+                className="mt-5 inline-flex rounded-full bg-ink px-5 py-2.5 text-base font-semibold text-surface-card transition-colors hover:bg-ink/90"
                 data-testid="shop-filter-empty-clear"
               >
                 {t('shop.filters.clear')}

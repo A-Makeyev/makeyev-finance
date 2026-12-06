@@ -403,12 +403,20 @@ export function AdminProducts({ products }: { products: AdminProductView[] }) {
               {t('shop.admin.products.intro')}
             </p>
           </div>
-          <Link
-            to={isEnglish ? '/en/admin/orders' : '/admin/orders'}
-            className={SECONDARY_BUTTON_CLASS}
-          >
-            {t('shop.admin.products.backToOrders')}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to={isEnglish ? '/en/admin/reviews' : '/admin/reviews'}
+              className={SECONDARY_BUTTON_CLASS}
+            >
+              {t('shop.admin.reviews.title')}
+            </Link>
+            <Link
+              to={isEnglish ? '/en/admin/orders' : '/admin/orders'}
+              className={SECONDARY_BUTTON_CLASS}
+            >
+              {t('shop.admin.products.backToOrders')}
+            </Link>
+          </div>
         </div>
 
         <CreateProduct labels={labels} />

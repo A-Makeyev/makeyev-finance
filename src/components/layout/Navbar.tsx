@@ -23,7 +23,6 @@ import { authClient } from '@/lib/auth-client'
 import { HOVER_CLOSE_DELAY_MS } from '@/lib/timings'
 import { navStartsSolid } from '@/lib/siteChrome'
 import { CalculatorNav } from './CalculatorNav'
-import { ShopWishlistNav } from '@/features/shop/ShopWishlistNav'
 import { ShopNavActions } from '@/features/shop/ShopNavActions'
 
 const NAV_ITEMS = [
@@ -66,7 +65,6 @@ export function Navbar({
   // the language and theme switches must never wait on an auth request.
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const pathname = usePathname()
-  const isShopRoute = pathname === '/shop' || pathname.startsWith('/shop/')
   const router = useRouter()
   const scrolled = useScrolled()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -261,6 +259,7 @@ export function Navbar({
         menuOpen && 'menu-open',
         indexesVisible && !menuOpen && 'adjust-nav',
         marketsVisible && !menuOpen && 'adjust-markets',
+        pathname === '/profile' && 'nav-profile',
         marketsVisible && !menuOpen && indexesMissing && 'no-indexes',
         // Only off the top slab: the items follow the slab (see the note
         // above), and the top one is the shared dark glass in both themes.
@@ -332,7 +331,7 @@ export function Navbar({
           sheet, now links + socials only, slides down behind it. The language
           switch used to sit here too; it is now a row in the account menu. */}
         <ul className="nav-bar-controls" data-testid="nav-bar-controls">
-          {isShopRoute ? <ShopNavActions /> : <ShopWishlistNav />}
+          <ShopNavActions />
           {/* Account control. The menu (language and colour mode included) is
                 always rendered, so site preferences stay usable even while the
                 session lookup is slow or failing. While that lookup is in

@@ -271,6 +271,12 @@ export function AdminDiscounts({ discounts }: { discounts: AdminDiscountView[] }
               {t('shop.admin.products.title')}
             </Link>
             <Link
+              to={isEnglish ? '/en/admin/reviews' : '/admin/reviews'}
+              className={SECONDARY_BUTTON_CLASS}
+            >
+              {t('shop.admin.reviews.title')}
+            </Link>
+            <Link
               to={isEnglish ? '/en/admin/orders' : '/admin/orders'}
               className={SECONDARY_BUTTON_CLASS}
             >

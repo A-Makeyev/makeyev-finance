@@ -1,0 +1,308 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MongoClient, ObjectId, type Db } from 'mongodb'
+import { MongoMemoryServer } from 'mongodb-memory-server'
+import {
+  isReviewableShopOrder,
+  summarizeShopRatings,
+} from '@/features/shop/reviews'
+import {
+  reviewTextForModeration,
+  shopReviewInputSchema,
+} from '@/server/shop/reviewSchema'
+
+const database = vi.hoisted(() => ({ db: null as Db | null }))
+vi.mock('@/server/auth/mongo', () => ({ getDb: async () => database.db! }))
+
+import {
+  createShopReview,
+  deleteShopReview,
+  getShopReviewPage,
+  getShopReviewSummaries,
+  hideShopReview,
+  hideShopReviewsForOrder,
+  listAdminShopReviews,
+  softDeleteShopReview,
+  unhideShopReview,
+  updateShopReview,
+} from '@/server/shop/reviews'
+import { findReviewableShopOrder } from '@/server/shop/repo'
+
+const PRODUCT = 'bear-annihilator'
+const OTHER_PRODUCT = 'bear-extinction'
+const USER = '507f1f77bcf86cd799439011'
+const OTHER_USER = '507f1f77bcf86cd799439012'
+
+let mongo: MongoMemoryServer
+let client: MongoClient
+
+async function insertPaidOrder(
+  referenceId: string,
+  userId: string | null,
+  productId = PRODUCT,
+  refundId: string | null = null,
+) {
+  const now = new Date()
+  await database.db!.collection('shop_orders').insertOne({
+    referenceId,
+    paypalOrderId: `paypal-${referenceId}`,
+    paypalCaptureId: `capture-${referenceId}`,
+    userId,
+    items: [{ productId, size: 'M', quantity: 1, unitPrice: 129 }],
+    shipping: 25,
+    total: 154,
+    currency: 'ILS',
+    status: 'paid',
+    stockReserved: 1,
+    holdExpiresAt: null,
+    ...(refundId ? { refundId } : {}),
+    buyerEmail: 'buyer@example.test',
+    shippingAddress: null,
+    createdAt: now,
+    paidAt: now,
+  })
+}
+
+beforeAll(async () => {
+  mongo = await MongoMemoryServer.create()
+  client = await new MongoClient(mongo.getUri()).connect()
+  database.db = client.db('shop-reviews-test')
+}, 120_000)
+
+beforeEach(async () => {
+  await database.db!.collection('shop_reviews').deleteMany({})
+  await database.db!.collection('shop_orders').deleteMany({})
+  await database.db!.collection('user').deleteMany({})
+  await database.db!.collection('user').insertOne({ _id: new ObjectId(USER) })
+})
+
+afterAll(async () => {
+  await client?.close()
+  await mongo?.stop()
+})
+
+describe('review aggregates', () => {
+  it('rounds the average once and keeps the whole distribution', () => {
+    const summary = summarizeShopRatings({ '1': 1, '3': 1, '5': 2 })
+    expect(summary.count).toBe(4)
+    expect(summary.average).toBe(3.5)
+    expect(summary.distribution).toEqual({ '1': 1, '2': 0, '3': 1, '4': 0, '5': 2 })
+  })
+
+  it('returns a zero aggregate for no reviews and clamps bad counts', () => {
+    expect(summarizeShopRatings({})).toEqual({
+      average: 0,
+      count: 0,
+      distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+    })
+    expect(summarizeShopRatings({ '5': -2, '4': -1 }).count).toBe(0)
+  })
+
+  it('group-reads summaries for several products', async () => {
+    await insertPaidOrder('order-a', USER)
+    await insertPaidOrder('order-b', OTHER_USER)
+    await createShopReview(PRODUCT, USER, 'order-a', { name: 'A', image: null }, {
+      rating: 5,
+      title: '',
+      body: '',
+    })
+    await createShopReview(
+      OTHER_PRODUCT,
+      OTHER_USER,
+      'order-b',
+      { name: 'B', image: null },
+      { rating: 2, title: '', body: '' },
+    )
+
+    const summaries = await getShopReviewSummaries([PRODUCT, OTHER_PRODUCT, 'missing'])
+    expect(summaries.get(PRODUCT)?.average).toBe(5)
+    expect(summaries.get(OTHER_PRODUCT)?.average).toBe(2)
+    expect(summaries.get('missing')?.count).toBe(0)
+  })
+})
+
+describe('purchase eligibility', () => {
+  it('accepts only a paid, unrefunded order for the same buyer and design', () => {
+    const base = {
+      userId: USER,
+      status: 'paid',
+      items: [{ productId: PRODUCT }],
+    }
+    expect(isReviewableShopOrder(base, USER, PRODUCT)).toBe(true)
+    expect(isReviewableShopOrder({ ...base, status: 'created' }, USER, PRODUCT)).toBe(false)
+    expect(isReviewableShopOrder({ ...base, refundId: 'refund-1' }, USER, PRODUCT)).toBe(false)
+    expect(isReviewableShopOrder({ ...base, userId: null }, USER, PRODUCT)).toBe(false)
+    expect(isReviewableShopOrder(base, OTHER_USER, PRODUCT)).toBe(false)
+    expect(isReviewableShopOrder(base, USER, OTHER_PRODUCT)).toBe(false)
+  })
+
+  it('finds the paid order only while it is unrefunded', async () => {
+    await insertPaidOrder('order-a', USER)
+    expect(await findReviewableShopOrder(USER, PRODUCT)).toEqual({
+      referenceId: 'order-a',
+    })
+
+    await database.db!.collection('shop_orders').updateOne(
+      { referenceId: 'order-a' },
+      { $set: { refundId: 'refund-1' } },
+    )
+    expect(await findReviewableShopOrder(USER, PRODUCT)).toBeNull()
+  })
+})
+
+describe('review repository', () => {
+  it('creates one review, rejects a duplicate and exposes eligibility', async () => {
+    await insertPaidOrder('order-a', USER)
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: 'Great', body: 'Fits well.' },
+    )
+    expect(created.ok).toBe(true)
+
+    const page = await getShopReviewPage(PRODUCT, USER)
+    expect(page.eligible).toBe(true)
+    expect(page.signedIn).toBe(true)
+    expect(page.ownReview?.title).toBe('Great')
+    expect(page.summary.count).toBe(1)
+    expect(page.reviews).toHaveLength(1)
+
+    const duplicate = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 1, title: '', body: '' },
+    )
+    expect(duplicate).toEqual({ ok: false, reason: 'already_reviewed' })
+  })
+
+  it('lets a buyer delete and then submit a new review', async () => {
+    await insertPaidOrder('order-a', USER)
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 4, title: '', body: 'Good.' },
+    )
+    if (!created.ok) throw new Error('review was not created')
+
+    expect(await deleteShopReview(created.review.id, USER)).toBe(true)
+    expect((await getShopReviewPage(PRODUCT, USER)).ownReview).toBeNull()
+    expect((await getShopReviewPage(PRODUCT, USER)).summary.count).toBe(0)
+
+    const again = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 2, title: '', body: 'Changed my mind.' },
+    )
+    expect(again.ok).toBe(true)
+    expect((await getShopReviewPage(PRODUCT, USER)).summary.count).toBe(1)
+  })
+
+  it('edits only the owner review and re-moderates at the route layer', async () => {
+    await insertPaidOrder('order-a', USER)
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 3, title: '', body: 'Okay.' },
+    )
+    if (!created.ok) throw new Error('review was not created')
+
+    expect(
+      await updateShopReview(created.review.id, USER, {
+        rating: 5,
+        title: 'Updated',
+        body: 'Better after a wash.',
+      }),
+    ).toBe(true)
+    expect(
+      await updateShopReview(created.review.id, OTHER_USER, {
+        rating: 1,
+        title: '',
+        body: 'Not mine.',
+      }),
+    ).toBe(false)
+    expect((await getShopReviewPage(PRODUCT, USER)).summary.average).toBe(5)
+  })
+
+  it('hides reviews for a refunded order and excludes them from public reads', async () => {
+    await insertPaidOrder('order-a', USER)
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: '', body: '' },
+    )
+    if (!created.ok) throw new Error('review was not created')
+
+    expect(await hideShopReviewsForOrder('order-a')).toBe(1)
+    const page = await getShopReviewPage(PRODUCT, USER)
+    expect(page.summary.count).toBe(0)
+    expect(page.reviews).toHaveLength(0)
+    expect(page.ownReview?.hidden).toBe(true)
+    // Refund hiding is final; an admin restore cannot put it back in the shop.
+    if (!created.ok) throw new Error('review was not created')
+    expect(await unhideShopReview(created.review.id)).toBe(false)
+
+    // A repeat refund reconciliation is idempotent.
+    expect(await hideShopReviewsForOrder('order-a')).toBe(0)
+  })
+
+  it('supports admin hide, unhide and soft delete', async () => {
+    await insertPaidOrder('order-a', USER)
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 4, title: 'Nice', body: 'Print is sharp.' },
+    )
+    if (!created.ok) throw new Error('review was not created')
+
+    expect(await hideShopReview(created.review.id, 'admin@example.test', 'spam')).toBe(true)
+    expect((await getShopReviewPage(PRODUCT, null)).summary.count).toBe(0)
+    expect((await listAdminShopReviews('hidden'))[0]).toMatchObject({
+      title: 'Nice',
+      hiddenBy: 'admin@example.test',
+      hiddenReason: 'spam',
+    })
+
+    expect(await unhideShopReview(created.review.id)).toBe(true)
+    expect((await getShopReviewPage(PRODUCT, null)).summary.count).toBe(1)
+
+    expect(await softDeleteShopReview(created.review.id, 'admin@example.test')).toBe(true)
+    expect((await getShopReviewPage(PRODUCT, null)).summary.count).toBe(0)
+    expect((await listAdminShopReviews('deleted'))[0]).toMatchObject({
+      title: '',
+      body: '',
+    })
+  })
+})
+
+describe('review input validation', () => {
+  it('requires a whole 1-5 rating and trims the optional text', () => {
+    expect(shopReviewInputSchema.safeParse({ rating: 0 }).success).toBe(false)
+    expect(shopReviewInputSchema.safeParse({ rating: 6 }).success).toBe(false)
+    expect(shopReviewInputSchema.safeParse({ rating: 4.5 }).success).toBe(false)
+    const parsed = shopReviewInputSchema.parse({
+      rating: 4,
+      title: '  Nice  ',
+      body: '  Fits well.  ',
+    })
+    expect(parsed).toEqual({ rating: 4, title: 'Nice', body: 'Fits well.' })
+  })
+
+  it('combines title and body for moderation', () => {
+    expect(reviewTextForModeration({ title: 'Title', body: '' })).toBe('Title')
+    expect(reviewTextForModeration({ title: '', body: 'Body' })).toBe('Body')
+    expect(reviewTextForModeration({ title: 'T', body: 'B' })).toBe('T\nB')
+  })
+})

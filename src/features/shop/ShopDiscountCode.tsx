@@ -158,7 +158,7 @@ export function DiscountCodeForm({
   onApply: (code: string) => void
   onRemove: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [value, setValue] = useState(code)
   const [invalid, setInvalid] = useState(false)
 
@@ -225,7 +225,7 @@ export function DiscountCodeForm({
           autoComplete="off"
           autoCapitalize="characters"
           spellCheck={false}
-          dir="ltr"
+          dir={i18n.dir()}
           placeholder={t('shop.discount.placeholder')}
           disabled={disabled}
           className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm uppercase text-ink placeholder:normal-case placeholder:text-ink-muted disabled:opacity-60"
