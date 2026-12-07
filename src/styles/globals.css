@@ -3707,7 +3707,11 @@ nav#navbar .nav-bar-controls li {
     height: auto;
     bottom: 100%;
     position: fixed;
-    overflow: hidden;
+    /* The open calculators accordion makes the sheet taller than a short
+       phone. Scroll it (invisibly, like the page's other scrollers) instead
+       of clipping the last rows off the bottom. */
+    overflow-x: hidden;
+    overflow-y: auto;
     flex-direction: column;
     justify-content: space-evenly;
     background: var(--surface-page);
@@ -13820,7 +13824,15 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
      in the sheet's flow and pushes the rows below it instead of floating a
      card over them. display (not opacity/visibility) keeps the closed rows
      from reserving height. */
+  /* The sheet centres each row as its own flex item, so this item must span
+     the sheet too: sized by its own content, it widened the moment the
+     accordion opened and the whole row jumped sideways. */
+  nav#navbar #nav-list .nav-calculators { align-self: stretch; }
   nav#navbar #nav-list .nav-calculators-trigger {
+    /* Centred at its label's width inside the stretched row: the hover
+       underline stays under the words instead of spanning the whole sheet. */
+    width: fit-content;
+    margin-inline: auto;
     color: var(--ink);
     font-size: 21px;
     white-space: normal;
@@ -13828,19 +13840,26 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     word-break: break-word;
   }
   nav#navbar #nav-list .nav-calculators-trigger::after { background: var(--ink); }
+  /* A card inset in the sheet rather than bare lines on its surface: the
+     tools read as one group, and the open row keeps a background of its own
+     instead of letting the sheet show straight through it. */
   nav#navbar .nav-calculators-menu {
     position: static;
     inset: auto;
     transform: none;
     display: none;
-    width: 100%;
+    /* Inset from the sheet's edges and capped on tablets, so the panel reads
+       as a card sitting on the sheet, not as a band across the viewport. */
+    width: calc(100% - 24px);
+    max-inline-size: 420px;
     min-width: 0;
     min-inline-size: 0;
-    margin-block-start: 6px;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
+    margin-block: 10px 4px;
+    margin-inline: auto;
+    padding: 6px;
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    background: var(--surface-card);
     box-shadow: none;
     opacity: 1;
     visibility: visible;
@@ -13850,8 +13869,10 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   nav#navbar #nav-list .nav-calculators-menu a {
     justify-content: center;
     font-size: 18px;
-    padding: 8px 10px;
+    padding: 12px 10px;
+    border-radius: 9px;
   }
+  nav#navbar #nav-list .nav-calculators-menu a + a { margin-block-start: 2px; }
 }
 @media (max-width: 500px) {
   nav#navbar #nav-list .nav-calculators-trigger { font-size: 20px; }
