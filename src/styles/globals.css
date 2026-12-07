@@ -13930,42 +13930,32 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    SHOP STOREFRONT PALETTE
    Scoped to `.shop-scope` (every shop page's <main> and the bag drawer's
    portal), so the calculator, articles and the rest of the site keep their
-   own surface roles. The shop is a flat, neutral storefront: a warm near-white
-   page, white cards, hairline edges, one teal accent, one sale red and one
-   star amber. Values and their WCAG checks are recorded in
+   own surface roles. The shop is a storefront: a cool neutral page, clean
+   white tiles, hairline edges, one teal accent, one sale red and one star
+   amber. Values and their WCAG checks are recorded in
    docs/SHOP-DESIGN-NOTES.md.
 
-   The page is deliberately neutral rather than blue-grey: the shirt photos
-   carry the only strong colour, so the surround stays out of their way.
+   The page is deliberately cool (blue-grey) rather than warm (beige/brown),
+   so the warm-toned shirt photos stand out without the whole storefront
+   reading as cream.
 
    The product photography is transparent PNG, so its tile stays LIGHT in both
    themes; only the page around it flips. Deliberately dark chrome (footer,
    strips, hero overlays) is outside the scope and untouched.
 =========================================================================== */
 .shop-scope {
-  --shop-page: #fafaf9;
+  --shop-page: #f5f7fa;
   --shop-card: #ffffff;
-  --shop-soft: #f1f1ef;
-  /* The tile is flat in both themes. A gradient or a glass wash made the
-     transparent shirt PNGs look muddy here. */
-  --shop-tile-top: #f0f0ee;
-  --shop-tile-bottom: #f0f0ee;
-  --shop-line: #e4e4e1;
-  --shop-strong-line: #cfcfca;
-  --shop-ink: #111111;
-  --shop-muted: #6b6b66;
-  --shop-input: #ffffff;
-  --shop-input-line: #d4d4cf;
-  --shop-button: #111111;
-  --shop-button-ink: #ffffff;
+  --shop-soft: #eef2f6;
+  --shop-tile-top: #fbfcfe;
+  --shop-tile-bottom: #edf1f6;
+  --shop-line: rgba(15, 23, 42, 0.14);
   --shop-accent: #0f766e;
   --shop-sale: #b42318;
   --shop-star: #b45309;
   /* Outline around a colour swatch, so a black shirt's dot still reads on
-     the tile. */
-  --shop-swatch-ring: rgba(17, 17, 17, 0.28);
-  /* Soft lift for a card on hover. A token so components carry no raw hex. */
-  --shop-shadow: rgba(17, 17, 17, 0.08);
+     the tile. Flips with the theme (see the dark override below). */
+  --shop-swatch-ring: rgba(15, 23, 42, 0.3);
 
   /* Re-point the shared roles so every existing `bg-surface-page`,
      `text-ink`, `border-line-*` inside the shop follows the storefront
@@ -13974,96 +13964,129 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --surface-card: var(--shop-card);
   --surface-soft: var(--shop-soft);
   --line-soft: var(--shop-line);
-  --line-strong: var(--shop-strong-line);
+  --line-strong: rgba(15, 23, 42, 0.3);
   --hairline: var(--shop-line);
-  --ink: var(--shop-ink);
-  --ink-muted: var(--shop-muted);
 }
 
 :root[data-theme='dark'] .shop-scope {
-  --shop-page: #0e0e10;
-  --shop-card: #17171a;
-  --shop-soft: #222226;
-  /* Still light on purpose: the transparent product photos need a light tile
-     in dark mode too, or a black shirt disappears into the surface. */
-  --shop-tile-top: #ececea;
-  --shop-tile-bottom: #ececea;
-  --shop-line: #2c2c31;
-  --shop-strong-line: #3f3f46;
-  --shop-ink: #f4f4f2;
-  --shop-muted: #a1a1a8;
-  --shop-input: #1f1f23;
-  --shop-input-line: #34343a;
-  --shop-button: #f4f4f2;
-  --shop-button-ink: #0e0e10;
+  /* Lifted off near-black: the page, cards and controls stay in the same
+     dark family but with enough separation that a card reads as a card, not
+     as a hole in the page. */
+  --shop-page: #101720;
+  --shop-card: #1c2632;
+  --shop-soft: #2a3542;
+  /* Still light: the transparent product photos need a light tile in the
+     dark theme too. Cool grey rather than cream, so it does not glow warm
+     against the dark page. */
+  --shop-tile-top: #f6f8fa;
+  --shop-tile-bottom: #e7ecf2;
+  --shop-line: rgba(226, 232, 240, 0.16);
   --shop-accent: #5eead4;
   --shop-sale: #fca5a5;
   --shop-star: #fbbf24;
   --shop-swatch-ring: rgba(226, 232, 240, 0.6);
-  --shop-shadow: rgba(0, 0, 0, 0.5);
 
   --surface-page: var(--shop-page);
   --surface-card: var(--shop-card);
   --surface-soft: var(--shop-soft);
   --line-soft: var(--shop-line);
-  --line-strong: var(--shop-strong-line);
+  --line-strong: rgba(226, 232, 240, 0.3);
   --hairline: var(--shop-line);
-  --ink: var(--shop-ink);
-  --ink-muted: var(--shop-muted);
 }
 
-/* A flat page surface. No drifting washes and no radial gradient: the product
-   photos are the only strong colour on the storefront. */
+/* A slow drift behind the shop pages: a teal, a blue and a violet wash moving
+   at different rates over a soft diagonal base, so the surface feels alive
+   without competing with the product photos or the copy. The washes stay
+   translucent enough that the page text keeps its AA contrast. Reduced-motion
+   users get one still frame. */
 .shop-page {
-  background-color: var(--shop-page);
+  background-color: #f4f8f9;
+  background-image:
+    radial-gradient(75% 60% at 12% 4%, rgba(13, 148, 136, 0.16), transparent 62%),
+    radial-gradient(65% 55% at 88% 16%, rgba(59, 130, 246, 0.1), transparent 64%),
+    radial-gradient(75% 60% at 55% 96%, rgba(139, 92, 246, 0.08), transparent 66%),
+    linear-gradient(150deg, #f9fcfc 0%, #eef5f7 52%, #f5f2f9 100%);
+  background-size: 160% 160%, 150% 150%, 140% 140%, 100% 100%;
+  animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
 
-/* The product tile: one flat, near-white surface edged by the shop hairline.
-   No gradient, no blur and no inset glow in either theme. */
+:root[data-theme='dark'] .shop-page {
+  background-color: #0e151d;
+  background-image:
+    radial-gradient(120% 90% at 12% 0%, #17323a 0%, rgba(23, 50, 58, 0) 58%),
+    radial-gradient(100% 80% at 88% 22%, #172a4a 0%, rgba(23, 42, 74, 0) 55%),
+    radial-gradient(90% 80% at 50% 100%, #2a2140 0%, rgba(42, 33, 64, 0) 62%),
+    linear-gradient(135deg, #0b1118 0%, #121b26 48%, #141b24 100%);
+  background-size: 160% 160%, 150% 150%, 140% 140%, 100% 100%;
+}
+
+@keyframes shop-bg-drift {
+  0% {
+    background-position: 0% 0%, 100% 20%, 50% 100%, 0 0;
+  }
+
+  50% {
+    background-position: 40% 20%, 70% 0%, 30% 80%, 0 0;
+  }
+
+  100% {
+    background-position: 10% 30%, 90% 40%, 60% 70%, 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-page {
+    animation: none;
+  }
+}
+
+/* The product tile: a clean near-white surface with a barely-there cool
+   wash, edged by the shop hairline instead of the old heavy field outline. */
 .shop-scope .shop-tile-surface {
-  background: var(--shop-tile-top);
+  background: linear-gradient(180deg, #ffffff, #f4f7fa);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+/* In dark mode the photo frame reads as cool, light glass instead of a flat
+   grey box: a brighter translucent wash with a slight blue-cyan tint, so the
+   page's surface still shows through without making the product look muddy. */
+:root[data-theme='dark'] .shop-scope .shop-tile-surface {
+  background:
+    linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(224, 242, 254, 0.24) 55%,
+      rgba(148, 197, 214, 0.18) 100%
+    ),
+    rgba(42, 58, 76, 0.58);
+  border-color: rgba(226, 240, 255, 0.36);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
 }
 
 /* The small product photos in the bag drawer and the bag page are not on a
-   tile, so they carry the same flat surface directly. */
+   tile, so they carry the same glass treatment directly. */
 .shop-scope .shop-image-glass {
   background: var(--shop-tile-top);
 }
 
-/* Cards rest flat. The only shadow is the soft lift on hover/focus, which is
-   also the card's "open me" cue now that the text link is gone.
-
-   The lift lives on the card, not the tile: a transform on the tile would make
-   it a stacking context and paint the stretched product link (z-10) over the
-   wishlist button (z-20), so the button stopped being clickable while hovered. */
-.shop-scope .shop-product-card {
-  transition: transform 0.2s ease;
-}
-
-.shop-scope .shop-product-card:hover,
-.shop-scope .shop-product-card:focus-within {
-  transform: translateY(-2px);
-}
-
-.shop-scope .shop-product-tile {
-  box-shadow: none;
-  transition: box-shadow 0.2s ease;
-}
-
-.shop-scope .shop-product-card:hover .shop-product-tile,
-.shop-scope .shop-product-card:focus-within .shop-product-tile {
-  box-shadow: 0 12px 28px var(--shop-shadow);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shop-scope .shop-product-card {
-    transition: none;
-  }
-
-  .shop-scope .shop-product-card:hover,
-  .shop-scope .shop-product-card:focus-within {
-    transform: none;
-  }
+:root[data-theme='dark'] .shop-scope .shop-image-glass {
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.42),
+      rgba(224, 242, 254, 0.2) 60%,
+      rgba(148, 197, 214, 0.16)
+    ),
+    rgba(42, 58, 76, 0.55);
+  border-color: rgba(226, 240, 255, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  backdrop-filter: blur(16px) saturate(120%);
 }
 
 /* The hero headline sits over the shirt photo, which is dark in both themes.

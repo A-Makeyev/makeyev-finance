@@ -65,10 +65,10 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-[10px] border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
+      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
         active
-          ? 'border-ink bg-ink text-surface-page'
-          : 'border-line-soft bg-surface-card text-ink hover:bg-surface-soft'
+          ? 'border-ink bg-ink text-surface-card'
+          : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
       }`}
     >
       {swatch && (
@@ -308,101 +308,104 @@ export function ShopCatalogue({
             </div>
           </div>
 
-          <div className="mt-6" data-testid="shop-filters">
-            <h3 className="sr-only">{t('shop.filters.title')}</h3>
-            <div className="flex items-center gap-2">
-              <div className="relative min-w-0 flex-1">
-                <label htmlFor="shop-search" className="sr-only">
-                  {t('shop.filters.searchLabel')}
-                </label>
-                <FaSearch
-                  className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-                  aria-hidden
-                />
-                <input
-                  id="shop-search"
-                  type="search"
-                  value={filters.query}
-                  onChange={(event) =>
-                    commitFilters({ ...filters, query: event.target.value }, 'replace')
-                  }
-                  onKeyDown={(event) => {
-                    if (event.key === 'Escape' && filters.query !== '') {
-                      event.preventDefault()
-                      commitFilters({ ...filters, query: '' }, 'replace')
+          <div
+            className="shop-tile-surface mt-6 rounded-2xl border border-line-strong p-4 sm:p-5"
+            data-testid="shop-filters"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p                   className="text-base font-semibold text-ink">{t('shop.filters.title')}</p>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <p
+                  className="text-sm text-ink-muted"
+                  role="status"
+                  aria-live="polite"
+                  data-testid="shop-filter-count"
+                >
+                  {t('shop.filters.showing', {
+                    count: designs.length,
+                    total: catalogue.length,
+                  })}
+                </p>
+                <label className="relative inline-flex items-center text-sm text-ink-muted">
+                  <span className="sr-only">{t('shop.filters.sortLabel')}</span>
+                  <select
+                    value={filters.sort}
+                    onChange={(event) =>
+                      commitFilters(
+                        { ...filters, sort: event.target.value as ShopSort },
+                        'push',
+                      )
                     }
-                  }}
-                  placeholder={t('shop.filters.searchPlaceholder')}
-                  autoComplete="off"
-                  aria-controls="shop-grid"
-                  className="h-11 w-full rounded-[10px] border border-[var(--shop-input-line)] bg-[var(--shop-input)] pe-10 ps-10 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page [&::-webkit-search-cancel-button]:appearance-none"
-                  data-testid="shop-search"
-                />
-                {filters.query !== '' && (
+                    className="appearance-none rounded-full border border-line-strong bg-surface-card py-1.5 pe-5 ps-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
+                    data-testid="shop-sort"
+                  >
+                    <option value="curated">{t('shop.filters.sortCurated')}</option>
+                    <option value="name">{t('shop.filters.sortName')}</option>
+                  </select>
+                  <FaChevronDown
+                    className="pointer-events-none absolute end-2 h-2.5 w-2.5 text-ink-muted"
+                    aria-hidden
+                  />
+                </label>
+                {filtered && (
                   <button
                     type="button"
-                    onClick={() => commitFilters({ ...filters, query: '' }, 'replace')}
-                    className="absolute end-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                    aria-label={t('shop.filters.clearSearch')}
-                    data-testid="shop-search-clear"
+                    onClick={resetFilters}
+                    className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
+                    data-testid="shop-filter-clear"
                   >
-                    <FaTimes className="h-3 w-3" aria-hidden />
+                    {t('shop.filters.clear')}
                   </button>
                 )}
               </div>
-              <label className="relative inline-flex shrink-0 items-center text-sm text-ink-muted">
-                <span className="sr-only">{t('shop.filters.sortLabel')}</span>
-                <select
-                  value={filters.sort}
-                  onChange={(event) =>
-                    commitFilters(
-                      { ...filters, sort: event.target.value as ShopSort },
-                      'push',
-                    )
-                  }
-                  className="h-11 appearance-none rounded-[10px] border border-[var(--shop-input-line)] bg-[var(--shop-input)] pe-9 ps-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
-                  data-testid="shop-sort"
-                >
-                  <option value="curated">{t('shop.filters.sortCurated')}</option>
-                  <option value="name">{t('shop.filters.sortName')}</option>
-                </select>
-                <FaChevronDown
-                  className="pointer-events-none absolute end-3 h-3 w-3 text-ink-muted"
-                  aria-hidden
-                />
-              </label>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <p
-                className="text-sm text-ink-muted"
-                role="status"
-                aria-live="polite"
-                data-testid="shop-filter-count"
-              >
-                {t('shop.filters.showing', {
-                  count: designs.length,
-                  total: catalogue.length,
-                })}
-              </p>
-              {filtered && (
+            <div className="relative mt-4">
+              <label htmlFor="shop-search" className="sr-only">
+                {t('shop.filters.searchLabel')}
+              </label>
+              <FaSearch
+                className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                aria-hidden
+              />
+              <input
+                id="shop-search"
+                type="search"
+                value={filters.query}
+                onChange={(event) =>
+                  commitFilters({ ...filters, query: event.target.value }, 'replace')
+                }
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape' && filters.query !== '') {
+                    event.preventDefault()
+                    commitFilters({ ...filters, query: '' }, 'replace')
+                  }
+                }}
+                placeholder={t('shop.filters.searchPlaceholder')}
+                autoComplete="off"
+                aria-controls="shop-grid"
+                className="w-full rounded-full border border-line-strong bg-surface-card py-2.5 pe-10 ps-10 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card [&::-webkit-search-cancel-button]:appearance-none"
+                data-testid="shop-search"
+              />
+              {filters.query !== '' && (
                 <button
                   type="button"
-                  onClick={resetFilters}
-                  className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
-                  data-testid="shop-filter-clear"
+                  onClick={() => commitFilters({ ...filters, query: '' }, 'replace')}
+                  className="absolute end-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+                  aria-label={t('shop.filters.clearSearch')}
+                  data-testid="shop-search-clear"
                 >
-                  {t('shop.filters.clear')}
+                  <FaTimes className="h-3 w-3" aria-hidden />
                 </button>
               )}
             </div>
 
-            <div className="mt-4 space-y-3">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <fieldset className="min-w-0">
                 <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                   {t('shop.filters.colour')}
                 </legend>
-                <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+                <div className="mt-2 flex flex-wrap gap-2">
                   <FilterChip
                     active={filters.colour === null}
                     onClick={() => commitFilters({ ...filters, colour: null }, 'push')}
@@ -429,7 +432,7 @@ export function ShopCatalogue({
                   <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                     {t('shop.filters.theme')}
                   </legend>
-                  <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <FilterChip
                       active={filters.theme === null}
                       onClick={() => commitFilters({ ...filters, theme: null }, 'push')}
@@ -457,7 +460,7 @@ export function ShopCatalogue({
             <>
             <ul
               id="shop-grid"
-              className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:gap-8"
+              className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
               data-testid="shop-grid"
             >
               {visibleDesigns.map((design) => (

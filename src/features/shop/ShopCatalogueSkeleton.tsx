@@ -16,7 +16,7 @@ export function ShopCatalogueSkeleton() {
       aria-busy="true"
     >
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-        <div className="mt-6 h-[440px] animate-pulse rounded-2xl bg-surface-soft motion-reduce:animate-none md:min-h-[560px]" />
+        <div className="mt-6 h-[440px] animate-pulse rounded-3xl bg-surface-soft motion-reduce:animate-none md:min-h-[560px]" />
 
         <div className="mt-14 space-y-3">
           <div className="h-8 w-40 animate-pulse rounded-full bg-surface-soft motion-reduce:animate-none" />
