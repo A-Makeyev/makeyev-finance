@@ -127,31 +127,35 @@ Source: https://www.uniqlo.com/us/en/
 Applied only inside `.shop-scope` (shop pages and the bag drawer), so the
 calculator, articles and the rest of the site keep their existing roles. The
 product tile stays light in both themes because the shop photos are transparent
-PNG.
+PNG; a black shirt would disappear into a dark tile.
 
 | Role | Light | Dark | Where it is used |
 | --- | --- | --- | --- |
-| Page | `#f5f7fa` | `#101720` | `.shop-scope --surface-page` |
-| Card | `#ffffff` | `#1c2632` | `.shop-scope --surface-card` |
-| Soft panel | `#eef2f6` | `#2a3542` | `.shop-scope --surface-soft` |
-| Product tile | `#ffffff` to `#f4f7fa` | cool translucent glass | `.shop-tile-surface` gradient |
-| Hairline | `rgba(15, 23, 42, 0.14)` | `rgba(226, 232, 240, 0.16)` | `border-line`, `--line-soft` |
-| Strong line | `rgba(15, 23, 42, 0.3)` | `rgba(226, 232, 240, 0.3)` | `border-line-strong` |
+| Page | `#fafaf9` | `#0e0e10` | `.shop-scope --surface-page` |
+| Card | `#ffffff` | `#17171a` | `.shop-scope --surface-card` |
+| Soft panel | `#f1f1ef` | `#222226` | `.shop-scope --surface-soft` |
+| Product tile | `#f0f0ee` | `#ececea` | `.shop-tile-surface` (flat) |
+| Hairline | `#e4e4e1` | `#2c2c31` | `border-line-soft`, `--line-soft` |
+| Strong line | `#cfcfca` | `#3f3f46` | `border-line-strong` |
+| Ink | `#111111` | `#f4f4f2` | `--ink`, text and active chips |
+| Muted | `#6b6b66` | `#a1a1a8` | `--ink-muted`, meta lines |
+| Input background | `#ffffff` | `#1f1f23` | `--shop-input` |
+| Input border | `#d4d4cf` | `#34343a` | `--shop-input-line` |
+| Primary button | bg `#111111`, text `#ffffff` | bg `#f4f4f2`, text `#0e0e10` | `--shop-button`, `--shop-button-ink` |
 | Accent | `#0f766e` | `#5eead4` | `--shop-accent` (badges, totals) |
 | Sale red | `#b42318` | `#fca5a5` | `--shop-sale` (sale prices) |
 | Star amber | `#b45309` | `#fbbf24` | `--shop-star` (ratings) |
 
-Why these: the page is a cool blue-grey rather than a warm beige, so the
-warm-toned shirt photos stand out and the storefront reads modern and
-professional instead of cream/brown. White cards match the reference shops
-(Everlane uses white tiles on a grey page, Redbubble and Bonobos use white
-product panels). In dark mode the page, cards and controls stay in the same
-dark family but sit far enough apart that a card reads as a card rather than a
-hole in the page; none of them drop to near-black. The hairline matches the
-reference weight (Threadless mixes its ink down, Cotton Bureau uses `#eaedf0`).
-The accent is a deep teal that belongs to the finance subject without becoming
-a second sale colour. The sale red and star amber are deliberately separate
-hues so a discount does not read as a rating.
+Why these: the page is a warm near-white rather than a blue-grey, so it does
+not fight the black, olive and grey shirts, and the storefront reads calm and
+flat instead of tinted. White cards match the reference shops (Everlane uses
+white tiles on a grey page, Redbubble and Bonobos use white product panels). In
+dark mode the page, cards and controls stay in the same dark family but sit far
+enough apart that a card reads as a card rather than a hole in the page. The
+tile is a single flat value with no gradient, blur or inset glow. The accent is
+a deep teal that belongs to the finance subject without becoming a second sale
+colour. The sale red and star amber stay separate hues so a discount does not
+read as a rating.
 
 ## Contrast check (WCAG 2.1)
 
@@ -161,26 +165,46 @@ graphics threshold applies.
 
 | Pair | Ratio | Result |
 | --- | --- | --- |
-| Light ink `#0f0f0f` on page `#f5f7fa` | 17.86 | AAA |
-| Light muted `#646464` on page | 5.51 | AA |
-| Light muted on soft panel `#eef2f6` | 5.26 | AA |
-| Light muted on card `#ffffff` | 5.92 | AA |
-| Light accent on page | 5.10 | AA |
+| Light ink `#111111` on page `#fafaf9` | 18.08 | AAA |
+| Light ink on card `#ffffff` | 18.88 | AAA |
+| Light ink on tile `#f0f0ee` | 16.55 | AAA |
+| Light muted `#6b6b66` on page | 5.13 | AA |
+| Light muted on card | 5.36 | AA |
+| Light muted on soft panel `#f1f1ef` | 4.74 | AA |
+| Light accent `#0f766e` on page | 5.24 | AA |
 | Light accent on card | 5.47 | AA |
-| Light sale on page | 6.13 | AA |
-| Light star `#b45309` on tile `#f8fafc` | 4.80 | AA |
-| Light ink on tile bottom `#edf1f6` | 16.90 | AAA |
-| Page text on light accent badge | 5.10 | AA |
-| Page text on light sale badge | 6.13 | AA |
-| Dark ink `#e9eef5` on page `#101720` | 15.46 | AAA |
-| Dark muted `#a3b0bf` on page | 8.17 | AAA |
-| Dark muted on card `#1c2632` | 6.94 | AA |
-| Dark muted on soft panel `#2a3542` | 5.65 | AA |
-| Dark accent `#5eead4` on page | 12.18 | AAA |
-| Dark sale `#fca5a5` on page | 9.49 | AAA |
-| Dark star `#fbbf24` on page | 10.79 | AAA |
-| Dark page text on dark accent badge | 12.18 | AAA |
-| Dark page text on dark sale badge | 9.49 | AAA |
+| Light sale `#b42318` on page | 6.29 | AA |
+| Light star `#b45309` on tile `#f0f0ee` | 4.40 | non-text, passes 3:1 |
+| Light page text on accent badge | 5.24 | AA |
+| Light page text on sale badge | 6.29 | AA |
+| Light button text `#ffffff` on `#111111` | 18.88 | AAA |
+| Dark ink `#f4f4f2` on page `#0e0e10` | 17.51 | AAA |
+| Dark ink on card `#17171a` | 16.24 | AAA |
+| Dark muted `#a1a1a8` on page | 7.51 | AAA |
+| Dark muted on card | 6.97 | AA |
+| Dark muted on soft panel `#222226` | 6.17 | AA |
+| Dark accent `#5eead4` on page | 13.04 | AAA |
+| Dark sale `#fca5a5` on page | 10.16 | AAA |
+| Dark star `#fbbf24` on page | 11.55 | AAA |
+| Dark page text on accent badge | 13.04 | AAA |
+| Dark page text on sale badge | 10.16 | AAA |
+| Dark button text `#0e0e10` on `#f4f4f2` | 17.51 | AAA |
+
+Decorative hairlines and the resting input border sit below the 3:1 non-text
+threshold by design: `#e4e4e1` on `#fafaf9` is 1.22:1, `#d4d4cf` on `#ffffff`
+is 1.49:1, and their dark counterparts are 1.39:1 and 1.33:1. Fields are
+identified by their icon, placeholder and a 2px ink focus ring (18.08:1), and
+the filter chips carry text labels. Raising the resting input outline to 3:1
+would mean changing the specified border tokens, so it is recorded here as an
+open decision rather than silently altered.
+
+## Flat surfaces
+
+The page, tiles and bag thumbnails are single flat values. The animated
+`shop-bg-drift` background, the radial and linear dark gradients, and the
+translucent glass tile with its blur and inset glow are gone. Cards rest on a
+1px hairline with a 16px radius and no shadow; hovering or focusing a card adds
+the soft token-driven shadow.
 
 ## What was not changed
 
