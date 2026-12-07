@@ -491,7 +491,7 @@ for (const width of [360, 768, 1440] as const) {
 test.describe('hover image loading', () => {
   test.use({ isMobile: true, hasTouch: true })
 
-  test('does not request design front images on a touch device', async ({ mockedPage }) => {
+  test('does not request card front images on a touch device', async ({ mockedPage }) => {
     const frontRequests: string[] = []
     mockedPage.on('request', (request) => {
       if (isFrontImageRequest(new URL(request.url()))) {
@@ -503,8 +503,22 @@ test.describe('hover image loading', () => {
     await shop.goto('/shop')
     await expect(shop.card).toHaveCount(15)
 
-    // The back photo is the card image; the front is only a hover reveal.
-    expect(frontRequests).toHaveLength(0)
+    // The catalogue hero rotates featured shirts and loads their front photo
+    // as the stacked layer, so the hero's own images are expected. What must
+    // not happen on touch is a card fetching the photo only a hover reveals.
+    await expect(shop.cardFrontImage).toHaveCount(0)
+    // Compare image sources, not request URLs: the browser picks a srcset
+    // width per image, and a slide's currentSrc may not be resolved yet.
+    const heroSources = await shop.heroImages.evaluateAll((images) =>
+      images.map((image) => {
+        const source = (image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src
+        const url = new URL(source, window.location.origin)
+        return url.pathname === '/_next/image' ? url.searchParams.get('url') ?? '' : url.pathname
+      }),
+    )
+    expect(
+      frontRequests.filter((url) => !heroSources.includes(imageSource(new URL(url)))),
+    ).toHaveLength(0)
   })
 })
 

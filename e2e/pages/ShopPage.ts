@@ -6,6 +6,7 @@ export class ShopPage {
   readonly heading: Locator
   readonly hero: Locator
   readonly heroLink: Locator
+  readonly heroImages: Locator
   readonly filters: Locator
   readonly search: Locator
   readonly searchClear: Locator
@@ -79,6 +80,7 @@ export class ShopPage {
     this.heading = page.getByRole('heading', { level: 1 })
     this.hero = page.getByTestId('shop-hero')
     this.heroLink = page.getByTestId('shop-hero-link')
+    this.heroImages = this.hero.locator('img')
     this.filters = page.getByTestId('shop-filters')
     this.search = page.getByTestId('shop-search')
     this.searchClear = page.getByTestId('shop-search-clear')
