@@ -316,7 +316,7 @@ export function ShopCatalogue({
               <p                   className="text-base font-semibold text-ink">{t('shop.filters.title')}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p
-                  className="text-sm text-ink-muted"
+                  className="text-sm font-medium text-ink"
                   role="status"
                   aria-live="polite"
                   data-testid="shop-filter-count"

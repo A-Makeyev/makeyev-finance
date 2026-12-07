@@ -83,9 +83,9 @@ export function ShopProduct({
   const percentOff = design.percentOff ?? null
   const hasPricing = price !== null && shipping !== null
   const stockLeft = size && stock ? stock[size] : 0
-  const maxQuantity = size
-    ? Math.max(1, Math.min(MAX_SHOP_QUANTITY, stockLeft))
-    : MAX_SHOP_QUANTITY
+  // Without a stock snapshot the limit is the per-line cap, not "sold out".
+  const maxQuantity =
+    size && stock ? Math.max(1, Math.min(MAX_SHOP_QUANTITY, stockLeft)) : MAX_SHOP_QUANTITY
   const lineTotal =
     price !== null && shipping !== null
       ? shopOrderTotal([{ unitPrice: price, quantity }], shipping)
@@ -291,47 +291,51 @@ export function ShopProduct({
               </p>
             )}
 
-            {hasPricing && stock !== null ? (
-              <div className="mt-7 space-y-5">
-                <div>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="block text-base font-medium text-ink">
-                      {t('shop.sizeLabel')}
+            {/* The bag is local, so it stays usable when payment or the stock
+                lookup is down: the order endpoint re-checks both before
+                charging. When pricing is missing the bag is hidden instead,
+                because every line in it would read "price unavailable". */}
+            <div className="mt-7 space-y-5">
+              <div>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="block text-base font-medium text-ink">
+                    {t('shop.sizeLabel')}
+                  </span>
+                  {size && stock !== null && (
+                    <span className="text-sm text-ink-muted">
+                      {stockLeft > 0
+                        ? `${stockLeft} ${t('shop.admin.stock.available')}`
+                        : t('shop.soldOut')}
                     </span>
-                    {size && (
-                      <span className="text-sm text-ink-muted">
-                        {stockLeft > 0
-                          ? `${stockLeft} ${t('shop.admin.stock.available')}`
-                          : t('shop.soldOut')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label={t('shop.sizeLabel')}>
-                    {SHOP_SIZES.map((option) => {
-                      const soldOut = (stock[option] ?? 0) <= 0
-                      const active = size === option
-                      return (
-                        <button
-                          key={option}
-                          type="button"
-                          onClick={() => chooseSize(option)}
-                          disabled={soldOut}
-                          aria-pressed={active}
-                          data-testid={`shop-size-${option}`}
-                          className={`rounded-xl border px-2 py-2.5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
-                            active
-                              ? 'border-ink bg-ink text-surface-card'
-                              : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
-                          } ${soldOut ? 'cursor-not-allowed opacity-40 line-through' : ''}`}
-                        >
-                          {option}
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <SizeGuide />
+                  )}
                 </div>
+                <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label={t('shop.sizeLabel')}>
+                  {SHOP_SIZES.map((option) => {
+                    const soldOut = stock !== null && (stock[option] ?? 0) <= 0
+                    const active = size === option
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => chooseSize(option)}
+                        disabled={soldOut}
+                        aria-pressed={active}
+                        data-testid={`shop-size-${option}`}
+                        className={`rounded-xl border px-2 py-2.5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
+                          active
+                            ? 'border-ink bg-ink text-surface-card'
+                            : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
+                        } ${soldOut ? 'cursor-not-allowed opacity-40 line-through' : ''}`}
+                      >
+                        {option}
+                      </button>
+                    )
+                  })}
+                </div>
+                <SizeGuide />
+              </div>
 
+              {hasPricing && (
                 <div>
                   <span className="block text-base font-medium text-ink">
                     {t('shop.quantityLabel')}
@@ -390,70 +394,45 @@ export function ShopProduct({
                     </button>
                   </div>
                 </div>
+              )}
 
-                {error && (
-                  <p className="text-base text-danger" role="alert" data-testid="shop-error">
-                    {error}
-                  </p>
-                )}
-
-                <div className="flex flex-col gap-3">
-                  <button
-                    type="button"
-                    onClick={buyNow}
-                    disabled={!paypalReady}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-6 py-3.5 text-base font-semibold text-[#111] transition-colors hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
-                    data-testid="shop-buy-now"
-                  >
-                    <>
-                      <span>{t('shop.buyNow')}</span>
-                      <span className="text-ink-muted/70" aria-hidden>
-                        ·
-                      </span>
-                      <PayPalMark />
-                    </>
-                  </button>
-                  {!paypalReady && (
-                    <p
-                      className="flex items-center justify-center gap-2 rounded-xl border border-danger bg-surface-card px-4 py-2.5 text-center text-sm font-medium text-ink"
-                      role="status"
-                      data-testid="shop-unavailable"
-                    >
-                      <FaExclamationTriangle
-                        className="h-3.5 w-3.5 shrink-0 text-danger"
-                        aria-hidden
-                      />
-                      {t('shop.checkoutUnavailable')}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-7 space-y-3">
-                <p
-                  className="flex items-center justify-center gap-2 rounded-xl border border-danger bg-surface-card px-4 py-3 text-base font-medium text-ink"
-                  role="status"
-                  data-testid="shop-unavailable"
-                >
-                  <FaExclamationTriangle className="h-4 w-4 shrink-0 text-danger" aria-hidden />
-                  {t('shop.checkoutUnavailable')}
+              {error && (
+                <p className="text-base text-danger" role="alert" data-testid="shop-error">
+                  {error}
                 </p>
-                {/* The PayPal control stays on the page when checkout is
-                    closed, disabled, so the payment option never disappears. */}
+              )}
+
+              <div className="flex flex-col gap-3">
                 <button
                   type="button"
-                  disabled
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-6 py-3.5 text-base font-semibold text-[#111] opacity-60"
+                  onClick={buyNow}
+                  disabled={!paypalReady || !hasPricing}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#ffc439] px-6 py-3.5 text-base font-semibold text-[#111] transition-colors hover:bg-[#f2ba36] disabled:cursor-not-allowed disabled:opacity-60"
                   data-testid="shop-buy-now"
                 >
-                  <span>{t('shop.buyNow')}</span>
-                  <span className="text-ink-muted/70" aria-hidden>
-                    ·
-                  </span>
-                  <PayPalMark />
+                  <>
+                    <span>{t('shop.buyNow')}</span>
+                    <span className="text-ink-muted/70" aria-hidden>
+                      ·
+                    </span>
+                    <PayPalMark />
+                  </>
                 </button>
+                {(!paypalReady || !hasPricing) && (
+                  <p
+                    className="flex items-center justify-center gap-2 rounded-xl border border-danger bg-surface-card px-4 py-2.5 text-center text-sm font-medium text-ink"
+                    role="status"
+                    data-testid="shop-unavailable"
+                  >
+                    <FaExclamationTriangle
+                      className="h-3.5 w-3.5 shrink-0 text-danger"
+                      aria-hidden
+                    />
+                    {t('shop.checkoutUnavailable')}
+                  </p>
+                )}
               </div>
-            )}
+            </div>
 
             <div
               className="mt-7 divide-y divide-line-soft border-y border-line-soft"

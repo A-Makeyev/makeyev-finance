@@ -143,7 +143,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               width={SHOP_IMAGE_WIDTH}
               height={SHOP_IMAGE_HEIGHT}
               sizes="(max-width: 640px) 100vw, 60vw"
-              className="aspect-[4/5] w-full object-contain"
+              className="h-[58vh] max-h-[460px] min-h-[260px] w-full object-contain sm:h-[62vh] sm:max-h-[560px] lg:aspect-[4/5] lg:h-auto lg:max-h-none"
               data-testid="shop-gallery-image"
             />
 

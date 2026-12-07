@@ -13996,28 +13996,30 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 
 /* A slow drift behind the shop pages: a teal, a blue and a violet wash moving
    at different rates over a soft diagonal base, so the surface feels alive
-   without competing with the product photos or the copy. The washes stay
-   translucent enough that the page text keeps its AA contrast. Reduced-motion
-   users get one still frame. */
+   without competing with the product photos or the copy. The teal and violet
+   washes are anchored to the top of the page, where the catalogue hero sits,
+   so the hero reads as part of a coloured surface rather than a box on a flat
+   field. The washes stay translucent enough that the page text keeps its AA
+   contrast. Reduced-motion users get one still frame. */
 .shop-page {
   background-color: #f4f8f9;
   background-image:
-    radial-gradient(75% 60% at 12% 4%, rgba(13, 148, 136, 0.16), transparent 62%),
-    radial-gradient(65% 55% at 88% 16%, rgba(59, 130, 246, 0.1), transparent 64%),
-    radial-gradient(75% 60% at 55% 96%, rgba(139, 92, 246, 0.08), transparent 66%),
-    linear-gradient(150deg, #f9fcfc 0%, #eef5f7 52%, #f5f2f9 100%);
-  background-size: 160% 160%, 150% 150%, 140% 140%, 100% 100%;
+    radial-gradient(62% 46% at 14% 0%, rgba(13, 148, 136, 0.26), transparent 66%),
+    radial-gradient(58% 42% at 84% 4%, rgba(139, 92, 246, 0.2), transparent 68%),
+    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.16), transparent 70%),
+    linear-gradient(158deg, #f8fcfc 0%, #edf6f8 46%, #f6f1fb 100%);
+  background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
   animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
 
 :root[data-theme='dark'] .shop-page {
   background-color: #0e151d;
   background-image:
-    radial-gradient(120% 90% at 12% 0%, #17323a 0%, rgba(23, 50, 58, 0) 58%),
-    radial-gradient(100% 80% at 88% 22%, #172a4a 0%, rgba(23, 42, 74, 0) 55%),
-    radial-gradient(90% 80% at 50% 100%, #2a2140 0%, rgba(42, 33, 64, 0) 62%),
-    linear-gradient(135deg, #0b1118 0%, #121b26 48%, #141b24 100%);
-  background-size: 160% 160%, 150% 150%, 140% 140%, 100% 100%;
+    radial-gradient(78% 56% at 14% 0%, #1b434a 0%, rgba(27, 67, 74, 0) 60%),
+    radial-gradient(70% 52% at 86% 2%, #24204d 0%, rgba(36, 32, 77, 0) 58%),
+    radial-gradient(90% 70% at 50% 88%, #2a2140 0%, rgba(42, 33, 64, 0) 64%),
+    linear-gradient(150deg, #0b1118 0%, #101a24 50%, #141b24 100%);
+  background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
 }
 
 @keyframes shop-bg-drift {
