@@ -153,10 +153,17 @@ export function hydrateShopState(): void {
   }
   if (!listening) {
     listening = true
-    // Another tab changing the bag should update this one.
+    // Another tab changing the bag should update this one. The value comes
+    // from outside this app (another tab or an extension), so malformed JSON
+    // falls back to empty exactly like the initial read instead of throwing
+    // an uncaught error in the listener.
     window.addEventListener('storage', (event) => {
       if (event.key !== STORAGE_KEY) return
-      state = event.newValue ? sanitize(JSON.parse(event.newValue)) : EMPTY
+      try {
+        state = event.newValue ? sanitize(JSON.parse(event.newValue)) : EMPTY
+      } catch {
+        state = EMPTY
+      }
       emit()
     })
   }

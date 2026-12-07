@@ -23,6 +23,18 @@ export function requestOrigin(
   return new URL(request.url).origin
 }
 
+/**
+ * Whether the order endpoint may build return and cancel URLs.
+ *
+ * Production requires the explicit origin: inferring it from `Host` or
+ * `X-Forwarded-Host` is spoofable, so a missing value closes checkout with the
+ * existing 503 rather than trusting a request header. Development and tests
+ * keep the proxy-header fallback, which is what local PayPal returns need.
+ */
+export function shopOriginReady(env: Record<string, string | undefined> = process.env): boolean {
+  return (env.SHOP_PUBLIC_ORIGIN ?? '').trim() !== '' || env.NODE_ENV !== 'production'
+}
+
 /** The unprefixed shop path; the router's locale prefix is added by callers. */
 export function shopPath(locale: 'he' | 'en', path: string): string {
   return `${locale === 'en' ? '/en' : ''}${path}`

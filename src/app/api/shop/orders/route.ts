@@ -23,7 +23,7 @@ import {
   releaseShopDiscount,
   reserveShopDiscount,
 } from '@/server/shop/discounts'
-import { requestOrigin } from '@/server/shop/origin'
+import { requestOrigin, shopOriginReady } from '@/server/shop/origin'
 import { createPayPalOrder } from '@/server/shop/paypal'
 import { insertShopOrder } from '@/server/shop/repo'
 import { getStorefrontDesigns } from '@/server/shop/products'
@@ -74,6 +74,10 @@ function soldOut(sizes: ShopSize[]) {
 }
 
 export async function POST(request: Request) {
+  // Production must state its public origin explicitly; a Host header is not
+  // an authorization boundary. Close checkout before any other work.
+  if (!shopOriginReady()) return fail(503, 'unavailable')
+
   const allowed = await consumeRateLimit({
     ...ORDER_RATE_LIMIT,
     key: clientIp(request.headers),

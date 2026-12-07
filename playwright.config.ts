@@ -87,6 +87,16 @@ export default defineConfig({
           // the e2e server bootable and is not a production credential.
           BETTER_AUTH_SECRET:
             process.env.BETTER_AUTH_SECRET ?? 'e2e_only_not_a_production_secret_0123456789',
+          // `next start` runs with NODE_ENV=production, where the shop refuses
+          // demo stock and an origin inferred from the Host header. Supply
+          // both so the shop routes behave like a configured deployment.
+          SHOP_STOCK_S: process.env.SHOP_STOCK_S ?? '20',
+          SHOP_STOCK_M: process.env.SHOP_STOCK_M ?? '20',
+          SHOP_STOCK_L: process.env.SHOP_STOCK_L ?? '20',
+          SHOP_STOCK_XL: process.env.SHOP_STOCK_XL ?? '20',
+          SHOP_STOCK_XXL: process.env.SHOP_STOCK_XXL ?? '20',
+          SHOP_PUBLIC_ORIGIN:
+            process.env.SHOP_PUBLIC_ORIGIN ?? `http://localhost:${PORT}`,
         },
         url: `http://localhost:${PORT}`,
         reuseExistingServer: !process.env.CI,

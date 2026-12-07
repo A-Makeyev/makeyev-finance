@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 import { parseSocialProviders } from './src/server/auth/config'
+import { securityHeaders } from './src/server/securityHeaders'
 
 /**
  * Client-side env vars under their clean (non-prefixed) names.
@@ -52,6 +53,9 @@ const nextConfig: NextConfig = {
   // Pin the workspace root so Turbopack does not guess (and warn) on every build.
   turbopack: {
     root: __dirname,
+  },
+  async headers() {
+    return [{ source: '/(.*)', headers: securityHeaders() }]
   },
 }
 

@@ -84,16 +84,21 @@ function ensureIndexes(): Promise<void> {
 /**
  * The counts used to seed a size for the first time.
  *
- * A complete environment wins. With no stock variable set at all, the demo
- * catalogue counts are used, so the shop works before real inventory exists.
- * A half-set environment is still refused rather than filled in: that is a
- * misconfiguration, not an empty shop.
+ * A complete environment wins. With no stock variable set at all, development
+ * and tests use the demo catalogue counts, so the shop works before real
+ * inventory exists. A half-set environment is still refused rather than filled
+ * in: that is a misconfiguration, not an empty shop.
+ *
+ * Production never falls back to demo stock. Without all five variables a real
+ * buyer could otherwise pay for inventory that does not exist, so checkout is
+ * closed with the existing 503 instead.
  */
 function seedCounts(env: Record<string, string | undefined>): Record<ShopSize, number> | null {
   const configured = parseStockCounts(env)
   if (configured) return configured
   const declaresAny = SHOP_SIZES.some((size) => (env[STOCK_ENV_KEYS[size]] ?? '').trim() !== '')
   if (declaresAny) return null
+  if (env.NODE_ENV === 'production') return null
   return { ...DEMO_STOCK_BY_SIZE }
 }
 

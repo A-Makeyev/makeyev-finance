@@ -6,9 +6,13 @@ const analytics = vi.hoisted(() => ({
     value === 'product_view' || value === 'add_to_bag' || value === 'checkout_start',
 }))
 const ratelimit = vi.hoisted(() => ({ consumeRateLimit: vi.fn() }))
+const products = vi.hoisted(() => ({
+  getStorefrontDesign: vi.fn<(slug: string) => Promise<{ slug: string } | null>>(),
+}))
 
 vi.mock('@/server/shop/analytics', () => analytics)
 vi.mock('@/server/ratelimit', () => ratelimit)
+vi.mock('@/server/shop/products', () => products)
 
 import { POST } from '@/app/api/shop/analytics/route'
 
@@ -25,6 +29,10 @@ beforeEach(() => {
   analytics.recordShopAnalyticsEvent.mockResolvedValue(undefined)
   ratelimit.consumeRateLimit.mockReset()
   ratelimit.consumeRateLimit.mockResolvedValue(true)
+  products.getStorefrontDesign.mockReset()
+  products.getStorefrontDesign.mockImplementation(async (slug) =>
+    slug === 'not-a-design' ? null : { slug },
+  )
 })
 
 describe('shop analytics route', () => {
@@ -58,6 +66,15 @@ describe('shop analytics route', () => {
     const response = await POST(request({ event: 'checkout_start' }))
     expect(response.status).toBe(429)
     expect(analytics.recordShopAnalyticsEvent).not.toHaveBeenCalled()
+  })
+
+  it('checks the rate limit before the catalogue lookup', async () => {
+    ratelimit.consumeRateLimit.mockResolvedValue(false)
+    const response = await POST(
+      request({ event: 'product_view', productId: 'stonks-only-go-up' }),
+    )
+    expect(response.status).toBe(429)
+    expect(products.getStorefrontDesign).not.toHaveBeenCalled()
   })
 
   it('still returns 204 when the counter write fails', async () => {

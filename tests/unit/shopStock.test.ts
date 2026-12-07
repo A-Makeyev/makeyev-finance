@@ -125,6 +125,19 @@ describe('stock reservation', () => {
 
   it('seeds the demo counts when no stock variable is set', async () => {
     expect(await getStockSnapshot({})).toEqual(DEMO_STOCK_BY_SIZE)
+    expect(await getStockSnapshot({ NODE_ENV: 'development' })).toEqual(DEMO_STOCK_BY_SIZE)
+  })
+
+  it('never seeds demo stock in production without all five variables', async () => {
+    expect(await getStockSnapshot({ NODE_ENV: 'production' })).toBeNull()
+    // A complete production environment is still accepted.
+    expect(await getStockSnapshot({ NODE_ENV: 'production', ...env })).toEqual({
+      S: 1,
+      M: 2,
+      L: 0,
+      XL: 1,
+      XXL: 1,
+    })
   })
 
   it('refuses a half-set stock environment instead of filling it in', async () => {

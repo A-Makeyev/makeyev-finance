@@ -33,6 +33,14 @@ function fail(status: number) {
 }
 
 export async function POST(request: Request) {
+  // The limit comes before any body work or catalogue lookup, so anonymous
+  // traffic cannot use this route to hit the database without bound.
+  const allowed = await consumeRateLimit({
+    ...ANALYTICS_RATE_LIMIT,
+    key: clientIp(request.headers),
+  })
+  if (!allowed) return fail(429)
+
   let body: unknown
   try {
     body = await request.json()
@@ -51,12 +59,6 @@ export async function POST(request: Request) {
   ) {
     return fail(400)
   }
-
-  const allowed = await consumeRateLimit({
-    ...ANALYTICS_RATE_LIMIT,
-    key: clientIp(request.headers),
-  })
-  if (!allowed) return fail(429)
 
   // Best effort: a counter write failure must not become a shop error.
   await recordShopAnalyticsEvent(
