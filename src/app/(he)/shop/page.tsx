@@ -7,7 +7,7 @@ import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
 import { pickShopHeroPool } from '@/features/shop/product'
 import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
-import { getStockSnapshot } from '@/server/shop/stock'
+import { getStorefrontStock } from '@/server/shop/stock'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -38,15 +38,9 @@ async function Catalogue() {
   const heroDesigns = pickShopHeroPool(designs, 5)
   const pricing = getShopPricing()
   // A stock read failure must not hide the catalogue; cards simply show no
-  // stock state and checkout still re-checks it server-side.
-  const stock = await getStockSnapshot().catch((error: unknown) => {
-    console.error(
-      `[shop] catalogue stock lookup failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-    return null
-  })
+  // stock state and checkout still re-checks it server-side. The read reports
+  // a persistent outage once a minute instead of once per page view.
+  const stock = await getStorefrontStock()
   return (
     <ShopCatalogProvider
       designs={designs}

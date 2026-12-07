@@ -7,7 +7,7 @@ import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
 import { pickShopHeroPool } from '@/features/shop/product'
 import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
-import { getStockSnapshot } from '@/server/shop/stock'
+import { getStorefrontStock } from '@/server/shop/stock'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -32,14 +32,8 @@ async function Catalogue() {
   // Chosen once on the server so the HTML and hydration show the same shirts.
   const heroDesigns = pickShopHeroPool(designs, 5)
   const pricing = getShopPricing()
-  const stock = await getStockSnapshot().catch((error: unknown) => {
-    console.error(
-      `[shop] catalogue stock lookup failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-    return null
-  })
+  // A stock failure leaves the catalogue browsable; checkout re-checks stock.
+  const stock = await getStorefrontStock()
   return (
     <ShopCatalogProvider
       designs={designs}

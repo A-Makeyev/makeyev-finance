@@ -145,6 +145,38 @@ export async function getStockSnapshot(
   return snapshot
 }
 
+/**
+ * Stock for a storefront page, where stock is decoration rather than a gate:
+ * the cards show a count and checkout re-checks it server-side.
+ *
+ * A database outage must not put a red server error in the console on every
+ * catalogue view, so the failure is reported once a minute as a warning and the
+ * page is told to render without stock. Reading stock is the most frequent
+ * Mongo call the storefront makes, so an unreachable database surfaces here
+ * first, even though the product read has already fallen back quietly.
+ */
+const STOCK_FAILURE_LOG_INTERVAL_MS = 60_000
+let lastStockFailureLogAt = 0
+
+export async function getStorefrontStock(
+  env: Record<string, string | undefined> = process.env,
+  now: number = Date.now(),
+): Promise<Record<ShopSize, number> | null> {
+  try {
+    return await getStockSnapshot(env)
+  } catch (error) {
+    if (now - lastStockFailureLogAt >= STOCK_FAILURE_LOG_INTERVAL_MS) {
+      lastStockFailureLogAt = now
+      console.warn(
+        `[shop] stock lookup failed, rendering without stock: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      )
+    }
+    return null
+  }
+}
+
 /** Atomically takes stock. False means the size does not have that many left. */
 export async function reserveStock(
   size: ShopSize,

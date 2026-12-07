@@ -6,7 +6,7 @@ import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
 import { getStorefrontDesigns } from '@/server/shop/products'
 import { isShopTheme, type ShopTheme } from '@/features/shop/product'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
-import { getStockSnapshot } from '@/server/shop/stock'
+import { getStorefrontStock } from '@/server/shop/stock'
 import { he } from '@/i18n/he'
 
 export const dynamic = 'force-dynamic'
@@ -50,14 +50,7 @@ export default async function Page({ params }: { params: Promise<{ theme: string
   const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
   // A database failure leaves the page browsable but closes checkout.
-  const stock = await getStockSnapshot().catch((error: unknown) => {
-    console.error(
-      `[shop] theme stock lookup failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-    return null
-  })
+  const stock = await getStorefrontStock()
 
   return (
     <LocaleShell>
