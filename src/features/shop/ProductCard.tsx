@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
-import { FaArrowLeft, FaArrowRight, FaHeart, FaRegHeart, FaStar } from 'react-icons/fa'
+import { FaHeart, FaRegHeart, FaStar } from 'react-icons/fa'
 import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import {
@@ -49,8 +49,6 @@ export function ProductCard({
   const [showFront, setShowFront] = useState(false)
   const [imageLoaded, setImageLoaded] = useState(false)
   const saved = state.wishlist.includes(design.slug)
-  const rtl = i18n.dir() === 'rtl'
-  const Arrow = rtl ? FaArrowLeft : FaArrowRight
   const frontImage = design.gallery[1]
   const totalStock = stock === null ? null : SHOP_SIZES.reduce((sum, size) => sum + stock[size], 0)
   // The catalogue resolves each product's own price; the prop is the env
@@ -68,13 +66,13 @@ export function ProductCard({
 
   return (
     <article
-      className="group relative flex h-full flex-col"
+      className="shop-product-card group relative flex h-full flex-col"
       data-testid="shop-card"
       data-product={design.slug}
       onPointerEnter={revealFront}
       onFocus={revealFront}
     >
-      <div className="shop-tile-surface relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-strong">
+      <div className="shop-tile-surface shop-product-tile relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-soft">
         {/* Every source photo is a square canvas with the shirt trimmed and
             centred. Fixing the rendered HEIGHT makes all shirts read at the
             same size regardless of how much transparent padding a canvas has. */}
@@ -110,7 +108,7 @@ export function ProductCard({
         )}
 
         {design.badge && (
-          <span className="absolute start-3 top-3 rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)] backdrop-blur">
+          <span className="absolute start-3 top-3 rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)]">
             {t(`shop.badges.${design.badge}`)}
           </span>
         )}
@@ -124,7 +122,7 @@ export function ProductCard({
           }}
           aria-pressed={saved}
           aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
-          className="absolute end-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface-soft/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
+          className="absolute end-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-line-soft bg-surface-card text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
           data-testid="shop-wishlist-toggle"
           data-saved={saved ? 'true' : 'false'}
         >
@@ -142,13 +140,13 @@ export function ProductCard({
       <div className="mt-3 flex flex-1 flex-col px-2">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-lg font-semibold leading-snug text-ink">{design.name}</h3>
+            <h3 className="text-base font-semibold leading-snug text-ink">{design.name}</h3>
             {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
               <p className="mt-1 text-sm font-semibold text-danger" data-testid="shop-card-stock">
                 {totalStock === 0 ? t('shop.soldOut') : t('shop.lowStock')}
               </p>
             )}
-            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-base text-ink-muted">
+            <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden
@@ -190,7 +188,7 @@ export function ProductCard({
             {compareAtPrice !== null ? (
               <>
                 <p
-                  className="text-lg font-semibold text-[var(--shop-sale)]"
+                  className="text-base font-bold text-[var(--shop-sale)]"
                   data-testid="shop-card-price"
                 >
                   <span className="sr-only">{t('shop.priceNow')} </span>
@@ -213,21 +211,12 @@ export function ProductCard({
                 )}
               </>
             ) : (
-              <p className="text-lg font-semibold text-ink" data-testid="shop-card-price">
+              <p className="text-base font-bold text-ink" data-testid="shop-card-price">
                 {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
               </p>
             )}
           </div>
         </div>
-        <span className="mt-3 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
-          {t('shop.viewProduct')}
-          <Arrow
-            className={`h-2.5 w-2.5 transition-transform motion-reduce:transition-none ${
-              rtl ? 'group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5'
-            }`}
-            aria-hidden
-          />
-        </span>
       </div>
 
       <Link

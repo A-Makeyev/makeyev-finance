@@ -124,7 +124,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="relative">
-        <div className="shop-tile-surface relative overflow-hidden rounded-3xl border border-line-strong">
+        <div className="shop-tile-surface relative overflow-hidden rounded-2xl border border-line-soft">
           <button
             type="button"
             onClick={openViewer}

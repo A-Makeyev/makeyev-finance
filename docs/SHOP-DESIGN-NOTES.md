@@ -198,13 +198,23 @@ the filter chips carry text labels. Raising the resting input outline to 3:1
 would mean changing the specified border tokens, so it is recorded here as an
 open decision rather than silently altered.
 
-## Flat surfaces
+## What changed in the flat storefront pass
 
-The page, tiles and bag thumbnails are single flat values. The animated
-`shop-bg-drift` background, the radial and linear dark gradients, and the
-translucent glass tile with its blur and inset glow are gone. Cards rest on a
-1px hairline with a 16px radius and no shadow; hovering or focusing a card adds
-the soft token-driven shadow.
+- Removed the blue-grey page tint, the navy dark surface, the animated
+  `shop-bg-drift` background, the radial and linear dark gradients, and the
+  translucent glass tile with its blur and inset glow.
+- Product tiles, the bag thumbnails and the filter surfaces are now flat
+  values. The tile stays light in both themes.
+- Cards rest on a 1px hairline with a 16px radius and no shadow; hover and
+  keyboard focus lift them 2px with a soft token-driven shadow.
+- The hero is a two-column panel: copy beside the shirt on desktop, stacked on
+  phones. The nine-layer text outline is gone, and the CTA is a solid ink/page
+  button with a 12px radius.
+- The filter panel became a borderless toolbar: search and sort share a row,
+  44px controls, 10px radii, and chips that scroll horizontally on phones.
+  The result count, search label and keyboard behaviour are unchanged.
+- Removed the "view product" text link; the whole card was already one link,
+  so the hover lift is now the affordance.
 
 ## What was not changed
 

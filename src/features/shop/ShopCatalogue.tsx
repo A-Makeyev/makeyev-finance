@@ -65,10 +65,10 @@ function FilterChip({
       onClick={onClick}
       aria-pressed={active}
       data-testid={testId}
-      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
+      className={`inline-flex h-11 shrink-0 items-center gap-2 rounded-[10px] border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
         active
-          ? 'border-ink bg-ink text-surface-card'
-          : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
+          ? 'border-ink bg-ink text-surface-page'
+          : 'border-line-soft bg-surface-card text-ink hover:bg-surface-soft'
       }`}
     >
       {swatch && (
@@ -231,69 +231,69 @@ export function ShopCatalogue({
             </p>
           </section>
         ) : (
-        // One composed panel: the title block and the featured shirt share a
-        // tinted surface instead of sitting in two columns with a gap. On
-        // wide screens the photo tucks slightly under the copy column.
-                <section className="mt-6" data-testid="shop-hero">
-          <div className="relative flex min-h-[440px] items-center overflow-hidden rounded-3xl md:min-h-[560px]">
-            {heroPool.map((design, index) => {
-              const active = index === heroStep % Math.max(1, heroPool.length)
-              return (
-                <div
-                  key={design.slug}
-                  aria-hidden={!active}
-                  className={`absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none ${
-                    active ? 'opacity-100' : 'pointer-events-none opacity-0'
-                  }`}
-                >
-                  {design.gallery[1] && (
-                    <Image
-                      src={design.gallery[1]}
-                      alt=""
-                      aria-hidden
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="100vw"
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                      className="shop-hero-stack-shirt"
-                    />
-                  )}
-                  <Link
-                    to={`/shop/products/${design.slug}`}
-                    className="shop-hero-shirt-link"
-                    aria-label={design.name}
-                    data-testid={active ? 'shop-hero-link' : undefined}
-                    tabIndex={active ? 0 : -1}
+        // Two columns on desktop: the copy sits beside the shirt instead of
+        // over the print, so the headline needs no outline. On phones the copy
+        // stacks above the photo.
+        <section className="mt-6" data-testid="shop-hero">
+          <div className="grid overflow-hidden rounded-2xl border border-line-soft bg-surface-soft md:grid-cols-2">
+            <div className="relative z-10 flex flex-col items-start justify-center px-6 py-10 sm:px-10 md:py-16">
+              <h1 className="shop-hero-title text-balance text-4xl font-black leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+                {t('shop.hero.title')}
+              </h1>
+              <a
+                href="#collection"
+                className="mt-8 inline-flex h-11 items-center justify-center rounded-xl bg-[var(--shop-button)] px-6 text-base font-semibold text-[var(--shop-button-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-soft"
+                data-testid="shop-hero-cta"
+              >
+                {t('shop.hero.cta')}
+              </a>
+            </div>
+            <div className="relative min-h-[320px] overflow-hidden md:min-h-[520px]">
+              {heroPool.map((design, index) => {
+                const active = index === heroStep % Math.max(1, heroPool.length)
+                return (
+                  <div
+                    key={design.slug}
+                    aria-hidden={!active}
+                    className={`absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none ${
+                      active ? 'opacity-100' : 'pointer-events-none opacity-0'
+                    }`}
                   >
-                    <Image
-                      src={design.gallery[0]}
-                      alt={active ? design.name : ''}
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="100vw"
-                      priority={index === 0}
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                      className={`h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
-                        rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
-                      }`}
-                    />
-                  </Link>
-                </div>
-              )
-            })}
-            <div className="relative z-10 flex h-full w-full items-center px-4 py-8 sm:px-6">
-              <div className="flex w-full -rotate-6 translate-y-20 flex-col items-start text-start ms-4 sm:ms-12 md:w-1/2">
-                <h1 className="shop-hero-title whitespace-nowrap text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl">
-                  {t('shop.hero.title')}
-                </h1>
-                <a
-                  href="#collection"
-                  className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-base font-semibold text-surface-card ring-1 ring-ink/10 transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
-                  data-testid="shop-hero-cta"
-                >
-                  {t('shop.hero.cta')}
-                </a>
-              </div>
+                    {design.gallery[1] && (
+                      <Image
+                        src={design.gallery[1]}
+                        alt=""
+                        aria-hidden
+                        width={SHOP_IMAGE_WIDTH}
+                        height={SHOP_IMAGE_HEIGHT}
+                        sizes="(max-width: 767px) 100vw, 50vw"
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        className="shop-hero-stack-shirt"
+                      />
+                    )}
+                    <Link
+                      to={`/shop/products/${design.slug}`}
+                      className="shop-hero-shirt-link"
+                      aria-label={design.name}
+                      data-testid={active ? 'shop-hero-link' : undefined}
+                      tabIndex={active ? 0 : -1}
+                    >
+                      <Image
+                        src={design.gallery[0]}
+                        alt={active ? design.name : ''}
+                        width={SHOP_IMAGE_WIDTH}
+                        height={SHOP_IMAGE_HEIGHT}
+                        sizes="(max-width: 767px) 100vw, 50vw"
+                        priority={index === 0}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        className={`h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
+                          rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
+                        }`}
+                      />
+                    </Link>
+                  </div>
+                )
+              })}
             </div>
           </div>
         </section>
@@ -308,104 +308,101 @@ export function ShopCatalogue({
             </div>
           </div>
 
-          <div
-            className="shop-tile-surface mt-6 rounded-2xl border border-line-strong p-4 sm:p-5"
-            data-testid="shop-filters"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p                   className="text-base font-semibold text-ink">{t('shop.filters.title')}</p>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <p
-                  className="text-sm text-ink-muted"
-                  role="status"
-                  aria-live="polite"
-                  data-testid="shop-filter-count"
-                >
-                  {t('shop.filters.showing', {
-                    count: designs.length,
-                    total: catalogue.length,
-                  })}
-                </p>
-                <label className="relative inline-flex items-center text-sm text-ink-muted">
-                  <span className="sr-only">{t('shop.filters.sortLabel')}</span>
-                  <select
-                    value={filters.sort}
-                    onChange={(event) =>
-                      commitFilters(
-                        { ...filters, sort: event.target.value as ShopSort },
-                        'push',
-                      )
-                    }
-                    className="appearance-none rounded-full border border-line-strong bg-surface-card py-1.5 pe-5 ps-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
-                    data-testid="shop-sort"
-                  >
-                    <option value="curated">{t('shop.filters.sortCurated')}</option>
-                    <option value="name">{t('shop.filters.sortName')}</option>
-                  </select>
-                  <FaChevronDown
-                    className="pointer-events-none absolute end-2 h-2.5 w-2.5 text-ink-muted"
-                    aria-hidden
-                  />
+          <div className="mt-6" data-testid="shop-filters">
+            <h3 className="sr-only">{t('shop.filters.title')}</h3>
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <label htmlFor="shop-search" className="sr-only">
+                  {t('shop.filters.searchLabel')}
                 </label>
-                {filtered && (
+                <FaSearch
+                  className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                  aria-hidden
+                />
+                <input
+                  id="shop-search"
+                  type="search"
+                  value={filters.query}
+                  onChange={(event) =>
+                    commitFilters({ ...filters, query: event.target.value }, 'replace')
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape' && filters.query !== '') {
+                      event.preventDefault()
+                      commitFilters({ ...filters, query: '' }, 'replace')
+                    }
+                  }}
+                  placeholder={t('shop.filters.searchPlaceholder')}
+                  autoComplete="off"
+                  aria-controls="shop-grid"
+                  className="h-11 w-full rounded-[10px] border border-[var(--shop-input-line)] bg-[var(--shop-input)] pe-10 ps-10 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page [&::-webkit-search-cancel-button]:appearance-none"
+                  data-testid="shop-search"
+                />
+                {filters.query !== '' && (
                   <button
                     type="button"
-                    onClick={resetFilters}
-                    className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
-                    data-testid="shop-filter-clear"
+                    onClick={() => commitFilters({ ...filters, query: '' }, 'replace')}
+                    className="absolute end-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    aria-label={t('shop.filters.clearSearch')}
+                    data-testid="shop-search-clear"
                   >
-                    {t('shop.filters.clear')}
+                    <FaTimes className="h-3 w-3" aria-hidden />
                   </button>
                 )}
               </div>
+              <label className="relative inline-flex shrink-0 items-center text-sm text-ink-muted">
+                <span className="sr-only">{t('shop.filters.sortLabel')}</span>
+                <select
+                  value={filters.sort}
+                  onChange={(event) =>
+                    commitFilters(
+                      { ...filters, sort: event.target.value as ShopSort },
+                      'push',
+                    )
+                  }
+                  className="h-11 appearance-none rounded-[10px] border border-[var(--shop-input-line)] bg-[var(--shop-input)] pe-9 ps-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+                  data-testid="shop-sort"
+                >
+                  <option value="curated">{t('shop.filters.sortCurated')}</option>
+                  <option value="name">{t('shop.filters.sortName')}</option>
+                </select>
+                <FaChevronDown
+                  className="pointer-events-none absolute end-3 h-3 w-3 text-ink-muted"
+                  aria-hidden
+                />
+              </label>
             </div>
 
-            <div className="relative mt-4">
-              <label htmlFor="shop-search" className="sr-only">
-                {t('shop.filters.searchLabel')}
-              </label>
-              <FaSearch
-                className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
-                aria-hidden
-              />
-              <input
-                id="shop-search"
-                type="search"
-                value={filters.query}
-                onChange={(event) =>
-                  commitFilters({ ...filters, query: event.target.value }, 'replace')
-                }
-                onKeyDown={(event) => {
-                  if (event.key === 'Escape' && filters.query !== '') {
-                    event.preventDefault()
-                    commitFilters({ ...filters, query: '' }, 'replace')
-                  }
-                }}
-                placeholder={t('shop.filters.searchPlaceholder')}
-                autoComplete="off"
-                aria-controls="shop-grid"
-                className="w-full rounded-full border border-line-strong bg-surface-card py-2.5 pe-10 ps-10 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card [&::-webkit-search-cancel-button]:appearance-none"
-                data-testid="shop-search"
-              />
-              {filters.query !== '' && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p
+                className="text-sm text-ink-muted"
+                role="status"
+                aria-live="polite"
+                data-testid="shop-filter-count"
+              >
+                {t('shop.filters.showing', {
+                  count: designs.length,
+                  total: catalogue.length,
+                })}
+              </p>
+              {filtered && (
                 <button
                   type="button"
-                  onClick={() => commitFilters({ ...filters, query: '' }, 'replace')}
-                  className="absolute end-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
-                  aria-label={t('shop.filters.clearSearch')}
-                  data-testid="shop-search-clear"
+                  onClick={resetFilters}
+                  className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+                  data-testid="shop-filter-clear"
                 >
-                  <FaTimes className="h-3 w-3" aria-hidden />
+                  {t('shop.filters.clear')}
                 </button>
               )}
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 space-y-3">
               <fieldset className="min-w-0">
                 <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                   {t('shop.filters.colour')}
                 </legend>
-                <div className="mt-2 flex flex-wrap gap-2">
+                <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                   <FilterChip
                     active={filters.colour === null}
                     onClick={() => commitFilters({ ...filters, colour: null }, 'push')}
@@ -432,7 +429,7 @@ export function ShopCatalogue({
                   <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                     {t('shop.filters.theme')}
                   </legend>
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                     <FilterChip
                       active={filters.theme === null}
                       onClick={() => commitFilters({ ...filters, theme: null }, 'push')}
@@ -460,7 +457,7 @@ export function ShopCatalogue({
             <>
             <ul
               id="shop-grid"
-              className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
+              className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:gap-8"
               data-testid="shop-grid"
             >
               {visibleDesigns.map((design) => (
