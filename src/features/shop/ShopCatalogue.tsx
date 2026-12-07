@@ -231,69 +231,69 @@ export function ShopCatalogue({
             </p>
           </section>
         ) : (
-        // Two columns on desktop: the copy sits beside the shirt instead of
-        // over the print, so the headline needs no outline. On phones the copy
-        // stacks above the photo.
-        <section className="mt-6" data-testid="shop-hero">
-          <div className="grid overflow-hidden rounded-2xl border border-line-soft bg-surface-soft md:grid-cols-2">
-            <div className="relative z-10 flex flex-col items-start justify-center px-6 py-10 sm:px-10 md:py-16">
-              <h1 className="shop-hero-title text-balance text-4xl font-black leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-6xl">
-                {t('shop.hero.title')}
-              </h1>
-              <a
-                href="#collection"
-                className="mt-8 inline-flex h-11 items-center justify-center rounded-xl bg-[var(--shop-button)] px-6 text-base font-semibold text-[var(--shop-button-ink)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-soft"
-                data-testid="shop-hero-cta"
-              >
-                {t('shop.hero.cta')}
-              </a>
-            </div>
-            <div className="relative min-h-[320px] overflow-hidden md:min-h-[520px]">
-              {heroPool.map((design, index) => {
-                const active = index === heroStep % Math.max(1, heroPool.length)
-                return (
-                  <div
-                    key={design.slug}
-                    aria-hidden={!active}
-                    className={`absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none ${
-                      active ? 'opacity-100' : 'pointer-events-none opacity-0'
-                    }`}
+        // One composed panel: the title block and the featured shirt share a
+        // tinted surface instead of sitting in two columns with a gap. On
+        // wide screens the photo tucks slightly under the copy column.
+                <section className="mt-6" data-testid="shop-hero">
+          <div className="relative flex min-h-[440px] items-center overflow-hidden rounded-3xl md:min-h-[560px]">
+            {heroPool.map((design, index) => {
+              const active = index === heroStep % Math.max(1, heroPool.length)
+              return (
+                <div
+                  key={design.slug}
+                  aria-hidden={!active}
+                  className={`absolute inset-0 transition-opacity duration-1000 ease-out motion-reduce:transition-none ${
+                    active ? 'opacity-100' : 'pointer-events-none opacity-0'
+                  }`}
+                >
+                  {design.gallery[1] && (
+                    <Image
+                      src={design.gallery[1]}
+                      alt=""
+                      aria-hidden
+                      width={SHOP_IMAGE_WIDTH}
+                      height={SHOP_IMAGE_HEIGHT}
+                      sizes="100vw"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      className="shop-hero-stack-shirt"
+                    />
+                  )}
+                  <Link
+                    to={`/shop/products/${design.slug}`}
+                    className="shop-hero-shirt-link"
+                    aria-label={design.name}
+                    data-testid={active ? 'shop-hero-link' : undefined}
+                    tabIndex={active ? 0 : -1}
                   >
-                    {design.gallery[1] && (
-                      <Image
-                        src={design.gallery[1]}
-                        alt=""
-                        aria-hidden
-                        width={SHOP_IMAGE_WIDTH}
-                        height={SHOP_IMAGE_HEIGHT}
-                        sizes="(max-width: 767px) 100vw, 50vw"
-                        loading={index === 0 ? 'eager' : 'lazy'}
-                        className="shop-hero-stack-shirt"
-                      />
-                    )}
-                    <Link
-                      to={`/shop/products/${design.slug}`}
-                      className="shop-hero-shirt-link"
-                      aria-label={design.name}
-                      data-testid={active ? 'shop-hero-link' : undefined}
-                      tabIndex={active ? 0 : -1}
-                    >
-                      <Image
-                        src={design.gallery[0]}
-                        alt={active ? design.name : ''}
-                        width={SHOP_IMAGE_WIDTH}
-                        height={SHOP_IMAGE_HEIGHT}
-                        sizes="(max-width: 767px) 100vw, 50vw"
-                        priority={index === 0}
-                        loading={index === 0 ? 'eager' : 'lazy'}
-                        className={`h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
-                          rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
-                        }`}
-                      />
-                    </Link>
-                  </div>
-                )
-              })}
+                    <Image
+                      src={design.gallery[0]}
+                      alt={active ? design.name : ''}
+                      width={SHOP_IMAGE_WIDTH}
+                      height={SHOP_IMAGE_HEIGHT}
+                      sizes="100vw"
+                      priority={index === 0}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      className={`h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
+                        rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
+                      }`}
+                    />
+                  </Link>
+                </div>
+              )
+            })}
+            <div className="relative z-10 flex h-full w-full items-center px-4 py-8 sm:px-6">
+              <div className="flex w-full -rotate-6 translate-y-20 flex-col items-start text-start ms-4 sm:ms-12 md:w-1/2">
+                <h1 className="shop-hero-title whitespace-nowrap text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl">
+                  {t('shop.hero.title')}
+                </h1>
+                <a
+                  href="#collection"
+                  className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-base font-semibold text-surface-card ring-1 ring-ink/10 transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
+                  data-testid="shop-hero-cta"
+                >
+                  {t('shop.hero.cta')}
+                </a>
+              </div>
             </div>
           </div>
         </section>

@@ -207,9 +207,8 @@ open decision rather than silently altered.
   values. The tile stays light in both themes.
 - Cards rest on a 1px hairline with a 16px radius and no shadow; hover and
   keyboard focus lift them 2px with a soft token-driven shadow.
-- The hero is a two-column panel: copy beside the shirt on desktop, stacked on
-  phones. The nine-layer text outline is gone, and the CTA is a solid ink/page
-  button with a 12px radius.
+- The hero keeps its previous composition: the headline sits over the shirt
+  photo with the theme-aware outline, and the CTA stays the rounded ink button.
 - The filter panel became a borderless toolbar: search and sort share a row,
   44px controls, 10px radii, and chips that scroll horizontally on phones.
   The result count, search label and keyboard behaviour are unchanged.
