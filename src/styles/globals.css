@@ -14004,6 +14004,10 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --shop-page: #f5f7fa;
   --shop-card: #ffffff;
   --shop-soft: #eef2f6;
+  /* The catalogue skeleton's tiles: one step darker than --shop-soft, which
+     sat within a few percent of the page and made a loading storefront read
+     as a blank sheet (user-requested). */
+  --shop-skeleton: #e2e8f0;
   --shop-tile-top: #fbfcfe;
   --shop-tile-bottom: #edf1f6;
   --shop-line: rgba(15, 23, 42, 0.14);
@@ -14032,6 +14036,9 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --shop-page: #101720;
   --shop-card: #1c2632;
   --shop-soft: #2a3542;
+  /* The dark theme already separates the soft surface from the page, so the
+     skeleton keeps the same fill there. */
+  --shop-skeleton: var(--shop-soft);
   /* Still light: the transparent product photos need a light tile in the
      dark theme too. Cool grey rather than cream, so it does not glow warm
      against the dark page. */
@@ -14049,6 +14056,11 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --line-soft: var(--shop-line);
   --line-strong: rgba(226, 232, 240, 0.3);
   --hairline: var(--shop-line);
+}
+
+/* Loading tiles for the shop catalogue skeleton. */
+.shop-skeleton {
+  background-color: var(--shop-skeleton);
 }
 
 /* A slow drift behind the shop pages: a teal, a blue and a violet wash moving
