@@ -13847,25 +13847,61 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     position: static;
     inset: auto;
     transform: none;
-    display: none;
+    /* Laid out even while closed and clipped to nothing, so the card's height
+       can animate open. The rows the sheet distributes with space-evenly then
+       glide to their new places instead of jumping there in one frame. */
+    display: block;
     /* Inset from the sheet's edges and capped on tablets, so the panel reads
        as a card sitting on the sheet, not as a band across the viewport. */
     width: calc(100% - 24px);
     max-inline-size: 420px;
+    /* Physical height properties on purpose: Chrome does not transition the
+       logical max-block-size / padding-block aliases, so the card would snap. */
+    max-height: 0;
     min-width: 0;
     min-inline-size: 0;
-    margin-block: 10px 4px;
+    margin-top: 0;
+    margin-bottom: 0;
     margin-inline: auto;
-    padding: 6px;
-    border: 1px solid var(--hairline);
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-inline: 6px;
+    border: 0 solid var(--hairline);
     border-radius: 14px;
+    overflow: hidden;
     background: var(--surface-card);
     box-shadow: none;
-    opacity: 1;
+    opacity: 0;
     visibility: visible;
-    transition: none;
   }
-  nav#navbar .nav-calculators-menu.open { display: block; }
+  /* The card's own box is what moves, so every part of it animates together
+     (a bare max-height would leave the border and padding snapping in).
+     200px clears the three rows with their padding at every text size the
+     sheet renders; the box stops at its content height before the eased
+     maximum is reached.
+     Declared for the OPEN state too: the shared .nav-account-menu.open rule
+     would otherwise restore the popover's opacity/transform transition and
+     the height would snap open. */
+  nav#navbar .nav-calculators-menu,
+  nav#navbar .nav-calculators-menu.open {
+    transition:
+      max-height 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin-top 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin-bottom 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      padding-top 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      padding-bottom 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-width 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 200ms ease;
+  }
+  nav#navbar .nav-calculators-menu.open {
+    max-height: 200px;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-width: 1px;
+    opacity: 1;
+  }
   nav#navbar #nav-list .nav-calculators-menu a {
     justify-content: center;
     font-size: 18px;
