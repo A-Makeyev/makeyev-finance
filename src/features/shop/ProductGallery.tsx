@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
 import { FaChevronLeft, FaChevronRight, FaExpand, FaTimes } from 'react-icons/fa'
 import { SHOP_IMAGE_HEIGHT, SHOP_IMAGE_WIDTH, type ShopDesign } from './product'
+import { ShopImage } from './ShopImage'
 
 /** Slide labels for the photos a design actually has, in gallery order. */
 type SlideKey = 'back' | 'front' | 'detail'
@@ -137,7 +137,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               touchStart.current = null
             }}
           >
-            <Image
+            <ShopImage
               src={design.gallery[index]}
               alt={altFor(slide)}
               width={SHOP_IMAGE_WIDTH}
@@ -205,7 +205,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               }`}
               data-testid={`shop-gallery-thumb-${key}`}
             >
-              <Image
+              <ShopImage
                 src={design.gallery[slideIndex]}
                 alt=""
                 width={SHOP_IMAGE_WIDTH}
@@ -261,7 +261,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               }}
               data-testid="shop-gallery-viewer-canvas"
             >
-              <Image
+              <ShopImage
                 src={design.gallery[index]}
                 alt={altFor(slide)}
                 width={SHOP_IMAGE_WIDTH}
@@ -302,7 +302,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                           : 'border-white/30 opacity-60 hover:opacity-100'
                       }`}
                     >
-                      <Image
+                      <ShopImage
                         src={design.gallery[slideIndex]}
                         alt=""
                         width={SHOP_IMAGE_WIDTH}

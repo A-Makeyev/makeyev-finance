@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -13,6 +12,7 @@ import {
   type ShopColour,
   type ShopTheme,
 } from './product'
+import { ShopImage } from './ShopImage'
 import {
   EMPTY_PRODUCT_ACTION_STATE,
   type AdminProductView,
@@ -296,7 +296,7 @@ function EditProduct({
     >
       <div className="flex flex-wrap items-start gap-4">
         <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface-soft">
-          <Image
+          <ShopImage
             src={product.gallery[0]}
             alt=""
             fill

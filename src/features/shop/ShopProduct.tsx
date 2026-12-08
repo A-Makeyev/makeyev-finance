@@ -387,7 +387,7 @@ export function ShopProduct({
                     <button
                       type="button"
                       onClick={addToBag}
-                      className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-ink px-4 text-base font-semibold text-surface-card transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page sm:px-5"
+                      className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-ink px-4 text-base font-semibold text-surface-card transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page sm:px-5"
                       data-testid="shop-add-to-bag"
                     >
                       {added ? t('shop.addedToBag') : t('shop.addToBag')}

@@ -1,9 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
-import { FaMinus, FaPlus, FaShoppingBag, FaTrashAlt } from 'react-icons/fa'
+import {
+  FaArrowLeft,
+  FaArrowRight,
+  FaMinus,
+  FaPlus,
+  FaShoppingBag,
+  FaTrashAlt,
+} from 'react-icons/fa'
 import { Link, useSearchParams } from '@/router'
 import { formatCurrency, formatSignedCurrency } from '@/lib/format'
 import {
@@ -29,6 +35,7 @@ import { DiscountCodeForm, useDiscountPreview } from './ShopDiscountCode'
 import { ProductCard } from './ProductCard'
 import { PayPalMark } from './PayPalMark'
 import { useFindShopDesign, useShopDesigns } from './ShopCatalogContext'
+import { ShopImage } from './ShopImage'
 
 interface ShopBagProps {
   unitPrice: number | null
@@ -56,6 +63,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
   const [addressError, setAddressError] = useState<string | null>(null)
 
   const locale = i18n.language.startsWith('en') ? 'en' : 'he'
+  const BackIcon = i18n.dir() === 'rtl' ? FaArrowRight : FaArrowLeft
   const units = cartUnits(state.cart)
   // Prices are per design; the env price is only the seed fallback.
   const pricedLines = state.cart.map((line) => {
@@ -114,15 +122,18 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
   }
 
   return (
-    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <main className="shop-page shop-cart below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6">
-        <Link
-          to="/shop"
-          className="mt-8 inline-flex text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
-          data-testid="shop-all-designs-link"
-        >
-          {t('shop.nav.all')}
-        </Link>
+        <div className="mt-8">
+          <Link
+            to="/shop"
+            className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+            data-testid="shop-back"
+          >
+            <BackIcon className="h-3 w-3" aria-hidden />
+            {t('shop.backToShop')}
+          </Link>
+        </div>
         <h1 className="mt-3 text-4xl font-bold tracking-tight text-ink" data-testid="shop-bag-title">
           {t('shop.bagTitle')}
         </h1>
@@ -190,13 +201,13 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                       className="shrink-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                       aria-label={t('shop.viewProductNamed', { design: design.name })}
                     >
-                      <Image
+                      <ShopImage
                         src={design.gallery[0]}
                         alt={design.name}
                         width={SHOP_IMAGE_WIDTH}
                         height={SHOP_IMAGE_HEIGHT}
                         sizes="128px"
-                        className="shop-image-glass aspect-[4/5] w-32 rounded-xl border border-line-soft object-contain"
+                        className="shop-image-glass aspect-[4/5] w-32 rounded-xl object-contain"
                       />
                     </Link>
                     <div className="flex min-w-0 flex-1 flex-col">
@@ -328,7 +339,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
                   <dt className="font-semibold text-ink">{t('shop.totalLabel')}</dt>
                   <dd
-                    className="font-bold text-[var(--shop-accent)]"
+                    className="font-bold text-ink"
                     data-testid="shop-bag-total"
                   >
                     {preview !== null

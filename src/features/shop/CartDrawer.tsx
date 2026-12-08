@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import * as Dialog from '@radix-ui/react-dialog'
 import { useTranslation } from 'react-i18next'
 import { FaMinus, FaPlus, FaShoppingBag, FaTrashAlt, FaTimes } from 'react-icons/fa'
@@ -21,6 +20,7 @@ import {
 } from './cartStore'
 import { DiscountCodeForm, useDiscountPreview } from './ShopDiscountCode'
 import { useFindShopDesign } from './ShopCatalogContext'
+import { ShopImage } from './ShopImage'
 
 interface CartDrawerProps {
   open: boolean
@@ -73,7 +73,7 @@ export function CartDrawer({
       <Dialog.Portal>
         <Dialog.Overlay className="shop-overlay fixed inset-0 z-[1300] bg-black/50 backdrop-blur-sm" />
         <Dialog.Content
-          className={`shop-scope shop-drawer-${rtl ? 'rtl' : 'ltr'} fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue`}
+          className={`shop-scope shop-cart shop-cart-drawer shop-drawer-${rtl ? 'rtl' : 'ltr'} fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue`}
           data-testid="shop-bag-drawer"
         >
           <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
@@ -136,13 +136,13 @@ export function CartDrawer({
                       className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                       aria-label={t('shop.viewProductNamed', { design: design.name })}
                     >
-                      <Image
+                      <ShopImage
                         src={design.gallery[0]}
                         alt={design.name}
                         width={SHOP_IMAGE_WIDTH}
                         height={SHOP_IMAGE_HEIGHT}
                         sizes="80px"
-                        className="shop-image-glass aspect-[4/5] w-20 rounded-lg border border-line-soft object-contain"
+                        className="shop-image-glass aspect-[4/5] w-20 rounded-lg object-contain"
                       />
                     </Link>
                     <div className="flex min-w-0 flex-1 flex-col">
@@ -279,7 +279,7 @@ export function CartDrawer({
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
                   <dt className="font-semibold text-ink">{t('shop.totalLabel')}</dt>
                   <dd
-                    className="font-bold text-[var(--shop-accent)]"
+                    className="font-bold text-ink"
                     data-testid="shop-bag-total"
                   >
                     {preview !== null

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import { FaRegHeart } from 'react-icons/fa'
+import { FaArrowLeft, FaArrowRight, FaRegHeart } from 'react-icons/fa'
 import { Link, useSearchParams } from '@/router'
 import { type ShopSize } from './product'
 import { useShopState } from './cartStore'
@@ -27,7 +27,8 @@ export function ShopWishlist({
   stock,
   stockNotifyReady,
 }: ShopWishlistProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const BackIcon = i18n.dir() === 'rtl' ? FaArrowRight : FaArrowLeft
   const designs = useShopDesigns()
   const [params] = useSearchParams()
   const state = useShopState()
@@ -41,19 +42,22 @@ export function ShopWishlist({
   return (
     <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-        <Link
-          to="/shop"
-          className="mt-8 inline-flex text-xs font-semibold text-ink-muted transition-colors hover:text-ink"
-          data-testid="shop-all-designs-link"
-        >
-          {t('shop.nav.all')}
-        </Link>
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-3">
+        <div className="mt-8">
+          <Link
+            to="/shop"
+            className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+            data-testid="shop-back"
+          >
+            <BackIcon className="h-3 w-3" aria-hidden />
+            {t('shop.backToShop')}
+          </Link>
+        </div>
+        <div className="mt-3">
           <h1 className="text-3xl font-bold tracking-tight text-ink" data-testid="shop-wishlist-title">
             {t('shop.wishlistTitle')}
           </h1>
           {saved.length > 0 && (
-            <p className="text-xs font-medium text-ink-muted">
+            <p className="mt-1 text-xs font-medium text-ink-muted">
               {t('shop.designCount', { count: saved.length })}
             </p>
           )}

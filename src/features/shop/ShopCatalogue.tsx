@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import {
+  FaArrowLeft,
+  FaArrowRight,
   FaChevronDown,
   FaChevronLeft,
   FaChevronRight,
@@ -184,6 +186,7 @@ export function ShopCatalogue({
     currentPage * PAGE_SIZE,
   )
   const rtl = i18n.dir() === 'rtl'
+  const BackIcon = rtl ? FaArrowRight : FaArrowLeft
   const PagePreviousIcon = rtl ? FaChevronRight : FaChevronLeft
   const PageNextIcon = rtl ? FaChevronLeft : FaChevronRight
 
@@ -201,24 +204,19 @@ export function ShopCatalogue({
   }
 
   return (
-    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <main className="shop-page shop-reveal below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         {lockedTheme ? (
           <section className="mt-8 max-w-2xl" data-testid="shop-theme-intro">
-            {/* The old header strip carried the only "all designs" link on
-                this page. A compact breadcrumb keeps the way back without a
-                second strip above the collection. */}
+            {/* A back button replaces the old "all designs" text link, so the
+                way out of a theme page reads as navigation, not a heading. */}
             <Link
               to="/shop"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition-colors hover:text-ink"
-              data-testid="shop-all-designs-link"
+              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+              data-testid="shop-back"
             >
-              {rtl ? (
-                <FaChevronRight className="h-2.5 w-2.5" aria-hidden />
-              ) : (
-                <FaChevronLeft className="h-2.5 w-2.5" aria-hidden />
-              )}
-              {t('shop.nav.all')}
+              <BackIcon className="h-3 w-3" aria-hidden />
+              {t('shop.backToShop')}
             </Link>
             <p className="mt-5 text-xs font-bold uppercase tracking-[0.3em] text-ink-muted">
               {t('shop.themesLabel')}
@@ -255,7 +253,7 @@ export function ShopCatalogue({
                       height={SHOP_IMAGE_HEIGHT}
                       sizes="100vw"
                       loading={index === 0 ? 'eager' : 'lazy'}
-                      className="shop-hero-stack-shirt"
+                      className="shop-hero-stack-shirt shop-hero-img"
                     />
                   )}
                   <Link
@@ -273,7 +271,7 @@ export function ShopCatalogue({
                       sizes="100vw"
                       priority={index === 0}
                       loading={index === 0 ? 'eager' : 'lazy'}
-                      className={`h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
+                      className={`shop-hero-img shop-hero-img-late h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
                         rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
                       }`}
                     />
@@ -309,7 +307,7 @@ export function ShopCatalogue({
           </div>
 
           <div
-            className="shop-tile-surface mt-6 rounded-2xl border border-line-strong p-4 sm:p-5"
+            className="shop-tile-surface mt-6 rounded-2xl p-4 sm:p-5"
             data-testid="shop-filters"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

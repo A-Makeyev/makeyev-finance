@@ -48,6 +48,7 @@ export function ProductCard({
   const { data: session } = authClient.useSession()
   const [showFront, setShowFront] = useState(false)
   const [imageLoaded, setImageLoaded] = useState(false)
+  const [frontLoaded, setFrontLoaded] = useState(false)
   const saved = state.wishlist.includes(design.slug)
   const rtl = i18n.dir() === 'rtl'
   const Arrow = rtl ? FaArrowLeft : FaArrowRight
@@ -74,7 +75,7 @@ export function ProductCard({
       onPointerEnter={revealFront}
       onFocus={revealFront}
     >
-      <div className="shop-tile-surface relative aspect-[4/5] overflow-hidden rounded-2xl border border-line-strong">
+      <div className="shop-tile-surface relative aspect-[4/5] overflow-hidden rounded-2xl">
         {/* Every source photo is a square canvas with the shirt trimmed and
             centred. Fixing the rendered HEIGHT makes all shirts read at the
             same size regardless of how much transparent padding a canvas has. */}
@@ -86,15 +87,18 @@ export function ProductCard({
           sizes={CARD_SIZES}
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
-          className="absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-300 group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          className={`absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+            imageLoaded ? 'opacity-100' : 'opacity-0'
+          }`}
         />
-        {!imageLoaded && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 animate-pulse bg-surface-soft motion-reduce:animate-none"
-            data-testid="shop-card-skeleton"
-          />
-        )}
+        <span
+          aria-hidden
+          data-loaded={imageLoaded ? 'true' : undefined}
+          className={`shop-skeleton shop-card-skeleton pointer-events-none absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${
+            imageLoaded ? 'opacity-0' : 'opacity-100'
+          }`}
+          data-testid="shop-card-skeleton"
+        />
         {showFront && frontImage && (
           <Image
             src={frontImage}
@@ -104,8 +108,11 @@ export function ProductCard({
             height={SHOP_IMAGE_HEIGHT}
             sizes={CARD_SIZES}
             loading="lazy"
+            onLoad={() => setFrontLoaded(true)}
             data-testid="shop-card-front-image"
-            className="absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition-opacity duration-300 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:opacity-0"
+            className={`absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+              frontLoaded ? 'group-hover:opacity-100' : ''
+            }`}
           />
         )}
 
