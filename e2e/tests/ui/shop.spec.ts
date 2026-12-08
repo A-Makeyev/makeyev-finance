@@ -56,7 +56,7 @@ test('shows the collection and opens a design from the grid', async ({ mockedPag
   await shop.goto('/shop/products/bought-the-dip')
   const dipDescription = await shop.description.textContent()
   expect(dipDescription).not.toBe(stonksDescription)
-  expect(dipDescription).toMatch(/falling knife|הסכין הנופלת/)
+  expect(dipDescription).toMatch(/falling red candlestick|נר אדום/)
 })
 
 test('filters the catalogue by colour and print theme', async ({ mockedPage }) => {
