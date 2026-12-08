@@ -2221,7 +2221,7 @@ The owner's `continue` was taken as approval of this shape with the defaults bel
 
 ### Phase 2: verified buyer ratings and buyer-only comments - IMPLEMENTED (2026-12-06)
 
-**Status:** implemented. The five product decisions below are recorded and live. The remaining verification is a browser pass with a real paid order and admin session, since the local catalogue currently has no reviews.
+**Status:** implemented. The five product decisions below are recorded and live. Populated reads were verified 2026-12-08 (see "Verification 2026-12-08" below); the write/edit flow and a real PayPal-paid order are still open.
 
 **Goal:** a signed-in buyer can rate a design from 1 to 5 stars and leave an optional short comment only after a paid order that contains that design. Product cards and product pages show the aggregate, and an admin can hide or delete a review. There are no public comment threads, no replies and no photos in v1.
 
@@ -2284,7 +2284,9 @@ The owner's `continue` was taken as approval of this shape with the defaults bel
 - Pure: rating bounds, eligibility from paid, unpaid, refunded, guest and other-user orders, aggregate average/count/distribution, moderation text.
 - Repo: one-review rule, delete-then-resubmit, owner-only edit, hide/unhide/soft delete, hidden excluded from public reads and aggregates, refund hiding and idempotence, grouped summaries across products.
 - Routes: signed-out, not-a-buyer, duplicate, malformed rating/text, moderation block, rate limit, another user's review, no-store reads and archived products.
-- Visual: empty state checked at 1440 and 390 in Hebrew, and at 1440 in English dark mode. Populated reviews, the write/edit flow and the admin list still need a browser pass with a seeded paid order and an admin session.
+- Visual: empty state checked at 1440 and 390 in Hebrew, and at 1440 in English dark mode. Populated reviews and the admin list were checked 2026-12-08 (below). The write/edit flow still needs a browser pass from a real eligible buyer.
+
+**Verification 2026-12-08 (dev database only):** a paid order for the seeded client account and three reviews on `stonks-only-go-up` (5 and 4 published, one hidden) were seeded into the local dev database, then removed afterwards; no production data was touched and no real payment was involved. Product page: the summary read `4.5 (2)` with the star row and `ratingValue` text, exactly two reviews were listed, the hidden review did not appear, and there was no horizontal overflow at 1440. The English page listed the same two reviews with the English body. At 360px in dark mode the summary and reviews rendered with no overflow. The catalogue card row appeared on the page that lists that design (`4.5 (2)` plus the visually hidden rating label), and page 1 correctly showed no stars because that design is on page 4. `/admin/reviews` after signing in as the seeded admin listed both the published and the hidden review. No console errors on any page. Not covered: submitting, editing or deleting a review, and a real PayPal-paid order.
 
 **Rollout**
 

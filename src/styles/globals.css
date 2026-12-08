@@ -14001,7 +14001,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    strips, hero overlays) is outside the scope and untouched.
 =========================================================================== */
 .shop-scope {
-  --shop-page: #c3d3d9;
+  --shop-page: #c2cad5;
   /* Cards and product tiles share the bag's card colour, so a catalogue tile
      and a cart line read as the same surface (user-requested). */
   --shop-card: #dfe9f0;
@@ -14011,8 +14011,6 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
      them by .shop-skeleton below. */
   --shop-skeleton: #a5b6c6;
   --shop-skeleton-flash: rgba(255, 255, 255, 0.85);
-  --shop-tile-top: #dfe9f0;
-  --shop-tile-bottom: #dfe9f0;
   --shop-line: rgba(15, 23, 42, 0.14);
   --shop-accent: #0f766e;
   --shop-sale: #b42318;
@@ -14043,11 +14041,6 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
      skeleton keeps the same fill there; the flash is a quieter white sweep. */
   --shop-skeleton: var(--shop-soft);
   --shop-skeleton-flash: rgba(255, 255, 255, 0.16);
-  /* Still light: the transparent product photos need a light tile in the
-     dark theme too. Cool grey rather than cream, so it does not glow warm
-     against the dark page. */
-  --shop-tile-top: #f6f8fa;
-  --shop-tile-bottom: #e7ecf2;
   --shop-line: rgba(226, 232, 240, 0.16);
   --shop-accent: #5eead4;
   --shop-sale: #fca5a5;
@@ -14073,25 +14066,31 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     var(--shop-skeleton-flash) 50%,
     transparent 80%
   );
+  /* The gradient tiles at twice the element width, and the animation travels
+     exactly one tile, so the end frame is the start frame: the sweep loops with
+     no restart flicker. A constant-speed linear pass reads as one continuous
+     shimmer instead of the old accelerating sweep. */
   background-size: 200% 100%;
-  background-repeat: no-repeat;
-  animation: shop-skeleton-flash 1.4s ease-in-out infinite;
+  background-repeat: repeat;
+  animation: shop-skeleton-flash 1.6s linear infinite;
 }
 
 @keyframes shop-skeleton-flash {
-  0% {
-    background-position: -100% 0;
+  from {
+    background-position: 0% 0;
   }
 
-  100% {
-    background-position: 0% 0;
+  to {
+    background-position: 200% 0;
   }
 }
 
 /* The shop hero's loading mark: the bare brand logo breathing while the
    catalogue is read, in place of a plain placeholder block. */
 .shop-hero-loader {
-  animation: shop-hero-pulse 1.2s ease-in-out infinite;
+  /* Same steady pass as the skeleton: linear at 1.6s, so the breathing mark
+     keeps a constant speed instead of easing in and out. */
+  animation: shop-hero-pulse 1.6s linear infinite;
 }
 
 /* Once the catalogue replaces its skeleton, ease it in so the swap reads as a
@@ -14165,12 +14164,12 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    field. The washes stay translucent enough that the page text keeps its AA
    contrast. Reduced-motion users get one still frame. */
 .shop-page {
-  background-color: #c8d8dc;
+  background-color: #c5cdd8;
   background-image:
-    radial-gradient(62% 46% at 14% 0%, rgba(44, 116, 142, 0.16), transparent 66%),
-    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.1), transparent 68%),
+    radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.16), transparent 66%),
+    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.12), transparent 68%),
     radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.12), transparent 70%),
-    linear-gradient(158deg, #cfe0e3 0%, #c3d4d9 46%, #c7d3dd 100%);
+    linear-gradient(158deg, #cdd5e0 0%, #c2cad5 46%, #c8cfda 100%);
   background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
   animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
@@ -14185,25 +14184,24 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
 }
 
-/* The bag page and the drawer sit on a lighter page field than the catalogue,
-   while sharing its card and tile colours. Light mode only; dark keeps its
-   existing cart surfaces. */
+/* The bag page and the drawer keep a page field a step lighter than the
+   catalogue's, but still clearly darker than the cards on it, so a cart line
+   reads as a card rather than blending into the page. Light mode only; dark
+   keeps its existing cart surfaces. */
+/* The drawer paints no field of its own: it takes `bg-surface-page`, so it is
+   the same surface as the bag page it belongs to (user-requested). */
 :root:not([data-theme='dark']) .shop-scope.shop-cart {
-  --shop-page: #d6e3e7;
-  --surface-page: #d6e3e7;
+  --shop-page: #c0ccd8;
+  --surface-page: #c0ccd8;
 }
 
 :root:not([data-theme='dark']) .shop-page.shop-cart {
-  background-color: #dbe7ea;
+  background-color: #c0ccd8;
   background-image:
-    radial-gradient(62% 46% at 14% 0%, rgba(44, 116, 142, 0.1), transparent 66%),
-    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.07), transparent 68%),
-    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.08), transparent 70%),
-    linear-gradient(158deg, #e7f1f3 0%, #dce8eb 46%, #e1eaf1 100%);
-}
-
-:root:not([data-theme='dark']) .shop-scope.shop-cart-drawer {
-  background-color: #d9e6ea;
+    radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.13), transparent 66%),
+    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.11), transparent 68%),
+    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.11), transparent 70%),
+    linear-gradient(158deg, #c8d4e0 0%, #bbc7d3 46%, #c1cad8 100%);
 }
 
 @keyframes shop-bg-drift {
@@ -14234,46 +14232,52 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
-/* In dark mode the photo frame reads as cool, light glass instead of a flat
-   grey box: a brighter translucent wash with a slight blue-cyan tint, so the
-   page's surface still shows through without making the product look muddy. */
+/* In dark mode the tile is the same card surface as a bag line (user-requested),
+   with the light photo well below carrying the product. */
 :root[data-theme='dark'] .shop-scope .shop-tile-surface {
-  background:
-    linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.5) 0%,
-      rgba(224, 242, 254, 0.24) 55%,
-      rgba(148, 197, 214, 0.18) 100%
-    ),
-    rgba(42, 58, 76, 0.58);
-  border-color: rgba(226, 240, 255, 0.36);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.38),
-    inset 0 -1px 0 rgba(15, 23, 42, 0.08),
-    0 10px 28px rgba(0, 0, 0, 0.18);
-  -webkit-backdrop-filter: blur(18px) saturate(125%);
-  backdrop-filter: blur(18px) saturate(125%);
+  background: var(--shop-card);
+  border-color: rgba(226, 240, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
 }
 
-/* The small product photos in the bag drawer and the bag page are not on a
-   tile, so they carry the same glass treatment directly. */
+/* A product photo on a transparent canvas needs light behind it, so the shirt
+   sits on an inset well inside the card in both themes: a lighter cushion than
+   the card, which in dark mode is also what keeps a dark shirt visible. The
+   catalogue card only; the bag gets the same effect from its own thumbnail
+   well. */
+.shop-scope .shop-photo-tile::before {
+  content: '';
+  position: absolute;
+  inset: 7%;
+  border-radius: 1rem;
+  background: linear-gradient(160deg, #ffffff, #eef5f9);
+  pointer-events: none;
+}
+
+/* Dimmer than the light theme's well, so it reads as part of the dark card
+   while staying light enough for a dark shirt to keep its edges. */
+:root[data-theme='dark'] .shop-scope .shop-photo-tile::before {
+  background: linear-gradient(160deg, #ccd9e3, #b3c4d2);
+}
+
+/* Photo surfaces outside a cart keep the card colour behind the shirt. The
+   carts are the exception, below: there a product shows with no background of
+   its own in light mode. Dark mode gives all of them a light well. */
 .shop-scope .shop-image-glass {
-  background: var(--shop-tile-top);
+  background: var(--shop-card);
+}
+
+/* Cart lines are the only light-mode place where a product has no background,
+   so the bag and the drawer show the shirt straight on the card. */
+:root:not([data-theme='dark']) .shop-scope.shop-cart .shop-image-glass {
+  background: transparent;
 }
 
 :root[data-theme='dark'] .shop-scope .shop-image-glass {
-  background:
-    linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.42),
-      rgba(224, 242, 254, 0.2) 60%,
-      rgba(148, 197, 214, 0.16)
-    ),
-    rgba(42, 58, 76, 0.55);
-  border-color: rgba(226, 240, 255, 0.34);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  -webkit-backdrop-filter: blur(16px) saturate(120%);
-  backdrop-filter: blur(16px) saturate(120%);
+  /* Lighter than the old glass wash, matching the catalogue's photo well so a
+     bag line and a catalogue card show the shirt on the same surface. */
+  background: linear-gradient(160deg, #dbe5ee, #c3d2df);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 /* The hero headline sits over the shirt photo, which is dark in both themes.

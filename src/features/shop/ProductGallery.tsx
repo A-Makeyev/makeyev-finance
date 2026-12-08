@@ -124,7 +124,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="relative">
-        <div className="shop-tile-surface relative overflow-hidden rounded-3xl border border-line-strong">
+        <div className="shop-image-glass relative overflow-hidden rounded-3xl border border-line-strong">
           <button
             type="button"
             onClick={openViewer}
@@ -198,7 +198,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 current: slideIndex + 1,
                 total: slides.length,
               })}
-              className={`shop-tile-surface relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-xl border transition-colors sm:w-24 ${
+              className={`shop-image-glass relative aspect-[4/5] w-20 shrink-0 overflow-hidden rounded-xl border transition-colors sm:w-24 ${
                 active
                   ? 'border-soft-black ring-1 ring-soft-black'
                   : 'border-line hover:border-line-strong'

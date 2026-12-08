@@ -75,7 +75,7 @@ export function ProductCard({
       onPointerEnter={revealFront}
       onFocus={revealFront}
     >
-      <div className="shop-tile-surface relative aspect-[4/5] overflow-hidden rounded-2xl">
+      <div className="shop-tile-surface shop-photo-tile relative aspect-[4/5] overflow-hidden rounded-2xl">
         {/* Every source photo is a square canvas with the shirt trimmed and
             centred. Fixing the rendered HEIGHT makes all shirts read at the
             same size regardless of how much transparent padding a canvas has. */}

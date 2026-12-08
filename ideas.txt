@@ -17,7 +17,5 @@ Ideas for my business
 
 opencode session export > last_session.json
 
-for /f "tokens=2 delims=:," %a in ('opencode session list --max-count 1 --format json ^| findstr "id"') do @set "ID=%~a" & call opencode session export %ID: =% > last_session.json
-
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
