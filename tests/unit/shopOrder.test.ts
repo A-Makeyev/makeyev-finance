@@ -6,7 +6,12 @@ import {
   soldOutSizes,
   stockBySize,
 } from '@/features/shop/order'
-import { MAX_CART_QUANTITY, MAX_SHOP_QUANTITY } from '@/features/shop/product'
+import {
+  MAX_CART_LINES,
+  MAX_CART_QUANTITY,
+  MAX_SHOP_QUANTITY,
+  SHOP_DESIGNS,
+} from '@/features/shop/product'
 import { formatPayPalAmount, parseShopPricing } from '@/server/shop/config'
 
 describe('parseShopOrderRequest', () => {
@@ -65,14 +70,23 @@ describe('parseShopOrderRequest', () => {
     ).toBe(MAX_SHOP_QUANTITY)
   })
 
-  it('refuses a cart above the total unit cap', () => {
-    const items = [
-      { productId: 'stonks-only-go-up', size: 'S', quantity: 5 },
-      { productId: 'bought-the-dip', size: 'M', quantity: 5 },
-      { productId: 'bear-annihilator', size: 'L', quantity: 1 },
-    ]
-    expect(MAX_CART_QUANTITY).toBe(10)
-    expect(parseShopOrderRequest({ items, locale: 'he' })).toBeNull()
+  it('accepts the total unit cap and refuses a cart above it', () => {
+    const items = Array.from({ length: MAX_CART_LINES }, (_, index) => ({
+      productId: SHOP_DESIGNS[index].slug,
+      size: 'M' as const,
+      quantity: MAX_SHOP_QUANTITY,
+    }))
+    expect(MAX_CART_QUANTITY).toBe(100)
+    expect(parseShopOrderRequest({ items, locale: 'he' })?.items).toHaveLength(MAX_CART_LINES)
+    expect(
+      parseShopOrderRequest({
+        items: [
+          ...items,
+          { productId: SHOP_DESIGNS[MAX_CART_LINES].slug, size: 'L' as const, quantity: 1 },
+        ],
+        locale: 'he',
+      }),
+    ).toBeNull()
   })
 
   it('refuses duplicate design/size lines and empty or oversized carts', () => {
@@ -80,11 +94,10 @@ describe('parseShopOrderRequest', () => {
     expect(parseShopOrderRequest({ items: [], locale: 'he' })).toBeNull()
     expect(
       parseShopOrderRequest({
-        items: Array.from({ length: 9 }, (_, index) => ({
-          productId: 'stonks-only-go-up',
-          size: ['S', 'M', 'L', 'XL', 'XXL'][index % 5],
+        items: SHOP_DESIGNS.slice(0, MAX_CART_LINES + 1).map((design) => ({
+          productId: design.slug,
+          size: 'M' as const,
           quantity: 1,
-          index,
         })),
       }),
     ).toBeNull()

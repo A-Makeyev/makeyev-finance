@@ -17,6 +17,8 @@ import {
 import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import {
+  LOW_STOCK_THRESHOLD,
+  MAX_CART_QUANTITY,
   MAX_SHOP_QUANTITY,
   SHOP_COLOUR_SWATCH,
   SHOP_SIZES,
@@ -115,9 +117,15 @@ export function ShopProduct({
       setError(t('shop.chooseSizeFirst'))
       return
     }
-    const accepted = addToCart({ productId: design.slug, size, quantity })
-    if (!accepted) {
-      setError(t('shop.soldOutError'))
+    const result = addToCart({ productId: design.slug, size, quantity })
+    if (!result.ok) {
+      // The caps are local, not stock: a full bag is not the same as a size
+      // selling out, so it gets its own message with the actual limit.
+      setError(
+        result.reason === 'cart_full'
+          ? t('shop.bagFull', { max: MAX_CART_QUANTITY })
+          : t('shop.lineMax', { max: MAX_SHOP_QUANTITY }),
+      )
       return
     }
     setError(null)
@@ -133,9 +141,13 @@ export function ShopProduct({
     }
     // Checkout now needs a delivery address, so quick buy hands off to the bag
     // instead of posting straight to PayPal without one.
-    const accepted = addToCart({ productId: design.slug, size, quantity })
-    if (!accepted) {
-      setError(t('shop.soldOutError'))
+    const result = addToCart({ productId: design.slug, size, quantity })
+    if (!result.ok) {
+      setError(
+        result.reason === 'cart_full'
+          ? t('shop.bagFull', { max: MAX_CART_QUANTITY })
+          : t('shop.lineMax', { max: MAX_SHOP_QUANTITY }),
+      )
       return
     }
     setError(null)
@@ -302,9 +314,15 @@ export function ShopProduct({
                     {t('shop.sizeLabel')}
                   </span>
                   {size && stock !== null && (
-                    <span className="text-sm text-ink-muted">
+                    <span
+                      className={`text-sm ${stockLeft <= LOW_STOCK_THRESHOLD && stockLeft > 0 ? 'font-medium text-danger' : 'text-ink-muted'}`}
+                    >
                       {stockLeft > 0
-                        ? `${stockLeft} ${t('shop.admin.stock.available')}`
+                        ? stockLeft <= LOW_STOCK_THRESHOLD
+                          ? stockLeft === 1
+                            ? t('shop.lowStockCountOne')
+                            : t('shop.lowStockCount', { amount: stockLeft })
+                          : `${stockLeft} ${t('shop.admin.stock.available')}`
                         : t('shop.soldOut')}
                     </span>
                   )}
@@ -320,6 +338,11 @@ export function ShopProduct({
                         onClick={() => chooseSize(option)}
                         disabled={soldOut}
                         aria-pressed={active}
+                        aria-label={
+                          stock !== null
+                            ? `${option}, ${t('shop.stockLeft', { amount: stock[option] ?? 0 })}`
+                            : undefined
+                        }
                         data-testid={`shop-size-${option}`}
                         className={`rounded-xl border px-2 py-2.5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
                           active
@@ -328,6 +351,22 @@ export function ShopProduct({
                         } ${soldOut ? 'cursor-not-allowed opacity-40 line-through' : ''}`}
                       >
                         {option}
+                        {stock !== null && (
+                          <span
+                            aria-hidden
+                            className={`mt-0.5 block text-[11px] font-medium ${
+                              active
+                                ? 'text-surface-card/80'
+                                : soldOut
+                                  ? 'text-danger'
+                                  : (stock[option] ?? 0) <= LOW_STOCK_THRESHOLD
+                                    ? 'text-danger'
+                                    : 'text-ink-muted'
+                            }`}
+                          >
+                            {stock[option] ?? 0}
+                          </span>
+                        )}
                       </button>
                     )
                   })}

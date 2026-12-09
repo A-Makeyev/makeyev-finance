@@ -152,7 +152,11 @@ export function ProductCard({
             <h3 className="text-lg font-semibold leading-snug text-ink">{design.name}</h3>
             {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
               <p className="mt-1 text-sm font-semibold text-danger" data-testid="shop-card-stock">
-                {totalStock === 0 ? t('shop.soldOut') : t('shop.lowStock')}
+                {totalStock === 0
+                  ? t('shop.soldOut')
+                  : totalStock === 1
+                    ? t('shop.lowStockCountOne')
+                    : t('shop.lowStockCount', { amount: totalStock })}
               </p>
             )}
             <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-base text-ink-muted">

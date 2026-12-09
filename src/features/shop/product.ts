@@ -42,8 +42,8 @@ export const SHOP_SIZE_TOLERANCE_CM = 2
 export const MAX_SHOP_QUANTITY = 5
 
 /** The cart is capped so one request cannot reserve an unreasonable amount. */
-export const MAX_CART_LINES = 8
-export const MAX_CART_QUANTITY = 10
+export const MAX_CART_LINES = 20
+export const MAX_CART_QUANTITY = 100
 
 /** A single admin restock is capped so a typo cannot invent a huge inventory. */
 export const MAX_RESTOCK_QUANTITY = 500
