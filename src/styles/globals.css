@@ -14018,6 +14018,14 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   /* Outline around a colour swatch, so a black shirt's dot still reads on
      the tile. Flips with the theme (see the dark override below). */
   --shop-swatch-ring: rgba(15, 23, 42, 0.3);
+  /* The hero CTA border: light in the light storefront, with a light line
+     in dark mode so it still reads against the light button fill. Constant
+     on hover, so the edge does not shift colour as the button turns red. */
+  --shop-cta-border: var(--shop-card);
+  /* A soft glow behind the main shirt. It fades out well before the frame
+     edges, so it highlights the shirt instead of drawing a line around the
+     hero. The shirt photos themselves are left untouched. */
+  --shop-hero-shirt-glow: rgba(255, 255, 255, 0.5);
 
   /* Re-point the shared roles so every existing `bg-surface-page`,
      `text-ink`, `border-line-*` inside the shop follows the storefront
@@ -14046,6 +14054,9 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --shop-sale: #fca5a5;
   --shop-star: #fbbf24;
   --shop-swatch-ring: rgba(226, 232, 240, 0.6);
+
+  --shop-cta-border: rgb(var(--soft-dark-grey-rgb));
+  --shop-hero-shirt-glow: rgba(233, 241, 239, 0.26);
 
   --surface-page: var(--shop-page);
   --surface-card: var(--shop-card);
@@ -14255,9 +14266,10 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 /* Dimmer than the light theme's well, so it reads as part of the dark card
-   while staying light enough for a dark shirt to keep its edges. */
+   while staying light enough for a dark shirt to keep its edges. Neutral grey
+   rather than the old blue cast (user-requested). */
 :root[data-theme='dark'] .shop-scope .shop-photo-tile::before {
-  background: linear-gradient(160deg, #ccd9e3, #b3c4d2);
+  background: linear-gradient(160deg, #d2d8db, #b8c0c4);
 }
 
 /* Photo surfaces outside a cart keep the card colour behind the shirt. The
@@ -14274,10 +14286,18 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 :root[data-theme='dark'] .shop-scope .shop-image-glass {
-  /* Lighter than the old glass wash, matching the catalogue's photo well so a
-     bag line and a catalogue card show the shirt on the same surface. */
-  background: linear-gradient(160deg, #dbe5ee, #c3d2df);
+  /* Matches the catalogue's neutral photo well, so the gallery and its
+     thumbnails sit on the same grey surface as a card rather than a blue wash. */
+  background: linear-gradient(160deg, #dde2e5, #c4cbcf);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* The bag page and the drawer follow the light theme here too: a cart product
+   shows bare on the card, with no photo well or inset edge (user-requested).
+   Every other photo surface keeps its dark-theme well. */
+:root[data-theme='dark'] .shop-scope.shop-cart .shop-image-glass {
+  background: transparent;
+  box-shadow: none;
 }
 
 /* The hero headline sits over the shirt photo, which is dark in both themes.
@@ -14345,6 +14365,20 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   }
 }
 
+/* Painted behind the shirt slides, so the glow never touches the images
+   themselves. */
+.shop-scope .shop-hero-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    52% 62% at 52% 48%,
+    var(--shop-hero-shirt-glow),
+    transparent 72%
+  );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shop-hero-img {
     animation: none;
@@ -14386,7 +14420,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 
 /* Narrow screens do not have room for the stacked front shirt, so the hero
    shows only the main shirt there. */
-@media (max-width: 1023px) {
+@media (max-width: 600px) {
   .shop-scope .shop-hero-stack-shirt {
     display: none;
   }

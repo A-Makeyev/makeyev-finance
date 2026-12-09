@@ -280,13 +280,13 @@ export function ShopCatalogue({
               )
             })}
             <div className="relative z-10 flex h-full w-full items-center px-4 py-8 sm:px-6">
-              <div className="flex w-full -rotate-6 translate-y-20 flex-col items-start text-start ms-4 sm:ms-12 md:w-1/2">
+              <div className="flex w-full -rotate-6 translate-y-10 flex-col items-start text-start ms-4 sm:ms-12 md:w-1/2">
                 <h1 className="shop-hero-title whitespace-nowrap text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl">
                   {t('shop.hero.title')}
                 </h1>
                 <a
                   href="#collection"
-                  className="mt-8 inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 text-base font-semibold text-surface-card ring-1 ring-ink/10 transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
+                  className="mt-8 inline-flex items-center justify-center rounded-full border-2 border-[var(--shop-cta-border)] bg-ink px-6 py-3 text-base font-semibold text-surface-card transition-colors duration-300 ease-out hover:bg-soft-red hover:text-soft-white"
                   data-testid="shop-hero-cta"
                 >
                   {t('shop.hero.cta')}
