@@ -7,6 +7,30 @@ export class CalculatorLayoutPage {
     await this.page.getByTestId('sample-quotes').locator('summary').click()
   }
 
+  async openReferenceMixes() {
+    await this.page.getByTestId('reference-mixes').locator('summary').click()
+  }
+
+  /** Loads a published mix from the reference list (expects no unsaved edits). */
+  async loadReferenceMix(id: string) {
+    await this.openReferenceMixes()
+    await this.page.getByTestId(`reference-mix-${id}`).click()
+  }
+
+  /** The loaded mix's tracks, in entry order, plus a rendered results grid. */
+  async expectReferenceMixLoaded(rows: readonly { amount: string; years: string }[]) {
+    await expect(this.page.locator('.mortgage-track')).toHaveCount(rows.length)
+    for (let index = 0; index < rows.length; index++) {
+      await expect(this.page.getByTestId(`track-amount-${index + 1}`)).toHaveValue(
+        rows[index].amount,
+      )
+      await expect(this.page.getByTestId(`track-years-${index + 1}`)).toHaveValue(
+        rows[index].years,
+      )
+    }
+    await expect(this.page.getByTestId('results-layout')).toBeVisible()
+  }
+
   /** Edits the mix, then opens the "replace unsaved mix" sample confirm. */
   async openFirstSampleConfirm() {
     await this.page.getByTestId('property-value').fill('2000000')
@@ -39,8 +63,17 @@ export class CalculatorLayoutPage {
   }
 
   async expectAlignedSamples() {
-    const cards = this.page.locator('.sample-quote-button')
-    await expect(cards).toHaveCount(6)
+    await this.expectAlignedCards('sample-quotes', 6)
+  }
+
+  async expectAlignedReferenceMixes() {
+    await this.expectAlignedCards('reference-mixes', 5)
+  }
+
+  /** One shared card-grid check for both example lists (quotes and mixes). */
+  private async expectAlignedCards(listTestId: string, count: number) {
+    const cards = this.page.getByTestId(listTestId).locator('.sample-quote-button')
+    await expect(cards).toHaveCount(count)
     const dimensions = await cards.evaluateAll((elements) => elements.map((element) => {
       const rect = element.getBoundingClientRect()
       const children = [...element.children].map((child) => child.getBoundingClientRect())

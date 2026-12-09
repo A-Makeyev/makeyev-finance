@@ -5,20 +5,33 @@ import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/ui/AppModal'
 import { formatCurrency } from '@/lib/format'
 import { SAMPLE_QUOTES, sampleQuoteTermYears, type SampleQuote } from '@/data/sampleQuotes'
-import { isMixDirty, useCalculatorStore } from '@/stores/calculatorStore'
+import {
+  REFERENCE_MIXES,
+  referenceMixTermYears,
+  type ReferenceMix,
+} from '@/data/referenceMixes'
+import { isMixDirty, useCalculatorStore, type SavedTrackInput } from '@/stores/calculatorStore'
+
+/** A mix waiting to be loaded, so both example lists share one confirm flow. */
+interface PendingMix {
+  tracks: SavedTrackInput[]
+  termYears: number
+}
 
 /**
- * Load one of the verified reference quotes as UNSAVED work in the calculator.
- * This is deliberately separate from the preset buttons: presets are the app's
+ * Load verified examples as UNSAVED work in the calculator: dated bank quotes
+ * and the published mix tables recorded in `src/data/referenceMixes.ts`. This
+ * is deliberately separate from the preset buttons: presets are the app's
  * recommended mixes (shared with the comparison page and an article), while
- * these are dated bank offers used to check the engine.
+ * these are third-party figures used to check the engine and to explore
+ * realistic track combinations.
  */
 export function SampleQuotesMenu() {
   const { t, i18n } = useTranslation()
-  const [pending, setPending] = useState<SampleQuote | null>(null)
+  const [pending, setPending] = useState<PendingMix | null>(null)
 
-  function load(quote: SampleQuote) {
-    useCalculatorStore.getState().loadSavedMix(quote.tracks, sampleQuoteTermYears(quote))
+  function load(mix: PendingMix) {
+    useCalculatorStore.getState().loadSavedMix(mix.tracks, mix.termYears)
     // A sample is new unsaved work, not a saved-mix deep link.
     const url = new URL(window.location.href)
     url.searchParams.delete('mix')
@@ -27,12 +40,20 @@ export function SampleQuotesMenu() {
     setPending(null)
   }
 
-  function select(quote: SampleQuote) {
+  function select(mix: PendingMix) {
     if (isMixDirty(useCalculatorStore.getState())) {
-      setPending(quote)
+      setPending(mix)
       return
     }
-    load(quote)
+    load(mix)
+  }
+
+  function quoteMix(quote: SampleQuote): PendingMix {
+    return { tracks: quote.tracks, termYears: sampleQuoteTermYears(quote) }
+  }
+
+  function referenceMix(mix: ReferenceMix): PendingMix {
+    return { tracks: mix.tracks, termYears: referenceMixTermYears(mix) }
   }
 
   return (
@@ -47,11 +68,32 @@ export function SampleQuotesMenu() {
                 type="button"
                 className="sample-quote-button"
                 data-testid={`sample-quote-${quote.id}`}
-                onClick={() => select(quote)}
+                onClick={() => select(quoteMix(quote))}
               >
                 <strong>{t(`calculator.sampleQuotes.banks.${quote.bank}`)}</strong>
                 <span className="sample-quote-date">{quote.date}</span>
                 <span className="sample-quote-amount">{formatCurrency(quote.loan)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <details className="sample-quotes" data-testid="reference-mixes">
+        <summary>{t('calculator.referenceMixes.heading')}</summary>
+        <p className="sample-quotes-note">{t('calculator.referenceMixes.note')}</p>
+        <ul className="sample-quotes-list">
+          {REFERENCE_MIXES.map((mix) => (
+            <li key={mix.id}>
+              <button
+                type="button"
+                className="sample-quote-button"
+                data-testid={`reference-mix-${mix.id}`}
+                onClick={() => select(referenceMix(mix))}
+              >
+                <strong>{t(`calculator.referenceMixes.mixes.${mix.id}`)}</strong>
+                <span className="sample-quote-date">{mix.date}</span>
+                <span className="sample-quote-amount">{formatCurrency(mix.loan)}</span>
               </button>
             </li>
           ))}

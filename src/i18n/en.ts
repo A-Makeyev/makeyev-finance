@@ -432,13 +432,24 @@ export const en: { translation: Translation } = {
       sampleQuotes: {
         heading: 'Sample quote',
         note: 'Real quotes from the example set. Loading replaces the current mix.',
-        replaceTitle: 'Load a sample quote?',
-        replaceBody: 'The current mix has unsaved changes. Loading a quote will replace them.',
-        replaceAction: 'Load quote',
+        replaceTitle: 'Load an example mix?',
+        replaceBody: 'The current mix has unsaved changes. Loading the mix will replace them.',
+        replaceAction: 'Load mix',
         banks: {
           mizrahi: 'Mizrahi Tefahot',
           leumi: 'Leumi',
           discount: 'Discount',
+        },
+      },
+      referenceMixes: {
+        heading: 'Mixes to compare',
+        note: 'Mixes published by Mashkanta Guru on 29/11/2026. Loading replaces the current mix; these are not recommendations by this site.',
+        mixes: {
+          'mix-915k': '5 tracks',
+          'mix-850k': '4 tracks',
+          'mix-1050k': '4 tracks',
+          'mix-2700k': '3 tracks',
+          'mix-600k': '3 tracks',
         },
       },
       addTrack: 'Add track +',
