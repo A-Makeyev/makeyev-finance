@@ -33,6 +33,18 @@ describe('navStartsSolid', () => {
     }
   })
 
+  it('starts solid across the admin panel, whose first screen is the page surface', () => {
+    for (const pathname of [
+      '/admin',
+      '/admin/products',
+      '/admin/discounts',
+      '/admin/orders',
+      '/admin/reviews',
+    ]) {
+      expect(navStartsSolid(pathname), pathname).toBe(true)
+    }
+  })
+
   it('keeps the transparent top everywhere else', () => {
     // The hero pages and the auth screens all have a dark first screen for the
     // glass to sit on; `/profiles` and `/shopping` guard the exact-match and
@@ -45,6 +57,7 @@ describe('navStartsSolid', () => {
       '/login',
       '/profiles',
       '/shopping',
+      '/administrator',
     ]) {
       expect(navStartsSolid(pathname), pathname).toBe(false)
     }

@@ -1,9 +1,11 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useCallback, useEffect, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@/router'
+import { formatCurrency } from '@/lib/format'
+import { AppModal } from '@/components/ui/AppModal'
 import {
   SHOP_BADGES,
   SHOP_COLOURS,
@@ -31,6 +33,8 @@ const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SECONDARY_BUTTON_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft'
+const SMALL_BUTTON_CLASS =
+  'inline-flex shrink-0 items-center justify-center rounded-lg border border-line-strong px-2.5 py-1 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft'
 
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus()
@@ -273,112 +277,196 @@ function CreateProduct({ labels }: { labels: { add: string; save: string } }) {
   )
 }
 
+/** The edit form lives inside the modal, so its action state resets each time
+ *  the modal is opened instead of showing the previous save message. */
+function EditProductForm({
+  product,
+  labels,
+  onClose,
+}: {
+  product: AdminProductView
+  labels: { save: string }
+  onClose: () => void
+}) {
+  const [state, action] = useActionState(updateProductAction, EMPTY_PRODUCT_ACTION_STATE)
+
+  useEffect(() => {
+    if (state.ok) onClose()
+  }, [state.ok, onClose])
+
+  return (
+    <form action={action}>
+      <ProductFields product={product} mode="edit" />
+      <div className="mt-4 flex items-center gap-3">
+        <SubmitButton label={labels.save} />
+      </div>
+      <Message state={state} />
+    </form>
+  )
+}
+
 function EditProduct({
   product,
   labels,
+  activeCouponCount,
 }: {
   product: AdminProductView
   labels: { edit: string; save: string; archive: string; restore: string }
+  activeCouponCount: number
 }) {
-  const { t } = useTranslation()
-  const [state, action] = useActionState(updateProductAction, EMPTY_PRODUCT_ACTION_STATE)
+  const { t, i18n } = useTranslation()
+  const isEnglish = i18n.language.startsWith('en')
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
   const [archiveState, archiveAction] = useActionState(
     setProductActiveAction,
     EMPTY_PRODUCT_ACTION_STATE,
   )
+  const onSale = product.compareAtPrice !== null
 
   return (
     <article
-      className={`rounded-xl border border-line-soft bg-surface-card p-4 ${
+      className={`flex h-full flex-col rounded-xl border border-line-soft bg-surface-card p-3 ${
         product.active ? '' : 'opacity-70'
       }`}
       data-testid={`admin-product-${product.slug}`}
     >
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="relative h-20 w-16 shrink-0 overflow-hidden rounded-md bg-surface-soft">
-          <ShopImage
-            src={product.gallery[0]}
-            alt=""
-            fill
-            sizes="64px"
-            className="object-cover"
-          />
-        </div>
-        <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-ink">{product.name}</h3>
-          <p className="mt-0.5 text-xs text-ink-muted" dir="ltr">
-            {product.slug}
-          </p>
-          <p className="mt-1 flex flex-wrap gap-2 text-xs text-ink-muted">
-            <span>{t(`shop.colours.${product.colour}`)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t(`shop.themes.${product.theme}`)}</span>
-            {product.badge && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{t(`shop.badges.${product.badge}`)}</span>
-              </>
-            )}
-            {product.featured && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{t('shop.admin.products.featured')}</span>
-              </>
-            )}
-            {product.salePrice !== null && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-semibold text-danger">
-                  {t('shop.admin.products.salePriceShort', {
-                    price: product.salePrice,
-                  })}
-                </span>
-              </>
-            )}
-          </p>
-          {!product.active && (
-            <p className="mt-1 text-xs font-semibold text-danger">
-              {t('shop.admin.products.archived')}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <details className="w-full">
-            <summary className={`${SECONDARY_BUTTON_CLASS} cursor-pointer`}>
-              {labels.edit}
-            </summary>
-            <form action={action} className="mt-4 border-t border-line-soft pt-4">
-              <ProductFields product={product} mode="edit" />
-              <div className="mt-4 flex items-center gap-3">
-                <SubmitButton label={labels.save} />
-              </div>
-              <Message state={state} />
-            </form>
-          </details>
-        </div>
+      <div className="relative aspect-[4/5] overflow-hidden rounded-lg bg-surface-soft">
+        <ShopImage
+          src={product.gallery[0]}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-cover"
+        />
+        {product.badge && (
+          <span className="absolute start-2 top-2 rounded-full bg-ink/85 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-surface-page">
+            {t(`shop.badges.${product.badge}`)}
+          </span>
+        )}
+        {!product.active && (
+          <span className="absolute end-2 top-2 rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-surface-page">
+            {t('shop.admin.products.archived')}
+          </span>
+        )}
       </div>
 
-      <form
-        action={archiveAction}
-        className="mt-3 flex flex-wrap items-center gap-3 border-t border-line-soft pt-3"
-        onSubmit={(event) => {
-          if (!window.confirm(t('shop.admin.products.archiveConfirm'))) {
-            event.preventDefault()
-          }
-        }}
-      >
-        <input type="hidden" name="slug" value={product.slug} />
-        <input type="hidden" name="active" value={product.active ? 'false' : 'true'} />
-        <button type="submit" className={SECONDARY_BUTTON_CLASS}>
-          {product.active ? labels.archive : labels.restore}
+      {/* Name and edit share one line: the name truncates, the button keeps its
+          width, so every card in the row aligns the same way. */}
+      <div className="mt-3 flex items-start justify-between gap-2">
+        <h3 className="min-w-0 text-sm font-semibold leading-snug text-ink">{product.name}</h3>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={SMALL_BUTTON_CLASS}
+          data-testid={`admin-product-edit-${product.slug}`}
+        >
+          {labels.edit}
         </button>
+      </div>
+      <p className="mt-0.5 truncate text-[11px] text-ink-muted" dir="ltr">
+        {product.slug}
+      </p>
+      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-muted">
+        <span>{t(`shop.colours.${product.colour}`)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{t(`shop.themes.${product.theme}`)}</span>
+        {product.featured && (
+          <>
+            <span aria-hidden="true">·</span>
+            <span>{t('shop.admin.products.featured')}</span>
+          </>
+        )}
+      </p>
+
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        {onSale ? (
+          <span
+            className="rounded-full bg-[var(--shop-sale)]/10 px-2 py-0.5 text-[11px] font-semibold text-[var(--shop-sale)]"
+            data-testid={`admin-product-sale-${product.slug}`}
+          >
+            {product.percentOff !== null
+              ? t('shop.percentOff', { percent: product.percentOff })
+              : t('shop.admin.products.onSale')}
+          </span>
+        ) : (
+          <span className="rounded-full bg-surface-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+            {t('shop.admin.products.noSale')}
+          </span>
+        )}
+        {activeCouponCount > 0 && (
+          <Link
+            to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
+            className="rounded-full border border-line-soft px-2 py-0.5 text-[11px] font-medium text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+            data-testid={`admin-product-coupons-${product.slug}`}
+          >
+            {t('shop.admin.products.couponsCount', { count: activeCouponCount })}
+          </Link>
+        )}
+        {product.displayPrice !== null && (
+          <span className="text-[11px] text-ink-muted">
+            {onSale && product.compareAtPrice !== null ? (
+              <>
+                <span className="font-semibold text-ink">
+                  {formatCurrency(product.displayPrice)}
+                </span>{' '}
+                <span className="line-through">{formatCurrency(product.compareAtPrice)}</span>
+              </>
+            ) : (
+              formatCurrency(product.displayPrice)
+            )}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-auto border-t border-line-soft pt-2.5">
+        <form
+          action={archiveAction}
+          className="flex items-center justify-between gap-2"
+          onSubmit={(event) => {
+            if (!window.confirm(t('shop.admin.products.archiveConfirm'))) {
+              event.preventDefault()
+            }
+          }}
+        >
+          <input type="hidden" name="slug" value={product.slug} />
+          <input type="hidden" name="active" value={product.active ? 'false' : 'true'} />
+          <button
+            type="submit"
+            className="text-[11px] font-semibold text-ink-muted transition-colors hover:text-ink"
+            data-testid={`admin-product-archive-${product.slug}`}
+          >
+            {product.active ? labels.archive : labels.restore}
+          </button>
+        </form>
         <Message state={archiveState} />
-      </form>
+      </div>
+
+      <AppModal
+        open={open}
+        onOpenChange={setOpen}
+        testId={`admin-product-modal-${product.slug}`}
+        dir={i18n.dir()}
+        contentClassName="!max-w-[720px] p-5"
+      >
+        <h2 className="pe-8 text-lg font-semibold text-ink">
+          {labels.edit}: {product.name}
+        </h2>
+        <div className="mt-4">
+          <EditProductForm product={product} labels={labels} onClose={close} />
+        </div>
+      </AppModal>
     </article>
   )
 }
 
-export function AdminProducts({ products }: { products: AdminProductView[] }) {
+export function AdminProducts({
+  products,
+  activeCouponCount,
+}: {
+  products: AdminProductView[]
+  activeCouponCount: number
+}) {
   const { t, i18n } = useTranslation()
   const isEnglish = i18n.language.startsWith('en')
   const labels = {
@@ -393,7 +481,7 @@ export function AdminProducts({ products }: { products: AdminProductView[] }) {
 
   return (
     <main className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
-      <div className="mx-auto w-full max-w-[1100px] pt-8">
+      <div className="mx-auto w-full max-w-[1200px] pt-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-products-title">
@@ -404,6 +492,13 @@ export function AdminProducts({ products }: { products: AdminProductView[] }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link
+              to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
+              className={SECONDARY_BUTTON_CLASS}
+              data-testid="admin-products-coupons"
+            >
+              {t('shop.admin.products.couponsActive', { count: activeCouponCount })}
+            </Link>
             <Link
               to={isEnglish ? '/en/admin/reviews' : '/admin/reviews'}
               className={SECONDARY_BUTTON_CLASS}
@@ -425,9 +520,14 @@ export function AdminProducts({ products }: { products: AdminProductView[] }) {
           <h2 className="text-lg font-semibold text-ink">
             {t('shop.admin.products.activeCount', { count: active.length })}
           </h2>
-          <div className="mt-3 grid gap-3">
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {active.map((product) => (
-              <EditProduct key={product.slug} product={product} labels={labels} />
+              <EditProduct
+                key={product.slug}
+                product={product}
+                labels={labels}
+                activeCouponCount={activeCouponCount}
+              />
             ))}
           </div>
 
@@ -436,9 +536,14 @@ export function AdminProducts({ products }: { products: AdminProductView[] }) {
               <h2 className="mt-8 text-lg font-semibold text-ink">
                 {t('shop.admin.products.archivedCount', { count: archived.length })}
               </h2>
-              <div className="mt-3 grid gap-3">
+              <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {archived.map((product) => (
-                  <EditProduct key={product.slug} product={product} labels={labels} />
+                  <EditProduct
+                    key={product.slug}
+                    product={product}
+                    labels={labels}
+                    activeCouponCount={activeCouponCount}
+                  />
                 ))}
               </div>
             </>

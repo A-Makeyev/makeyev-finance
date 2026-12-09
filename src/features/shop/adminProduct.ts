@@ -34,6 +34,12 @@ export interface AdminProductView {
   salePrice: number | null
   /** The sale end as YYYY-MM-DD for the date input, or null. */
   saleEndsAt: string | null
+  /** The price actually charged today, resolved with the env fallback. */
+  displayPrice: number | null
+  /** The struck-through base price while a sale is active, or null. */
+  compareAtPrice: number | null
+  /** Whole percent off while a sale is active, or null. */
+  percentOff: number | null
 }
 
 export const EMPTY_PRODUCT_ACTION_STATE: ProductActionState = { ok: false, message: '' }

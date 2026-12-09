@@ -10,6 +10,7 @@ import {
   FaRegUser,
   FaSignOutAlt,
   FaSun,
+  FaUserShield,
   FaWaze,
   FaWhatsapp,
 } from 'react-icons/fa'
@@ -230,6 +231,10 @@ export function Navbar({
   }, [pathname])
 
   const user = session?.user ?? null
+  // `role` is a Better Auth additional field, so it travels with the session.
+  // The client type does not infer it, hence the narrow cast; the server still
+  // re-checks the role on every admin page and action.
+  const isAdmin = (user as { role?: unknown } | null)?.role === 'admin'
   const avatarUrl = user?.image ?? null
   // Name initials for the fallback avatar (e.g. "נ" or "AB"). A name made
   // only of whitespace falls back to the empty-avatar glyph. Shared with the
@@ -320,6 +325,24 @@ export function Navbar({
       <div className="nav-center flex-col md:flex-row md:items-center md:justify-start">
         <ul id="nav-list" data-testid={menuChecked ? 'mobile-nav-panel-open' : 'mobile-nav-panel'} className="nav-content w-full flex-col md:flex-row md:items-center md:justify-start gap-4 md:gap-6">
           {NAV_ITEMS.map((item) => renderNavItem(item))}
+          {/* Admin entry for the mobile sheet. The account menu already carries
+              it at every width; this puts it in the sheet's own list so an
+              admin does not have to open the avatar menu first. Hidden on the
+              wide-screen row, where the account menu is the entry point. */}
+          {isAdmin && (
+            <li className="min-[1201px]:hidden">
+              <Link
+                to="/admin/products"
+                data-testid="nav-link-admin"
+                className="nav-link remove-highlight"
+                onClick={() => {
+                  if (menuOpen) closeMenu()
+                }}
+              >
+                {t('shop.admin.profileLink')}
+              </Link>
+            </li>
+          )}
           <div className="nav-icons-center w-full flex justify-center md:w-auto md:justify-start">
             <SocialIconsRow />
           </div>
@@ -430,6 +453,15 @@ export function Navbar({
                       <FaRegUser />
                     </span>
                   )}
+                  {isAdmin && (
+                    <span
+                      className="nav-admin-badge"
+                      aria-hidden="true"
+                      data-testid="nav-admin-badge"
+                    >
+                      <FaUserShield />
+                    </span>
+                  )}
                 </button>
                 <div
                   className={cn('nav-account-menu', accountMenuOpen && 'open')}
@@ -511,6 +543,18 @@ export function Navbar({
                           <FaRegUser aria-hidden="true" />
                           <span>{t('auth.profileItem')}</span>
                         </Link>
+                        {isAdmin && (
+                          <Link
+                            to="/admin/products"
+                            role="menuitem"
+                            className="nav-account-item"
+                            data-testid="nav-account-admin"
+                            onClick={() => setAccountMenuOpen(false)}
+                          >
+                            <FaUserShield aria-hidden="true" />
+                            <span>{t('shop.admin.profileLink')}</span>
+                          </Link>
+                        )}
                         <button
                           type="button"
                           role="menuitem"

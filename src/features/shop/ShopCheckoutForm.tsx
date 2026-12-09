@@ -115,25 +115,32 @@ export function ShopCheckoutForm({
         {t('shop.checkoutForm.intro')}
       </p>
       {savedAddresses && savedAddresses.length > 0 && (
-        <label className={LABEL_CLASS}>
-          <span className="mb-1 block">{t('shop.checkoutForm.savedAddress')}</span>
-          <select
-            className={INPUT_CLASS}
-            defaultValue=""
-            onChange={(event) => {
-              const chosen = savedAddresses.find((address) => address.id === event.target.value)
-              if (chosen) applySavedAddress(chosen)
-            }}
+        <div className="mt-3">
+          <span className={`${LABEL_CLASS} mb-1`}>
+            {t('shop.checkoutForm.savedAddress')}
+          </span>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={t('shop.checkoutForm.savedAddress')}
             data-testid="shop-checkout-saved-address"
           >
-            <option value="">{t('shop.checkoutForm.savedAddressPlaceholder')}</option>
             {savedAddresses.map((address) => (
-              <option key={address.id} value={address.id}>
-                {address.label} - {address.street}, {address.city}
-              </option>
+              <button
+                key={address.id}
+                type="button"
+                onClick={() => applySavedAddress(address)}
+                className="rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-start text-xs text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+                data-testid={`shop-checkout-saved-address-${address.id}`}
+              >
+                <span className="block font-semibold">{address.label}</span>
+                <span className="mt-0.5 block text-ink-muted">
+                  {address.street}, {address.city}
+                </span>
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
       )}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">

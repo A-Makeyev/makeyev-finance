@@ -20,7 +20,9 @@
  *   DEV_MONGO_PORT=27018 npm run dev:db
  *
  * Pair it with `npm run seed` for the sample accounts:
- *   admin@makeyev.local / Dev!Passw0rd!
+ *   admin@makeyev.local / admin   (admin)
+ *   advisor@makeyev.local / Dev!Passw0rd!
+ *   client@makeyev.local / Dev!Passw0rd!
  */
 import { mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'

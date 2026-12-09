@@ -338,11 +338,7 @@ export function ShopProduct({
                         onClick={() => chooseSize(option)}
                         disabled={soldOut}
                         aria-pressed={active}
-                        aria-label={
-                          stock !== null
-                            ? `${option}, ${t('shop.stockLeft', { amount: stock[option] ?? 0 })}`
-                            : undefined
-                        }
+                        aria-label={soldOut ? `${option}, ${t('shop.soldOut')}` : undefined}
                         data-testid={`shop-size-${option}`}
                         className={`rounded-xl border px-2 py-2.5 text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
                           active
@@ -351,22 +347,6 @@ export function ShopProduct({
                         } ${soldOut ? 'cursor-not-allowed opacity-40 line-through' : ''}`}
                       >
                         {option}
-                        {stock !== null && (
-                          <span
-                            aria-hidden
-                            className={`mt-0.5 block text-[11px] font-medium ${
-                              active
-                                ? 'text-surface-card/80'
-                                : soldOut
-                                  ? 'text-danger'
-                                  : (stock[option] ?? 0) <= LOW_STOCK_THRESHOLD
-                                    ? 'text-danger'
-                                    : 'text-ink-muted'
-                            }`}
-                          >
-                            {stock[option] ?? 0}
-                          </span>
-                        )}
                       </button>
                     )
                   })}

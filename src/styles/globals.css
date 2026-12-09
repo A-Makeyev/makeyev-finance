@@ -600,15 +600,34 @@ img {
 }
 
 /* A translucent dark wash instead of an opaque one, so the cover photo reads
-   through the page and the card sits on a glassy backdrop in both themes. */
+   through the page and the card sits on a glassy backdrop in both themes.
+   The wash is deliberately light: the photo and the white sheen carry the
+   glass look, and the card's own blur supplies the contrast. */
 .auth-page {
+  position: relative;
+  isolation: isolate;
   background-color: #0d1112;
   background-size: cover;
   background-position: center;
   background-image:
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.16), transparent 60%),
-    linear-gradient(rgba(9, 13, 15, 0.46), rgba(9, 13, 15, 0.62)),
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.24), transparent 62%),
+    linear-gradient(rgba(9, 13, 15, 0.30), rgba(9, 13, 15, 0.46)),
     url(/images/login-cover.jpg);
+}
+
+/* Frosted glass over the cover photo: the backdrop filter blurs the image
+   behind the page content, so the sign-in card sits on a soft, glassy field
+   instead of a sharp photo. The pseudo-element is painted above the page's
+   own background and below its content, hence the negative z-index plus the
+   parent's isolation. */
+.auth-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(18px) saturate(1.15);
 }
 
 /* Quiet theme surfaces keep the profile's saved work in focus. */
@@ -2723,6 +2742,7 @@ nav#navbar.links-dark button[data-testid='nav-avatar']:focus-visible .nav-avatar
    theme toggle and the language flag used to share it too, and both now live
    only in the menu.) */
 nav#navbar button[data-testid='nav-avatar'] {
+  position: relative;
   display: flex !important;
   align-items: center;
   justify-content: center;
@@ -2732,6 +2752,30 @@ nav#navbar button[data-testid='nav-avatar'] {
   flex-shrink: 0;
   min-width: 32px;
   transition: transform 0.3s ease;
+}
+
+/* Admin indicator: a small shield pinned to the avatar's bottom-end corner,
+   so an admin can tell at a glance that the account menu carries the shop
+   management entry. Decorative: the menu item itself is the accessible label. */
+nav#navbar .nav-admin-badge {
+  position: absolute;
+  inset-block-end: 1px;
+  inset-inline-end: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--soft-green);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  color: var(--soft-white);
+  pointer-events: none;
+}
+
+nav#navbar .nav-admin-badge svg {
+  width: 8px;
+  height: 8px;
 }
 
 /* The account control is now a circular trigger in EVERY session state:
