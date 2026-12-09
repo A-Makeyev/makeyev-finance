@@ -14001,7 +14001,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    strips, hero overlays) is outside the scope and untouched.
 =========================================================================== */
 .shop-scope {
-  --shop-page: #c2cad5;
+  --shop-page: #ccd6e1;
   /* Cards and product tiles share the bag's card colour, so a catalogue tile
      and a cart line read as the same surface (user-requested). */
   --shop-card: #dfe9f0;
@@ -14042,7 +14042,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   /* Lifted off near-black: the page, cards and controls stay in the same
      dark family but with enough separation that a card reads as a card, not
      as a hole in the page. */
-  --shop-page: #0c131a;
+  --shop-page: #141e28;
   --shop-card: #1c2632;
   --shop-soft: #2a3542;
   /* The dark theme already separates the soft surface from the page, so the
@@ -14175,23 +14175,23 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    field. The washes stay translucent enough that the page text keeps its AA
    contrast. Reduced-motion users get one still frame. */
 .shop-page {
-  background-color: #c5cdd8;
+  background-color: #d7dfe9;
   background-image:
     radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.16), transparent 66%),
     radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.12), transparent 68%),
     radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.12), transparent 70%),
-    linear-gradient(158deg, #cdd5e0 0%, #c2cad5 46%, #c8cfda 100%);
+    linear-gradient(158deg, #dfe6ef 0%, #d4dce7 46%, #dae1eb 100%);
   background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
   animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
 
 :root[data-theme='dark'] .shop-page {
-  background-color: #090f15;
+  background-color: #18232e;
   background-image:
-    radial-gradient(78% 56% at 14% 0%, #1a2632 0%, rgba(26, 38, 50, 0) 60%),
-    radial-gradient(70% 52% at 86% 2%, #1f1b3d 0%, rgba(31, 27, 61, 0) 58%),
-    radial-gradient(90% 70% at 50% 88%, #221b33 0%, rgba(34, 27, 51, 0) 64%),
-    linear-gradient(150deg, #070c11 0%, #0b1219 50%, #10161e 100%);
+    radial-gradient(78% 56% at 14% 0%, #2a3a4c 0%, rgba(42, 58, 76, 0) 60%),
+    radial-gradient(70% 52% at 86% 2%, #322b60 0%, rgba(50, 43, 96, 0) 58%),
+    radial-gradient(90% 70% at 50% 88%, #342a4e 0%, rgba(52, 42, 78, 0) 64%),
+    linear-gradient(150deg, #161f29 0%, #1a242e 50%, #1f2833 100%);
   background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
 }
 
@@ -14202,17 +14202,17 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 /* The drawer paints no field of its own: it takes `bg-surface-page`, so it is
    the same surface as the bag page it belongs to (user-requested). */
 :root:not([data-theme='dark']) .shop-scope.shop-cart {
-  --shop-page: #c0ccd8;
-  --surface-page: #c0ccd8;
+  --shop-page: #d3dde9;
+  --surface-page: #d3dde9;
 }
 
 :root:not([data-theme='dark']) .shop-page.shop-cart {
-  background-color: #c0ccd8;
+  background-color: #d3dde9;
   background-image:
     radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.13), transparent 66%),
     radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.11), transparent 68%),
     radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.11), transparent 70%),
-    linear-gradient(158deg, #c8d4e0 0%, #bbc7d3 46%, #c1cad8 100%);
+    linear-gradient(158deg, #dbe4ef 0%, #ced9e5 46%, #d5deea 100%);
 }
 
 @keyframes shop-bg-drift {
