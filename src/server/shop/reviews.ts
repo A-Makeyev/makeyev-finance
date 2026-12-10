@@ -402,18 +402,44 @@ export async function softDeleteShopReview(
   return result.modifiedCount === 1
 }
 
-/** Admin list, newest first. Deleted rows are included so history stays visible. */
+export const ADMIN_REVIEWS_PAGE_SIZE = 20
+
+export interface ShopReviewAdminPage {
+  reviews: ShopReviewAdminItem[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+/**
+ * Admin list, newest first, paginated and optionally scoped to one design.
+ * Deleted rows are included so history stays visible.
+ */
 export async function listAdminShopReviews(
   status: ShopReviewStatus | null,
-): Promise<ShopReviewAdminItem[]> {
+  options: { productId?: string | null; page?: number; pageSize?: number } = {},
+): Promise<ShopReviewAdminPage> {
   await ensureIndexes()
-  const docs = await (await getDb())
-    .collection<ShopReviewDoc>(COLLECTION)
-    .find(status ? { status } : {})
+  const pageSize = Math.min(
+    100,
+    Math.max(1, Math.trunc(options.pageSize ?? ADMIN_REVIEWS_PAGE_SIZE)),
+  )
+  const page = Math.max(1, Math.trunc(options.page ?? 1))
+  const filter: Record<string, unknown> = {}
+  if (status) filter.status = status
+  if (options.productId) filter.productId = options.productId
+
+  const collection = (await getDb()).collection<ShopReviewDoc>(COLLECTION)
+  const total = await collection.countDocuments(filter)
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  const resolvedPage = Math.min(page, pages)
+  const docs = await collection
+    .find(filter)
     .sort({ createdAt: -1 })
-    .limit(200)
+    .skip((resolvedPage - 1) * pageSize)
+    .limit(pageSize)
     .toArray()
-  return docs.map((doc) => ({
+  const reviews = docs.map((doc) => ({
     id: doc._id.toHexString(),
     productId: doc.productId,
     rating: doc.rating,
@@ -428,4 +454,5 @@ export async function listAdminShopReviews(
     hiddenBy: doc.hiddenBy,
     hiddenReason: doc.hiddenReason,
   }))
+  return { reviews, total, page: resolvedPage, pageSize }
 }

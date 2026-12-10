@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppSelect } from '@/components/ui/AppSelect'
 import {
   SHOP_SIZES,
   type ShopDesign,
@@ -120,34 +121,34 @@ export function ShopStockNotify({ saved, stock, ready }: ShopStockNotifyProps) {
       <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={submit} noValidate>
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
           {t('shop.stockNotify.designLabel')}
-          <select
-            className="h-11 rounded-lg border border-line-strong bg-surface-page px-3 text-sm text-ink"
+          <AppSelect
+            className="h-11"
             value={productId}
-            onChange={(event) => setProductId(event.target.value)}
-            data-testid="shop-stock-notify-design"
+            onChange={setProductId}
+            testId="shop-stock-notify-design"
           >
             {saved.map((design) => (
               <option key={design.slug} value={design.slug}>
                 {design.name}
               </option>
             ))}
-          </select>
+          </AppSelect>
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
           {t('shop.stockNotify.sizeLabel')}
-          <select
-            className="h-11 rounded-lg border border-line-strong bg-surface-page px-3 text-sm text-ink"
+          <AppSelect
+            className="h-11"
             value={size}
-            onChange={(event) => setSize(event.target.value as ShopSize)}
-            data-testid="shop-stock-notify-size"
+            onChange={(value) => setSize(value as ShopSize)}
+            testId="shop-stock-notify-size"
           >
             {soldOutSizes.map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
             ))}
-          </select>
+          </AppSelect>
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm font-medium text-ink sm:col-span-2">

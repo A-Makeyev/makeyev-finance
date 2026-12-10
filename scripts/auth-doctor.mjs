@@ -68,14 +68,21 @@ function parseArgs(argv) {
 
 export async function main(argv = process.argv.slice(2), env = process.env) {
   const { repair, email } = parseArgs(argv)
-  if (!env.MONGODB_URI) {
+  // Outside production this tool prefers the local override when one is set;
+  // NODE_ENV=production uses the deployed URI. When only one is configured it
+  // is used in both cases.
+  const deployedUri = env.MONGODB_URI?.trim()
+  const localUri = env.MONGODB_URI_LOCAL?.trim()
+  const uri =
+    env.NODE_ENV === 'production' ? deployedUri || localUri : localUri || deployedUri
+  if (!uri) {
     console.error(
-      '[auth-doctor] MONGODB_URI is not set. Run with: node --env-file=.env scripts/auth-doctor.mjs',
+      '[auth-doctor] MONGODB_URI is not set (MONGODB_URI_LOCAL also works). Run with: node --env-file=.env scripts/auth-doctor.mjs',
     )
     return 1
   }
 
-  const client = new MongoClient(env.MONGODB_URI)
+  const client = new MongoClient(uri)
   await client.connect()
   try {
     const db = client.db()

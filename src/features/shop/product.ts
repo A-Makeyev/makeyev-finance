@@ -135,10 +135,16 @@ export const SHOP_IMAGE_WIDTH = 1200
 export const SHOP_IMAGE_HEIGHT = 1200
 
 /**
- * The design's slides, in viewing order: back first, then the front when the
- * design has a second photo. A design photographed on one side only uses the
- * side it has. The first slide is also the catalogue card image, because the
- * back carries the large print when there is one.
+ * The most photos one design can carry. Enough for front, back and a detail
+ * shot, and small enough that the admin form stays a single gallery rather
+ * than a media library.
+ */
+export const MAX_PRODUCT_PHOTOS = 5
+
+/**
+ * The design's photos in viewing order. The first photo is the catalogue card
+ * image and the hero's opening shot; the rest are detail shots the buyer can
+ * flip through.
  */
 export type ShopGallery = readonly [string, ...string[]]
 
@@ -738,6 +744,38 @@ export function pickShopHero(designs: readonly ShopDesign[]): ShopDesign | null 
 }
 
 /**
+ * The most bought design, with the best rated as the tie-break. This replaces
+ * the manual "featured" pick: the hero is the design buyers actually choose,
+ * not the one an admin happened to flag. Designs with no sale yet are ignored,
+ * so an empty shop falls back to the editorial pick instead of showing zero.
+ *
+ * `unitsSold` is a plain map so this stays a pure function that can be tested
+ * with concrete numbers; the server fills it from paid orders.
+ */
+export function pickPopularShopHero(
+  designs: readonly ShopDesign[],
+  unitsSold: Readonly<Record<string, number>>,
+): ShopDesign | null {
+  const ranked = designs
+    .map((design, index) => ({
+      design,
+      index,
+      units: unitsSold[design.slug] ?? 0,
+      rating: design.rating?.average ?? 0,
+      reviews: design.rating?.count ?? 0,
+    }))
+    .filter((row) => row.units > 0)
+    .sort(
+      (a, b) =>
+        b.units - a.units ||
+        b.rating - a.rating ||
+        b.reviews - a.reviews ||
+        a.index - b.index,
+    )
+  return ranked[0]?.design ?? null
+}
+
+/**
  * The rotating hero pool: the featured design first, then up to four other
  * designs in random order. The first slide is stable so a reload never swaps
  * the image the visitor is already looking at; only the later slides vary.
@@ -751,9 +789,10 @@ export function pickShopHeroPool(
   designs: readonly ShopDesign[],
   count: number,
   random: () => number = Math.random,
+  unitsSold: Readonly<Record<string, number>> = {},
 ): ShopDesign[] {
   if (count <= 0) return []
-  const lead = pickShopHero(designs)
+  const lead = pickPopularShopHero(designs, unitsSold) ?? pickShopHero(designs)
   if (!lead) return []
   const rest = designs.filter((design) => design.slug !== lead.slug)
   for (let index = rest.length - 1; index > 0; index -= 1) {

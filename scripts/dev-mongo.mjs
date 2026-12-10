@@ -42,7 +42,9 @@ const mongod = await MongoMemoryServer.create({
 
 console.log(`[dev-mongo] mongod ready at ${mongod.getUri(dbName)}`)
 console.log(`[dev-mongo] data directory: ${dbPath}`)
-console.log('[dev-mongo] set MONGODB_URI to that URI in .env, then run `npm run seed`')
+console.log(
+  '[dev-mongo] set MONGODB_URI (or MONGODB_URI_LOCAL) to that URI in .env, then run `npm run seed`',
+)
 console.log('[dev-mongo] Ctrl+C to stop the database')
 
 /** Stops mongod before exiting so the data files are flushed cleanly. */

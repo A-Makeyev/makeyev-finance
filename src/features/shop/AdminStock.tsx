@@ -13,16 +13,33 @@ import {
  * Manual restock. Each size posts its own small form to a server action that
  * re-checks the admin role, so this panel being visible is never the gate.
  */
-export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }) {
+export function AdminStock({
+  stock,
+  compact = false,
+}: {
+  stock: Record<ShopSize, number> | null
+  /** The product editor already has its own heading and little room. */
+  compact?: boolean
+}) {
   const { t } = useTranslation()
   const low = stock === null ? [] : lowStockSizes(stock)
 
   return (
-    <section className="mt-8 rounded-xl border border-line-soft bg-surface-card p-5" data-testid="admin-stock">
-      <h2 className="text-lg font-semibold text-ink">{t('shop.admin.stock.title')}</h2>
-      <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
-        {t('shop.admin.stock.intro')}
-      </p>
+    <section
+      className={`${compact ? 'mt-4' : 'mt-8'} rounded-xl border border-line-soft bg-surface-card ${
+        compact ? 'p-4' : 'p-5'
+      }`}
+      data-testid="admin-stock"
+    >
+      <h2 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-ink`}>
+        {t('shop.admin.stock.title')}
+      </h2>
+      <p className="mt-1 text-xs font-medium text-ink-muted">{t('shop.admin.stock.shared')}</p>
+      {!compact && (
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          {t('shop.admin.stock.intro')}
+        </p>
+      )}
 
       {stock === null ? (
         <p className="mt-4 text-sm text-ink-muted" data-testid="admin-stock-unavailable">
@@ -38,7 +55,11 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
               {t('shop.admin.stock.lowSummary', { sizes: low.join(', ') })}
             </p>
           )}
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <ul
+            className={`grid gap-3 ${
+              compact ? 'mt-3 gap-2 sm:grid-cols-3' : 'mt-4 sm:grid-cols-2 lg:grid-cols-5'
+            }`}
+          >
             {SHOP_SIZES.map((size) => (
               <li
                 key={size}
@@ -46,8 +67,8 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
                 data-testid={`admin-stock-${size}`}
               >
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-semibold text-ink" dir="ltr">
-                    {size}
+                  <span className="text-sm font-semibold text-ink">
+                    {t('shop.admin.stock.sizeLabel', { size })}
                   </span>
                   <span className="text-xs text-ink-muted">
                     {t('shop.admin.stock.available')}:{' '}

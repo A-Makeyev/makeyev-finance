@@ -269,7 +269,7 @@ describe('review repository', () => {
 
     expect(await hideShopReview(created.review.id, 'admin@example.test', 'spam')).toBe(true)
     expect((await getShopReviewPage(PRODUCT, null)).summary.count).toBe(0)
-    expect((await listAdminShopReviews('hidden'))[0]).toMatchObject({
+    expect((await listAdminShopReviews('hidden')).reviews[0]).toMatchObject({
       title: 'Nice',
       hiddenBy: 'admin@example.test',
       hiddenReason: 'spam',
@@ -280,10 +280,54 @@ describe('review repository', () => {
 
     expect(await softDeleteShopReview(created.review.id, 'admin@example.test')).toBe(true)
     expect((await getShopReviewPage(PRODUCT, null)).summary.count).toBe(0)
-    expect((await listAdminShopReviews('deleted'))[0]).toMatchObject({
+    expect((await listAdminShopReviews('deleted')).reviews[0]).toMatchObject({
       title: '',
       body: '',
     })
+  })
+
+  it('paginates and filters the admin list by design', async () => {
+    const seed = async (productId: string, count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        const userId = new ObjectId().toHexString()
+        const created = await createShopReview(
+          productId,
+          userId,
+          `order-${productId}-${index}`,
+          { name: 'Reviewer', image: null },
+          { rating: 5, title: '', body: '' },
+        )
+        if (!created.ok) throw new Error('review was not created')
+      }
+    }
+    await seed(PRODUCT, 3)
+    await seed(OTHER_PRODUCT, 2)
+
+    const filtered = await listAdminShopReviews(null, {
+      productId: OTHER_PRODUCT,
+      page: 1,
+      pageSize: 1,
+    })
+    expect(filtered.total).toBe(2)
+    expect(filtered.reviews).toHaveLength(1)
+    expect(filtered.reviews[0].productId).toBe(OTHER_PRODUCT)
+
+    const secondPage = await listAdminShopReviews(null, {
+      productId: OTHER_PRODUCT,
+      page: 2,
+      pageSize: 1,
+    })
+    expect(secondPage.reviews).toHaveLength(1)
+    expect(secondPage.reviews[0].id).not.toBe(filtered.reviews[0].id)
+
+    const all = await listAdminShopReviews(null, { page: 1, pageSize: 2 })
+    expect(all.total).toBe(5)
+    expect(all.reviews).toHaveLength(2)
+
+    // A stale page number clamps to the last real page instead of going empty.
+    const clamped = await listAdminShopReviews(null, { page: 99, pageSize: 2 })
+    expect(clamped.page).toBe(3)
+    expect(clamped.reviews).toHaveLength(1)
   })
 })
 

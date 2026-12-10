@@ -16,7 +16,7 @@ function createClientPromise(): Promise<MongoClient> {
   const { MONGODB_URI } = getAuthConfig()
   if (!MONGODB_URI) {
     throw new Error(
-      '[auth] MONGODB_URI is not set. Add it to .env (server-only; see docs/SECURITY.md).',
+      '[auth] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
     )
   }
   /**

@@ -1,7 +1,9 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import { Link, usePathname } from '@/router'
+import { usePathname } from '@/router'
+import { AdminShell } from './AdminShell'
+import { AppSelect } from '@/components/ui/AppSelect'
 import {
   deleteShopReviewAction,
   hideShopReviewAction,
@@ -18,206 +20,259 @@ import { ShopStars } from './ShopReviews'
 const SECONDARY_BUTTON =
   'inline-flex rounded-lg border border-line-strong px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft'
 
-/** Admin moderation list for buyer reviews. Actions re-check the admin role. */
+/**
+ * Admin moderation list for buyer reviews. Actions re-check the admin role.
+ * The list is paginated and can be narrowed to one design, so a shop with
+ * hundreds of reviews still opens quickly and one product's feedback can be
+ * read together instead of scrolling the whole history.
+ */
 export function AdminReviews({
   reviews,
   status,
+  productId,
+  page,
+  total,
+  pageSize,
   productNames,
 }: {
   reviews: ShopReviewAdminItem[]
   status: ShopReviewStatus | null
+  productId: string | null
+  page: number
+  total: number
+  pageSize: number
   productNames: Record<string, string>
 }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
   const isEnglish = i18n.language.startsWith('en')
+  const pages = Math.max(1, Math.ceil(total / pageSize))
   const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'he-IL', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Asia/Jerusalem',
   })
 
-  return (
-    <main className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
-      <div className="mx-auto w-full max-w-[1100px] pt-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-reviews-title">
-              {t('shop.admin.reviews.title')}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-              {t('shop.admin.reviews.intro')}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to={isEnglish ? '/en/admin/orders' : '/admin/orders'} className={SECONDARY_BUTTON}>
-              {t('shop.admin.reviews.backToOrders')}
-            </Link>
-            <Link
-              to={isEnglish ? '/en/admin/products' : '/admin/products'}
-              className={SECONDARY_BUTTON}
-            >
-              {t('shop.admin.products.title')}
-            </Link>
-            <Link
-              to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
-              className={SECONDARY_BUTTON}
-            >
-              {t('shop.admin.discounts.title')}
-            </Link>
-          </div>
-        </div>
+  function pageHref(target: number): string {
+    const params = new URLSearchParams()
+    if (status !== null) params.set('status', status)
+    if (productId !== null) params.set('product', productId)
+    if (target > 1) params.set('page', String(target))
+    const query = params.toString()
+    return query === '' ? pathname : `${pathname}?${query}`
+  }
 
-        <form
-          action={pathname}
-          method="get"
-          className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-line-soft bg-surface-card p-4"
-          data-testid="admin-reviews-filter"
-        >
-          <label className="text-xs text-ink-muted">
-            <span className="mb-1 block font-medium">
-              {t('shop.admin.reviews.statusFilter')}
-            </span>
-            <select
-              name="status"
-              defaultValue={status ?? ''}
-              className="rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
-              data-testid="admin-reviews-status"
-            >
-              <option value="">{t('shop.admin.reviews.allStatuses')}</option>
-              {SHOP_REVIEW_STATUSES.map((option) => (
-                <option key={option} value={option}>
-                  {t(`shop.admin.reviews.statuses.${option}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+  const products = Object.entries(productNames)
+    .map(([slug, name]) => ({ slug, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, i18n.language))
+
+  return (
+    <AdminShell active="reviews">
+      <div>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-reviews-title">
+          {t('shop.admin.reviews.title')}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          {t('shop.admin.reviews.intro')}
+        </p>
+      </div>
+
+      <form
+        action={pathname}
+        method="get"
+        className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-[auto_1fr_auto] sm:items-end"
+        data-testid="admin-reviews-filter"
+      >
+        <label className="text-xs text-ink-muted">
+          <span className="mb-1 block font-medium">{t('shop.admin.reviews.statusFilter')}</span>
+          <AppSelect
+            name="status"
+            defaultValue={status ?? ''}
+            testId="admin-reviews-status"
+            className="sm:w-44"
+          >
+            <option value="">{t('shop.admin.reviews.allStatuses')}</option>
+            {SHOP_REVIEW_STATUSES.map((option) => (
+              <option key={option} value={option}>
+                {t(`shop.admin.reviews.statuses.${option}`)}
+              </option>
+            ))}
+          </AppSelect>
+        </label>
+        <label className="min-w-0 text-xs text-ink-muted">
+          <span className="mb-1 block font-medium">{t('shop.admin.reviews.productFilter')}</span>
+          <AppSelect name="product" defaultValue={productId ?? ''} testId="admin-reviews-product">
+            <option value="">{t('shop.admin.reviews.allProducts')}</option>
+            {products.map((product) => (
+              <option key={product.slug} value={product.slug}>
+                {product.name}
+              </option>
+            ))}
+          </AppSelect>
+        </label>
+        <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={SECONDARY_BUTTON}>
             {t('shop.admin.searchAction')}
           </button>
-          {status !== null && (
-            <a href={pathname} className="text-xs font-semibold text-ink underline underline-offset-4">
+          {(status !== null || productId !== null) && (
+            <a
+              href={pathname}
+              className="text-xs font-semibold text-ink underline underline-offset-4"
+              data-testid="admin-reviews-clear"
+            >
               {t('shop.admin.clearSearch')}
             </a>
           )}
-        </form>
+        </div>
+      </form>
 
-        <h2 className="mt-7 text-lg font-semibold text-ink">
-          {t('shop.admin.reviews.count', { count: reviews.length })}
-        </h2>
+      <h2 className="mt-7 text-lg font-semibold text-ink">
+        {t('shop.admin.reviews.count', { count: total })}
+      </h2>
 
-        {reviews.length === 0 ? (
-          <p
-            className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
-            data-testid="admin-reviews-empty"
-          >
-            {t('shop.admin.reviews.empty')}
-          </p>
-        ) : (
-          <ul className="mt-4 space-y-4" data-testid="admin-reviews">
-            {reviews.map((review) => (
-              <li
-                key={review.id}
-                className="rounded-xl border border-line-soft bg-surface-card p-5"
-                data-testid="admin-review"
-                data-status={review.status}
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-semibold text-ink">
-                      {productNames[review.productId] ||
-                        findShopDesign(review.productId)?.name ||
-                        review.productId}
-                    </p>
-                    <p className="mt-1 text-sm text-ink-muted">
-                      {t('shop.admin.reviews.buyer')}: {review.userName}
-                    </p>
-                  </div>
-                  <span
-                    className="rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-xs font-semibold text-ink"
-                    data-testid="admin-review-status"
-                  >
-                    {t(`shop.admin.reviews.statuses.${review.status}`)}
-                  </span>
-                </div>
-
-                <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <ShopStars value={review.rating} className="h-3.5 w-3.5" />
-                  <span className="text-sm font-semibold text-ink">{review.rating}/5</span>
-                  <span className="text-xs text-ink-muted">
-                    {dateFormatter.format(new Date(review.createdAt))}
-                  </span>
-                </div>
-
-                {review.title && (
-                  <h3 className="mt-3 text-base font-semibold text-ink">{review.title}</h3>
-                )}
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
-                  {review.body || t('shop.admin.reviews.noText')}
-                </p>
-
-                {review.hiddenBy && (
-                  <p className="mt-3 text-xs text-ink-muted">
-                    {t('shop.admin.reviews.hiddenBy')}: {review.hiddenBy}
-                    {review.hiddenReason ? ` · ${review.hiddenReason}` : ''}
+      {reviews.length === 0 ? (
+        <p
+          className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
+          data-testid="admin-reviews-empty"
+        >
+          {t('shop.admin.reviews.empty')}
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-4" data-testid="admin-reviews">
+          {reviews.map((review) => (
+            <li
+              key={review.id}
+              className="rounded-xl border border-line-soft bg-surface-card p-5"
+              data-testid="admin-review"
+              data-status={review.status}
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink">
+                    {productNames[review.productId] ||
+                      findShopDesign(review.productId)?.name ||
+                      review.productId}
                   </p>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {t('shop.admin.reviews.buyer')}: {review.userName}
+                  </p>
+                </div>
+                <span
+                  className="rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-xs font-semibold text-ink"
+                  data-testid="admin-review-status"
+                >
+                  {t(`shop.admin.reviews.statuses.${review.status}`)}
+                </span>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+                <span className="text-sm font-semibold text-ink">{review.rating}/5</span>
+                <span className="text-xs text-ink-muted">
+                  {dateFormatter.format(new Date(review.createdAt))}
+                </span>
+              </div>
+
+              {review.title && (
+                <h3 className="mt-3 text-base font-semibold text-ink">{review.title}</h3>
+              )}
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+                {review.body || t('shop.admin.reviews.noText')}
+              </p>
+
+              {review.hiddenBy && (
+                <p className="mt-3 text-xs text-ink-muted">
+                  {t('shop.admin.reviews.hiddenBy')}: {review.hiddenBy}
+                  {review.hiddenReason ? ` · ${review.hiddenReason}` : ''}
+                </p>
+              )}
+
+              <div className="mt-4 flex flex-wrap items-end gap-3">
+                {review.status === 'published' && (
+                  <form action={hideShopReviewAction} className="flex flex-wrap items-end gap-2">
+                    <input type="hidden" name="id" value={review.id} />
+                    <label className="text-xs text-ink-muted">
+                      <span className="mb-1 block font-medium">
+                        {t('shop.admin.reviews.reason')}
+                      </span>
+                      <input
+                        type="text"
+                        name="reason"
+                        maxLength={200}
+                        className="w-56 rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-sm text-ink"
+                      />
+                    </label>
+                    <button type="submit" className={SECONDARY_BUTTON}>
+                      {t('shop.admin.reviews.hide')}
+                    </button>
+                  </form>
                 )}
 
-                <div className="mt-4 flex flex-wrap items-end gap-3">
-                  {review.status === 'published' && (
-                    <form action={hideShopReviewAction} className="flex flex-wrap items-end gap-2">
-                      <input type="hidden" name="id" value={review.id} />
-                      <label className="text-xs text-ink-muted">
-                        <span className="mb-1 block font-medium">
-                          {t('shop.admin.reviews.reason')}
-                        </span>
-                        <input
-                          type="text"
-                          name="reason"
-                          maxLength={200}
-                          className="w-56 rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-sm text-ink"
-                        />
-                      </label>
-                      <button type="submit" className={SECONDARY_BUTTON}>
-                        {t('shop.admin.reviews.hide')}
-                      </button>
-                    </form>
-                  )}
+                {review.status === 'hidden' && review.hiddenBy !== 'system:refund' && (
+                  <form action={unhideShopReviewAction}>
+                    <input type="hidden" name="id" value={review.id} />
+                    <button type="submit" className={SECONDARY_BUTTON} data-testid="admin-review-unhide">
+                      {t('shop.admin.reviews.unhide')}
+                    </button>
+                  </form>
+                )}
 
-                  {review.status === 'hidden' && review.hiddenBy !== 'system:refund' && (
-                    <form action={unhideShopReviewAction}>
-                      <input type="hidden" name="id" value={review.id} />
-                      <button type="submit" className={SECONDARY_BUTTON} data-testid="admin-review-unhide">
-                        {t('shop.admin.reviews.unhide')}
-                      </button>
-                    </form>
-                  )}
-
-                  {review.status !== 'deleted' && (
-                    <form
-                      action={deleteShopReviewAction}
-                      onSubmit={(event) => {
-                        if (!window.confirm(t('shop.admin.reviews.deleteConfirm'))) {
-                          event.preventDefault()
-                        }
-                      }}
+                {review.status !== 'deleted' && (
+                  <form
+                    action={deleteShopReviewAction}
+                    onSubmit={(event) => {
+                      if (!window.confirm(t('shop.admin.reviews.deleteConfirm'))) {
+                        event.preventDefault()
+                      }
+                    }}
+                  >
+                    <input type="hidden" name="id" value={review.id} />
+                    <button
+                      type="submit"
+                      className="inline-flex rounded-lg border border-danger/40 px-3.5 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
+                      data-testid="admin-review-delete"
                     >
-                      <input type="hidden" name="id" value={review.id} />
-                      <button
-                        type="submit"
-                        className="inline-flex rounded-lg border border-danger/40 px-3.5 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
-                        data-testid="admin-review-delete"
-                      >
-                        {t('shop.admin.reviews.delete')}
-                      </button>
-                    </form>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </main>
+                      {t('shop.admin.reviews.delete')}
+                    </button>
+                  </form>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {total > 0 && (
+        <nav
+          className="mt-6 flex flex-wrap items-center justify-between gap-3"
+          aria-label={t('shop.admin.paginationLabel')}
+          data-testid="admin-reviews-pagination"
+        >
+          <p className="text-xs text-ink-muted">
+            {t('shop.admin.pagination', { page, pages })}
+          </p>
+          <div className="flex gap-2">
+            {page > 1 && (
+              <a
+                href={pageHref(page - 1)}
+                className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
+                data-testid="admin-reviews-previous"
+              >
+                {t('shop.admin.previousPage')}
+              </a>
+            )}
+            {page < pages && (
+              <a
+                href={pageHref(page + 1)}
+                className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
+                data-testid="admin-reviews-next"
+              >
+                {t('shop.admin.nextPage')}
+              </a>
+            )}
+          </div>
+        </nav>
+      )}
+    </AdminShell>
   )
 }

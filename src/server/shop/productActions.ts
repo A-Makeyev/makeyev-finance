@@ -3,6 +3,7 @@
 import { MongoServerError } from 'mongodb'
 import { revalidatePath } from 'next/cache'
 import {
+  MAX_PRODUCT_PHOTOS,
   isShopBadge,
   isShopColour,
   isShopSlugFormat,
@@ -18,7 +19,6 @@ import { requireAdminSession } from '../auth/admin'
 import { getShopPricing } from './config'
 import { saveShopImage } from './images'
 import {
-  clearFeaturedExcept,
   createProduct,
   getProductDoc,
   setProductActive,
@@ -39,11 +39,6 @@ function isLocalImageUrl(value: string): boolean {
     /^\/merch\/shirt-collection\/[a-z0-9-]+\.png$/.test(value) ||
     /^\/api\/shop\/images\/[a-f0-9]{24}$/.test(value)
   )
-}
-
-function fileFrom(formData: FormData, key: string): File | null {
-  const value = formData.get(key)
-  return value instanceof File && value.size > 0 ? value : null
 }
 
 type Parsed = { ok: true; input: Omit<ShopProductInput, 'gallery'> } | { ok: false; message: string }
@@ -103,7 +98,6 @@ function parseFields(formData: FormData): Parsed {
       colour,
       theme,
       badge,
-      featured: formData.get('featured') === 'on',
       description: { he: descriptionHe, en: descriptionEn },
       priceAgorot: price.agorot,
       salePriceAgorot: salePrice.agorot,
@@ -123,21 +117,36 @@ function revalidateCatalogue(): void {
   revalidatePath('/en/admin/products')
 }
 
-/** Image URLs are provided by the form as existing values or uploaded files. */
+/**
+ * Builds the photo list from the kept existing photos plus newly uploaded
+ * files. A design carries between one and MAX_PRODUCT_PHOTOS photos, in the
+ * order the admin sees them: existing gallery first, new uploads after.
+ */
 async function resolveGallery(
   formData: FormData,
-  existing: { back: string; front: string },
+  existing: readonly string[],
 ): Promise<{ ok: true; gallery: string[] } | { ok: false; message: string }> {
-  let back = existing.back
-  let front = existing.front
-  let uploadedBack = false
-  let uploadedFront = false
+  const removed = new Set(
+    formData
+      .getAll('removePhoto')
+      .filter((value): value is string => typeof value === 'string'),
+  )
+  const current = formData
+    .getAll('currentPhoto')
+    .filter((value): value is string => typeof value === 'string' && value !== '')
+  const kept = (current.length > 0 ? current : existing).filter((url) => !removed.has(url))
 
-  const backFile = fileFrom(formData, 'backImage')
-  if (backFile) {
+  const uploads = formData
+    .getAll('photos')
+    .filter((value): value is File => value instanceof File && value.size > 0)
+  if (kept.length + uploads.length > MAX_PRODUCT_PHOTOS) {
+    return { ok: false, message: 'too_many_photos' }
+  }
+
+  const gallery = [...kept]
+  for (const upload of uploads) {
     try {
-      back = await saveShopImage(backFile)
-      uploadedBack = true
+      gallery.push(await saveShopImage(upload))
     } catch (error) {
       return {
         ok: false,
@@ -147,31 +156,11 @@ async function resolveGallery(
       }
     }
   }
-  const frontFile = fileFrom(formData, 'frontImage')
-  if (frontFile) {
-    try {
-      front = await saveShopImage(frontFile)
-      uploadedFront = true
-    } catch (error) {
-      return {
-        ok: false,
-        message: error instanceof Error && error.message.includes('too large')
-          ? 'image_too_large'
-          : 'invalid_image',
-      }
-    }
-  }
 
-  if (!uploadedBack) back = text(formData, 'currentBack') || back
-  if (!uploadedFront) front = text(formData, 'currentFront') || front
-  const removeFront = formData.get('removeFront') === 'on'
-  if (removeFront) front = ''
+  if (gallery.length === 0) return { ok: false, message: 'missing_photo' }
+  if (!gallery.every(isLocalImageUrl)) return { ok: false, message: 'invalid_image' }
 
-  if (!back) return { ok: false, message: 'missing_back' }
-  if (!isLocalImageUrl(back)) return { ok: false, message: 'invalid_image' }
-  if (front !== '' && !isLocalImageUrl(front)) return { ok: false, message: 'invalid_image' }
-
-  return { ok: true, gallery: front ? [back, front] : [back] }
+  return { ok: true, gallery }
 }
 
 export async function createProductAction(
@@ -186,12 +175,11 @@ export async function createProductAction(
   const slug = parsed.input.slug || slugifyProductName(parsed.input.name)
   if (!isShopSlugFormat(slug)) return state(false, 'invalid_slug')
 
-  const gallery = await resolveGallery(formData, { back: '', front: '' })
+  const gallery = await resolveGallery(formData, [])
   if (!gallery.ok) return state(false, gallery.message)
 
   try {
     await createProduct({ ...parsed.input, slug, gallery: gallery.gallery })
-    if (parsed.input.featured) await clearFeaturedExcept(slug)
     revalidateCatalogue()
     revalidatePath(`/shop/products/${slug}`)
     revalidatePath(`/en/shop/products/${slug}`)
@@ -222,10 +210,7 @@ export async function updateProductAction(
   const existing = await getProductDoc(slug).catch(() => null)
   if (!existing) return state(false, 'not_found')
 
-  const gallery = await resolveGallery(formData, {
-    back: existing.gallery[0] ?? '',
-    front: existing.gallery[1] ?? '',
-  })
+  const gallery = await resolveGallery(formData, existing.gallery)
   if (!gallery.ok) return state(false, gallery.message)
 
   try {
@@ -234,14 +219,12 @@ export async function updateProductAction(
       colour: parsed.input.colour,
       theme: parsed.input.theme,
       badge: parsed.input.badge,
-      featured: parsed.input.featured,
       description: parsed.input.description,
       gallery: gallery.gallery,
       priceAgorot: parsed.input.priceAgorot,
       salePriceAgorot: parsed.input.salePriceAgorot,
       saleEndsAt: parsed.input.saleEndsAt,
     })
-    if (parsed.input.featured) await clearFeaturedExcept(slug)
     revalidateCatalogue()
     revalidatePath(`/shop/products/${slug}`)
     revalidatePath(`/en/shop/products/${slug}`)

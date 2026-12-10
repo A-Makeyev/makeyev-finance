@@ -4,9 +4,8 @@ import { LocaleShell } from '../../LocaleShell'
 import { AdminOrders } from '@/features/shop/AdminOrders'
 import { toAdminOrderViews } from '@/features/shop/adminOrder'
 import { requireAdminSession } from '@/server/auth/admin'
-import { searchPaidShopOrders } from '@/server/shop/repo'
+import { getShopOrderStats, searchPaidShopOrders } from '@/server/shop/repo'
 import { parseAdminOrderSearch } from '@/server/shop/orderSearch'
-import { getStockSnapshot } from '@/server/shop/stock'
 import { getAdminProductDocs } from '@/server/shop/products'
 import {
   getShopAnalyticsSummary,
@@ -47,15 +46,6 @@ export default async function Page({
     page: search.page,
   })
   const orders = toAdminOrderViews(result.orders)
-  // A stock read failure must not take the order list down with it.
-  const stock = await getStockSnapshot().catch((error: unknown) => {
-    console.error(
-      `[shop] admin stock lookup failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-    return null
-  })
   const productDocs = await getAdminProductDocs().catch(() => [])
   const productNames = Object.fromEntries(
     productDocs.map((product) => [product.slug, product.name]),
@@ -68,17 +58,33 @@ export default async function Page({
     )
     return null
   })
+  const analyticsWindow = analytics ?? {
+    since: new Date(Date.now() - (analyticsDays - 1) * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10),
+    until: new Date().toISOString().slice(0, 10),
+  }
+  const orderStats = await getShopOrderStats(analyticsWindow.since, analyticsWindow.until).catch(
+    (error: unknown) => {
+      console.error(
+        `[shop] admin order stats failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      )
+      return null
+    },
+  )
 
   return (
     <LocaleShell>
       <AdminOrders
         orders={orders}
-        stock={stock}
         search={{ query: search.query, status: search.status }}
         page={result.page}
         total={result.total}
         pageSize={result.pageSize}
         analytics={analytics}
+        orderStats={orderStats}
         productNames={productNames}
       />
     </LocaleShell>

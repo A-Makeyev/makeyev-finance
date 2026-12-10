@@ -6,6 +6,8 @@
  * other. These two tests fail the build in that case, and they check EVERY key
  * rather than only the ones a given change happens to touch.
  */
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { he } from '@/i18n/he'
 import { en } from '@/i18n/en'
@@ -27,6 +29,30 @@ describe('translation key parity', () => {
 
   it('has no key present in English and missing in Hebrew', () => {
     expect([...enKeys].filter((k) => !heKeys.has(k))).toEqual([])
+  })
+
+  it('uses only keys that exist in both languages across the shop UI', () => {
+    // A key present in both dictionaries can still be mistyped at the call
+    // site (or be left in a component after the copy moved), and that renders
+    // the raw key on screen. Check every literal t('...') in the shop code.
+    const dir = join(process.cwd(), 'src', 'features', 'shop')
+    const used = new Set<string>()
+    for (const file of readdirSync(dir)) {
+      if (!file.endsWith('.tsx') && !file.endsWith('.ts')) continue
+      const source = readFileSync(join(dir, file), 'utf8')
+      for (const match of source.matchAll(/\bt\(\s*'([^']+)'/g)) {
+        if (!match[1].includes('${')) used.add(match[1])
+      }
+    }
+    expect(used.size).toBeGreaterThan(100)
+    // i18next plural keys are stored as key_one / key_other, so the bare
+    // key at the call site is valid when any plural variant exists.
+    const has = (keys: Set<string>, key: string) =>
+      keys.has(key) || [...keys].some((candidate) => candidate.startsWith(`${key}_`))
+    const missing = [...used]
+      .filter((key) => !has(heKeys, key) || !has(enKeys, key))
+      .sort()
+    expect(missing).toEqual([])
   })
 
   it('carries real copy for the password-reset resend action', () => {

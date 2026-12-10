@@ -1,7 +1,9 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import { Link, usePathname } from '@/router'
+import { usePathname } from '@/router'
+import { AdminShell } from './AdminShell'
+import { AppSelect } from '@/components/ui/AppSelect'
 import { formatCurrency } from '@/lib/format'
 import { MAX_ADMIN_ORDER_QUERY_LENGTH } from '@/server/shop/orderSearch'
 import { refundShopOrder, updateFulfillmentStatus } from '@/server/shop/adminActions'
@@ -10,10 +12,10 @@ import {
   SHOP_FULFILLMENT_STATUSES,
   type ShopFulfillmentStatus,
 } from './fulfillment'
-import { findShopDesign, type ShopSize } from './product'
+import { findShopDesign } from './product'
 import { AdminAnalytics } from './AdminAnalytics'
-import { AdminStock } from './AdminStock'
 import type { ShopAnalyticsSummary } from '@/server/shop/analytics'
+import type { ShopOrderStats } from '@/server/shop/repo'
 
 /**
  * The admin fulfilment list. Every row is one PAID order; changing a status
@@ -23,21 +25,21 @@ import type { ShopAnalyticsSummary } from '@/server/shop/analytics'
  */
 export function AdminOrders({
   orders,
-  stock,
   search,
   page,
   total,
   pageSize,
   analytics,
+  orderStats,
   productNames,
 }: {
   orders: AdminOrderView[]
-  stock: Record<ShopSize, number> | null
   search: { query: string; status: ShopFulfillmentStatus | null }
   page: number
   total: number
   pageSize: number
   analytics: ShopAnalyticsSummary | null
+  orderStats: ShopOrderStats | null
   productNames: Record<string, string>
 }) {
   const { t, i18n } = useTranslation()
@@ -65,38 +67,21 @@ export function AdminOrders({
   })
 
   return (
-    <main className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
-      <div className="mx-auto w-full max-w-[1100px] pt-8">
+    <AdminShell active="orders">
+      <div>
         <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-orders-title">
           {t('shop.admin.title')}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
           {t('shop.admin.intro')}
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link
-            to={isEnglish ? '/en/admin/products' : '/admin/products'}
-            className="inline-flex rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
-          >
-            {t('shop.admin.products.title')}
-          </Link>
-          <Link
-            to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
-            className="inline-flex rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
-          >
-            {t('shop.admin.discounts.title')}
-          </Link>
-          <Link
-            to={isEnglish ? '/en/admin/reviews' : '/admin/reviews'}
-            className="inline-flex rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
-          >
-            {t('shop.admin.reviews.title')}
-          </Link>
-        </div>
+      </div>
 
-        <AdminAnalytics summary={analytics} productNames={productNames} />
-
-        <AdminStock stock={stock} />
+      <AdminAnalytics
+        summary={analytics}
+        orderStats={orderStats}
+        productNames={productNames}
+      />
 
         <form
           action={pathname}
@@ -121,11 +106,11 @@ export function AdminOrders({
           </label>
           <label className="text-xs text-ink-muted">
             <span className="mb-1 block font-medium">{t('shop.admin.statusFilter')}</span>
-            <select
+            <AppSelect
               name="status"
               defaultValue={search.status ?? ''}
-              className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink sm:w-auto"
-              data-testid="admin-orders-status"
+              testId="admin-orders-status"
+              className="sm:w-auto"
             >
               <option value="">{t('shop.admin.allStatuses')}</option>
               {SHOP_FULFILLMENT_STATUSES.map((status) => (
@@ -133,7 +118,7 @@ export function AdminOrders({
                   {t(`shop.admin.statuses.${status}`)}
                 </option>
               ))}
-            </select>
+            </AppSelect>
           </label>
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -278,19 +263,19 @@ export function AdminOrders({
                       <label htmlFor={statusId} className="block text-xs font-medium text-ink-muted">
                         {t('shop.admin.fulfillment')}
                       </label>
-                      <select
-                        id={statusId}
+                      <AppSelect
+                        selectId={statusId}
                         name="status"
                         defaultValue={order.fulfillmentStatus}
-                        className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
-                        data-testid="admin-order-select"
+                        testId="admin-order-select"
+                        className="mt-1"
                       >
                         {SHOP_FULFILLMENT_STATUSES.map((status) => (
                           <option key={status} value={status}>
                             {t(`shop.admin.statuses.${status}`)}
                           </option>
                         ))}
-                      </select>
+                      </AppSelect>
                     </div>
                     <div className="min-w-[140px] flex-1">
                       <label htmlFor={carrierId} className="block text-xs font-medium text-ink-muted">
@@ -337,7 +322,13 @@ export function AdminOrders({
                     )}
                   </form>
 
-                  <div className="mt-4 rounded-lg border border-line-soft p-4">
+                  {/* Refund and history are secondary to packing, so they sit
+                      one click away instead of lengthening every order card. */}
+                  <details className="mt-4 rounded-lg border border-line-soft">
+                    <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-ink">
+                      {t('shop.admin.moreDetails')}
+                    </summary>
+                  <div className="rounded-lg border-t border-line-soft p-4">
                     <p className="text-sm font-semibold text-ink">{t('shop.admin.refundTitle')}</p>
                     {order.refundId ? (
                       <div className="mt-2 space-y-1 text-sm text-ink" data-testid="admin-order-refund-info">
@@ -389,7 +380,7 @@ export function AdminOrders({
                     )}
                   </div>
 
-                  <div className="mt-4 border-t border-line-soft pt-3">
+                  <div className="border-t border-line-soft p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
                       {t('shop.admin.history')}
                     </p>
@@ -418,6 +409,7 @@ export function AdminOrders({
                       </ol>
                     )}
                   </div>
+                  </details>
                 </li>
               )
             })}
@@ -455,7 +447,6 @@ export function AdminOrders({
             </div>
           </nav>
         )}
-      </div>
-    </main>
+    </AdminShell>
   )
 }

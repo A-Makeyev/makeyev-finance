@@ -287,7 +287,12 @@ export interface ShopProductInput {
   colour: ShopColour
   theme: ShopTheme
   badge: ShopBadge | null
-  featured: boolean
+  /**
+   * Legacy editorial flag, kept for stored rows and the fallback hero. The
+   * admin form no longer sets it: the storefront picks the most bought design
+   * instead. Omitting it on update leaves the stored value untouched.
+   */
+  featured?: boolean
   gallery: string[]
   description: { he: string; en: string }
   priceAgorot?: number | null
@@ -301,9 +306,10 @@ export async function createProduct(input: ShopProductInput): Promise<void> {
   const collection = db.collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
   const last = await collection.find({}).sort({ position: -1 }).limit(1).next()
   const now = new Date()
-  const { badge, ...rest } = input
+  const { badge, featured, ...rest } = input
   await collection.insertOne({
     ...rest,
+    featured: featured === true,
     ...(badge ? { badge } : {}),
     active: true,
     position: (last?.position ?? -1) + 1,
@@ -317,8 +323,13 @@ export async function updateProduct(
   input: Omit<ShopProductInput, 'slug'>,
 ): Promise<boolean> {
   await ensureIndexes()
-  const { badge, ...rest } = input
-  const set = { ...rest, updatedAt: new Date(), ...(badge ? { badge } : {}) }
+  const { badge, featured, ...rest } = input
+  const set = {
+    ...rest,
+    ...(featured === undefined ? {} : { featured }),
+    updatedAt: new Date(),
+    ...(badge ? { badge } : {}),
+  }
   const result = await (await getDb())
     .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
     .updateOne(

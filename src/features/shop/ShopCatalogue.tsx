@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next'
 import {
   FaArrowLeft,
   FaArrowRight,
-  FaChevronDown,
   FaChevronLeft,
   FaChevronRight,
   FaSearch,
@@ -35,6 +34,7 @@ import {
   type ShopFilters,
 } from './filters'
 import { ProductCard } from './ProductCard'
+import { AppSelect } from '@/components/ui/AppSelect'
 
 /**
  * Designs per catalogue page. A multiple of the three-column grid so every
@@ -119,6 +119,9 @@ export function ShopCatalogue({
   )
   const [page, setPage] = useState(1)
   const [heroStep, setHeroStep] = useState(0)
+  // Which photo of the active hero design is shown large. A thumbnail below
+  // the shirt swaps it without leaving the page.
+  const [heroPhoto, setHeroPhoto] = useState(0)
   // The server picks the rotating pool once per request. Starting from that
   // exact list keeps loading and hydration on the same image: selecting a
   // second random pool here used to flash the hero on every reload.
@@ -199,6 +202,14 @@ export function ShopCatalogue({
     return () => window.clearInterval(timer)
   }, [heroPool.length])
 
+  // A new design starts on its main photo, not on the index the previous one
+  // happened to be showing.
+  useEffect(() => {
+    setHeroPhoto(0)
+  }, [heroStep])
+
+  const activeHero = heroPool[heroStep % Math.max(1, heroPool.length)]
+
   function resetFilters() {
     commitFilters(EMPTY_SHOP_FILTERS, 'push')
   }
@@ -244,18 +255,6 @@ export function ShopCatalogue({
                     active ? 'opacity-100' : 'pointer-events-none opacity-0'
                   }`}
                 >
-                  {design.gallery[1] && (
-                    <Image
-                      src={design.gallery[1]}
-                      alt=""
-                      aria-hidden
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="100vw"
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                      className="shop-hero-stack-shirt shop-hero-img"
-                    />
-                  )}
                   <Link
                     to={`/shop/products/${design.slug}`}
                     className="shop-hero-shirt-link"
@@ -264,7 +263,7 @@ export function ShopCatalogue({
                     tabIndex={active ? 0 : -1}
                   >
                     <Image
-                      src={design.gallery[0]}
+                      src={design.gallery[heroPhoto] ?? design.gallery[0]}
                       alt={active ? design.name : ''}
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
@@ -293,6 +292,42 @@ export function ShopCatalogue({
                 </a>
               </div>
             </div>
+
+            {/* The hero opens on the design buyers chose most, and every photo
+                it has is one click away instead of hidden behind a rotation. */}
+            {activeHero && activeHero.gallery.length > 1 && (
+              <div
+                className="absolute bottom-3 end-3 z-20 flex max-w-[70%] gap-2 overflow-x-auto rounded-xl bg-black/25 p-1.5 backdrop-blur-sm"
+                data-testid="shop-hero-thumbs"
+              >
+                {activeHero.gallery.map((photo, photoIndex) => (
+                  <button
+                    key={photo}
+                    type="button"
+                    onClick={() => setHeroPhoto(photoIndex)}
+                    aria-pressed={heroPhoto === photoIndex}
+                    aria-label={t('shop.hero.photoLabel', {
+                      name: activeHero.name,
+                      number: photoIndex + 1,
+                    })}
+                    className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity sm:h-12 sm:w-12 ${
+                      heroPhoto === photoIndex
+                        ? 'border-surface-card opacity-100'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <Image
+                      src={photo}
+                      alt=""
+                      width={SHOP_IMAGE_WIDTH}
+                      height={SHOP_IMAGE_HEIGHT}
+                      sizes="48px"
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </section>
         )}
@@ -324,27 +359,20 @@ export function ShopCatalogue({
                     total: catalogue.length,
                   })}
                 </p>
-                <label className="relative inline-flex items-center text-sm text-ink-muted">
-                  <span className="sr-only">{t('shop.filters.sortLabel')}</span>
-                  <select
+                <span className="text-sm text-ink-muted">
+                  <AppSelect
                     value={filters.sort}
-                    onChange={(event) =>
-                      commitFilters(
-                        { ...filters, sort: event.target.value as ShopSort },
-                        'push',
-                      )
+                    onChange={(value) =>
+                      commitFilters({ ...filters, sort: value as ShopSort }, 'push')
                     }
-                    className="appearance-none rounded-full border border-line-strong bg-surface-card py-1.5 pe-5 ps-3 text-sm font-medium text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
-                    data-testid="shop-sort"
+                    ariaLabel={t('shop.filters.sortLabel')}
+                    testId="shop-sort"
+                    className="app-select-pill"
                   >
                     <option value="curated">{t('shop.filters.sortCurated')}</option>
                     <option value="name">{t('shop.filters.sortName')}</option>
-                  </select>
-                  <FaChevronDown
-                    className="pointer-events-none absolute end-2 h-2.5 w-2.5 text-ink-muted"
-                    aria-hidden
-                  />
-                </label>
+                  </AppSelect>
+                </span>
                 {filtered && (
                   <button
                     type="button"

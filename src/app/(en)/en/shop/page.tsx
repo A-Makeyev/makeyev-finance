@@ -6,6 +6,7 @@ import { ShopCatalogueSkeleton } from '@/features/shop/ShopCatalogueSkeleton'
 import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
 import { pickShopHeroPool } from '@/features/shop/product'
 import { getStorefrontDesigns } from '@/server/shop/products'
+import { getShopSoldUnitsByProduct } from '@/server/shop/repo'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStorefrontStock } from '@/server/shop/stock'
 import { en } from '@/i18n/en'
@@ -30,7 +31,10 @@ export const dynamic = 'force-dynamic'
 async function Catalogue() {
   const designs = await getStorefrontDesigns()
   // Chosen once on the server so the HTML and hydration show the same shirts.
-  const heroDesigns = pickShopHeroPool(designs, 5)
+  // The most bought design leads; if nothing has sold yet, the editorial
+  // fallback picks instead, so the hero is never empty.
+  const soldUnits = await getShopSoldUnitsByProduct().catch(() => ({}))
+  const heroDesigns = pickShopHeroPool(designs, 5, Math.random, soldUnits)
   const pricing = getShopPricing()
   // A stock failure leaves the catalogue browsable; checkout re-checks stock.
   const stock = await getStorefrontStock()

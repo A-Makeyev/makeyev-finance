@@ -55,6 +55,25 @@ describe('getAuthConfig', () => {
     expect(config.GOOGLE_CLIENT_SECRET).toBeUndefined()
   })
 
+  it('falls back to MONGODB_URI_LOCAL when MONGODB_URI is absent or blank', () => {
+    vi.stubEnv('MONGODB_URI', '')
+    vi.stubEnv('MONGODB_URI_LOCAL', 'mongodb://127.0.0.1:27017/dev')
+    expect(getAuthConfig().MONGODB_URI).toBe('mongodb://127.0.0.1:27017/dev')
+  })
+
+  it('prefers MONGODB_URI when both are set outside development', () => {
+    vi.stubEnv('MONGODB_URI', 'mongodb://atlas.example/prod')
+    vi.stubEnv('MONGODB_URI_LOCAL', 'mongodb://127.0.0.1:27017/dev')
+    expect(getAuthConfig().MONGODB_URI).toBe('mongodb://atlas.example/prod')
+  })
+
+  it('prefers MONGODB_URI_LOCAL in development when both are set', () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    vi.stubEnv('MONGODB_URI', 'mongodb://atlas.example/prod')
+    vi.stubEnv('MONGODB_URI_LOCAL', 'mongodb://127.0.0.1:27017/dev')
+    expect(getAuthConfig().MONGODB_URI).toBe('mongodb://127.0.0.1:27017/dev')
+  })
+
   it('still throws for a too-short BETTER_AUTH_SECRET', () => {
     vi.stubEnv('BETTER_AUTH_SECRET', 'too-short')
     expect(() => getAuthConfig()).toThrow(/BETTER_AUTH_SECRET/)

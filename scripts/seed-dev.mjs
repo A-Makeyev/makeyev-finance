@@ -49,9 +49,19 @@ const args = process.argv.slice(2)
 const force = args.includes('--force')
 const samplePassword = process.env.SEED_PASSWORD ?? SAMPLE_PASSWORD_DEFAULT
 
-const uri = process.env.MONGODB_URI
+// This is a dev-only script, so it prefers the local override when one is
+// configured (NODE_ENV=production still uses the deployed URI). A .env can
+// therefore carry both without being edited when switching databases.
+const deployedUri = process.env.MONGODB_URI?.trim()
+const localUri = process.env.MONGODB_URI_LOCAL?.trim()
+const uri =
+  process.env.NODE_ENV === 'production'
+    ? deployedUri || localUri
+    : localUri || deployedUri
 if (!uri) {
-  console.error('[seed] MONGODB_URI is not set. Add it to .env (server-only; see docs/SECURITY.md).')
+  console.error(
+    '[seed] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
+  )
   process.exit(1)
 }
 

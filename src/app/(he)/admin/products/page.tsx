@@ -8,6 +8,9 @@ import { getAdminProductDocs } from '@/server/shop/products'
 import { ilsFromAgorot, resolveShopPrice, saleEndInputValue } from '@/features/shop/pricing'
 import { getShopPricing } from '@/server/shop/config'
 import { listShopDiscounts } from '@/server/shop/discounts'
+import { getStockSnapshot } from '@/server/shop/stock'
+import { getShopSoldUnitsByProduct } from '@/server/shop/repo'
+import { getShopReviewSummaries } from '@/server/shop/reviews'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -68,10 +71,32 @@ export default async function Page() {
   const activeCouponCount = (await listShopDiscounts().catch(() => [])).filter(
     (discount) => discount.active,
   ).length
+  const stock = await getStockSnapshot().catch((error: unknown) => {
+    console.error(
+      `[shop] admin stock lookup failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`,
+    )
+    return null
+  })
+  // Buyer signals: units across paid orders and the published review average.
+  const soldUnits = await getShopSoldUnitsByProduct().catch(() => ({}))
+  const summaries = await getShopReviewSummaries(products.map((product) => product.slug)).catch(
+    () => null,
+  )
+  const ratings = Object.fromEntries(
+    summaries ? [...summaries].filter(([, summary]) => summary.count > 0) : [],
+  )
 
   return (
     <LocaleShell>
-      <AdminProducts products={products} activeCouponCount={activeCouponCount} />
+      <AdminProducts
+        products={products}
+        activeCouponCount={activeCouponCount}
+        stock={stock}
+        soldUnits={soldUnits}
+        ratings={ratings}
+      />
     </LocaleShell>
   )
 }

@@ -51,14 +51,14 @@ export function AppModal({
             dimming layer ourselves. It does not intercept wheel/touch
             scrolling, so the page behind stays scrollable. */}
         {open && (
-          <div className="fixed inset-0 z-[999] bg-[rgba(15,15,15,0.5)] backdrop-blur-[5px]" />
+          <div className="fixed inset-0 z-[2000] bg-[rgba(15,15,15,0.5)] backdrop-blur-[5px]" />
         )}
         <Dialog.Content
           data-testid={testId}
           dir={dir}
           onInteractOutside={(event) => event.preventDefault()}
           className={cn(
-            'fixed left-1/2 top-1/2 z-[1000] max-h-[85vh] w-[92vw] max-w-[500px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overflow-x-hidden rounded-[5px] border-2 bg-surface-card shadow-[0_5px_5px_0_rgba(15,15,15,0.5)] data-[state=open]:animate-[app-modal-pop-in_300ms_cubic-bezier(0.34,1.3,0.64,1)_forwards] data-[state=closed]:animate-[app-modal-pop-out_150ms_ease-in_forwards]',
+            'fixed left-1/2 top-1/2 z-[2001] max-h-[85vh] w-[92vw] max-w-[500px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overflow-x-hidden rounded-[5px] border-2 bg-surface-card shadow-[0_5px_5px_0_rgba(15,15,15,0.5)] data-[state=open]:animate-[app-modal-pop-in_300ms_cubic-bezier(0.34,1.3,0.64,1)_forwards] data-[state=closed]:animate-[app-modal-pop-out_150ms_ease-in_forwards]',
             TONE_BORDER[tone],
             contentClassName,
           )}

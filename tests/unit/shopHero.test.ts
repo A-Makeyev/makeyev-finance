@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   SHOP_DESIGNS,
   SHOP_HERO_SLUG,
+  pickPopularShopHero,
   pickShopHero,
   pickShopHeroPool,
   type ShopDesign,
@@ -42,6 +43,30 @@ describe('shop hero selection', () => {
   })
 })
 
+describe('popular hero selection', () => {
+  it('leads with the design that sold the most units', () => {
+    const sold = { first: 2, second: 9, third: 4 }
+    expect(pickPopularShopHero([design('first'), design('second'), design('third')], sold)?.slug).toBe(
+      'second',
+    )
+  })
+
+  it('breaks a sold-units tie with the better rating, then the larger count', () => {
+    const designs: ShopDesign[] = [
+      { ...design('a'), rating: { average: 4.1, count: 20, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } } },
+      { ...design('b'), rating: { average: 4.1, count: 8, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } } },
+      { ...design('c'), rating: { average: 4.8, count: 3, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } } },
+    ]
+    const sold = { a: 5, b: 5, c: 5 }
+    expect(pickPopularShopHero(designs, sold)?.slug).toBe('c')
+  })
+
+  it('ignores designs that have not sold yet', () => {
+    expect(pickPopularShopHero([design('first'), design('second')], {})).toBeNull()
+    expect(pickPopularShopHero([design('first')], { first: 0 })).toBeNull()
+  })
+})
+
 describe('shop hero pool', () => {
   const designs = [
     design('first'),
@@ -57,6 +82,11 @@ describe('shop hero pool', () => {
     expect(pool[0].slug).toBe('featured')
     expect(pool).toHaveLength(5)
     expect(new Set(pool.map((item) => item.slug)).size).toBe(5)
+  })
+
+  it('puts the most bought design first, ahead of the stored featured flag', () => {
+    const pool = pickShopHeroPool(designs, 5, () => 0, { second: 12, first: 3 })
+    expect(pool[0].slug).toBe('second')
   })
 
   it('returns a shorter pool for a smaller catalogue or a smaller count', () => {

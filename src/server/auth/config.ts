@@ -170,8 +170,18 @@ function blankToUndefined(v: string | undefined) {
 function readRawEnv(): Record<string, string | undefined> {
   // Node/Next load .env into process.env. Deliberately not import.meta.env:
   // these must never reach the client bundle.
+  //
+  // MONGODB_URI_LOCAL is the local-dev convenience spelling. `next dev` runs
+  // with NODE_ENV=development and prefers it when it is set; every other
+  // environment uses MONGODB_URI, falling back to the local value only when
+  // MONGODB_URI is absent or blank. One .env can therefore hold both the
+  // deployed and the local URI without editing either when switching.
+  const deployedUri = blankToUndefined(process.env.MONGODB_URI)
+  const localUri = blankToUndefined(process.env.MONGODB_URI_LOCAL)
+  const preferLocal = process.env.NODE_ENV === 'development' && localUri !== undefined
+
   return {
-    MONGODB_URI: blankToUndefined(process.env.MONGODB_URI),
+    MONGODB_URI: preferLocal ? localUri : (deployedUri ?? localUri),
     BETTER_AUTH_SECRET: blankToUndefined(process.env.BETTER_AUTH_SECRET),
     BETTER_AUTH_URL: blankToUndefined(process.env.BETTER_AUTH_URL),
     GOOGLE_CLIENT_ID: blankToUndefined(process.env.GOOGLE_CLIENT_ID),

@@ -18,7 +18,11 @@ export const dynamic = 'force-dynamic'
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string | string[] }>
+  searchParams: Promise<{
+    status?: string | string[]
+    product?: string | string[]
+    page?: string | string[]
+  }>
 }) {
   const access = await requireAdminSession()
   if (!access.ok) {
@@ -27,22 +31,37 @@ export default async function Page({
 
   const resolved = await searchParams
   const status = isShopReviewStatus(resolved.status) ? resolved.status : null
-  const reviews = await listAdminShopReviews(status).catch((error: unknown) => {
-    console.error(
-      `[shop] admin review lookup failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-    return []
-  })
+  const pageValue = Array.isArray(resolved.page) ? resolved.page[0] : resolved.page
+  const page = Math.max(1, Number.parseInt(pageValue ?? '1', 10) || 1)
   const productDocs = await getAdminProductDocs().catch(() => [])
   const productNames = Object.fromEntries(
     productDocs.map((product) => [product.slug, product.name]),
   )
+  const rawProduct = Array.isArray(resolved.product) ? resolved.product[0] : resolved.product
+  // Only a real design can scope the list; an unknown slug widens it back to all.
+  const productId = rawProduct && productNames[rawProduct] ? rawProduct : null
+  const result = await listAdminShopReviews(status, { productId, page }).catch(
+    (error: unknown) => {
+      console.error(
+        `[shop] admin review lookup failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      )
+      return { reviews: [], total: 0, page: 1, pageSize: 20 }
+    },
+  )
 
   return (
     <LocaleShell>
-      <AdminReviews reviews={reviews} status={status} productNames={productNames} />
+      <AdminReviews
+        reviews={result.reviews}
+        status={status}
+        productId={productId}
+        page={result.page}
+        total={result.total}
+        pageSize={result.pageSize}
+        productNames={productNames}
+      />
     </LocaleShell>
   )
 }

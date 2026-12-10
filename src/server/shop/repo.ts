@@ -207,6 +207,110 @@ export async function searchPaidShopOrders(
 }
 
 /**
+ * Units sold per design across all paid orders, keyed by product slug. Used to
+ * pick the shop hero: the most bought design leads, so the featured slot is a
+ * fact about buyers rather than a manual flag. Refunds do not remove a sale
+ * from this count; the shirt was still shipped.
+ */
+export async function getShopSoldUnitsByProduct(): Promise<Record<string, number>> {
+  await ensureIndexes()
+  const rows = await (await getDb())
+    .collection<ShopOrderDoc>(COLLECTION)
+    .aggregate<{ _id: string; units: number }>([
+      { $match: { status: 'paid' } },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.productId',
+          units: { $sum: '$items.quantity' },
+        },
+      },
+    ])
+    .toArray()
+  const sold: Record<string, number> = {}
+  for (const row of rows) {
+    if (typeof row._id === 'string' && Number.isFinite(row.units)) sold[row._id] = row.units
+  }
+  return sold
+}
+
+export interface ShopOrderStats {
+  /** Paid orders in the window, and their gross revenue in ILS. */
+  orders: number
+  revenue: number
+  averageOrderValue: number
+  /** Counts by fulfilment status. */
+  statusCounts: Record<ShopFulfillmentStatus, number>
+  /** Paid orders and revenue per UTC day, oldest first. */
+  daily: Array<{ day: string; orders: number; revenue: number }>
+}
+
+function utcDay(date: Date): string {
+  return date.toISOString().slice(0, 10)
+}
+
+/**
+ * The order-side half of the admin dashboard: revenue, order count, average
+ * order value, a status split and a per-day series. Only aggregates leave this
+ * function; no buyer, address or reference is returned.
+ */
+export async function getShopOrderStats(
+  since: string,
+  until: string,
+): Promise<ShopOrderStats> {
+  await ensureIndexes()
+  const start = new Date(`${since}T00:00:00.000Z`)
+  const end = new Date(`${until}T23:59:59.999Z`)
+  const orders = await (await getDb())
+    .collection<ShopOrderDoc>(COLLECTION)
+    .find({ status: 'paid', paidAt: { $gte: start, $lte: end } })
+    .project<{ total: number; paidAt: Date; fulfillmentStatus?: ShopFulfillmentStatus }>({
+      total: 1,
+      paidAt: 1,
+      fulfillmentStatus: 1,
+    })
+    .toArray()
+
+  const statusCounts: Record<ShopFulfillmentStatus, number> = {
+    unfulfilled: 0,
+    packed: 0,
+    shipped: 0,
+  }
+  const byDay = new Map<string, { orders: number; revenue: number }>()
+  let revenue = 0
+  for (const order of orders) {
+    const total = Number.isFinite(order.total) ? order.total : 0
+    revenue += total
+    const status = order.fulfillmentStatus ?? 'unfulfilled'
+    statusCounts[status] += 1
+    const day = utcDay(order.paidAt)
+    const bucket = byDay.get(day) ?? { orders: 0, revenue: 0 }
+    bucket.orders += 1
+    bucket.revenue += total
+    byDay.set(day, bucket)
+  }
+
+  // Emit every day in the window so a chart has an unbroken axis.
+  const daily: ShopOrderStats['daily'] = []
+  const cursor = new Date(`${since}T00:00:00.000Z`)
+  const last = new Date(`${until}T00:00:00.000Z`)
+  while (cursor.getTime() <= last.getTime() && daily.length < 400) {
+    const day = utcDay(cursor)
+    const bucket = byDay.get(day) ?? { orders: 0, revenue: 0 }
+    daily.push({ day, ...bucket })
+    cursor.setUTCDate(cursor.getUTCDate() + 1)
+  }
+
+  return {
+    orders: orders.length,
+    revenue,
+    averageOrderValue: orders.length === 0 ? 0 : revenue / orders.length,
+    statusCounts,
+    daily,
+  }
+}
+
+/**
  * A bounded paid-order list, kept for callers that do not need paging. The cap
  * is far above a small shop's weekly volume.
  */

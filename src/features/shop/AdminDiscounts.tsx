@@ -3,8 +3,9 @@
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
+import { AdminShell, AdminStatGrid } from './AdminShell'
+import { AppSelect } from '@/components/ui/AppSelect'
 import {
   SHOP_DISCOUNT_KINDS,
   type ShopDiscountKind,
@@ -88,13 +89,13 @@ function CreateDiscount({ save }: { save: string }) {
           </label>
           <label className={LABEL_CLASS}>
             <span className="mb-1 block">{t('shop.admin.discounts.kind')}</span>
-            <select name="kind" defaultValue="percent" className={INPUT_CLASS} data-testid="admin-discount-kind">
+            <AppSelect name="kind" defaultValue="percent" testId="admin-discount-kind">
               {SHOP_DISCOUNT_KINDS.map((kind: ShopDiscountKind) => (
                 <option key={kind} value={kind}>
                   {t(`shop.admin.discounts.kinds.${kind}`)}
                 </option>
               ))}
-            </select>
+            </AppSelect>
           </label>
           <label className={LABEL_CLASS}>
             <span className="mb-1 block">{t('shop.admin.discounts.value')}</span>
@@ -243,49 +244,55 @@ function DiscountCard({ discount, labels }: { discount: AdminDiscountView; label
 }
 
 export function AdminDiscounts({ discounts }: { discounts: AdminDiscountView[] }) {
-  const { t, i18n } = useTranslation()
-  const isEnglish = i18n.language.startsWith('en')
+  const { t } = useTranslation()
   const labels = {
     save: t('shop.admin.discounts.save'),
     pause: t('shop.admin.discounts.pause'),
     resume: t('shop.admin.discounts.resume'),
   }
+  const activeCount = discounts.filter((discount) => discount.active).length
+  const pausedCount = discounts.length - activeCount
+  const redemptions = discounts.reduce((total, discount) => total + discount.redeemedCount, 0)
 
   return (
-    <main className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
-      <div className="mx-auto w-full max-w-[1100px] pt-8">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-discounts-title">
-              {t('shop.admin.discounts.title')}
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-              {t('shop.admin.discounts.intro')}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to={isEnglish ? '/en/admin/products' : '/admin/products'}
-              className={SECONDARY_BUTTON_CLASS}
-            >
-              {t('shop.admin.products.title')}
-            </Link>
-            <Link
-              to={isEnglish ? '/en/admin/reviews' : '/admin/reviews'}
-              className={SECONDARY_BUTTON_CLASS}
-            >
-              {t('shop.admin.reviews.title')}
-            </Link>
-            <Link
-              to={isEnglish ? '/en/admin/orders' : '/admin/orders'}
-              className={SECONDARY_BUTTON_CLASS}
-            >
-              {t('shop.admin.discounts.backToOrders')}
-            </Link>
-          </div>
-        </div>
+    <AdminShell active="discounts">
+      <div>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-discounts-title">
+          {t('shop.admin.discounts.title')}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+          {t('shop.admin.discounts.intro')}
+        </p>
+      </div>
 
-        <CreateDiscount save={labels.save} />
+      <div className="mt-5">
+        <AdminStatGrid
+          stats={[
+            {
+              label: t('shop.admin.stats.totalCoupons'),
+              value: discounts.length,
+              testid: 'admin-stat-total-coupons',
+            },
+            {
+              label: t('shop.admin.stats.activeCoupons'),
+              value: activeCount,
+              testid: 'admin-stat-active-coupons',
+            },
+            {
+              label: t('shop.admin.stats.pausedCoupons'),
+              value: pausedCount,
+              testid: 'admin-stat-paused-coupons',
+            },
+            {
+              label: t('shop.admin.stats.totalRedemptions'),
+              value: redemptions,
+              testid: 'admin-stat-redemptions',
+            },
+          ]}
+        />
+      </div>
+
+      <CreateDiscount save={labels.save} />
 
         <section className="mt-8" data-testid="admin-discount-list">
           <h2 className="text-lg font-semibold text-ink">
@@ -300,8 +307,7 @@ export function AdminDiscounts({ discounts }: { discounts: AdminDiscountView[] }
               ))}
             </div>
           )}
-        </section>
-      </div>
-    </main>
+      </section>
+    </AdminShell>
   )
 }
