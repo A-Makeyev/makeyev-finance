@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { MongoClient, MongoServerError, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import { SHOP_DESIGNS, SHOP_HERO_SLUG, pickShopHero } from '@/features/shop/product'
-import { saveShopImage, getShopImage } from '@/server/shop/images'
+import { deleteShopImage, saveShopImage, getShopImage } from '@/server/shop/images'
 
 const database = vi.hoisted(() => ({ db: null as Db | null }))
 vi.mock('@/server/auth/mongo', () => ({ getDb: async () => database.db! }))
@@ -183,5 +183,22 @@ describe('product images', () => {
   it('returns null for an unknown or malformed id', async () => {
     expect(await getShopImage('not-an-id')).toBeNull()
     expect(await getShopImage('000000000000000000000000')).toBeNull()
+  })
+
+  it('deletes an uploaded photo once no product uses it', async () => {
+    const url = await saveShopImage(new File([png], 'shirt.png', { type: 'image/png' }))
+    await deleteShopImage(url)
+    expect(await getShopImage(url.split('/').pop()!)).toBeNull()
+  })
+
+  it('keeps an uploaded photo while a product still lists it', async () => {
+    const url = await saveShopImage(new File([png], 'shirt.png', { type: 'image/png' }))
+    await createProduct({ ...newProduct, gallery: [url] })
+    await deleteShopImage(url)
+    expect(await getShopImage(url.split('/').pop()!)).not.toBeNull()
+  })
+
+  it('ignores a seed image path that was never stored in the image collection', async () => {
+    await expect(deleteShopImage('/merch/shirt-collection/test-front.png')).resolves.toBeUndefined()
   })
 })

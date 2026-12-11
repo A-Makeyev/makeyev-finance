@@ -103,7 +103,11 @@ export function AdminStatGrid({
   stats: Array<{ label: string; value: string | number; testid?: string }>
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+    <dl
+      className={`grid grid-cols-2 gap-3 ${
+        stats.length > 4 ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+      }`}
+    >
       {stats.map((stat) => (
         <div
           key={stat.label}

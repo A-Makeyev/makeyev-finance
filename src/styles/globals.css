@@ -14083,17 +14083,18 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 :root[data-theme='dark'] .shop-scope {
-  /* Lifted off near-black: the page, cards and controls stay in the same
-     dark family but with enough separation that a card reads as a card, not
-     as a hole in the page. */
-  --shop-page: #141e28;
-  --shop-card: #1c2632;
-  --shop-soft: #2a3542;
+  /* Kept deep so light ink keeps a strong contrast and the card still reads
+     as a separate surface from the page behind it. The page is a step darker
+     than before: the old fill met the card in the page gradient's bottom end,
+     which made products look like cut-outs of the background. */
+  --shop-page: #070e15;
+  --shop-card: #18232f;
+  --shop-soft: #232f3c;
   /* The dark theme already separates the soft surface from the page, so the
      skeleton keeps the same fill there; the flash is a quieter white sweep. */
   --shop-skeleton: var(--shop-soft);
   --shop-skeleton-flash: rgba(255, 255, 255, 0.16);
-  --shop-line: rgba(226, 232, 240, 0.16);
+  --shop-line: rgba(226, 232, 240, 0.22);
   --shop-accent: #5eead4;
   --shop-sale: #fca5a5;
   --shop-star: #fbbf24;
@@ -14108,6 +14109,13 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   --line-soft: var(--shop-line);
   --line-strong: rgba(226, 232, 240, 0.3);
   --hairline: var(--shop-line);
+}
+
+/* A half star fills its leading half. The star row reverses under `dir="rtl"`,
+   so the glyph is mirrored there to keep the filled half on the same side the
+   full stars run from. */
+:root[dir='rtl'] .shop-half-star {
+  transform: scaleX(-1);
 }
 
 /* Loading tiles for the shop catalogue skeleton: a highlight sweeps across the
@@ -14230,12 +14238,12 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 :root[data-theme='dark'] .shop-page {
-  background-color: #18232e;
+  background-color: #070e15;
   background-image:
-    radial-gradient(78% 56% at 14% 0%, #2a3a4c 0%, rgba(42, 58, 76, 0) 60%),
-    radial-gradient(70% 52% at 86% 2%, #322b60 0%, rgba(50, 43, 96, 0) 58%),
-    radial-gradient(90% 70% at 50% 88%, #342a4e 0%, rgba(52, 42, 78, 0) 64%),
-    linear-gradient(150deg, #161f29 0%, #1a242e 50%, #1f2833 100%);
+    radial-gradient(78% 56% at 14% 0%, #1b2b40 0%, rgba(27, 43, 64, 0) 60%),
+    radial-gradient(70% 52% at 86% 2%, #241f4b 0%, rgba(36, 31, 75, 0) 58%),
+    radial-gradient(90% 70% at 50% 88%, #231e3a 0%, rgba(35, 30, 58, 0) 64%),
+    linear-gradient(150deg, #060b11 0%, #081019 50%, #0b141c 100%);
   background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
 }
 
@@ -14288,11 +14296,54 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 /* In dark mode the tile is the same card surface as a bag line (user-requested),
-   with the light photo well below carrying the product. */
+   with the light photo well below carrying the product. A slightly stronger
+   edge and shadow keep the card read against the darker page. */
 :root[data-theme='dark'] .shop-scope .shop-tile-surface {
   background: var(--shop-card);
-  border-color: rgba(226, 240, 255, 0.16);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  border-color: rgba(226, 240, 255, 0.22);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+/* Admin photo thumbnails live inside a modal, which is portalled to <body>, so
+   they cannot inherit the shop scope. The product PNG is on a transparent
+   canvas, so the tile carries the same light well as the catalogue in both
+   themes; a dark tile would swallow a black shirt. */
+.admin-photo-tile {
+  background: linear-gradient(160deg, #ffffff, #eef5f9);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.1);
+}
+
+:root[data-theme='dark'] .admin-photo-tile {
+  background: linear-gradient(160deg, #d2d8db, #b8c0c4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+/* The admin product card borrows the shop tile, so it lifts the same way on
+   hover. The hover shadow is a theme token here rather than a utility: a dark
+   shadow on the dark page would read as the card sinking instead of rising. */
+.admin-product-card {
+  transition:
+    transform 300ms ease-out,
+    box-shadow 300ms ease-out;
+}
+
+.admin-product-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+}
+
+:root[data-theme='dark'] .admin-product-card:hover {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-product-card {
+    transition: none;
+  }
+
+  .admin-product-card:hover {
+    transform: none;
+  }
 }
 
 /* A product photo on a transparent canvas needs light behind it, so the shirt

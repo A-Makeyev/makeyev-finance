@@ -1,6 +1,9 @@
 'use client'
 
+import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
+import { AppSelect } from '@/components/ui/AppSelect'
 import { restockSize } from '@/server/shop/adminActions'
 import {
   MAX_RESTOCK_QUANTITY,
@@ -10,109 +13,131 @@ import {
 } from './product'
 
 /**
- * Manual restock. Each size posts its own small form to a server action that
- * re-checks the admin role, so this panel being visible is never the gate.
+ * Manual restock, in one compact row: the per-size counts as chips, then a
+ * size, a quantity and one button. Stock is shared by every design, so this
+ * panel never edits a product field and posts its own action rather than
+ * nesting a second form inside the product editor.
  */
-export function AdminStock({
-  stock,
-  compact = false,
-}: {
-  stock: Record<ShopSize, number> | null
-  /** The product editor already has its own heading and little room. */
-  compact?: boolean
-}) {
+export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }) {
   const { t } = useTranslation()
+  const router = useRouter()
   const low = stock === null ? [] : lowStockSizes(stock)
+  const [size, setSize] = useState<ShopSize>('M')
+  const [quantity, setQuantity] = useState('1')
+  const [error, setError] = useState('')
+  const [pending, startTransition] = useTransition()
+
+  function add() {
+    const value = Number(quantity)
+    if (
+      !Number.isInteger(value) ||
+      value < 1 ||
+      value > MAX_RESTOCK_QUANTITY
+    ) {
+      setError(t('shop.admin.stock.invalidQuantity', { max: MAX_RESTOCK_QUANTITY }))
+      return
+    }
+    setError('')
+    const data = new FormData()
+    data.set('size', size)
+    data.set('quantity', String(value))
+    startTransition(async () => {
+      try {
+        await restockSize(data)
+        router.refresh()
+      } catch {
+        setError(t('shop.admin.stock.error'))
+      }
+    })
+  }
 
   return (
     <section
-      className={`${compact ? 'mt-4' : 'mt-8'} rounded-xl border border-line-soft bg-surface-card ${
-        compact ? 'p-4' : 'p-5'
-      }`}
+      className="rounded-lg border border-line-soft bg-surface-page/70 p-3"
       data-testid="admin-stock"
     >
-      <h2 className={`${compact ? 'text-base' : 'text-lg'} font-semibold text-ink`}>
-        {t('shop.admin.stock.title')}
-      </h2>
-      <p className="mt-1 text-xs font-medium text-ink-muted">{t('shop.admin.stock.shared')}</p>
-      {!compact && (
-        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          {t('shop.admin.stock.intro')}
-        </p>
-      )}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="text-sm font-semibold text-ink">{t('shop.admin.stock.title')}</h2>
+        <span className="text-[11px] text-ink-muted">{t('shop.admin.stock.shared')}</span>
+      </div>
 
       {stock === null ? (
-        <p className="mt-4 text-sm text-ink-muted" data-testid="admin-stock-unavailable">
+        <p className="mt-2 text-xs text-ink-muted" data-testid="admin-stock-unavailable">
           {t('shop.admin.stock.unavailable')}
         </p>
       ) : (
         <>
           {low.length > 0 && (
-            <p
-              className="mt-3 text-sm font-medium text-danger"
-              data-testid="admin-stock-low-summary"
-            >
+            <p className="mt-1.5 text-xs font-medium text-danger" data-testid="admin-stock-low-summary">
               {t('shop.admin.stock.lowSummary', { sizes: low.join(', ') })}
             </p>
           )}
-          <ul
-            className={`grid gap-3 ${
-              compact ? 'mt-3 gap-2 sm:grid-cols-3' : 'mt-4 sm:grid-cols-2 lg:grid-cols-5'
-            }`}
-          >
-            {SHOP_SIZES.map((size) => (
-              <li
-                key={size}
-                className="rounded-lg border border-line-soft bg-surface-page p-3"
-                data-testid={`admin-stock-${size}`}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-sm font-semibold text-ink">
-                    {t('shop.admin.stock.sizeLabel', { size })}
-                  </span>
-                  <span className="text-xs text-ink-muted">
-                    {t('shop.admin.stock.available')}:{' '}
-                    <span
-                      className="font-semibold text-ink"
-                      data-testid={`admin-stock-count-${size}`}
-                    >
-                      {stock[size]}
-                    </span>
-                  </span>
-                </div>
-                {low.includes(size) && (
-                  <p className="mt-1.5" data-testid={`admin-stock-low-${size}`}>
-                    <span className="inline-flex items-center rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger">
-                      {stock[size] > 0 ? t('shop.admin.stock.low') : t('shop.soldOut')}
-                    </span>
-                  </p>
-                )}
-                <form action={restockSize} className="mt-3 flex items-end gap-2">
-                  <input type="hidden" name="size" value={size} />
-                  <label className="min-w-0 flex-1 text-xs text-ink-muted">
-                    <span className="mb-1 block">{t('shop.admin.stock.addLabel')}</span>
-                    <input
-                      type="number"
-                      name="quantity"
-                      min={1}
-                      max={MAX_RESTOCK_QUANTITY}
-                      defaultValue={1}
-                      required
-                      className="w-full rounded-md border border-line-strong bg-surface-card px-2 py-1.5 text-sm text-ink"
-                      data-testid={`admin-stock-input-${size}`}
-                    />
-                  </label>
-                  <button
-                    type="submit"
-                    className="rounded-md border border-line-strong bg-surface-raised px-2.5 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
-                    data-testid={`admin-stock-add-${size}`}
-                  >
-                    {t('shop.admin.stock.add')}
-                  </button>
-                </form>
-              </li>
-            ))}
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {SHOP_SIZES.map((option) => {
+              const isLow = low.includes(option)
+              return (
+                <li
+                  key={option}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${
+                    isLow ? 'border-danger/40 text-danger' : 'border-line-soft text-ink-muted'
+                  }`}
+                  data-testid={`admin-stock-${option}`}
+                >
+                  <span className="font-semibold text-ink">{option}</span>
+                  <span data-testid={`admin-stock-count-${option}`}>{stock[option]}</span>
+                </li>
+              )
+            })}
           </ul>
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <label className="text-[11px] text-ink-muted">
+              <span className="mb-0.5 block">{t('shop.admin.stock.size')}</span>
+              <AppSelect
+                value={size}
+                onChange={(next) => setSize(next as ShopSize)}
+                testId="admin-stock-size"
+                ariaLabel={t('shop.admin.stock.size')}
+              >
+                {SHOP_SIZES.map((option) => (
+                  <option key={option} value={option}>
+                    {option}
+                  </option>
+                ))}
+              </AppSelect>
+            </label>
+            <label className="text-[11px] text-ink-muted">
+              <span className="mb-0.5 block">{t('shop.admin.stock.addLabel')}</span>
+              <input
+                type="number"
+                min={1}
+                max={MAX_RESTOCK_QUANTITY}
+                value={quantity}
+                onChange={(event) => setQuantity(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    add()
+                  }
+                }}
+                className="w-16 rounded-md border border-line-strong bg-surface-card px-2 py-1 text-sm text-ink"
+                data-testid="admin-stock-input"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={add}
+              disabled={pending}
+              className="rounded-md border border-line-strong bg-surface-raised px-2.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
+              data-testid="admin-stock-add"
+            >
+              {pending ? '...' : t('shop.admin.stock.add')}
+            </button>
+          </div>
+          {error !== '' && (
+            <p className="mt-1.5 text-xs font-medium text-danger" role="status">
+              {error}
+            </p>
+          )}
         </>
       )}
     </section>

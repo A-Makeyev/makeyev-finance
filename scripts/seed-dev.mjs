@@ -10,6 +10,13 @@
  * primitive the app's sign-in path verifies against - nothing hand-rolled
  * (see AGENTS.md security rules).
  *
+ * The same run also fills the shop: the code catalogue (when `shop_products` is
+ * empty), a random sale on part of it, and 2-3 published reviews per design
+ * written by the existing accounts, so the storefront has star ratings and
+ * comments to show. Products and reviews are idempotent, so reruns are safe.
+ * The catalogue import uses Node's TypeScript stripping, so this script needs
+ * Node 22.6+ (run it through `npm run seed`, which passes the flag).
+ *
  * Usage:
  *   npm run seed
  *   SEED_PASSWORD='...' npm run seed   # override the sample password
@@ -23,6 +30,7 @@
  */
 import { MongoClient, ObjectId } from 'mongodb'
 import { hashPassword, verifyPassword } from 'better-auth/crypto'
+import { planShopDemoReviews } from './shop-demo-reviews.mjs'
 
 // npm does not load .env; Node does it natively (existing env vars still win,
 // so `SEED_PASSWORD=... npm run seed` keeps overriding).
@@ -90,19 +98,56 @@ if (samplePassword === SAMPLE_PASSWORD_DEFAULT) {
 console.log(`[seed] Admin login: admin@makeyev.local / ${ADMIN_PASSWORD}`)
 
 /**
- * Demo storefront data: a random sale on some products and a handful of
- * published reviews, so the discount and star UI has something to show in dev.
- * Both are idempotent: a product that already has a sale price is left alone,
- * and reviews are only seeded while the collection is empty.
+ * Writes the code catalogue into `shop_products` when the collection is empty,
+ * so `npm run seed` alone gives a working shop. Without this the storefront
+ * seeds products on its first page load, which means reviews cannot be seeded
+ * until someone has visited /shop at least once.
+ *
+ * The app's own `seedIfEmpty` skips a non-empty collection, so these rows are
+ * never duplicated. Rows match its shape (description from i18n, the seeded
+ * hero flag, catalogue position).
  */
-const DEMO_REVIEWS = [
-  { rating: 5, title: 'איכות מעולה', body: 'החולצה מרגישה איכותית וההדפס חד. הגיעה מהר.' },
-  { rating: 5, title: 'בדיוק כמו בתמונה', body: 'הצבע וההדפס תואמים לתמונות. ממליץ.' },
-  { rating: 4, title: 'מגניב', body: 'עיצוב מצחיק, המידה קצת גדולה אז קחו בחשבון.' },
-  { rating: 4, title: 'שווה את הכסף', body: 'בד נעים, אחרי כמה כביסות עדיין נראה טוב.' },
-  { rating: 3, title: 'סבבה', body: 'ההדפס טוב אבל המשלוח לקח יותר מהצפוי.' },
-  { rating: 5, title: 'קיבלתי מלא מחמאות', body: 'כולם שואלים מאיפה החולצה. אקנה עוד.' },
-]
+async function seedShopCatalogue(db) {
+  const collection = db.collection('shop_products')
+  if ((await collection.estimatedDocumentCount()) > 0) return
+
+  let catalogue
+  try {
+    catalogue = await Promise.all([
+      import('../src/features/shop/product.ts'),
+      import('../src/i18n/he.ts'),
+      import('../src/i18n/en.ts'),
+    ])
+  } catch (error) {
+    console.error(
+      '[seed] could not read the code catalogue; run `npm run seed` (it enables TypeScript stripping).',
+      error instanceof Error ? error.message : error,
+    )
+    return
+  }
+
+  const [{ SHOP_DESIGNS }, { he }, { en }] = catalogue
+  const now = new Date()
+  const docs = SHOP_DESIGNS.map((design, position) => ({
+    slug: design.slug,
+    name: design.name,
+    colour: design.colour,
+    theme: design.theme,
+    ...(design.badge ? { badge: design.badge } : {}),
+    featured: design.featured === true,
+    gallery: [...design.gallery],
+    description: {
+      he: he.translation.shop.designs[design.slug]?.description ?? '',
+      en: en.translation.shop.designs[design.slug]?.description ?? '',
+    },
+    active: true,
+    position,
+    createdAt: now,
+    updatedAt: now,
+  }))
+  await collection.insertMany(docs, { ordered: false })
+  console.log(`[seed] shop catalogue: ${docs.length} product(s).`)
+}
 
 async function seedShopDemo(db) {
   const products = await db
@@ -113,7 +158,7 @@ async function seedShopDemo(db) {
 
   if (products.length === 0) {
     console.log(
-      '[seed] no shop products yet; open /shop once and rerun to add demo sales and reviews.',
+      '[seed] no active shop products; open /shop once to seed the catalogue, then rerun.',
     )
     return
   }
@@ -136,53 +181,64 @@ async function seedShopDemo(db) {
   }
 
   // Reviews need real author rows, otherwise the storefront labels them as a
-  // deleted account. Use the seeded sample users.
-  const reviewCount = await db.collection('shop_reviews').countDocuments()
+  // deleted account. Use every account that exists (the sample users plus any
+  // real dev account), capped so a big user table does not flood the demo.
+  const users = await db
+    .collection('user')
+    .find({}, { projection: { name: 1 } })
+    .sort({ createdAt: 1 })
+    .limit(6)
+    .toArray()
+  // The sample accounts carry their role in the display name for the admin UI
+  // ("Anatoly (Admin)"). That suffix must not show up on a public review, so
+  // the seeded author name is the person's name only.
+  const publicName = (name) =>
+    String(name ?? '').replace(/\s*\((?:admin|advisor|client)\)\s*$/i, '').trim() || 'Buyer'
+  const planned = planShopDemoReviews(
+    products.map((product) => ({ slug: product.slug })),
+    users.map((user) => ({ id: user._id.toString(), name: publicName(user.name), image: null })),
+  )
+
   let reviews = 0
-  if (reviewCount === 0) {
-    const users = await db
-      .collection('user')
-      .find({ email: { $in: SAMPLE_USERS.map((user) => user.email) } })
-      .toArray()
-    if (users.length > 0) {
-      const now = Date.now()
-      for (const product of products) {
-        if (Math.random() > 0.3) continue
-        const authors = users.slice(0, 1 + Math.floor(Math.random() * users.length))
-        for (const author of authors) {
-          const review = DEMO_REVIEWS[Math.floor(Math.random() * DEMO_REVIEWS.length)]
-          const createdAt = new Date(now - Math.floor(Math.random() * 90) * 86400000)
-          await db.collection('shop_reviews').updateOne(
-            { productId: product.slug, userId: author._id.toString() },
-            {
-              $setOnInsert: {
-                productId: product.slug,
-                userId: author._id.toString(),
-                orderReferenceId: `seed-${product.slug}-${author._id.toString()}`,
-                rating: review.rating,
-                title: review.title,
-                body: review.body,
-                status: 'published',
-                userName: author.name,
-                userImage: null,
-                createdAt,
-                updatedAt: createdAt,
-                editedAt: null,
-                hiddenAt: null,
-                hiddenBy: null,
-                hiddenReason: null,
-                deletedAt: null,
-              },
-            },
-            { upsert: true },
-          )
-          reviews++
-        }
-      }
+  if (planned.length > 0) {
+    const collection = db.collection('shop_reviews')
+    // The app enforces one review per buyer and product with the same index;
+    // creating it here keeps a rerun from inserting a duplicate pair.
+    await collection
+      .createIndex({ productId: 1, userId: 1 }, { unique: true })
+      .catch(() => undefined)
+    for (const review of planned) {
+      const result = await collection.updateOne(
+        { productId: review.productId, userId: review.userId },
+        {
+          $setOnInsert: {
+            productId: review.productId,
+            userId: review.userId,
+            orderReferenceId: `seed-${review.productId}-${review.userId}`,
+            rating: review.rating,
+            title: review.title,
+            body: review.body,
+            status: 'published',
+            userName: review.userName,
+            userImage: review.userImage,
+            createdAt: review.createdAt,
+            updatedAt: review.createdAt,
+            editedAt: null,
+            hiddenAt: null,
+            hiddenBy: null,
+            hiddenReason: null,
+            deletedAt: null,
+          },
+        },
+        { upsert: true },
+      )
+      if (result.upsertedCount === 1) reviews += 1
     }
   }
 
-  console.log(`[seed] shop demo: ${discounted} product sale(s), ${reviews} review(s).`)
+  console.log(
+    `[seed] shop demo: ${discounted} product sale(s), ${reviews} new review(s) (${planned.length} planned).`,
+  )
 }
 
 const client = new MongoClient(uri, { serverSelectionTimeoutMS: 8000 })
@@ -248,6 +304,7 @@ try {
     }
   }
 
+  await seedShopCatalogue(db)
   await seedShopDemo(db)
 
   console.log(`[seed] done: ${created} created, ${updated} updated, ${skipped} skipped in db "${dbName}".`)

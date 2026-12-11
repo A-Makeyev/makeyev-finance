@@ -22,6 +22,7 @@ import {
   MAX_SHOP_QUANTITY,
   SHOP_COLOUR_SWATCH,
   SHOP_SIZES,
+  shopThemeName,
   type ShopDesign,
   type ShopSize,
 } from './product'
@@ -184,7 +185,11 @@ export function ShopProduct({
 
           <div className="lg:pt-2">
             {design.badge && (
-              <span className="inline-flex rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)]">
+              <span
+                className={`inline-flex items-center justify-center rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold leading-none text-[var(--shop-page)] ${
+                  rtl ? 'rotate-6' : '-rotate-6'
+                }`}
+              >
                 {t(`shop.badges.${design.badge}`)}
               </span>
             )}
@@ -232,7 +237,7 @@ export function ShopProduct({
                 {t(`shop.colours.${design.colour}`)}
               </span>
               <span aria-hidden>·</span>
-              <span>{t(`shop.themes.${design.theme}`)}</span>
+              <span>{t(`shop.themes.${design.theme}`, { defaultValue: shopThemeName(design.theme) })}</span>
               {totalStock !== null && (
                 <>
                   <span aria-hidden>·</span>

@@ -3,6 +3,7 @@ import { MongoClient, ObjectId, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import {
   isReviewableShopOrder,
+  shopStarFills,
   summarizeShopRatings,
 } from '@/features/shop/reviews'
 import {
@@ -34,6 +35,16 @@ const OTHER_USER = '507f1f77bcf86cd799439012'
 
 let mongo: MongoMemoryServer
 let client: MongoClient
+
+async function insertImage(id: string) {
+  await database.db!.collection('shop_product_images').insertOne({
+    _id: new ObjectId(id),
+    data: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
+    contentType: 'image/png',
+    filename: 'photo.png',
+    createdAt: new Date(),
+  })
+}
 
 async function insertPaidOrder(
   referenceId: string,
@@ -70,6 +81,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await database.db!.collection('shop_reviews').deleteMany({})
+  await database.db!.collection('shop_product_images').deleteMany({})
   await database.db!.collection('shop_orders').deleteMany({})
   await database.db!.collection('user').deleteMany({})
   await database.db!.collection('user').insertOne({ _id: new ObjectId(USER) })
@@ -104,19 +116,38 @@ describe('review aggregates', () => {
       rating: 5,
       title: '',
       body: '',
+      photos: [],
     })
     await createShopReview(
       OTHER_PRODUCT,
       OTHER_USER,
       'order-b',
       { name: 'B', image: null },
-      { rating: 2, title: '', body: '' },
+      { rating: 2, title: '', body: '', photos: [] },
     )
 
     const summaries = await getShopReviewSummaries([PRODUCT, OTHER_PRODUCT, 'missing'])
     expect(summaries.get(PRODUCT)?.average).toBe(5)
     expect(summaries.get(OTHER_PRODUCT)?.average).toBe(2)
     expect(summaries.get('missing')?.count).toBe(0)
+  })
+})
+
+describe('star fills', () => {
+  it('draws a half star at a 3.5 average instead of a fourth full star', () => {
+    expect(shopStarFills(3.5)).toEqual([2, 2, 2, 1, 0])
+    expect(shopStarFills(4.5)).toEqual([2, 2, 2, 2, 1])
+    expect(shopStarFills(4)).toEqual([2, 2, 2, 2, 0])
+    expect(shopStarFills(5)).toEqual([2, 2, 2, 2, 2])
+  })
+
+  it('rounds to the nearest half and clamps at both ends', () => {
+    expect(shopStarFills(0)).toEqual([0, 0, 0, 0, 0])
+    expect(shopStarFills(-1)).toEqual([0, 0, 0, 0, 0])
+    expect(shopStarFills(Number.NaN)).toEqual([0, 0, 0, 0, 0])
+    expect(shopStarFills(3.24)).toEqual([2, 2, 2, 0, 0])
+    expect(shopStarFills(3.26)).toEqual([2, 2, 2, 1, 0])
+    expect(shopStarFills(7)).toEqual([2, 2, 2, 2, 2])
   })
 })
 
@@ -157,7 +188,7 @@ describe('review repository', () => {
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 5, title: 'Great', body: 'Fits well.' },
+      { rating: 5, title: 'Great', body: 'Fits well.', photos: [] },
     )
     expect(created.ok).toBe(true)
 
@@ -167,15 +198,83 @@ describe('review repository', () => {
     expect(page.ownReview?.title).toBe('Great')
     expect(page.summary.count).toBe(1)
     expect(page.reviews).toHaveLength(1)
+    expect(page.reviews[0].photos).toEqual([])
 
     const duplicate = await createShopReview(
       PRODUCT,
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 1, title: '', body: '' },
+      { rating: 1, title: '', body: '', photos: [] },
     )
     expect(duplicate).toEqual({ ok: false, reason: 'already_reviewed' })
+  })
+
+  it('keeps review photos and clears them when the review is deleted', async () => {
+    await insertPaidOrder('order-a', USER)
+    const imageId = 'b'.repeat(24)
+    const photo = `/api/shop/images/${imageId}`
+    await insertImage(imageId)
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: '', body: '', photos: [photo] },
+    )
+    if (!created.ok) throw new Error('review was not created')
+
+    expect((await getShopReviewPage(PRODUCT, USER)).ownReview?.photos).toEqual([photo])
+    expect(
+      (await listAdminShopReviews(null, { productId: PRODUCT })).reviews[0].photos,
+    ).toEqual([photo])
+    expect(await deleteShopReview(created.review.id, USER)).toBe(true)
+    const doc = await database.db!
+      .collection('shop_reviews')
+      .findOne({ _id: new ObjectId(created.review.id) })
+    expect(doc?.photos).toEqual([])
+    expect(
+      await database.db!.collection('shop_product_images').findOne({
+        _id: new ObjectId(imageId),
+      }),
+    ).toBeNull()
+  })
+
+  it('keeps a photo another review still uses, then frees it with the last one', async () => {
+    const imageId = 'd'.repeat(24)
+    const photo = `/api/shop/images/${imageId}`
+    await insertImage(imageId)
+    await insertPaidOrder('order-a', USER)
+    await insertPaidOrder('order-b', OTHER_USER, OTHER_PRODUCT)
+    const first = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: '', body: '', photos: [photo] },
+    )
+    const second = await createShopReview(
+      OTHER_PRODUCT,
+      OTHER_USER,
+      'order-b',
+      { name: 'Other', image: null },
+      { rating: 4, title: '', body: '', photos: [photo] },
+    )
+    if (!first.ok || !second.ok) throw new Error('review was not created')
+
+    expect(await deleteShopReview(first.review.id, USER)).toBe(true)
+    expect(
+      await database.db!.collection('shop_product_images').findOne({
+        _id: new ObjectId(imageId),
+      }),
+    ).not.toBeNull()
+
+    expect(await softDeleteShopReview(second.review.id, 'admin@example.test')).toBe(true)
+    expect(
+      await database.db!.collection('shop_product_images').findOne({
+        _id: new ObjectId(imageId),
+      }),
+    ).toBeNull()
   })
 
   it('lets a buyer delete and then submit a new review', async () => {
@@ -185,7 +284,7 @@ describe('review repository', () => {
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 4, title: '', body: 'Good.' },
+      { rating: 4, title: '', body: 'Good.', photos: [] },
     )
     if (!created.ok) throw new Error('review was not created')
 
@@ -198,7 +297,7 @@ describe('review repository', () => {
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 2, title: '', body: 'Changed my mind.' },
+      { rating: 2, title: '', body: 'Changed my mind.', photos: [] },
     )
     expect(again.ok).toBe(true)
     expect((await getShopReviewPage(PRODUCT, USER)).summary.count).toBe(1)
@@ -211,7 +310,7 @@ describe('review repository', () => {
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 3, title: '', body: 'Okay.' },
+      { rating: 3, title: '', body: 'Okay.', photos: [] },
     )
     if (!created.ok) throw new Error('review was not created')
 
@@ -220,6 +319,7 @@ describe('review repository', () => {
         rating: 5,
         title: 'Updated',
         body: 'Better after a wash.',
+        photos: [],
       }),
     ).toBe(true)
     expect(
@@ -227,6 +327,7 @@ describe('review repository', () => {
         rating: 1,
         title: '',
         body: 'Not mine.',
+        photos: [],
       }),
     ).toBe(false)
     expect((await getShopReviewPage(PRODUCT, USER)).summary.average).toBe(5)
@@ -239,7 +340,7 @@ describe('review repository', () => {
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 5, title: '', body: '' },
+      { rating: 5, title: '', body: '', photos: [] },
     )
     if (!created.ok) throw new Error('review was not created')
 
@@ -263,7 +364,7 @@ describe('review repository', () => {
       USER,
       'order-a',
       { name: 'Reviewer', image: null },
-      { rating: 4, title: 'Nice', body: 'Print is sharp.' },
+      { rating: 4, title: 'Nice', body: 'Print is sharp.', photos: [] },
     )
     if (!created.ok) throw new Error('review was not created')
 
@@ -286,6 +387,33 @@ describe('review repository', () => {
     })
   })
 
+  it('filters the admin list to reviews that carry photos', async () => {
+    const photo = `/api/shop/images/${'e'.repeat(24)}`
+    await insertPaidOrder('order-a', USER)
+    await insertPaidOrder('order-b', OTHER_USER, OTHER_PRODUCT)
+    const withPhoto = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: '', body: '', photos: [photo] },
+    )
+    const withoutPhoto = await createShopReview(
+      OTHER_PRODUCT,
+      OTHER_USER,
+      'order-b',
+      { name: 'Other', image: null },
+      { rating: 4, title: '', body: '', photos: [] },
+    )
+    if (!withPhoto.ok || !withoutPhoto.ok) throw new Error('review was not created')
+
+    const filtered = await listAdminShopReviews(null, { hasPhotos: true })
+    expect(filtered.total).toBe(1)
+    expect(filtered.reviews[0].productId).toBe(PRODUCT)
+
+    expect((await listAdminShopReviews(null)).total).toBe(2)
+  })
+
   it('paginates and filters the admin list by design', async () => {
     const seed = async (productId: string, count: number) => {
       for (let index = 0; index < count; index += 1) {
@@ -295,7 +423,7 @@ describe('review repository', () => {
           userId,
           `order-${productId}-${index}`,
           { name: 'Reviewer', image: null },
-          { rating: 5, title: '', body: '' },
+          { rating: 5, title: '', body: '', photos: [] },
         )
         if (!created.ok) throw new Error('review was not created')
       }
@@ -341,7 +469,25 @@ describe('review input validation', () => {
       title: '  Nice  ',
       body: '  Fits well.  ',
     })
-    expect(parsed).toEqual({ rating: 4, title: 'Nice', body: 'Fits well.' })
+    expect(parsed).toEqual({ rating: 4, title: 'Nice', body: 'Fits well.', photos: [] })
+  })
+
+  it('accepts up to three own-app photo URLs and nothing else', () => {
+    const photo = `/api/shop/images/${'a'.repeat(24)}`
+    expect(shopReviewInputSchema.parse({ rating: 5 }).photos).toEqual([])
+    expect(
+      shopReviewInputSchema.parse({ rating: 5, photos: [photo, photo] }).photos,
+    ).toHaveLength(2)
+    expect(
+      shopReviewInputSchema.safeParse({
+        rating: 5,
+        photos: [photo, photo, photo, photo],
+      }).success,
+    ).toBe(false)
+    expect(
+      shopReviewInputSchema.safeParse({ rating: 5, photos: ['https://evil.test/x.png'] })
+        .success,
+    ).toBe(false)
   })
 
   it('combines title and body for moderation', () => {

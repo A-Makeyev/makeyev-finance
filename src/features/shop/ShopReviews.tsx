@@ -1,19 +1,22 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FaCheckCircle,
   FaPen,
   FaRegStar,
   FaStar,
+  FaStarHalfAlt,
   FaTrashAlt,
 } from 'react-icons/fa'
 import { Link, usePathname } from '@/router'
 import { initialsFor } from '@/lib/avatar'
 import {
   SHOP_REVIEW_MAX_BODY,
+  SHOP_REVIEW_MAX_PHOTOS,
   SHOP_REVIEW_MAX_TITLE,
+  shopStarFills,
   type ShopRatingSummary,
   type ShopReviewView,
 } from './reviews'
@@ -30,7 +33,12 @@ function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(value)
 }
 
-/** Five stars, filled up to the rounded value. Decorative beside a text value. */
+/**
+ * Five stars filled to the nearest half, so a 3.5 average shows a half star
+ * instead of rounding up to four or down to three. Decorative beside a text
+ * value. The half glyph is mirrored under RTL (see `.shop-half-star`), because
+ * the row itself runs right-to-left there.
+ */
 export function ShopStars({
   value,
   className = 'h-4 w-4',
@@ -38,16 +46,23 @@ export function ShopStars({
   value: number
   className?: string
 }) {
-  const filled = Math.max(0, Math.min(5, Math.round(value)))
   return (
     <span className="inline-flex items-center gap-0.5" aria-hidden>
-      {[1, 2, 3, 4, 5].map((star) =>
-        star <= filled ? (
-          <FaStar key={star} className={`${className} text-[var(--shop-star)]`} />
-        ) : (
-          <FaRegStar key={star} className={`${className} text-ink-muted/40`} />
-        ),
-      )}
+      {shopStarFills(value).map((units, index) => {
+        const star = index + 1
+        if (units === 2) {
+          return <FaStar key={star} className={`${className} text-[var(--shop-star)]`} />
+        }
+        if (units === 1) {
+          return (
+            <FaStarHalfAlt
+              key={star}
+              className={`shop-half-star ${className} text-[var(--shop-star)]`}
+            />
+          )
+        }
+        return <FaRegStar key={star} className={`${className} text-ink-muted/40`} />
+      })}
     </span>
   )
 }
@@ -114,7 +129,7 @@ function ReviewCard({
   const average = formatAverage(review.rating, i18n.language)
   return (
     <article
-      className={`rounded-2xl border bg-surface-card p-4 sm:p-5 ${
+      className={`h-full rounded-2xl border bg-surface-card p-4 sm:p-5 ${
         own ? 'border-[var(--shop-accent)]/45' : 'border-line-soft'
       }`}
       data-testid={own ? 'shop-own-review' : 'shop-review'}
@@ -155,25 +170,49 @@ function ReviewCard({
               {t('shop.reviews.ratingValue', { rating: average })}
             </span>
           </div>
+
+          {/* The text sits in the same column as the stars, so the card reads
+              as one block instead of jumping back under the avatar. */}
+          {review.hidden && (
+            <p className="mt-3 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-sm text-ink-muted">
+              {t('shop.reviews.hiddenReview')}
+            </p>
+          )}
+
+          {review.title && (
+            <h4 className="mt-3 text-base font-semibold text-ink">{review.title}</h4>
+          )}
+          {review.body ? (
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+              {review.body}
+            </p>
+          ) : (
+            <p className="mt-2 text-sm italic text-ink-muted">{t('shop.reviews.noText')}</p>
+          )}
+
+          {review.photos.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-2" data-testid="shop-review-photos">
+              {review.photos.map((url) => (
+                <li key={url}>
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block overflow-hidden rounded-lg border border-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  >
+                    <img
+                      src={url}
+                      alt=""
+                      loading="lazy"
+                      className="h-20 w-20 object-cover sm:h-24 sm:w-24"
+                    />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
-
-      {review.hidden && (
-        <p className="mt-3 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-sm text-ink-muted">
-          {t('shop.reviews.hiddenReview')}
-        </p>
-      )}
-
-      {review.title && (
-        <h4 className="mt-3 text-base font-semibold text-ink">{review.title}</h4>
-      )}
-      {review.body ? (
-        <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
-          {review.body}
-        </p>
-      ) : (
-        <p className="mt-2 text-sm italic text-ink-muted">{t('shop.reviews.noText')}</p>
-      )}
 
       {own && (onEdit || onDelete) && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -213,14 +252,68 @@ function ReviewForm({
 }: {
   initial?: ShopReviewView | null
   onCancel: () => void
-  onSave: (input: { rating: number; title: string; body: string }) => Promise<string | null>
+  onSave: (input: {
+    rating: number
+    title: string
+    body: string
+    photos: string[]
+  }) => Promise<string | null>
 }) {
   const { t, i18n } = useTranslation()
   const [rating, setRating] = useState(initial?.rating ?? 0)
   const [title, setTitle] = useState(initial?.title ?? '')
   const [body, setBody] = useState(initial?.body ?? '')
+  const [photos, setPhotos] = useState<string[]>(initial?.photos ?? [])
+  const [uploading, setUploading] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (files.length === 0) return
+    const room = SHOP_REVIEW_MAX_PHOTOS - photos.length
+    if (room <= 0) {
+      setPhotoError(t('shop.reviews.photos.limit', { max: SHOP_REVIEW_MAX_PHOTOS }))
+      return
+    }
+    setUploading(true)
+    setPhotoError(null)
+    const uploaded: string[] = []
+    try {
+      for (const file of files.slice(0, room)) {
+        const data = new FormData()
+        data.append('file', file)
+        const response = await fetch('/api/shop/reviews/photos', {
+          method: 'POST',
+          body: data,
+        })
+        const payload = (await response.json().catch(() => null)) as
+          | { url?: string; error?: string }
+          | null
+        if (!response.ok || !payload?.url) {
+          setPhotoError(
+            payload?.error === 'invalid'
+              ? t('shop.reviews.photos.invalid')
+              : t('shop.reviews.photos.error'),
+          )
+          break
+        }
+        uploaded.push(payload.url)
+      }
+      if (uploaded.length > 0) setPhotos((current) => [...current, ...uploaded])
+      if (files.length > room) {
+        setPhotoError(t('shop.reviews.photos.limit', { max: SHOP_REVIEW_MAX_PHOTOS }))
+      }
+    } catch {
+      if (uploaded.length > 0) setPhotos((current) => [...current, ...uploaded])
+      setPhotoError(t('shop.reviews.photos.error'))
+    } finally {
+      setUploading(false)
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -230,7 +323,12 @@ function ReviewForm({
     }
     setPending(true)
     setError(null)
-    const result = await onSave({ rating, title: title.trim(), body: body.trim() })
+    const result = await onSave({
+      rating,
+      title: title.trim(),
+      body: body.trim(),
+      photos,
+    })
     if (result) {
       setError(result)
       setPending(false)
@@ -316,6 +414,61 @@ function ReviewForm({
             })}
           </span>
         </label>
+
+        <div className="mt-4">
+          <span className="block text-sm font-medium text-ink">
+            {t('shop.reviews.photos.label')}
+          </span>
+          <span className="mt-1 block text-xs text-ink-muted">
+            {t('shop.reviews.photos.hint', { max: SHOP_REVIEW_MAX_PHOTOS })}
+          </span>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {photos.map((url) => (
+              <div key={url} className="relative">
+                <img
+                  src={url}
+                  alt=""
+                  className="h-20 w-20 rounded-lg border border-line-soft object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPhotos((current) => current.filter((photo) => photo !== url))
+                  }
+                  aria-label={t('shop.reviews.photos.remove')}
+                  className="absolute -end-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border border-line-strong bg-surface-card text-xs font-bold text-ink shadow-sm hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  data-testid="shop-review-photo-remove"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            {photos.length < SHOP_REVIEW_MAX_PHOTOS && (
+              <label
+                className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-line-strong text-center text-xs font-medium text-ink-muted transition-colors hover:bg-surface-soft focus-within:ring-2 focus-within:ring-ink"
+                data-testid="shop-review-photo-add"
+              >
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  multiple
+                  disabled={pending || uploading}
+                  onChange={addPhotos}
+                  className="sr-only"
+                />
+                {uploading
+                  ? t('shop.reviews.photos.uploading')
+                  : t('shop.reviews.photos.add')}
+              </label>
+            )}
+          </div>
+          {photoError && (
+            <p className="mt-2 text-sm text-danger" role="alert">
+              {photoError}
+            </p>
+          )}
+        </div>
       </fieldset>
 
       {error && (
@@ -327,7 +480,7 @@ function ReviewForm({
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           type="submit"
-          disabled={pending || rating < 1}
+          disabled={pending || uploading || rating < 1}
           className="inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
           data-testid="shop-review-submit"
         >
@@ -385,6 +538,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
     rating: number
     title: string
     body: string
+    photos: string[]
   }): Promise<string | null> {
     const editing = mode === 'edit' && own
     try {
@@ -474,23 +628,20 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
       )}
 
       {summary && summary.count > 0 && (
-        <div className="mt-5 grid gap-5 rounded-2xl border border-line-soft bg-surface-card p-5 sm:grid-cols-[auto_1fr] sm:items-center">
-          <div className="flex items-center gap-4 sm:block sm:text-center">
-            <p className="text-4xl font-bold text-ink">
+        <div className="mt-4 grid max-w-lg gap-3 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-5">
+          <div className="flex items-center gap-3 sm:block sm:text-center">
+            <p className="text-2xl font-bold leading-none text-ink">
               {formatAverage(summary.average, i18n.language)}
             </p>
             <div className="mt-1">
-              <ShopStars value={summary.average} />
+              <ShopStars value={summary.average} className="h-3 w-3" />
             </div>
-            <p className="mt-1 text-sm text-ink-muted">
+            <p className="mt-1 text-xs text-ink-muted">
               {t('shop.reviews.count', { count: summary.count })}
             </p>
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-ink">
-              {t('shop.reviews.distribution')}
-            </p>
-            <div className="mt-2 space-y-1.5">
+            <div className="max-w-56 space-y-1.5">
               {[5, 4, 3, 2, 1].map((star) => {
                 const count =
                   summary.distribution[String(star) as '1' | '2' | '3' | '4' | '5']
@@ -505,17 +656,17 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                       count,
                     })}
                   >
-                    <span className="w-3 text-xs text-ink-muted" aria-hidden>
-                      {star}
-                    </span>
-                    <FaStar className="h-3 w-3 shrink-0 text-[var(--shop-star)]" aria-hidden />
-                    <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-soft" aria-hidden>
+                    <FaStar className="h-2.5 w-2.5 shrink-0 text-[var(--shop-star)]" aria-hidden />
+                    <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-soft" aria-hidden>
                       <span
                         className="block h-full rounded-full bg-[var(--shop-star)]"
                         style={{ width: `${percent}%` }}
                       />
                     </span>
-                    <span className="w-8 text-end text-xs text-ink-muted" aria-hidden>
+                    <span
+                      className="w-6 shrink-0 text-end text-xs tabular-nums text-ink-muted"
+                      aria-hidden
+                    >
                       {formatCount(count, i18n.language)}
                     </span>
                   </div>
@@ -534,10 +685,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
       )}
 
       {!state.signedIn && !state.loading && !state.error && (
-        <p
-          className="mt-5 flex flex-wrap items-center gap-2 rounded-xl border border-line-soft bg-surface-card px-4 py-3 text-sm text-ink-muted"
-          data-testid="shop-review-signin"
-        >
+        <p className="mt-5 text-sm text-ink-muted" data-testid="shop-review-signin">
           {t('shop.reviews.signInHint')}
           <Link
             to={`/login?next=${encodeURIComponent(pathname)}`}
@@ -592,7 +740,10 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
       )}
 
       {otherReviews.length > 0 && (
-        <ul className="mt-5 space-y-4" data-testid="shop-reviews-list">
+        <ul
+          className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          data-testid="shop-reviews-list"
+        >
           {otherReviews.map((review) => (
             <li key={review.id}>
               <ReviewCard review={review} dateFormatter={dateFormatter} />

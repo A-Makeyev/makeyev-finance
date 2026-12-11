@@ -9,30 +9,39 @@ import {
 import {
   SHOP_COLOURS,
   SHOP_DESIGNS,
-  SHOP_THEMES,
+  shopThemeOptions,
   sortShopDesigns,
 } from '@/features/shop/product'
 
 describe('catalogue URL filters', () => {
   it('reads a full filter set with or without the leading question mark', () => {
-    expect(parseShopFilters('?colour=black&theme=slogans&q=moon&sort=name')).toEqual({
+    expect(
+      parseShopFilters('?colour=black&theme=slogans&q=moon&sort=name&rating=4'),
+    ).toEqual({
       colour: 'black',
       theme: 'slogans',
       query: 'moon',
       sort: 'name',
+      minRating: 4,
     })
     expect(parseShopFilters('colour=black&theme=slogans&q=moon')).toEqual({
       colour: 'black',
       theme: 'slogans',
       query: 'moon',
       sort: 'curated',
+      minRating: null,
     })
   })
 
   it('ignores unknown and repeated values instead of passing them through', () => {
-    expect(parseShopFilters('?colour=purple&theme=stocks&q=')).toEqual(EMPTY_SHOP_FILTERS)
+    expect(parseShopFilters('?colour=purple&theme=%3Cscript%3E&q=')).toEqual(EMPTY_SHOP_FILTERS)
     expect(parseShopFilters('?colour=black&colour=navy').colour).toBe('black')
     expect(parseShopFilters('?utm_source=newsletter').query).toBe('')
+  })
+
+  it('keeps a custom print series an admin typed, not just the built-in ids', () => {
+    expect(parseShopFilters('?theme=stocks').theme).toBe('stocks')
+    expect(parseShopFilters('?theme=%D7%A7%D7%A8%D7%99%D7%A4%D7%98%D7%95').theme).toBe('קריפטו')
   })
 
   it('trims the query and caps its length', () => {
@@ -46,17 +55,26 @@ describe('catalogue URL filters', () => {
     expect(serializeShopFilters(EMPTY_SHOP_FILTERS)).toBe('')
     expect(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, colour: 'black' })).toBe('?colour=black')
     expect(
-      serializeShopFilters({ colour: 'black', theme: 'slogans', query: 'moon', sort: 'name' }),
+      serializeShopFilters({
+        colour: 'black',
+        theme: 'slogans',
+        query: 'moon',
+        sort: 'name',
+        minRating: null,
+      }),
     ).toBe('?colour=black&theme=slogans&q=moon&sort=name')
+    expect(
+      serializeShopFilters({ ...EMPTY_SHOP_FILTERS, minRating: 3 }),
+    ).toBe('?rating=3')
   })
 
-  it('round-trips every colour and theme the catalogue offers', () => {
+  it('round-trips every colour and series the catalogue offers', () => {
     for (const colour of SHOP_COLOURS) {
       expect(parseShopFilters(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, colour })).colour).toBe(
         colour,
       )
     }
-    for (const theme of SHOP_THEMES) {
+    for (const theme of shopThemeOptions(SHOP_DESIGNS)) {
       expect(parseShopFilters(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, theme })).theme).toBe(
         theme,
       )
@@ -69,6 +87,17 @@ describe('catalogue URL filters', () => {
     expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, colour: 'black' })).toBe(true)
     expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, theme: 'slogans' })).toBe(true)
     expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, sort: 'name' })).toBe(true)
+    expect(hasShopFilters({ ...EMPTY_SHOP_FILTERS, minRating: 4 })).toBe(true)
+  })
+
+  it('accepts only the offered rating floors', () => {
+    expect(parseShopFilters('?rating=4').minRating).toBe(4)
+    expect(parseShopFilters('?rating=3').minRating).toBe(3)
+    expect(parseShopFilters('?rating=5').minRating).toBeNull()
+    expect(parseShopFilters('?rating=abc').minRating).toBeNull()
+    expect(
+      parseShopFilters(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, minRating: 4 })).minRating,
+    ).toBe(4)
   })
 
   it('ignores an unknown sort and falls back to the curated order', () => {

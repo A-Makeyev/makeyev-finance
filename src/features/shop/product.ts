@@ -73,9 +73,14 @@ export function lowStockSizes(
   })
 }
 
-export type ShopBadge = 'bestseller' | 'new' | 'limited'
+/**
+ * Badges are assigned by the shop itself, never typed by an admin: the
+ * bestseller is the design that sold the most, the most-loved is the best
+ * rated, and the newest designs are tagged from their creation date.
+ */
+export type ShopBadge = 'bestseller' | 'most-loved' | 'new'
 
-export const SHOP_BADGES: readonly ShopBadge[] = ['bestseller', 'new', 'limited']
+export const SHOP_BADGES: readonly ShopBadge[] = ['bestseller', 'most-loved', 'new']
 
 export function isShopBadge(value: unknown): value is ShopBadge {
   return typeof value === 'string' && (SHOP_BADGES as readonly string[]).includes(value)
@@ -111,7 +116,11 @@ export const SHOP_COLOUR_SWATCH: Record<ShopColour, string> = {
   burgundy: '#5c1e2b',
 }
 
-/** The print series the buyer can filter by. */
+/**
+ * The built-in print series. They have their own landing pages and translated
+ * names; an admin can also invent a series, which is just a free-text label on
+ * the product, so the catalogue is never limited to this list.
+ */
 export const SHOP_THEMES = [
   'bulls-bears',
   'bagholders',
@@ -120,10 +129,64 @@ export const SHOP_THEMES = [
   'slogans',
 ] as const
 
-export type ShopTheme = (typeof SHOP_THEMES)[number]
+export type BuiltInShopTheme = (typeof SHOP_THEMES)[number]
 
+/** A print series is a plain label, not a fixed enum, so admins can add one. */
+export type ShopTheme = string
+
+/** Long enough for a series name, short enough for a filter chip and URL. */
+export const MAX_SHOP_THEME_LENGTH = 40
+
+/** Characters that would break a URL, a query parameter or the markup. */
+const SHOP_THEME_INVALID = /[<>&?#/\\%]/
+
+/**
+ * A series label as an admin may type it: 2 to 40 characters, no surrounding
+ * whitespace and nothing that would break a URL. Existing built-in ids pass,
+ * and so does a Hebrew name such as "קריפטו".
+ */
 export function isShopTheme(value: unknown): value is ShopTheme {
+  if (typeof value !== 'string') return false
+  if (value !== value.trim()) return false
+  if (value.length < 2 || value.length > MAX_SHOP_THEME_LENGTH) return false
+  if (SHOP_THEME_INVALID.test(value)) return false
+  return ![...value].some((char) => {
+    const code = char.charCodeAt(0)
+    return code < 0x20 || code === 0x7f
+  })
+}
+
+/** True only for the five seeded series that have their own landing page. */
+export function isBuiltInShopTheme(value: unknown): value is BuiltInShopTheme {
   return typeof value === 'string' && (SHOP_THEMES as readonly string[]).includes(value)
+}
+
+/**
+ * The label to show when a series has no translation: "my-series" becomes
+ * "My Series", and a custom name the admin typed (Hebrew included) stays as
+ * typed. Built-in ids are translated at the call site, so they never reach it.
+ */
+export function shopThemeName(theme: string): string {
+  return theme
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/(^|\s)(\S)/g, (_match, space: string, first: string) =>
+      `${space}${first.toLocaleUpperCase()}`,
+    )
+}
+
+/**
+ * Every series a buyer can filter by: the built-in ones always (their landing
+ * pages exist regardless of stock), then any custom series present in the
+ * catalogue, in catalogue order.
+ */
+export function shopThemeOptions(
+  designs: readonly Pick<ShopDesign, 'theme'>[],
+): ShopTheme[] {
+  const seen = new Set<ShopTheme>(SHOP_THEMES)
+  for (const design of designs) seen.add(design.theme)
+  return [...seen]
 }
 
 /**
@@ -162,6 +225,8 @@ export interface ShopDesign {
   /** Print series, used by the catalogue filter. */
   theme: ShopTheme
   badge?: ShopBadge
+  /** ISO creation time, used to tag the newest designs. */
+  createdAt?: string
   /** Promoted in the shop hero. Exactly one design should carry it. */
   featured?: boolean
   /**
@@ -776,6 +841,88 @@ export function pickPopularShopHero(
 }
 
 /**
+ * How long a design counts as new, and how many newest designs are tagged.
+ * A single fresh seed would otherwise tag the whole catalogue as new.
+ */
+export const NEW_PRODUCT_BADGE_DAYS = 30
+export const MAX_NEW_BADGES = 3
+
+/** The minimum a design needs for the storefront to call it the most loved. */
+export interface ShopBadgeCandidate {
+  slug: string
+  createdAt?: string | null
+  rating?: ShopRatingSummary
+}
+
+/**
+ * The badges the storefront shows, computed from buyer behaviour:
+ *
+ * - `bestseller` goes to the design with the most paid units (none when no
+ *   design has sold yet);
+ * - `most-loved` goes to the highest rated design with at least one review;
+ * - `new` goes to up to three newest designs created in the last 30 days.
+ *
+ * One badge per design, strongest first: a design that sold best keeps the
+ * bestseller tag even if it also launched recently. Pure so the rule can be
+ * tested with concrete numbers; the server fills the inputs.
+ */
+export function pickShopBadges(
+  designs: readonly ShopBadgeCandidate[],
+  soldUnits: Readonly<Record<string, number>>,
+  now: Date = new Date(),
+): Record<string, ShopBadge> {
+  const badges: Record<string, ShopBadge> = {}
+
+  let bestSeller: ShopBadgeCandidate | null = null
+  let bestUnits = 0
+  for (const design of designs) {
+    const units = soldUnits[design.slug] ?? 0
+    if (units > bestUnits) {
+      bestUnits = units
+      bestSeller = design
+    }
+  }
+  if (bestSeller) badges[bestSeller.slug] = 'bestseller'
+
+  let mostLoved: ShopBadgeCandidate | null = null
+  for (const design of designs) {
+    const rating = design.rating
+    if (!rating || rating.count <= 0) continue
+    const current = mostLoved?.rating
+    if (
+      current === undefined ||
+      rating.average > current.average ||
+      (rating.average === current.average && rating.count > current.count)
+    ) {
+      mostLoved = design
+    }
+  }
+  if (mostLoved && badges[mostLoved.slug] === undefined) {
+    badges[mostLoved.slug] = 'most-loved'
+  }
+
+  const cutoff = now.getTime() - NEW_PRODUCT_BADGE_DAYS * 24 * 60 * 60 * 1000
+  const fresh = designs
+    .map((design, index) => ({
+      design,
+      index,
+      created: design.createdAt ? Date.parse(design.createdAt) : Number.NaN,
+    }))
+    .filter((row) => Number.isFinite(row.created) && row.created >= cutoff)
+    .sort((a, b) => b.created - a.created || a.index - b.index)
+
+  let tagged = 0
+  for (const row of fresh) {
+    if (tagged >= MAX_NEW_BADGES) break
+    if (badges[row.design.slug] !== undefined) continue
+    badges[row.design.slug] = 'new'
+    tagged += 1
+  }
+
+  return badges
+}
+
+/**
  * The rotating hero pool: the featured design first, then up to four other
  * designs in random order. The first slide is stable so a reload never swaps
  * the image the visitor is already looking at; only the later slides vary.
@@ -803,34 +950,61 @@ export function pickShopHeroPool(
 }
 
 /**
- * The catalogue filters are one choice per group; null means every colour and
- * every theme. `query` is a free-text name search, case-insensitive and
- * trimmed. Results stay in catalogue order so the grid keeps its curated
- * sequence.
+ * The catalogue filters are one choice per group; null means every colour,
+ * every theme and no rating floor. `query` is a free-text name search,
+ * case-insensitive and trimmed. `minRating` keeps designs whose published
+ * average is at least that value, so an unrated design never passes 3+ or 4+.
+ * Results stay in catalogue order so the grid keeps its curated sequence.
  */
 export function filterShopDesigns(
   designs: readonly ShopDesign[],
   colour: ShopColour | null,
   theme: ShopTheme | null,
   query = '',
+  minRating: ShopRatingFilter | null = null,
 ): ShopDesign[] {
   const needle = query.trim().toLocaleLowerCase()
   return designs.filter(
     (design) =>
       (colour === null || design.colour === colour) &&
       (theme === null || design.theme === theme) &&
+      (minRating === null ||
+        (design.rating !== undefined &&
+          design.rating.count > 0 &&
+          design.rating.average >= minRating)) &&
       (needle === '' || design.name.toLocaleLowerCase().includes(needle)),
   )
 }
 
-/** The catalogue order, or alphabetical by print name. */
-export const SHOP_SORTS = ['curated', 'name'] as const
+/**
+ * The catalogue order: its own curated sequence, alphabetical by print name,
+ * or best rated first. A newly published design with no reviews stays near the
+ * curated order instead of jumping to the top.
+ */
+export const SHOP_SORTS = ['curated', 'name', 'rating'] as const
 export type ShopSort = (typeof SHOP_SORTS)[number]
+
+/**
+ * The minimum-star filters offered in the catalogue. Two thresholds are enough
+ * to separate "well rated" from "rated at all" without pretending there is
+ * meaningful data behind a 5-star-only view.
+ */
+export const SHOP_RATING_FILTERS = [4, 3] as const
+export type ShopRatingFilter = (typeof SHOP_RATING_FILTERS)[number]
+
+export function isShopRatingFilter(value: unknown): value is ShopRatingFilter {
+  return (
+    typeof value === 'number' &&
+    (SHOP_RATING_FILTERS as readonly number[]).includes(value)
+  )
+}
 
 /**
  * Applies the chosen order to an already filtered list. The curated order is
  * the catalogue's own sequence and is left untouched; the name order uses the
- * active locale so Hebrew and English sort by their own collation.
+ * active locale so Hebrew and English sort by their own collation; the rating
+ * order puts the highest average first, then the most reviewed, then leaves
+ * the rest in curated order (Array.prototype.sort is stable).
  */
 export function sortShopDesigns(
   designs: readonly ShopDesign[],
@@ -838,6 +1012,15 @@ export function sortShopDesigns(
   locale = 'en',
 ): ShopDesign[] {
   if (sort === 'curated') return [...designs]
+  if (sort === 'rating') {
+    const average = (design: ShopDesign) =>
+      design.rating && design.rating.count > 0 ? design.rating.average : -1
+    const count = (design: ShopDesign) =>
+      design.rating && design.rating.count > 0 ? design.rating.count : 0
+    return [...designs].sort(
+      (a, b) => average(b) - average(a) || count(b) - count(a),
+    )
+  }
   return [...designs].sort((a, b) => a.name.localeCompare(b.name, locale))
 }
 

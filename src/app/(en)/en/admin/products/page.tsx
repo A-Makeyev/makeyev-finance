@@ -56,6 +56,7 @@ export default async function Page() {
       featured: product.featured,
       active: product.active,
       gallery: [...product.gallery],
+      createdAt: product.createdAt instanceof Date ? product.createdAt.toISOString() : null,
       description: { ...product.description },
       price:
         typeof product.priceAgorot === 'number' ? ilsFromAgorot(product.priceAgorot) : null,
@@ -87,7 +88,6 @@ export default async function Page() {
   const ratings = Object.fromEntries(
     summaries ? [...summaries].filter(([, summary]) => summary.count > 0) : [],
   )
-
   return (
     <LocaleShell>
       <AdminProducts

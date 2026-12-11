@@ -21,6 +21,7 @@ export default async function Page({
   searchParams: Promise<{
     status?: string | string[]
     product?: string | string[]
+    photos?: string | string[]
     page?: string | string[]
   }>
 }) {
@@ -40,7 +41,13 @@ export default async function Page({
   const rawProduct = Array.isArray(resolved.product) ? resolved.product[0] : resolved.product
   // Only a real design can scope the list; an unknown slug widens it back to all.
   const productId = rawProduct && productNames[rawProduct] ? rawProduct : null
-  const result = await listAdminShopReviews(status, { productId, page }).catch(
+  const rawPhotos = Array.isArray(resolved.photos) ? resolved.photos[0] : resolved.photos
+  const hasPhotos = rawPhotos === '1'
+  const result = await listAdminShopReviews(status, {
+    productId,
+    page,
+    hasPhotos,
+  }).catch(
     (error: unknown) => {
       console.error(
         `[shop] admin review lookup failed: ${
@@ -57,6 +64,7 @@ export default async function Page({
         reviews={result.reviews}
         status={status}
         productId={productId}
+        hasPhotos={hasPhotos}
         page={result.page}
         total={result.total}
         pageSize={result.pageSize}

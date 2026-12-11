@@ -30,6 +30,7 @@ export function AdminReviews({
   reviews,
   status,
   productId,
+  hasPhotos,
   page,
   total,
   pageSize,
@@ -38,6 +39,7 @@ export function AdminReviews({
   reviews: ShopReviewAdminItem[]
   status: ShopReviewStatus | null
   productId: string | null
+  hasPhotos: boolean
   page: number
   total: number
   pageSize: number
@@ -57,6 +59,7 @@ export function AdminReviews({
     const params = new URLSearchParams()
     if (status !== null) params.set('status', status)
     if (productId !== null) params.set('product', productId)
+    if (hasPhotos) params.set('photos', '1')
     if (target > 1) params.set('page', String(target))
     const query = params.toString()
     return query === '' ? pathname : `${pathname}?${query}`
@@ -80,7 +83,7 @@ export function AdminReviews({
       <form
         action={pathname}
         method="get"
-        className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-[auto_1fr_auto] sm:items-end"
+        className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-2 sm:items-end xl:grid-cols-4"
         data-testid="admin-reviews-filter"
       >
         <label className="text-xs text-ink-muted">
@@ -110,11 +113,25 @@ export function AdminReviews({
             ))}
           </AppSelect>
         </label>
+        <label className="text-xs text-ink-muted">
+          <span className="mb-1 block font-medium">
+            {t('shop.admin.reviews.photosFilter')}
+          </span>
+          <AppSelect
+            name="photos"
+            defaultValue={hasPhotos ? '1' : ''}
+            testId="admin-reviews-photos"
+            className="sm:w-44"
+          >
+            <option value="">{t('shop.admin.reviews.allPhotos')}</option>
+            <option value="1">{t('shop.admin.reviews.withPhotos')}</option>
+          </AppSelect>
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={SECONDARY_BUTTON}>
             {t('shop.admin.searchAction')}
           </button>
-          {(status !== null || productId !== null) && (
+          {(status !== null || productId !== null || hasPhotos) && (
             <a
               href={pathname}
               className="text-xs font-semibold text-ink underline underline-offset-4"
@@ -179,6 +196,28 @@ export function AdminReviews({
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
                 {review.body || t('shop.admin.reviews.noText')}
               </p>
+
+              {review.photos.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-2" data-testid="admin-review-photos">
+                  {review.photos.map((url) => (
+                    <li key={url}>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block overflow-hidden rounded-lg border border-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      >
+                        <img
+                          src={url}
+                          alt=""
+                          loading="lazy"
+                          className="h-20 w-20 object-cover"
+                        />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
 
               {review.hiddenBy && (
                 <p className="mt-3 text-xs text-ink-muted">

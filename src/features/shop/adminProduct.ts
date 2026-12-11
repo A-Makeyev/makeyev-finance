@@ -27,6 +27,8 @@ export interface AdminProductView {
   featured: boolean
   active: boolean
   gallery: string[]
+  /** ISO creation time, so the admin can show the automatic "new" badge. */
+  createdAt: string | null
   description: { he: string; en: string }
   /** Per-product base price in ILS, or null when the env price applies. */
   price: number | null

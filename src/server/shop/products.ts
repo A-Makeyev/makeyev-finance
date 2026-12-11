@@ -4,9 +4,9 @@ import { getDb } from '../auth/mongo'
 import {
   SHOP_DESIGNS,
   SHOP_HERO_SLUG,
-  isShopBadge,
   isShopColour,
   isShopTheme,
+  pickShopBadges,
   type ShopBadge,
   type ShopColour,
   type ShopDesign,
@@ -18,6 +18,7 @@ import { he } from '@/i18n/he'
 import { resolveShopPrice } from '@/features/shop/pricing'
 import { getShopPricing } from './config'
 import { getShopReviewSummaries } from './reviews'
+import { getShopSoldUnitsByProduct } from './repo'
 
 /**
  * The live product catalogue.
@@ -111,7 +112,7 @@ function toDesign(
     gallery: doc.gallery as unknown as ShopGallery,
     colour: doc.colour,
     theme: doc.theme,
-    ...(isShopBadge(doc.badge) ? { badge: doc.badge } : {}),
+    ...(doc.createdAt instanceof Date ? { createdAt: doc.createdAt.toISOString() } : {}),
     ...(doc.featured ? { featured: true } : {}),
     description:
       doc.description && typeof doc.description.he === 'string' && typeof doc.description.en === 'string'
@@ -245,10 +246,19 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
     const ratings = await getShopReviewSummaries(designs.map((design) => design.slug)).catch(
       () => null,
     )
-    if (!ratings) return designs
-    return designs.map((design) => {
-      const rating = ratings.get(design.slug)
-      return rating && rating.count > 0 ? { ...design, rating } : design
+    const rated = ratings
+      ? designs.map((design) => {
+          const rating = ratings.get(design.slug)
+          return rating && rating.count > 0 ? { ...design, rating } : design
+        })
+      : designs
+    // Badges are earned, not set by an admin: sales, ratings and creation date
+    // decide. An order-store failure just leaves the catalogue unbadged.
+    const soldUnits = await getShopSoldUnitsByProduct().catch(() => ({}))
+    const badges = pickShopBadges(rated, soldUnits, now)
+    return rated.map((design) => {
+      const badge: ShopBadge | undefined = badges[design.slug]
+      return badge ? { ...design, badge } : design
     })
   } catch {
     return SHOP_DESIGNS

@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 import { getDb } from '../auth/mongo'
+import { SHOP_PRODUCTS_COLLECTION, type ShopProductDoc } from './products'
 
 /**
  * Product photos uploaded through the admin panel.
@@ -68,6 +69,26 @@ export async function saveShopImage(file: File): Promise<string> {
     createdAt: new Date(),
   })
   return `/api/shop/images/${_id.toHexString()}`
+}
+
+/**
+ * Removes an uploaded photo once nothing references it. A URL is unique per
+ * upload, but the reference check stays: a product gallery, a review photo, or
+ * a URL saved by hand must not lose its bytes to another record's edit. Seed
+ * images are not stored here, so their URLs are ignored.
+ */
+export async function deleteShopImage(url: string): Promise<void> {
+  const id = /^\/api\/shop\/images\/([a-f0-9]{24})$/.exec(url)?.[1]
+  if (!id) return
+  const db = await getDb()
+  const [inGallery, inReview] = await Promise.all([
+    db
+      .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+      .findOne({ gallery: url }, { projection: { _id: 1 } }),
+    db.collection('shop_reviews').findOne({ photos: url }, { projection: { _id: 1 } }),
+  ])
+  if (inGallery || inReview) return
+  await db.collection<ShopImageDoc>(COLLECTION).deleteOne({ _id: new ObjectId(id) })
 }
 
 export async function getShopImage(

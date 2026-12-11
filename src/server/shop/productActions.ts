@@ -17,7 +17,7 @@ import {
 } from '@/features/shop/pricing'
 import { requireAdminSession } from '../auth/admin'
 import { getShopPricing } from './config'
-import { saveShopImage } from './images'
+import { deleteShopImage, saveShopImage } from './images'
 import {
   createProduct,
   getProductDoc,
@@ -50,7 +50,7 @@ function parseFields(formData: FormData): Parsed {
   const colour = formData.get('colour')
   if (!isShopColour(colour)) return { ok: false, message: 'invalid_colour' }
 
-  const theme = formData.get('theme')
+  const theme = text(formData, 'newTheme') || text(formData, 'theme')
   if (!isShopTheme(theme)) return { ok: false, message: 'invalid_theme' }
 
   const rawBadge = text(formData, 'badge')
@@ -125,7 +125,9 @@ function revalidateCatalogue(): void {
 async function resolveGallery(
   formData: FormData,
   existing: readonly string[],
-): Promise<{ ok: true; gallery: string[] } | { ok: false; message: string }> {
+): Promise<
+  { ok: true; gallery: string[]; removed: string[] } | { ok: false; message: string }
+> {
   const removed = new Set(
     formData
       .getAll('removePhoto')
@@ -160,7 +162,7 @@ async function resolveGallery(
   if (gallery.length === 0) return { ok: false, message: 'missing_photo' }
   if (!gallery.every(isLocalImageUrl)) return { ok: false, message: 'invalid_image' }
 
-  return { ok: true, gallery }
+  return { ok: true, gallery, removed: [...removed] }
 }
 
 export async function createProductAction(
@@ -225,6 +227,19 @@ export async function updateProductAction(
       salePriceAgorot: parsed.input.salePriceAgorot,
       saleEndsAt: parsed.input.saleEndsAt,
     })
+    // A removed photo is only deleted once the product no longer references it;
+    // a failed edit above leaves the bytes alone.
+    await Promise.all(
+      gallery.removed.map((url) =>
+        deleteShopImage(url).catch((error: unknown) => {
+          console.error(
+            `[shop] deleting a removed photo failed: ${
+              error instanceof Error ? error.message : 'unknown error'
+            }`,
+          )
+        }),
+      ),
+    )
     revalidateCatalogue()
     revalidatePath(`/shop/products/${slug}`)
     revalidatePath(`/en/shop/products/${slug}`)

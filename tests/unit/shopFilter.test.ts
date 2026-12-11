@@ -5,6 +5,8 @@ import {
   SHOP_DESIGNS,
   SHOP_THEMES,
   filterShopDesigns,
+  sortShopDesigns,
+  type ShopDesign,
 } from '@/features/shop/product'
 
 const slugs = (designs: readonly { slug: string }[]) => designs.map((design) => design.slug)
@@ -136,6 +138,67 @@ describe('shop catalogue filters', () => {
     expect(slugs(filterShopDesigns(SHOP_DESIGNS, null, null, '   '))).toEqual(
       slugs(SHOP_DESIGNS),
     )
+  })
+
+  it('filters by minimum rating and keeps unrated designs out of 3+ and 4+', () => {
+    const design = (slug: string, average?: number, count = 2): ShopDesign => ({
+      slug,
+      name: slug,
+      colour: 'black',
+      theme: 'slogans',
+      gallery: [`/merch/shirt-collection/${slug}-back.png`],
+      ...(average === undefined
+        ? {}
+        : { rating: { average, count, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } } }),
+    })
+    const rated = [
+      design('five', 5),
+      design('four-point-five', 4.5),
+      design('three-point-nine', 3.9),
+      design('three', 3),
+      design('unrated'),
+      design('zero-count', 0, 0),
+    ]
+
+    expect(slugs(filterShopDesigns(rated, null, null, '', 4))).toEqual([
+      'five',
+      'four-point-five',
+    ])
+    expect(slugs(filterShopDesigns(rated, null, null, '', 3))).toEqual([
+      'five',
+      'four-point-five',
+      'three-point-nine',
+      'three',
+    ])
+    expect(slugs(filterShopDesigns(rated, null, null))).toEqual(slugs(rated))
+  })
+
+  it('sorts by rating with the most reviewed first on a tie and unrated last', () => {
+    const design = (slug: string, average: number | null, count = 0): ShopDesign => ({
+      slug,
+      name: slug,
+      colour: 'black',
+      theme: 'slogans',
+      gallery: [`/merch/shirt-collection/${slug}-back.png`],
+      ...(average === null
+        ? {}
+        : { rating: { average, count, distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } } }),
+    })
+    const list = [
+      design('curated-first', null),
+      design('four-point-two', 4.2, 3),
+      design('four-point-eight', 4.8, 2),
+      design('also-four-point-two', 4.2, 9),
+      design('three', 3, 1),
+    ]
+
+    expect(slugs(sortShopDesigns(list, 'rating'))).toEqual([
+      'four-point-eight',
+      'also-four-point-two',
+      'four-point-two',
+      'three',
+      'curated-first',
+    ])
   })
 
   it('defines a visible swatch for every colour', () => {

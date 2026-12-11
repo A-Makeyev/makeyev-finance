@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
-import { FaArrowLeft, FaArrowRight, FaHeart, FaRegHeart, FaStar } from 'react-icons/fa'
+import { FaArrowLeft, FaArrowRight, FaHeart, FaRegHeart } from 'react-icons/fa'
 import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import {
@@ -12,12 +12,14 @@ import {
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
   SHOP_SIZES,
+  shopThemeName,
   type ShopDesign,
   type ShopSize,
 } from './product'
 import { authClient } from '@/lib/auth-client'
 import { toggleWishlist, useShopState } from './cartStore'
 import { persistWishlistToggle } from './wishlistApi'
+import { ShopStars } from './ShopReviews'
 
 /**
  * One card in the grid. A stretched link makes the whole card a single
@@ -87,7 +89,7 @@ export function ProductCard({
           sizes={CARD_SIZES}
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
-          className={`absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+          className={`absolute left-1/2 top-1/2 h-[84%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -110,37 +112,44 @@ export function ProductCard({
             loading="lazy"
             onLoad={() => setFrontLoaded(true)}
             data-testid="shop-card-front-image"
-            className={`absolute left-1/2 top-1/2 h-[76%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+            className={`absolute left-1/2 top-1/2 h-[84%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
               frontLoaded ? 'group-hover:opacity-100' : ''
             }`}
           />
         )}
 
-        {design.badge && (
-          <span className="absolute start-3 top-3 rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--shop-page)] backdrop-blur">
-            {t(`shop.badges.${design.badge}`)}
-          </span>
-        )}
-
-        <button
-          type="button"
-          onClick={() => {
-            const next = !saved
-            toggleWishlist(design.slug)
-            if (session?.user) void persistWishlistToggle(design.slug, next)
-          }}
-          aria-pressed={saved}
-          aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
-          className="absolute end-3 top-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-surface-soft/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
-          data-testid="shop-wishlist-toggle"
-          data-saved={saved ? 'true' : 'false'}
-        >
-          {saved ? (
-            <FaHeart className="h-4 w-4 text-soft-red" aria-hidden />
-          ) : (
-            <FaRegHeart className="h-4 w-4" aria-hidden />
+        {/* Badge and wishlist share one flex line at the top of the photo, so
+            the accent pill centres against the roundel whatever its size. */}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center gap-2">
+          {design.badge && (
+            <span
+              className={`inline-flex items-center justify-center rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold leading-none text-[var(--shop-page)] backdrop-blur transition-transform duration-300 motion-reduce:transition-none group-hover:rotate-0 ${
+                rtl ? 'rotate-[18deg]' : '-rotate-[18deg]'
+              }`}
+            >
+              {t(`shop.badges.${design.badge}`)}
+            </span>
           )}
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = !saved
+              toggleWishlist(design.slug)
+              if (session?.user) void persistWishlistToggle(design.slug, next)
+            }}
+            aria-pressed={saved}
+            aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
+            className="pointer-events-auto ms-auto inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-soft/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
+            data-testid="shop-wishlist-toggle"
+            data-saved={saved ? 'true' : 'false'}
+          >
+            {saved ? (
+              <FaHeart className="h-4 w-4 text-soft-red" aria-hidden />
+            ) : (
+              <FaRegHeart className="h-4 w-4" aria-hidden />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* The text block carries the same inline padding as the tile's rounded
@@ -169,14 +178,14 @@ export function ProductCard({
                 {t(`shop.colours.${design.colour}`)}
               </span>
               <span aria-hidden>·</span>
-              <span>{t(`shop.themes.${design.theme}`)}</span>
+              <span>{t(`shop.themes.${design.theme}`, { defaultValue: shopThemeName(design.theme) })}</span>
             </p>
             {design.rating && design.rating.count > 0 && (
               <p
                 className="mt-1 flex items-center gap-1.5 text-sm text-ink"
                 data-testid="shop-card-rating"
               >
-                <FaStar className="h-3 w-3 text-[var(--shop-star)]" aria-hidden />
+                <ShopStars value={design.rating.average} className="h-3 w-3" />
                 <span className="font-semibold">
                   {new Intl.NumberFormat(i18n.language, {
                     minimumFractionDigits: 1,
@@ -199,35 +208,40 @@ export function ProductCard({
           </div>
           <div className="shrink-0 text-end">
             {compareAtPrice !== null ? (
-              <>
-                <p
-                  className="text-lg font-semibold text-[var(--shop-sale)]"
-                  data-testid="shop-card-price"
-                >
-                  <span className="sr-only">{t('shop.priceNow')} </span>
-                  {formatCurrency(price ?? compareAtPrice)}
-                </p>
-                <p
-                  className="mt-0.5 text-sm text-ink-muted line-through"
+              // Sale and original price share one line: a third line for the
+              // discount would push the "view product" link lower than on a
+              // card without a sale.
+              <p
+                className="flex flex-wrap items-baseline justify-end gap-x-1.5 text-lg font-semibold text-[var(--shop-sale)]"
+                data-testid="shop-card-price"
+              >
+                <span className="sr-only">{t('shop.priceNow')} </span>
+                <span>{formatCurrency(price ?? compareAtPrice)}</span>
+                <span
+                  className="text-sm font-normal text-ink-muted line-through"
                   data-testid="shop-card-compare-price"
                 >
                   <span className="sr-only">{t('shop.priceWas')} </span>
                   {formatCurrency(compareAtPrice)}
-                </p>
-                {percentOff !== null && (
-                  <span
-                    className="mt-1 inline-flex rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold text-[var(--shop-page)]"
-                    data-testid="shop-card-percent-off"
-                  >
-                    {t('shop.percentOff', { percent: percentOff })}
-                  </span>
-                )}
-              </>
+                </span>
+              </p>
             ) : (
               <p className="text-lg font-semibold text-ink" data-testid="shop-card-price">
                 {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
               </p>
             )}
+            {/* The discount sits under the price. The slot keeps its height on
+                every card, so a sale does not move the link below it. */}
+            <div className="mt-1 flex min-h-[1.125rem] justify-end">
+              {percentOff !== null && compareAtPrice !== null && (
+                <span
+                  className="inline-flex items-center justify-center rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
+                  data-testid="shop-card-percent-off"
+                >
+                  {t('shop.percentOff', { percent: percentOff })}
+                </span>
+              )}
+            </div>
           </div>
         </div>
         <span className="mt-3 inline-flex items-center gap-1.5 text-base font-semibold text-ink">

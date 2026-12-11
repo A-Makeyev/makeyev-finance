@@ -4,14 +4,14 @@ import { LocaleShell } from '../../../LocaleShell'
 import { ShopCatalogue } from '@/features/shop/ShopCatalogue'
 import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
 import { getStorefrontDesigns } from '@/server/shop/products'
-import { isShopTheme, type ShopTheme } from '@/features/shop/product'
+import { isBuiltInShopTheme, type BuiltInShopTheme } from '@/features/shop/product'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStorefrontStock } from '@/server/shop/stock'
 import { en } from '@/i18n/en'
 
 export const dynamic = 'force-dynamic'
 
-function themeCopy(theme: ShopTheme) {
+function themeCopy(theme: BuiltInShopTheme) {
   return en.translation.shop.themePages[theme]
 }
 
@@ -21,7 +21,7 @@ export async function generateMetadata({
   params: Promise<{ theme: string }>
 }): Promise<Metadata> {
   const { theme } = await params
-  if (!isShopTheme(theme)) return {}
+  if (!isBuiltInShopTheme(theme)) return {}
   const copy = themeCopy(theme)
   return {
     title: copy.metaTitle,
@@ -46,7 +46,7 @@ export async function generateMetadata({
 /** English mirror of the curated theme landing pages. */
 export default async function Page({ params }: { params: Promise<{ theme: string }> }) {
   const { theme } = await params
-  if (!isShopTheme(theme)) notFound()
+  if (!isBuiltInShopTheme(theme)) notFound()
   const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
   // A database failure leaves the page browsable but closes checkout.

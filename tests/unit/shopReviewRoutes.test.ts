@@ -186,7 +186,7 @@ describe('POST /api/shop/products/[slug]/reviews', () => {
       USER.id,
       'order-1',
       { name: 'Reviewer', image: null },
-      { rating: 5, title: 'Great', body: 'Fits well.' },
+      { rating: 5, title: 'Great', body: 'Fits well.', photos: [] },
     )
   })
 
@@ -227,6 +227,7 @@ describe('PATCH and DELETE /api/shop/reviews/[id]', () => {
       rating: 4,
       title: 'Updated',
       body: 'Better now.',
+      photos: [],
     })
   })
 

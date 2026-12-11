@@ -17,9 +17,11 @@ import {
   SHOP_COLOURS,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
-  SHOP_THEMES,
+  SHOP_RATING_FILTERS,
   filterShopDesigns,
   pickShopHero,
+  shopThemeName,
+  shopThemeOptions,
   sortShopDesigns,
   type ShopDesign,
   type ShopSize,
@@ -119,9 +121,6 @@ export function ShopCatalogue({
   )
   const [page, setPage] = useState(1)
   const [heroStep, setHeroStep] = useState(0)
-  // Which photo of the active hero design is shown large. A thumbnail below
-  // the shirt swaps it without leaving the page.
-  const [heroPhoto, setHeroPhoto] = useState(0)
   // The server picks the rotating pool once per request. Starting from that
   // exact list keeps loading and hydration on the same image: selecting a
   // second random pool here used to flash the hero on every reload.
@@ -174,7 +173,13 @@ export function ShopCatalogue({
   }
 
   const designs = sortShopDesigns(
-    filterShopDesigns(catalogue, filters.colour, filters.theme, filters.query),
+    filterShopDesigns(
+      catalogue,
+      filters.colour,
+      filters.theme,
+      filters.query,
+      filters.minRating,
+    ),
     filters.sort,
     i18n.language,
   )
@@ -202,17 +207,13 @@ export function ShopCatalogue({
     return () => window.clearInterval(timer)
   }, [heroPool.length])
 
-  // A new design starts on its main photo, not on the index the previous one
-  // happened to be showing.
-  useEffect(() => {
-    setHeroPhoto(0)
-  }, [heroStep])
-
-  const activeHero = heroPool[heroStep % Math.max(1, heroPool.length)]
-
   function resetFilters() {
     commitFilters(EMPTY_SHOP_FILTERS, 'push')
   }
+
+  const themeChoices = shopThemeOptions(catalogue)
+  const themeLabel = (theme: ShopTheme) =>
+    t(`shop.themes.${theme}`, { defaultValue: shopThemeName(theme) })
 
   return (
     <main className="shop-page shop-reveal below-chrome shop-scope min-h-screen bg-surface-page pb-24">
@@ -240,10 +241,10 @@ export function ShopCatalogue({
             </p>
           </section>
         ) : (
-        // One composed panel: the title block and the featured shirt share a
-        // tinted surface instead of sitting in two columns with a gap. On
-        // wide screens the photo tucks slightly under the copy column.
-                <section className="mt-6" data-testid="shop-hero">
+          // One composed panel: the title block and the featured shirt share a
+          // tinted surface instead of sitting in two columns with a gap. On
+          // wide screens the photo tucks slightly under the copy column.
+          <section className="mt-6" data-testid="shop-hero">
           <div className="relative flex min-h-[440px] items-center overflow-hidden rounded-3xl md:min-h-[560px]">
             {heroPool.map((design, index) => {
               const active = index === heroStep % Math.max(1, heroPool.length)
@@ -255,6 +256,21 @@ export function ShopCatalogue({
                     active ? 'opacity-100' : 'pointer-events-none opacity-0'
                   }`}
                 >
+                  {/* The front shirt stacks behind the main one, so the hero
+                      reads as a pair of shirts again rather than a single
+                      photo with a thumbnail strip. */}
+                  {design.gallery[1] && (
+                    <Image
+                      src={design.gallery[1]}
+                      alt=""
+                      aria-hidden
+                      width={SHOP_IMAGE_WIDTH}
+                      height={SHOP_IMAGE_HEIGHT}
+                      sizes="100vw"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      className="shop-hero-stack-shirt shop-hero-img"
+                    />
+                  )}
                   <Link
                     to={`/shop/products/${design.slug}`}
                     className="shop-hero-shirt-link"
@@ -263,7 +279,7 @@ export function ShopCatalogue({
                     tabIndex={active ? 0 : -1}
                   >
                     <Image
-                      src={design.gallery[heroPhoto] ?? design.gallery[0]}
+                      src={design.gallery[0]}
                       alt={active ? design.name : ''}
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
@@ -292,42 +308,6 @@ export function ShopCatalogue({
                 </a>
               </div>
             </div>
-
-            {/* The hero opens on the design buyers chose most, and every photo
-                it has is one click away instead of hidden behind a rotation. */}
-            {activeHero && activeHero.gallery.length > 1 && (
-              <div
-                className="absolute bottom-3 end-3 z-20 flex max-w-[70%] gap-2 overflow-x-auto rounded-xl bg-black/25 p-1.5 backdrop-blur-sm"
-                data-testid="shop-hero-thumbs"
-              >
-                {activeHero.gallery.map((photo, photoIndex) => (
-                  <button
-                    key={photo}
-                    type="button"
-                    onClick={() => setHeroPhoto(photoIndex)}
-                    aria-pressed={heroPhoto === photoIndex}
-                    aria-label={t('shop.hero.photoLabel', {
-                      name: activeHero.name,
-                      number: photoIndex + 1,
-                    })}
-                    className={`relative h-11 w-11 shrink-0 overflow-hidden rounded-lg border-2 transition-opacity sm:h-12 sm:w-12 ${
-                      heroPhoto === photoIndex
-                        ? 'border-surface-card opacity-100'
-                        : 'border-transparent opacity-70 hover:opacity-100'
-                    }`}
-                  >
-                    <Image
-                      src={photo}
-                      alt=""
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="48px"
-                      className="h-full w-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </section>
         )}
@@ -346,7 +326,7 @@ export function ShopCatalogue({
             data-testid="shop-filters"
           >
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <p                   className="text-base font-semibold text-ink">{t('shop.filters.title')}</p>
+              <p className="text-base font-semibold text-ink">{t('shop.filters.title')}</p>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <p
                   className="text-sm font-medium text-ink"
@@ -371,6 +351,7 @@ export function ShopCatalogue({
                   >
                     <option value="curated">{t('shop.filters.sortCurated')}</option>
                     <option value="name">{t('shop.filters.sortName')}</option>
+                    <option value="rating">{t('shop.filters.sortRating')}</option>
                   </AppSelect>
                 </span>
                 {filtered && (
@@ -426,7 +407,7 @@ export function ShopCatalogue({
               )}
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <fieldset className="min-w-0">
                 <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
                   {t('shop.filters.colour')}
@@ -466,19 +447,44 @@ export function ShopCatalogue({
                     >
                       {t('shop.filters.all')}
                     </FilterChip>
-                    {SHOP_THEMES.map((option) => (
+                    {themeChoices.map((option) => (
                       <FilterChip
                         key={option}
                         active={filters.theme === option}
                         onClick={() => commitFilters({ ...filters, theme: option }, 'push')}
                         testId={`shop-filter-theme-${option}`}
                       >
-                        {t(`shop.themes.${option}`)}
+                        {themeLabel(option)}
                       </FilterChip>
                     ))}
                   </div>
                 </fieldset>
               )}
+
+              <fieldset className="min-w-0">
+                <legend className="text-xs font-bold uppercase tracking-[0.14em] text-ink-muted">
+                  {t('shop.filters.rating')}
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <FilterChip
+                    active={filters.minRating === null}
+                    onClick={() => commitFilters({ ...filters, minRating: null }, 'push')}
+                    testId="shop-filter-rating-all"
+                  >
+                    {t('shop.filters.all')}
+                  </FilterChip>
+                  {SHOP_RATING_FILTERS.map((option) => (
+                    <FilterChip
+                      key={option}
+                      active={filters.minRating === option}
+                      onClick={() => commitFilters({ ...filters, minRating: option }, 'push')}
+                      testId={`shop-filter-rating-${option}`}
+                    >
+                      {t('shop.filters.ratingMin', { count: option })}
+                    </FilterChip>
+                  ))}
+                </div>
+              </fieldset>
             </div>
           </div>
 

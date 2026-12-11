@@ -9,6 +9,7 @@ import {
 } from '@/features/shop/reviews'
 import { getDb } from '../auth/mongo'
 import { existingAuthorIds } from '../comments/repo'
+import { deleteShopImage } from './images'
 import { findReviewableShopOrder } from './repo'
 
 /**
@@ -29,6 +30,8 @@ export interface ShopReviewDoc {
   rating: number
   title: string
   body: string
+  /** Photo URLs uploaded through the review photo endpoint. */
+  photos: string[]
   status: ShopReviewStatus
   userName: string
   userImage: string | null
@@ -47,6 +50,7 @@ export interface ShopReviewAdminItem {
   rating: number
   title: string
   body: string
+  photos: string[]
   status: ShopReviewStatus
   userName: string
   userImage: string | null
@@ -98,6 +102,7 @@ function toView(
     // text may travel with `hidden: true` instead of disappearing.
     title: hidden && !includeHidden ? '' : doc.title,
     body: hidden && !includeHidden ? '' : doc.body,
+    photos: hidden && !includeHidden ? [] : (doc.photos ?? []),
     createdAt: doc.createdAt.toISOString(),
     editedAt: doc.editedAt ? doc.editedAt.toISOString() : null,
     hidden,
@@ -215,7 +220,7 @@ export async function createShopReview(
   userId: string,
   orderReferenceId: string,
   author: { name: string; image: string | null },
-  input: { rating: number; title: string; body: string },
+  input: { rating: number; title: string; body: string; photos: string[] },
 ): Promise<CreateShopReviewResult> {
   await ensureIndexes()
   const collection = (await getDb()).collection<ShopReviewDoc>(COLLECTION)
@@ -232,6 +237,7 @@ export async function createShopReview(
     rating: input.rating,
     title: input.title,
     body: input.body,
+    photos: input.photos,
     status: 'published',
     userName: author.name,
     userImage: author.image,
@@ -275,7 +281,7 @@ export async function createShopReview(
 export async function updateShopReview(
   id: string,
   userId: string,
-  input: { rating: number; title: string; body: string },
+  input: { rating: number; title: string; body: string; photos: string[] },
 ): Promise<boolean> {
   if (!ObjectId.isValid(id)) return false
   await ensureIndexes()
@@ -287,6 +293,7 @@ export async function updateShopReview(
         rating: input.rating,
         title: input.title,
         body: input.body,
+        photos: input.photos,
         editedAt: now,
         updatedAt: now,
       },
@@ -295,24 +302,53 @@ export async function updateShopReview(
   return result.modifiedCount === 1
 }
 
-/** Soft-deletes the caller's own review and clears its public text. */
+/**
+ * Frees the blobs behind a review's photos once the row no longer references
+ * them. `deleteShopImage` keeps any URL another record still uses, so a repeated
+ * or partial cleanup cannot strip someone else's photo.
+ */
+async function releaseReviewPhotos(urls: readonly string[] | undefined): Promise<void> {
+  if (!urls || urls.length === 0) return
+  await Promise.all(
+    urls.map(async (url) => {
+      try {
+        await deleteShopImage(url)
+      } catch (error) {
+        // The review is already deleted; storage cleanup must not turn a
+        // successful delete into an error for the caller.
+        console.warn(
+          `[shop] review photo cleanup failed: ${
+            error instanceof Error ? error.message : 'unknown error'
+          }`,
+        )
+      }
+    }),
+  )
+}
+
+/** Soft-deletes the caller's own review, clears its text and frees its photos. */
 export async function deleteShopReview(id: string, userId: string): Promise<boolean> {
   if (!ObjectId.isValid(id)) return false
   await ensureIndexes()
   const now = new Date()
-  const result = await (await getDb()).collection<ShopReviewDoc>(COLLECTION).updateOne(
-    { _id: new ObjectId(id), userId, status: { $ne: 'deleted' } },
-    {
-      $set: {
-        status: 'deleted',
-        title: '',
-        body: '',
-        deletedAt: now,
-        updatedAt: now,
+  const deleted = await (await getDb())
+    .collection<ShopReviewDoc>(COLLECTION)
+    .findOneAndUpdate(
+      { _id: new ObjectId(id), userId, status: { $ne: 'deleted' } },
+      {
+        $set: {
+          status: 'deleted',
+          title: '',
+          body: '',
+          photos: [],
+          deletedAt: now,
+          updatedAt: now,
+        },
       },
-    },
-  )
-  return result.modifiedCount === 1
+    )
+  if (!deleted) return false
+  await releaseReviewPhotos(deleted.photos)
+  return true
 }
 
 /** Hides every published review that was backed by a refunded order. */
@@ -386,20 +422,25 @@ export async function softDeleteShopReview(
   if (!ObjectId.isValid(id)) return false
   await ensureIndexes()
   const now = new Date()
-  const result = await (await getDb()).collection<ShopReviewDoc>(COLLECTION).updateOne(
-    { _id: new ObjectId(id), status: { $ne: 'deleted' } },
-    {
-      $set: {
-        status: 'deleted',
-        title: '',
-        body: '',
-        deletedAt: now,
-        hiddenBy: adminEmail,
-        updatedAt: now,
+  const deleted = await (await getDb())
+    .collection<ShopReviewDoc>(COLLECTION)
+    .findOneAndUpdate(
+      { _id: new ObjectId(id), status: { $ne: 'deleted' } },
+      {
+        $set: {
+          status: 'deleted',
+          title: '',
+          body: '',
+          photos: [],
+          deletedAt: now,
+          hiddenBy: adminEmail,
+          updatedAt: now,
+        },
       },
-    },
-  )
-  return result.modifiedCount === 1
+    )
+  if (!deleted) return false
+  await releaseReviewPhotos(deleted.photos)
+  return true
 }
 
 export const ADMIN_REVIEWS_PAGE_SIZE = 20
@@ -417,7 +458,13 @@ export interface ShopReviewAdminPage {
  */
 export async function listAdminShopReviews(
   status: ShopReviewStatus | null,
-  options: { productId?: string | null; page?: number; pageSize?: number } = {},
+  options: {
+    productId?: string | null
+    page?: number
+    pageSize?: number
+    /** Only reviews that carry at least one uploaded photo. */
+    hasPhotos?: boolean
+  } = {},
 ): Promise<ShopReviewAdminPage> {
   await ensureIndexes()
   const pageSize = Math.min(
@@ -428,6 +475,7 @@ export async function listAdminShopReviews(
   const filter: Record<string, unknown> = {}
   if (status) filter.status = status
   if (options.productId) filter.productId = options.productId
+  if (options.hasPhotos) filter['photos.0'] = { $exists: true }
 
   const collection = (await getDb()).collection<ShopReviewDoc>(COLLECTION)
   const total = await collection.countDocuments(filter)
@@ -445,6 +493,7 @@ export async function listAdminShopReviews(
     rating: doc.rating,
     title: doc.title,
     body: doc.body,
+    photos: doc.photos ?? [],
     status: doc.status,
     userName: doc.userName,
     userImage: doc.userImage,

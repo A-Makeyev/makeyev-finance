@@ -7,6 +7,17 @@
 
 export const SHOP_REVIEW_MAX_TITLE = 80
 export const SHOP_REVIEW_MAX_BODY = 600
+export const SHOP_REVIEW_MAX_PHOTOS = 3
+
+/**
+ * Photos are uploaded first and referenced by their own-app URL, so a review
+ * can never point the storefront at an arbitrary remote image.
+ */
+export const SHOP_REVIEW_PHOTO_PATTERN = /^\/api\/shop\/images\/[a-f0-9]{24}$/
+
+export function isShopReviewPhotoUrl(value: string): boolean {
+  return SHOP_REVIEW_PHOTO_PATTERN.test(value)
+}
 
 /** One published-review aggregate for a design. */
 export interface ShopRatingSummary {
@@ -35,6 +46,8 @@ export interface ShopReviewView {
   rating: number
   title: string
   body: string
+  /** Photo URLs, uploaded before the review was saved. */
+  photos: string[]
   /** ISO dates, because this object crosses the route boundary. */
   createdAt: string
   editedAt: string | null
@@ -56,6 +69,23 @@ export interface ShopReviewInput {
   rating: number
   title?: string
   body?: string
+  photos?: string[]
+}
+
+/**
+ * Half-star units for each of the five star positions: 2 = full, 1 = half,
+ * 0 = empty. The value is clamped to 0-5 and rounded to the nearest half, so an
+ * average of 3.5 draws three full stars and one half star rather than four
+ * full ones. Kept here (not only in the component) so it can be tested.
+ */
+export function shopStarFills(value: number): Array<0 | 1 | 2> {
+  const halves = Number.isFinite(value)
+    ? Math.max(0, Math.min(10, Math.round(value * 2)))
+    : 0
+  return ([1, 2, 3, 4, 5] as const).map((star) => {
+    const units = halves - (star - 1) * 2
+    return Math.max(0, Math.min(2, units)) as 0 | 1 | 2
+  })
 }
 
 /** Empty aggregate used before the first review. */
