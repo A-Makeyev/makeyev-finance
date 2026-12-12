@@ -9,10 +9,15 @@ import {
   parseDiscountLimitInput,
   parseDiscountPercentInput,
 } from '@/features/shop/discount'
+import { isShopSlugFormat } from '@/features/shop/product'
 import { parseMoneyInput } from '@/features/shop/pricing'
 import type { DiscountActionState } from '@/features/shop/adminDiscount'
 import { requireAdminSession } from '../auth/admin'
-import { createShopDiscount, setShopDiscountActive } from './discounts'
+import {
+  createShopDiscount,
+  deleteShopDiscount,
+  setShopDiscountActive,
+} from './discounts'
 
 function text(formData: FormData, key: string): string {
   const value = formData.get(key)
@@ -73,12 +78,28 @@ export async function createDiscountAction(
   const perUserLimit = parseDiscountLimitInput(text(formData, 'perUserLimit'))
   if (!maxRedemptions.ok || !perUserLimit.ok) return state(false, 'invalid_limit')
 
+  // Scope is either "all products" (no restriction) or an explicit list. The
+  // checkbox values come from the browser, so each one is checked against the
+  // slug format and deduplicated here rather than trusted.
+  const scope = text(formData, 'scope')
+  let productIds: string[] | undefined
+  if (scope === 'selected') {
+    const ids = formData
+      .getAll('productIds')
+      .filter((value): value is string => typeof value === 'string' && value !== '')
+    const unique = [...new Set(ids)]
+    if (unique.length === 0 || unique.length > 200) return state(false, 'invalid_products')
+    if (!unique.every(isShopSlugFormat)) return state(false, 'invalid_products')
+    productIds = unique
+  }
+
   try {
     await createShopDiscount({
       code,
       kind,
       value,
       minSubtotalAgorot: minSubtotal.agorot ?? 0,
+      ...(productIds ? { productIds } : {}),
       startsAt: startsAt.date,
       endsAt: endsAt.date,
       maxRedemptions: maxRedemptions.value,
@@ -93,6 +114,30 @@ export async function createDiscountAction(
     }
     console.error(
       `[shop] create discount failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+    )
+    return state(false, 'error')
+  }
+}
+
+/** Deletes a code permanently. The admin check happens here as well. */
+export async function deleteDiscountAction(
+  _previous: DiscountActionState,
+  formData: FormData,
+): Promise<DiscountActionState> {
+  const access = await requireAdminSession()
+  if (!access.ok) return state(false, 'forbidden')
+
+  const id = text(formData, 'id')
+  try {
+    const deleted = await deleteShopDiscount(id)
+    if (!deleted) return state(false, 'not_found')
+    revalidateAdminViews()
+    return state(true, 'deleted')
+  } catch (error) {
+    console.error(
+      `[shop] discount delete failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`,
     )
     return state(false, 'error')
   }

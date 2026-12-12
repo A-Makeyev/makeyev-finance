@@ -3,6 +3,7 @@
 import { useActionState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import {
   deleteAddressAction,
   saveAddressAction,
@@ -206,21 +207,19 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
               </button>
             </form>
           )}
-          <form
+          <ConfirmForm
             action={deleteAction}
-            onSubmit={(event) => {
-              if (!window.confirm(t('shop.addresses.deleteConfirm'))) event.preventDefault()
-            }}
+            confirmTitle={t('shop.addresses.deleteConfirmTitle')}
+            confirmBody={t('shop.addresses.deleteConfirm')}
+            confirmLabel={t('shop.addresses.delete')}
+            cancelLabel={t('shop.addresses.cancel')}
+            buttonClassName={`${SECONDARY_BUTTON_CLASS} text-danger`}
+            buttonContent={t('shop.addresses.delete')}
+            buttonTestId={`profile-address-delete-${address.id}`}
+            dialogTestId={`profile-address-delete-dialog-${address.id}`}
           >
             <input type="hidden" name="id" value={address.id} />
-            <button
-              type="submit"
-              className={`${SECONDARY_BUTTON_CLASS} text-danger`}
-              data-testid={`profile-address-delete-${address.id}`}
-            >
-              {t('shop.addresses.delete')}
-            </button>
-          </form>
+          </ConfirmForm>
         </div>
       </div>
 

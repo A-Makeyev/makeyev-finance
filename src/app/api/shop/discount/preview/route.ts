@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
-import { applyShopDiscount } from '@/features/shop/discount'
+import {
+  applyShopDiscount,
+  shopDiscountEligibleSubtotal,
+} from '@/features/shop/discount'
 import { parseShopOrderRequest, shopSubtotal } from '@/features/shop/order'
 import { getServerSession } from '@/server/auth/session'
 import { clientIp } from '@/server/contact/request'
@@ -60,6 +63,7 @@ export async function POST(request: Request) {
   const lines = input.items.map((item) => {
     const design = known.get(item.productId)
     return {
+      productId: item.productId,
       unitPrice: design?.unitPrice,
       quantity: item.quantity,
     }
@@ -68,9 +72,8 @@ export async function POST(request: Request) {
     return fail(503, 'unavailable')
   }
 
-  const subtotal = shopSubtotal(
-    lines as { unitPrice: number; quantity: number }[],
-  )
+  const priced = lines as { productId: string; unitPrice: number; quantity: number }[]
+  const subtotal = shopSubtotal(priced)
   const doc = await getShopDiscount(input.discountCode).catch(() => null)
   if (!doc) {
     return NextResponse.json(
@@ -78,14 +81,23 @@ export async function POST(request: Request) {
       { status: 409, headers: NO_STORE },
     )
   }
-  const evaluated = evaluateShopDiscount(doc, subtotal)
+  const eligibleSubtotal = shopDiscountEligibleSubtotal(
+    { productIds: doc.productIds ?? undefined },
+    priced,
+  )
+  const evaluated = evaluateShopDiscount(doc, subtotal, new Date(), eligibleSubtotal)
   if (!evaluated.ok) {
     return NextResponse.json(
       { ok: false, error: 'invalid_discount', reason: evaluated.reason },
       { status: 409, headers: NO_STORE },
     )
   }
-  const applied = applyShopDiscount(subtotal, getShopPricing()?.shipping ?? 0, evaluated.rule)
+  const applied = applyShopDiscount(
+    subtotal,
+    getShopPricing()?.shipping ?? 0,
+    evaluated.rule,
+    eligibleSubtotal,
+  )
   if (!applied) {
     return NextResponse.json(
       { ok: false, error: 'invalid_discount', reason: 'invalid' },

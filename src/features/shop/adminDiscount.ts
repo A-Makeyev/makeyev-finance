@@ -8,6 +8,8 @@ export interface AdminDiscountView {
   /** Percent points for a percent code, ILS for a fixed one, 0 for shipping. */
   value: number
   minSubtotal: number | null
+  /** Assigned product slugs, or null when the code applies to every product. */
+  productIds: string[] | null
   /** Date input values (YYYY-MM-DD), or ''. */
   startsAt: string
   endsAt: string

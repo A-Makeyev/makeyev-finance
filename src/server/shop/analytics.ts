@@ -77,6 +77,9 @@ export interface ShopAnalyticsSummary {
   since: string
   until: string
   totals: Record<ShopAnalyticsEvent | 'purchase', number>
+  /** One row per day of the window, oldest first, so a chart can draw a line
+   * per event over time. Days with no activity stay in the list as zeros. */
+  daily: Array<{ day: string } & Record<ShopAnalyticsEvent | 'purchase', number>>
   topDesigns: Array<{ productId: string; views: number; addToBag: number }>
 }
 
@@ -127,9 +130,18 @@ export async function getShopAnalyticsSummary(
     purchase: 0,
   }
   const designs = new Map<string, { views: number; addToBag: number }>()
+  const daily = new Map<string, { day: string } & ShopAnalyticsSummary['daily'][number]>()
+  for (let day = since; day <= until; ) {
+    daily.set(day, { day, product_view: 0, add_to_bag: 0, checkout_start: 0, purchase: 0 })
+    const next = new Date(`${day}T00:00:00Z`)
+    next.setUTCDate(next.getUTCDate() + 1)
+    day = next.toISOString().slice(0, 10)
+  }
 
   for (const row of rows) {
     totals[row.event] += row.count
+    const bucket = daily.get(row.day)
+    if (bucket) bucket[row.event] += row.count
     if (row.event !== 'product_view' && row.event !== 'add_to_bag') continue
     if (!row.productId) continue
     const current = designs.get(row.productId) ?? { views: 0, addToBag: 0 }
@@ -148,7 +160,7 @@ export async function getShopAnalyticsSummary(
     )
     .slice(0, 5)
 
-  return { days: resolvedDays, since, until, totals, topDesigns }
+  return { days: resolvedDays, since, until, totals, daily: [...daily.values()], topDesigns }
 }
 
 /** Adds one to today's counter for an event and design. */

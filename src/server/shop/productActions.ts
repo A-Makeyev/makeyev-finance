@@ -6,6 +6,7 @@ import {
   MAX_PRODUCT_PHOTOS,
   isShopBadge,
   isShopColour,
+  isShopColourHex,
   isShopSlugFormat,
   isShopTheme,
 } from '@/features/shop/product'
@@ -17,11 +18,13 @@ import {
 } from '@/features/shop/pricing'
 import { requireAdminSession } from '../auth/admin'
 import { getShopPricing } from './config'
+import { syncProductDiscounts } from './discounts'
 import { deleteShopImage, saveShopImage } from './images'
 import {
   createProduct,
   getProductDoc,
   setProductActive,
+  setProductDeleted,
   updateProduct,
   type ShopProductInput,
 } from './products'
@@ -49,6 +52,13 @@ function parseFields(formData: FormData): Parsed {
 
   const colour = formData.get('colour')
   if (!isShopColour(colour)) return { ok: false, message: 'invalid_colour' }
+
+  // The colour picker is optional; when sent it must be a plain hex, so a
+  // pasted script or an arbitrary CSS value can never reach the storefront.
+  const rawColourHex = text(formData, 'colourHex')
+  if (rawColourHex !== '' && !isShopColourHex(rawColourHex)) {
+    return { ok: false, message: 'invalid_colour' }
+  }
 
   const theme = text(formData, 'newTheme') || text(formData, 'theme')
   if (!isShopTheme(theme)) return { ok: false, message: 'invalid_theme' }
@@ -96,6 +106,7 @@ function parseFields(formData: FormData): Parsed {
       slug: text(formData, 'slug'),
       name,
       colour,
+      colourHex: rawColourHex === '' ? null : rawColourHex.toLowerCase(),
       theme,
       badge,
       description: { he: descriptionHe, en: descriptionEn },
@@ -108,6 +119,18 @@ function parseFields(formData: FormData): Parsed {
 
 function state(ok: boolean, message: string): ProductActionState {
   return { ok, message }
+}
+
+/**
+ * Coupon ids ticked in the product form. Only a 24-character hex id can reach
+ * the database write, and duplicates collapse, so the browser cannot turn a
+ * checkbox value into an arbitrary query.
+ */
+function selectedCouponIds(formData: FormData): string[] {
+  const ids = formData
+    .getAll('couponIds')
+    .filter((value): value is string => typeof value === 'string' && /^[a-f0-9]{24}$/i.test(value))
+  return [...new Set(ids)]
 }
 
 function revalidateCatalogue(): void {
@@ -182,6 +205,15 @@ export async function createProductAction(
 
   try {
     await createProduct({ ...parsed.input, slug, gallery: gallery.gallery })
+    // Coupon scoping is a secondary write: a failure here must not report the
+    // already-created product as failed, so it is logged and the product stands.
+    await syncProductDiscounts(slug, selectedCouponIds(formData)).catch((error: unknown) => {
+      console.error(
+        `[shop] syncing coupons for ${slug} failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      )
+    })
     revalidateCatalogue()
     revalidatePath(`/shop/products/${slug}`)
     revalidatePath(`/en/shop/products/${slug}`)
@@ -219,6 +251,7 @@ export async function updateProductAction(
     await updateProduct(slug, {
       name: parsed.input.name,
       colour: parsed.input.colour,
+      colourHex: parsed.input.colourHex,
       theme: parsed.input.theme,
       badge: parsed.input.badge,
       description: parsed.input.description,
@@ -226,6 +259,13 @@ export async function updateProductAction(
       priceAgorot: parsed.input.priceAgorot,
       salePriceAgorot: parsed.input.salePriceAgorot,
       saleEndsAt: parsed.input.saleEndsAt,
+    })
+    await syncProductDiscounts(slug, selectedCouponIds(formData)).catch((error: unknown) => {
+      console.error(
+        `[shop] syncing coupons for ${slug} failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      )
     })
     // A removed photo is only deleted once the product no longer references it;
     // a failed edit above leaves the bytes alone.
@@ -273,6 +313,37 @@ export async function setProductActiveAction(
   } catch (error) {
     console.error(
       `[shop] product status failed: ${error instanceof Error ? error.message : 'unknown error'}`,
+    )
+    return state(false, 'error')
+  }
+}
+
+/**
+ * Moves a design to the trash, or restores it. Trashing unpublishes it from the
+ * shop immediately but keeps the row and photos for the retention window; the
+ * admin list purges anything older on its next read.
+ */
+export async function setProductDeletedAction(
+  _previous: ProductActionState,
+  formData: FormData,
+): Promise<ProductActionState> {
+  const access = await requireAdminSession()
+  if (!access.ok) return state(false, 'forbidden')
+
+  const slug = text(formData, 'slug')
+  const deleted = formData.get('deleted') === 'true'
+  if (!isShopSlugFormat(slug)) return state(false, 'invalid_slug')
+
+  try {
+    const updated = await setProductDeleted(slug, deleted)
+    if (!updated) return state(false, 'not_found')
+    revalidateCatalogue()
+    revalidatePath(`/shop/products/${slug}`)
+    revalidatePath(`/en/shop/products/${slug}`)
+    return state(true, deleted ? 'deleted' : 'undeleted')
+  } catch (error) {
+    console.error(
+      `[shop] product trash failed: ${error instanceof Error ? error.message : 'unknown error'}`,
     )
     return state(false, 'error')
   }

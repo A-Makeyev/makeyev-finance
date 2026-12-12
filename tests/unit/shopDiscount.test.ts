@@ -5,6 +5,8 @@ import {
   parseDiscountDateInput,
   parseDiscountLimitInput,
   parseDiscountPercentInput,
+  shopDiscountCoversProduct,
+  shopDiscountEligibleSubtotal,
   shopDiscountFailure,
   type ShopDiscountRule,
 } from '@/features/shop/discount'
@@ -136,6 +138,67 @@ describe('shopDiscountFailure', () => {
     expect(shopDiscountFailure(rule({ value: 0 }), 129, now)).toBe('invalid')
     expect(shopDiscountFailure(rule({ kind: 'fixed', value: 0 }), 129, now)).toBe('invalid')
     expect(shopDiscountFailure(rule({ minSubtotalAgorot: -1 }), 129, now)).toBe('invalid')
+  })
+})
+
+describe('scoped codes', () => {
+  const lines = [
+    { productId: 'bull-run-shirt', unitPrice: 129, quantity: 2 },
+    { productId: 'bear-market-shirt', unitPrice: 99, quantity: 1 },
+  ]
+
+  it('treats an absent list as every product and an empty list as none', () => {
+    expect(shopDiscountCoversProduct({}, 'bull-run-shirt')).toBe(true)
+    expect(shopDiscountCoversProduct({ productIds: [] }, 'bull-run-shirt')).toBe(false)
+    expect(
+      shopDiscountCoversProduct({ productIds: ['bull-run-shirt'] }, 'bull-run-shirt'),
+    ).toBe(true)
+    expect(
+      shopDiscountCoversProduct({ productIds: ['bull-run-shirt'] }, 'bear-market-shirt'),
+    ).toBe(false)
+  })
+
+  it('sums only assigned lines', () => {
+    expect(
+      shopDiscountEligibleSubtotal({ productIds: ['bull-run-shirt'] }, lines),
+    ).toBe(258)
+    expect(shopDiscountEligibleSubtotal({}, lines)).toBe(357)
+    expect(shopDiscountEligibleSubtotal({ productIds: [] }, lines)).toBe(0)
+  })
+
+  it('discounts only the eligible part of the cart', () => {
+    // 10% of 258, not of the 357 subtotal.
+    expect(applyShopDiscount(357, 25, percent(10), 258)).toEqual({
+      subtotal: 357,
+      discount: 25.8,
+      shipping: 25,
+      total: 356.2,
+    })
+    // A fixed code is capped at the eligible amount, not the whole cart.
+    expect(
+      applyShopDiscount(357, 0, { kind: 'fixed', value: 30000, minSubtotalAgorot: 0 }, 258),
+    ).toEqual({ subtotal: 357, discount: 258, shipping: 0, total: 99 })
+  })
+
+  it('refuses a scoped code that matches nothing in the cart', () => {
+    expect(
+      shopDiscountFailure(
+        rule({ productIds: ['another-design'] }),
+        357,
+        now,
+        shopDiscountEligibleSubtotal({ productIds: ['another-design'] }, lines),
+      ),
+    ).toBe('not_applicable')
+    expect(shopDiscountFailure(rule({ productIds: [] }), 357, now, 0)).toBe('not_applicable')
+  })
+
+  it('checks the minimum against eligible lines for a scoped code', () => {
+    expect(
+      shopDiscountFailure(rule({ productIds: ['bull-run-shirt'], minSubtotalAgorot: 25800 }), 357, now, 258),
+    ).toBeNull()
+    expect(
+      shopDiscountFailure(rule({ productIds: ['bull-run-shirt'], minSubtotalAgorot: 30000 }), 357, now, 258),
+    ).toBe('min_subtotal')
   })
 })
 

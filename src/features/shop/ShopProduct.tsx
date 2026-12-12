@@ -36,7 +36,13 @@ import { PayPalMark } from './PayPalMark'
 import { ShareButton } from './ShareButton'
 import { SizeGuide } from './SizeGuide'
 import { authClient } from '@/lib/auth-client'
-import { addToCart, openShopBag, toggleWishlist, useShopState } from './cartStore'
+import {
+  addToCart,
+  openShopBag,
+  recordProductView,
+  toggleWishlist,
+  useShopState,
+} from './cartStore'
 import { persistWishlistToggle } from './wishlistApi'
 import { useShopDesigns } from './ShopCatalogContext'
 
@@ -100,6 +106,7 @@ export function ShopProduct({
 
   useEffect(() => {
     trackShopEvent('product_view', design.slug)
+    recordProductView(design.slug)
   }, [design.slug])
 
   function chooseSize(next: ShopSize) {
@@ -232,7 +239,10 @@ export function ShopProduct({
                 <span
                   aria-hidden
                   className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[var(--shop-swatch-ring)]"
-                  style={{ backgroundColor: SHOP_COLOUR_SWATCH[design.colour] }}
+                  style={{
+                    backgroundColor:
+                      design.colourHex ?? SHOP_COLOUR_SWATCH[design.colour],
+                  }}
                 />
                 {t(`shop.colours.${design.colour}`)}
               </span>

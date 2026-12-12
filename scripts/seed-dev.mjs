@@ -31,6 +31,7 @@
 import { MongoClient, ObjectId } from 'mongodb'
 import { hashPassword, verifyPassword } from 'better-auth/crypto'
 import { planShopDemoReviews } from './shop-demo-reviews.mjs'
+import { planShopDemoSales } from './shop-demo-sales.mjs'
 
 // npm does not load .env; Node does it natively (existing env vars still win,
 // so `SEED_PASSWORD=... npm run seed` keeps overriding).
@@ -236,8 +237,51 @@ async function seedShopDemo(db) {
     }
   }
 
+  // Paid orders and their counters, so the admin dashboard, the funnel and
+  // the "sold nothing yet" panel have real rows to read instead of zeros.
+  // Inserted only into an order-free database: real dev orders must never be
+  // mixed with sample ones.
+  let seededOrders = 0
+  const orders = db.collection('shop_orders')
+  if ((await orders.estimatedDocumentCount()) === 0) {
+    const fallbackAgorot = Math.round((Number(process.env.SHOP_PRODUCT_PRICE_ILS) || 129) * 100)
+    const sales = planShopDemoSales(
+      products.map((product) => ({
+        slug: product.slug,
+        name: product.name,
+        price:
+          (typeof product.salePriceAgorot === 'number'
+            ? product.salePriceAgorot
+            : typeof product.priceAgorot === 'number'
+              ? product.priceAgorot
+              : fallbackAgorot) / 100,
+      })),
+      { shipping: Number(process.env.SHOP_SHIPPING_ILS ?? 19) },
+    )
+    if (sales.orders.length > 0) {
+      await orders.insertMany(sales.orders, { ordered: false })
+      const counters = db.collection('shop_analytics_daily')
+      for (const row of sales.counters) {
+        await counters.updateOne(
+          { day: row.day, event: row.event, productId: row.productId },
+          { $inc: { count: row.count }, $setOnInsert: { createdAt: new Date() } },
+          { upsert: true },
+        )
+      }
+      const purchases = db.collection('shop_analytics_purchases')
+      for (const row of sales.purchases) {
+        await purchases.updateOne(
+          { referenceId: row.referenceId },
+          { $setOnInsert: { day: row.day, at: row.at } },
+          { upsert: true },
+        )
+      }
+      seededOrders = sales.orders.length
+    }
+  }
+
   console.log(
-    `[seed] shop demo: ${discounted} product sale(s), ${reviews} new review(s) (${planned.length} planned).`,
+    `[seed] shop demo: ${discounted} product sale(s), ${reviews} new review(s) (${planned.length} planned), ${seededOrders} demo order(s).`,
   )
 }
 

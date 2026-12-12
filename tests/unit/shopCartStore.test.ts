@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addToCart,
   hydrateShopState,
+  recordProductView,
   resetShopStateForTests,
 } from '@/features/shop/cartStore'
 import { MAX_CART_QUANTITY, MAX_SHOP_QUANTITY, SHOP_DESIGNS } from '@/features/shop/product'
@@ -62,6 +63,44 @@ describe('addToCart caps', () => {
       ok: false,
       reason: 'cart_full',
     })
+  })
+})
+
+describe('recently viewed', () => {
+  it('keeps the newest view first and moves a repeated view to the front', () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => store.set(key, value),
+      },
+      addEventListener: () => undefined,
+    })
+    hydrateShopState()
+
+    recordProductView('bulls')
+    recordProductView('bets')
+    recordProductView('bulls')
+
+    const saved = JSON.parse(store.get('shop_state_v1') ?? '{}') as { viewed?: string[] }
+    expect(saved.viewed).toEqual(['bulls', 'bets'])
+  })
+
+  it('ignores a slug that is not in the expected format', () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => store.set(key, value),
+      },
+      addEventListener: () => undefined,
+    })
+    hydrateShopState()
+
+    recordProductView('Not A Slug!')
+
+    const saved = JSON.parse(store.get('shop_state_v1') ?? '{}') as { viewed?: string[] }
+    expect(saved.viewed).toBeUndefined()
   })
 })
 

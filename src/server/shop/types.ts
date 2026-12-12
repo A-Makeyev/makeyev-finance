@@ -61,6 +61,11 @@ export interface ShopDiscountDoc {
   value: number
   /** Minimum subtotal in agorot; 0 means none. */
   minSubtotalAgorot: number
+  /**
+   * Product slugs the code applies to. Absent means every product; an empty
+   * list means no product (a code with nothing assigned).
+   */
+  productIds?: string[] | null
   startsAt: Date | null
   endsAt: Date | null
   /** Total reservations allowed; null means no limit. */

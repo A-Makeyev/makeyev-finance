@@ -16,6 +16,7 @@ export type CheckoutDiscountReason =
   | 'not_started'
   | 'expired'
   | 'min_subtotal'
+  | 'not_applicable'
   | 'exhausted'
   | 'per_user_limit'
   | 'invalid'
@@ -32,6 +33,7 @@ const DISCOUNT_REASONS: readonly CheckoutDiscountReason[] = [
   'not_started',
   'expired',
   'min_subtotal',
+  'not_applicable',
   'exhausted',
   'per_user_limit',
   'invalid',

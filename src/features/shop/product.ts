@@ -102,6 +102,11 @@ export function isShopColour(value: unknown): value is ShopColour {
   return typeof value === 'string' && (SHOP_COLOURS as readonly string[]).includes(value)
 }
 
+/** A custom shirt colour, stored as a plain `#rrggbb` hex. */
+export function isShopColourHex(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
+}
+
 /**
  * Swatch colours for the filter chips and card meta. Approximations of the
  * photographed blanks, not a source of truth: the photo is what the buyer
@@ -222,6 +227,11 @@ export interface ShopDesign {
   gallery: ShopGallery
   /** Shirt colour, used by the catalogue filter. */
   colour: ShopColour
+  /**
+   * Optional exact swatch the admin picked for this design. When absent the
+   * preset swatch for `colour` is shown, so older rows keep working.
+   */
+  colourHex?: string | null
   /** Print series, used by the catalogue filter. */
   theme: ShopTheme
   badge?: ShopBadge

@@ -53,32 +53,33 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
 
   return (
     <section
-      className="rounded-lg border border-line-soft bg-surface-page/70 p-3"
+      className="rounded-lg border border-line-soft bg-surface-page/70 p-4"
       data-testid="admin-stock"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-sm font-semibold text-ink">{t('shop.admin.stock.title')}</h2>
-        <span className="text-[11px] text-ink-muted">{t('shop.admin.stock.shared')}</span>
+        <h2 className="text-base font-semibold text-ink">{t('shop.admin.stock.title')}</h2>
       </div>
 
       {stock === null ? (
-        <p className="mt-2 text-xs text-ink-muted" data-testid="admin-stock-unavailable">
+        <p className="mt-2 text-sm text-ink-muted" data-testid="admin-stock-unavailable">
           {t('shop.admin.stock.unavailable')}
         </p>
       ) : (
         <>
           {low.length > 0 && (
-            <p className="mt-1.5 text-xs font-medium text-danger" data-testid="admin-stock-low-summary">
+            <p className="mt-1.5 text-sm font-medium text-danger" data-testid="admin-stock-low-summary">
               {t('shop.admin.stock.lowSummary', { sizes: low.join(', ') })}
             </p>
           )}
-          <ul className="mt-2 flex flex-wrap gap-1.5">
+          {/* Equal-width columns, so S and XXL do not read as different
+              sizes of control. */}
+          <ul className="mt-2 grid grid-cols-5 gap-1.5">
             {SHOP_SIZES.map((option) => {
               const isLow = low.includes(option)
               return (
                 <li
                   key={option}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] ${
+                  className={`flex min-w-0 items-center justify-center gap-1.5 rounded-md border px-1.5 py-2 text-base tabular-nums ${
                     isLow ? 'border-danger/40 text-danger' : 'border-line-soft text-ink-muted'
                   }`}
                   data-testid={`admin-stock-${option}`}
@@ -90,13 +91,14 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
             })}
           </ul>
           <div className="mt-2 flex flex-wrap items-end gap-2">
-            <label className="text-[11px] text-ink-muted">
+            <label className="w-28 text-sm text-ink-muted">
               <span className="mb-0.5 block">{t('shop.admin.stock.size')}</span>
               <AppSelect
                 value={size}
                 onChange={(next) => setSize(next as ShopSize)}
                 testId="admin-stock-size"
                 ariaLabel={t('shop.admin.stock.size')}
+                className="h-11 py-0 text-base"
               >
                 {SHOP_SIZES.map((option) => (
                   <option key={option} value={option}>
@@ -105,7 +107,7 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
                 ))}
               </AppSelect>
             </label>
-            <label className="text-[11px] text-ink-muted">
+            <label className="w-28 text-sm text-ink-muted">
               <span className="mb-0.5 block">{t('shop.admin.stock.addLabel')}</span>
               <input
                 type="number"
@@ -119,7 +121,7 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
                     add()
                   }
                 }}
-                className="w-16 rounded-md border border-line-strong bg-surface-card px-2 py-1 text-sm text-ink"
+                className="h-11 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-0 text-base text-ink"
                 data-testid="admin-stock-input"
               />
             </label>
@@ -127,14 +129,14 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
               type="button"
               onClick={add}
               disabled={pending}
-              className="rounded-md border border-line-strong bg-surface-raised px-2.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
+              className="h-11 w-32 shrink-0 rounded-lg border border-line-strong bg-surface-raised text-base font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
               data-testid="admin-stock-add"
             >
               {pending ? '...' : t('shop.admin.stock.add')}
             </button>
           </div>
           {error !== '' && (
-            <p className="mt-1.5 text-xs font-medium text-danger" role="status">
+            <p className="mt-1.5 text-sm font-medium text-danger" role="status">
               {error}
             </p>
           )}

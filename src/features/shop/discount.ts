@@ -20,6 +20,40 @@ export interface ShopDiscountRule {
   value: number
   /** The subtotal the code requires, in agorot. 0 means no minimum. */
   minSubtotalAgorot: number
+  /**
+   * Product slugs the code applies to. Absent means every product; an empty
+   * list means no product at all, which the admin sees as a code that applies
+   * to nothing. The discount and the minimum-spend check only count eligible
+   * lines.
+   */
+  productIds?: readonly string[]
+}
+
+/** True when the code may be used on this product. */
+export function shopDiscountCoversProduct(
+  rule: Pick<ShopDiscountRule, 'productIds'>,
+  productId: string,
+): boolean {
+  const ids = rule.productIds
+  return ids === undefined || ids.includes(productId)
+}
+
+/**
+ * The subtotal the code may discount: only the lines for assigned products,
+ * or every line when the code is not scoped. Money stays in ILS here because
+ * the caller already prices its lines in ILS.
+ */
+export function shopDiscountEligibleSubtotal(
+  rule: Pick<ShopDiscountRule, 'productIds'>,
+  lines: ReadonlyArray<{ productId: string; unitPrice: number; quantity: number }>,
+): number {
+  return lines.reduce(
+    (sum, line) =>
+      shopDiscountCoversProduct(rule, line.productId)
+        ? sum + line.unitPrice * line.quantity
+        : sum,
+    0,
+  )
 }
 
 export interface ShopDiscountTotals {
@@ -39,6 +73,7 @@ export type ShopDiscountFailure =
   | 'not_started'
   | 'expired'
   | 'min_subtotal'
+  | 'not_applicable'
   | 'invalid'
 
 export function isShopDiscountKind(value: unknown): value is ShopDiscountKind {
@@ -102,6 +137,7 @@ export function shopDiscountFailure(
   },
   subtotal: number,
   now: Date = new Date(),
+  eligibleSubtotal: number = subtotal,
 ): ShopDiscountFailure | null {
   if (!rule.active) return 'inactive'
   if (rule.startsAt && rule.startsAt.getTime() > now.getTime()) return 'not_started'
@@ -115,8 +151,17 @@ export function shopDiscountFailure(
   if (rule.kind === 'free_shipping' && rule.value !== 0) return 'invalid'
 
   if (!Number.isFinite(rule.minSubtotalAgorot) || rule.minSubtotalAgorot < 0) return 'invalid'
+
+  // A scoped code needs at least one eligible line. Without this a cart of
+  // unrelated products would pass the minimum check and get a discount on
+  // nothing. An absent list means every product; an empty list means none.
+  const scoped = rule.productIds !== undefined
+  const eligibleAgorot = Math.round(eligibleSubtotal * 100)
+  if (scoped && (!Number.isFinite(eligibleAgorot) || eligibleAgorot <= 0)) {
+    return 'not_applicable'
+  }
   if (rule.minSubtotalAgorot > 0) {
-    const subtotalAgorot = Math.round(subtotal * 100)
+    const subtotalAgorot = scoped ? eligibleAgorot : Math.round(subtotal * 100)
     if (!Number.isFinite(subtotalAgorot) || subtotalAgorot < rule.minSubtotalAgorot) {
       return 'min_subtotal'
     }
@@ -127,21 +172,28 @@ export function shopDiscountFailure(
 /**
  * Applies a valid rule to a priced cart. Returns null for an invalid amount or
  * rule, so a caller cannot display or charge a nonsense total. The discount is
- * capped at the subtotal, which keeps every result non-negative.
+ * capped at the eligible subtotal (and so at the cart subtotal), which keeps
+ * every result non-negative. A scoped code only discounts the lines for the
+ * products it is assigned to; the rest of the cart still pays full price.
  */
 export function applyShopDiscount(
   subtotal: number,
   shipping: number,
   rule: ShopDiscountRule,
+  eligibleSubtotal: number = subtotal,
 ): ShopDiscountTotals | null {
   const subtotalAgorot = Math.round(subtotal * 100)
+  const eligibleAgorot = Math.round(eligibleSubtotal * 100)
   const shippingAgorot = Math.round(shipping * 100)
   if (
     !Number.isFinite(subtotal) ||
+    !Number.isFinite(eligibleSubtotal) ||
     !Number.isFinite(shipping) ||
     subtotal < 0 ||
+    eligibleSubtotal < 0 ||
     shipping < 0 ||
     !Number.isInteger(subtotalAgorot) ||
+    !Number.isInteger(eligibleAgorot) ||
     !Number.isInteger(shippingAgorot)
   ) {
     return null
@@ -153,16 +205,16 @@ export function applyShopDiscount(
 
   if (rule.kind === 'percent') {
     if (!Number.isInteger(rule.value) || rule.value < 1 || rule.value > 100) return null
-    discountAgorot = Math.round((subtotalAgorot * rule.value) / 100)
+    discountAgorot = Math.round((Math.min(eligibleAgorot, subtotalAgorot) * rule.value) / 100)
   } else if (rule.kind === 'fixed') {
     if (!Number.isInteger(rule.value) || rule.value <= 0) return null
-    discountAgorot = rule.value
+    discountAgorot = Math.min(rule.value, eligibleAgorot)
   } else {
     if (rule.value !== 0) return null
     chargedShippingAgorot = 0
   }
 
-  discountAgorot = Math.min(discountAgorot, subtotalAgorot)
+  discountAgorot = Math.min(discountAgorot, eligibleAgorot, subtotalAgorot)
   const totalAgorot = subtotalAgorot - discountAgorot + chargedShippingAgorot
   if (totalAgorot < 0) return null
 

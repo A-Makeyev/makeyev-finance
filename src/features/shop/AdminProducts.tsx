@@ -1,12 +1,14 @@
 'use client'
 
 import { useActionState, useCallback, useEffect, useRef, useState } from 'react'
-import { FaArchive, FaSpinner, FaTrash } from 'react-icons/fa'
+import { FaArchive, FaCalendarAlt, FaSpinner, FaTrash, FaUndo } from 'react-icons/fa'
+import { FiChevronDown } from 'react-icons/fi'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import { AppModal } from '@/components/ui/AppModal'
+import { ConfirmDialog, ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { AdminStock } from './AdminStock'
@@ -14,6 +16,7 @@ import {
   MAX_PRODUCT_PHOTOS,
   MAX_SHOP_THEME_LENGTH,
   SHOP_COLOURS,
+  SHOP_COLOUR_SWATCH,
   lowStockSizes,
   pickPopularShopHero,
   pickShopHero,
@@ -30,22 +33,24 @@ import type { ShopRatingSummary } from './reviews'
 import { ShopStars } from './ShopReviews'
 import {
   EMPTY_PRODUCT_ACTION_STATE,
+  type AdminCouponOption,
   type AdminProductView,
   type ProductActionState,
 } from './adminProduct'
 import {
   createProductAction,
   setProductActiveAction,
+  setProductDeletedAction,
   updateProductAction,
 } from '@/server/shop/productActions'
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted'
-const LABEL_CLASS = 'block text-xs font-medium text-ink-muted'
+  'w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-base text-ink placeholder:text-ink-muted'
+const LABEL_CLASS = 'block text-base font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
-  'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-base font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SMALL_BUTTON_CLASS =
-  'inline-flex shrink-0 items-center justify-center rounded-lg border border-line-strong px-2.5 py-1 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft'
+  'inline-flex h-12 shrink-0 items-center justify-center rounded-lg border border-line-strong bg-surface-card px-5 text-xl font-semibold text-ink transition-colors hover:bg-surface-soft'
 /** Six per page: two rows of the three-column grid, three of the two-column one. */
 const ADMIN_PAGE_SIZE = 6
 
@@ -100,47 +105,106 @@ function ProductFields({
   mode,
   stock,
   themeOptions,
+  coupons,
   onDirty,
 }: {
   product?: AdminProductView
   mode: 'create' | 'edit'
   stock: Record<ShopSize, number> | null
   themeOptions: readonly ShopTheme[]
+  coupons: AdminCouponOption[]
   /** Called from the edit modal when a photo is removed locally. */
   onDirty?: () => void
 }) {
   const { t, i18n } = useTranslation()
   const themeLabel = useThemeLabel()
   const [removedPhotos, setRemovedPhotos] = useState<string[]>([])
+  const [pendingPhoto, setPendingPhoto] = useState<string | null>(null)
+  const [colour, setColour] = useState<ShopColour>(product?.colour ?? 'black')
+  const [colourHex, setColourHex] = useState(
+    product?.colourHex ?? SHOP_COLOUR_SWATCH[product?.colour ?? 'black'],
+  )
   const selectedTheme = product?.theme ?? 'slogans'
   const themeChoices = themeOptions.includes(selectedTheme)
     ? themeOptions
     : [selectedTheme, ...themeOptions]
 
-  function requestRemovePhoto(photo: string) {
-    if (!window.confirm(t('shop.admin.products.removePhotoConfirm'))) return
-    setRemovedPhotos((current) => (current.includes(photo) ? current : [...current, photo]))
+  function confirmRemovePhoto() {
+    if (!pendingPhoto) return
+    setRemovedPhotos((current) =>
+      current.includes(pendingPhoto) ? current : [...current, pendingPhoto],
+    )
+    setPendingPhoto(null)
     onDirty?.()
   }
+
+  /** True when the coupon already covers this design on its own. */
+  const couponCovers = (coupon: AdminCouponOption) =>
+    product !== undefined &&
+    (coupon.productIds === null || coupon.productIds.includes(product.slug))
 
   return (
     // One direction for the whole form: Hebrew renders every input RTL (the
     // slug and the date picker included) and English renders them LTR.
     <div className="grid gap-4" dir={i18n.dir()}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <label className={LABEL_CLASS}>
+      <div className="flex flex-wrap items-start gap-3">
+        {/* One round swatch per shirt colour, picked like a button, plus the
+            exact hex next to it. The hidden input carries the value, so the
+            form posts the same field it always did. */}
+        <div className={`${LABEL_CLASS} shrink-0`}>
           <span className="mb-1 block">{t('shop.admin.products.colour')}</span>
-          <AppSelect name="colour" defaultValue={product?.colour ?? 'black'}>
-            {SHOP_COLOURS.map((colour: ShopColour) => (
-              <option key={colour} value={colour}>
-                {t(`shop.colours.${colour}`)}
-              </option>
+          <input type="hidden" name="colour" value={colour} />
+          <div className="flex h-9 items-center gap-2">
+            {SHOP_COLOURS.map((option: ShopColour) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => {
+                  setColour(option)
+                  setColourHex(SHOP_COLOUR_SWATCH[option])
+                }}
+                aria-pressed={colour === option}
+                aria-label={t(`shop.colours.${option}`)}
+                title={t(`shop.colours.${option}`)}
+                data-testid={`admin-product-colour-${option}`}
+                className={`h-7 w-7 shrink-0 rounded-full border border-line-strong transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card ${
+                  colour === option ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface-card' : ''
+                }`}
+                style={{ backgroundColor: SHOP_COLOUR_SWATCH[option] }}
+              />
             ))}
-          </AppSelect>
-        </label>
-        <label className={LABEL_CLASS}>
+          </div>
+        </div>
+        <div className={`${LABEL_CLASS} w-28 shrink-0`}>
+          <span className="mb-1 block">{t('shop.admin.products.colourHex')}</span>
+          {/* The native picker sits invisibly over the pill, so the whole pill
+              is the click target and the field reads as a button, not an
+              input box. The value still posts as `colourHex`. */}
+          <span className="relative block h-9">
+            <input
+              type="color"
+              name="colourHex"
+              value={colourHex}
+              onChange={(event) => setColourHex(event.target.value)}
+              aria-label={t('shop.admin.products.colourHex')}
+              className="peer absolute inset-0 z-10 h-full w-full cursor-pointer rounded-lg opacity-0"
+              data-testid="admin-product-colour-hex"
+            />
+            <span className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface-soft text-xs font-semibold text-ink peer-focus-visible:ring-2 peer-focus-visible:ring-ink peer-focus-visible:ring-offset-2">
+              <span
+                aria-hidden
+                className="h-3 w-3 shrink-0 rounded-full border border-line-strong"
+                style={{ backgroundColor: colourHex }}
+              />
+              <span className="font-mono text-xs uppercase" dir="ltr">
+                {colourHex}
+              </span>
+            </span>
+          </span>
+        </div>
+        <label className={`${LABEL_CLASS} min-w-40 flex-1`}>
           <span className="mb-1 block">{t('shop.admin.products.theme')}</span>
-          <AppSelect name="theme" defaultValue={selectedTheme}>
+          <AppSelect name="theme" defaultValue={selectedTheme} className="h-10 py-0">
             {themeChoices.map((theme) => (
               <option key={theme} value={theme}>
                 {themeLabel(theme)}
@@ -148,21 +212,21 @@ function ProductFields({
             ))}
           </AppSelect>
         </label>
-        <label className={LABEL_CLASS}>
+        <label className={`${LABEL_CLASS} min-w-40 flex-1`}>
           <span className="mb-1 block">{t('shop.admin.products.newTheme')}</span>
           <input
             name="newTheme"
             maxLength={MAX_SHOP_THEME_LENGTH}
             placeholder={t('shop.admin.products.newThemeHint')}
-            className={INPUT_CLASS}
+            className={`${INPUT_CLASS} h-10 py-0`}
             data-testid="admin-product-new-theme"
           />
         </label>
       </div>
 
-      {/* Name first, slug directly below it: the slug is derived from the
-          name, so the two read as one field pair rather than a row. */}
-      <div className="grid gap-3">
+      {/* Name and slug side by side: the slug is derived from the name, so they
+          read as one field pair. */}
+      <div className="grid gap-3 sm:grid-cols-2">
         <label className={LABEL_CLASS}>
           <span className="mb-1 block">{t('shop.admin.products.name')}</span>
           <input
@@ -221,14 +285,24 @@ function ProductFields({
         </label>
         <label className={LABEL_CLASS}>
           <span className="mb-1 block">{t('shop.admin.products.saleEndsAt')}</span>
-          <input
-            type="date"
-            name="saleEndsAt"
-            dir={i18n.dir()}
-            defaultValue={product?.saleEndsAt ?? ''}
-            className={INPUT_CLASS}
-            data-testid="admin-product-sale-end"
-          />
+          {/* The native picker icon always sits at the end, which put it on the
+              left in Hebrew. Hide it and place our own at the inline end, so
+              the icon follows the reading direction and the date stays at the
+              inline start (right in Hebrew). */}
+          <span className="relative block">
+            <input
+              type="date"
+              name="saleEndsAt"
+              dir={i18n.dir()}
+              defaultValue={product?.saleEndsAt ?? ''}
+              className={`${INPUT_CLASS} admin-date-input pe-9 text-start`}
+              data-testid="admin-product-sale-end"
+            />
+            <FaCalendarAlt
+              className="pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+              aria-hidden
+            />
+          </span>
         </label>
       </div>
 
@@ -259,9 +333,73 @@ function ProductFields({
         </label>
       </div>
 
-      {/* Stock sits right before the photos and shares its own compact controls
-          rather than a form per size, so it no longer takes a whole panel. */}
-      <AdminStock stock={stock} />
+      {/* Stock is edited on an existing product only: the add form has no
+          product to attach it to. The counts themselves are shared by every
+          design (one blank shirt), which is why this panel has no product picker. */}
+      {mode === 'edit' && <AdminStock stock={stock} />}
+
+      {/* Coupon assignment: the checkbox list is the product side of each
+          coupon's scope. An all-products coupon is always on for every design,
+          so it is shown checked and disabled; a scoped one can be attached or
+          detached here. */}
+      <div className="rounded-lg border border-line-soft bg-surface-page/60 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className={`${LABEL_CLASS} font-semibold text-ink`}>
+            {t('shop.admin.products.couponsTitle')}
+          </p>
+          {/* Making a coupon is its own page, so the product side gets a
+              direct way there instead of a dead end of checkboxes. */}
+          <Link
+            to={`${i18n.language.startsWith('en') ? '/en' : ''}/admin/discounts`}
+            className="inline-flex items-center rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-base font-semibold text-ink transition-colors hover:bg-surface-soft"
+            data-testid="admin-product-create-coupon"
+          >
+            {t('shop.admin.products.createCoupon')}
+          </Link>
+        </div>
+        {coupons.length === 0 ? (
+          <p className="mt-1 text-base text-ink-muted">
+            {t('shop.admin.products.noCoupons')}
+          </p>
+        ) : (
+          <ul className="mt-2 grid max-h-40 gap-1.5 overflow-y-auto sm:grid-cols-2">
+            {coupons.map((coupon) => {
+              const allProducts = coupon.productIds === null
+              const checked = couponCovers(coupon)
+              return (
+                <li key={coupon.id}>
+                  <label className="flex items-center gap-2 rounded px-1 py-1 text-base text-ink hover:bg-surface-card">
+                    <input
+                      type="checkbox"
+                      name="couponIds"
+                      value={coupon.id}
+                      defaultChecked={checked}
+                      disabled={allProducts}
+                      className="h-4 w-4 shrink-0 accent-[var(--admin-accent)]"
+                    />
+                    <span className="min-w-0 truncate font-mono" dir="ltr">
+                      {coupon.code}
+                    </span>
+                    {allProducts && (
+                      <span className="shrink-0 text-sm text-ink-muted">
+                        {t('shop.admin.discounts.allProducts')}
+                      </span>
+                    )}
+                    {!coupon.active && (
+                      <span className="shrink-0 rounded-full bg-danger/10 px-2 py-0.5 text-sm font-semibold text-danger">
+                        {t('shop.admin.discounts.paused')}
+                      </span>
+                    )}
+                  </label>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        <p className="mt-1 text-sm text-ink-muted">
+          {t('shop.admin.products.couponsHint')}
+        </p>
+      </div>
 
       <div>
         <p className={LABEL_CLASS}>
@@ -287,7 +425,7 @@ function ProductFields({
                     />
                     <button
                       type="button"
-                      onClick={() => requestRemovePhoto(photo)}
+                      onClick={() => setPendingPhoto(photo)}
                       aria-label={t('shop.admin.products.removePhoto')}
                       title={t('shop.admin.products.removePhoto')}
                       className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-danger text-surface-page shadow-sm transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
@@ -307,41 +445,77 @@ function ProductFields({
           accept="image/png,image/jpeg,image/webp"
           multiple
           required={mode === 'create'}
-          className="block w-full text-sm text-ink-muted file:me-3 file:rounded-md file:border-0 file:bg-surface-soft file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink"
+          className="block w-full text-base text-ink-muted file:me-3 file:rounded-md file:border-0 file:bg-surface-soft file:px-3 file:py-2 file:text-base file:font-medium file:text-ink"
           data-testid="admin-product-photos"
         />
-        <p className="mt-1 text-[11px] text-ink-muted">
+        <p className="mt-1 text-sm text-ink-muted">
           {t('shop.admin.products.photosHint', { max: MAX_PRODUCT_PHOTOS })}
         </p>
       </div>
+
+      <ConfirmDialog
+        open={pendingPhoto !== null}
+        onOpenChange={(next) => {
+          if (!next) setPendingPhoto(null)
+        }}
+        title={t('shop.admin.products.removePhotoTitle')}
+        body={t('shop.admin.products.removePhotoConfirm')}
+        confirmLabel={t('shop.admin.products.removePhoto')}
+        cancelLabel={t('shop.admin.discounts.cancel')}
+        onConfirm={confirmRemovePhoto}
+        testId="admin-product-remove-photo-dialog"
+      />
     </div>
   )
 }
 
 function CreateProduct({
   labels,
-  stock,
   themeOptions,
+  coupons,
 }: {
   labels: { add: string; save: string }
-  stock: Record<ShopSize, number> | null
   themeOptions: readonly ShopTheme[]
+  coupons: AdminCouponOption[]
 }) {
-  const { t } = useTranslation()
   const [state, action] = useActionState(createProductAction, EMPTY_PRODUCT_ACTION_STATE)
+  // A button opens the form, not the whole header row: a click on the empty
+  // space next to the title used to open it by accident.
+  const [open, setOpen] = useState(false)
 
   return (
-    <details className="mt-6 rounded-xl border border-line-soft bg-surface-card p-5" data-testid="admin-product-create">
-      <summary className="cursor-pointer text-lg font-semibold text-ink">{labels.add}</summary>
-      <form action={action} className="mt-4">
-        <ProductFields mode="create" stock={stock} themeOptions={themeOptions} />
-        <div className="mt-4 flex items-center gap-3">
-          <SubmitButton label={labels.save} />
-          <span className="text-xs text-ink-muted">{t('shop.admin.products.imageHint')}</span>
-        </div>
-        <Message state={state} />
-      </form>
-    </details>
+    <section
+      className="mt-6 rounded-xl border border-line-soft bg-surface-card px-6 py-4"
+      data-testid="admin-product-create"
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((previous) => !previous)}
+        aria-expanded={open}
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-lg font-semibold text-surface-page transition-opacity hover:opacity-90"
+        data-testid="admin-product-create-toggle"
+      >
+        {labels.add}
+        <FiChevronDown
+          aria-hidden
+          className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && (
+        <form action={action} className="mt-4">
+          <ProductFields
+            mode="create"
+            stock={null}
+            themeOptions={themeOptions}
+            coupons={coupons}
+          />
+          <div className="mt-4 flex items-center gap-3">
+            <SubmitButton label={labels.save} />
+          </div>
+          <Message state={state} />
+        </form>
+      )}
+    </section>
   )
 }
 
@@ -352,6 +526,7 @@ function EditProductForm({
   labels,
   stock,
   themeOptions,
+  coupons,
   formRef,
   onDirty,
   onSaved,
@@ -360,6 +535,7 @@ function EditProductForm({
   labels: { save: string }
   stock: Record<ShopSize, number> | null
   themeOptions: readonly ShopTheme[]
+  coupons: AdminCouponOption[]
   formRef: React.RefObject<HTMLFormElement | null>
   onDirty: () => void
   onSaved: () => void
@@ -377,6 +553,7 @@ function EditProductForm({
         mode="edit"
         stock={stock}
         themeOptions={themeOptions}
+        coupons={coupons}
         onDirty={onDirty}
       />
       <div className="mt-4 flex items-center gap-3">
@@ -396,15 +573,23 @@ function EditProduct({
   isHero,
   stock,
   themeOptions,
+  coupons,
 }: {
   product: AdminProductView
-  labels: { edit: string; save: string; archive: string; restore: string }
+  labels: {
+    edit: string
+    save: string
+    archive: string
+    restore: string
+    delete: string
+  }
   activeCouponCount: number
   sold: number
   rating: ShopRatingSummary | null
   isHero: boolean
   stock: Record<ShopSize, number> | null
   themeOptions: readonly ShopTheme[]
+  coupons: AdminCouponOption[]
 }) {
   const { t, i18n } = useTranslation()
   const themeLabel = useThemeLabel()
@@ -415,6 +600,10 @@ function EditProduct({
   const formRef = useRef<HTMLFormElement>(null)
   const [archiveState, archiveAction] = useActionState(
     setProductActiveAction,
+    EMPTY_PRODUCT_ACTION_STATE,
+  )
+  const [trashState, trashAction] = useActionState(
+    setProductDeletedAction,
     EMPTY_PRODUCT_ACTION_STATE,
   )
   const onSale = product.compareAtPrice !== null
@@ -498,7 +687,12 @@ function EditProduct({
           width, so every card in the row aligns the same way. */}
       <div className="flex items-start justify-between gap-2">
         <h3 className="min-w-0 text-lg font-semibold leading-snug text-ink">{product.name}</h3>
-        <button type="button" onClick={openEditor} className={SMALL_BUTTON_CLASS} data-testid={`admin-product-edit-${product.slug}`}>
+        <button
+          type="button"
+          onClick={openEditor}
+          className={SMALL_BUTTON_CLASS}
+          data-testid={`admin-product-edit-${product.slug}`}
+        >
           {labels.edit}
         </button>
       </div>
@@ -585,27 +779,58 @@ function EditProduct({
       </div>
 
       <div className="mt-auto border-t border-line-soft px-3 pb-3 pt-2.5">
-        <form
-          action={archiveAction}
-          className="flex items-center justify-between gap-2"
-          onSubmit={(event) => {
-            if (!window.confirm(t('shop.admin.products.archiveConfirm'))) {
-              event.preventDefault()
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ConfirmForm
+            action={archiveAction}
+            confirmTitle={
+              product.active
+                ? t('shop.admin.products.archiveTitle')
+                : t('shop.admin.products.restoreTitle')
             }
-          }}
-        >
-          <input type="hidden" name="slug" value={product.slug} />
-          <input type="hidden" name="active" value={product.active ? 'false' : 'true'} />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink transition-opacity hover:opacity-75"
-            data-testid={`admin-product-archive-${product.slug}`}
+            confirmBody={
+              product.active
+                ? t('shop.admin.products.archiveConfirm')
+                : t('shop.admin.products.restoreConfirm')
+            }
+            confirmLabel={product.active ? labels.archive : labels.restore}
+            cancelLabel={t('shop.admin.discounts.cancel')}
+            className="flex items-center gap-2"
+            buttonClassName="inline-flex items-center gap-1.5 text-sm font-semibold text-ink transition-opacity hover:opacity-75"
+            buttonTestId={`admin-product-archive-${product.slug}`}
+            dialogTestId={`admin-product-archive-dialog-${product.slug}`}
+            buttonContent={
+              <>
+                <FaArchive className="h-3 w-3" aria-hidden />
+                {product.active ? labels.archive : labels.restore}
+              </>
+            }
           >
-            <FaArchive className="h-3 w-3" aria-hidden />
-            {product.active ? labels.archive : labels.restore}
-          </button>
-        </form>
+            <input type="hidden" name="slug" value={product.slug} />
+            <input type="hidden" name="active" value={product.active ? 'false' : 'true'} />
+          </ConfirmForm>
+          <ConfirmForm
+            action={trashAction}
+            confirmTitle={t('shop.admin.products.deleteTitle')}
+            confirmBody={t('shop.admin.products.deleteConfirm', { days: 30 })}
+            confirmLabel={labels.delete}
+            cancelLabel={t('shop.admin.discounts.cancel')}
+            className="flex items-center gap-2"
+            buttonClassName="inline-flex items-center gap-1.5 text-sm font-semibold text-danger transition-opacity hover:opacity-75"
+            buttonTestId={`admin-product-delete-${product.slug}`}
+            dialogTestId={`admin-product-delete-dialog-${product.slug}`}
+            buttonContent={
+              <>
+                <FaTrash className="h-3 w-3" aria-hidden />
+                {labels.delete}
+              </>
+            }
+          >
+            <input type="hidden" name="slug" value={product.slug} />
+            <input type="hidden" name="deleted" value="true" />
+          </ConfirmForm>
+        </div>
         <Message state={archiveState} />
+        <Message state={trashState} />
       </div>
 
       <AppModal
@@ -613,7 +838,7 @@ function EditProduct({
         onOpenChange={handleOpenChange}
         testId={`admin-product-modal-${product.slug}`}
         dir={i18n.dir()}
-        contentClassName="!max-w-[820px] p-6"
+        contentClassName="!max-w-[1080px] p-6"
       >
         <h2 className="pe-8 text-lg font-semibold text-ink">{labels.edit}</h2>
         <div className="mt-4">
@@ -622,6 +847,7 @@ function EditProduct({
             labels={labels}
             stock={stock}
             themeOptions={themeOptions}
+            coupons={coupons}
             formRef={formRef}
             onDirty={markDirty}
             onSaved={onSaved}
@@ -677,15 +903,78 @@ function EditProduct({
   )
 }
 
+/** One trashed design: restore it, or leave it for the automatic purge. */
+function TrashedProduct({
+  product,
+  restoreLabel,
+}: {
+  product: AdminProductView
+  restoreLabel: string
+}) {
+  const { t } = useTranslation()
+  const [state, action] = useActionState(setProductDeletedAction, EMPTY_PRODUCT_ACTION_STATE)
+
+  return (
+    <article
+      className="shop-tile-surface flex h-full flex-col overflow-hidden rounded-2xl border border-line-soft"
+      data-testid={`admin-product-trash-${product.slug}`}
+    >
+      <div className="shop-photo-tile relative aspect-[4/3] w-full overflow-hidden opacity-60">
+        <ShopImage
+          src={product.gallery[0]}
+          alt=""
+          fill
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-contain p-[9%]"
+        />
+      </div>
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-2">
+        <h3 className="min-w-0 text-lg font-semibold leading-snug text-ink">{product.name}</h3>
+        <p className="mt-0.5 truncate text-sm text-ink-muted" dir="ltr">
+          {product.slug}
+        </p>
+        <p className="mt-2 text-xs text-ink-muted" data-testid={`admin-product-trash-days-${product.slug}`}>
+          {t('shop.admin.products.trashDaysLeft', { days: product.trashDaysLeft ?? 0 })}
+        </p>
+        <div className="mt-auto pt-3">
+          <ConfirmForm
+            action={action}
+            confirmTitle={t('shop.admin.products.restoreTitle')}
+            confirmBody={t('shop.admin.products.restoreConfirm')}
+            confirmLabel={restoreLabel}
+            cancelLabel={t('shop.admin.discounts.cancel')}
+            className="flex items-center gap-2"
+            buttonClassName="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+            buttonTestId={`admin-product-restore-${product.slug}`}
+            dialogTestId={`admin-product-restore-dialog-${product.slug}`}
+            buttonContent={
+              <>
+                <FaUndo className="h-3 w-3" aria-hidden />
+                {restoreLabel}
+              </>
+            }
+          >
+            <input type="hidden" name="slug" value={product.slug} />
+            <input type="hidden" name="deleted" value="false" />
+          </ConfirmForm>
+          <Message state={state} />
+        </div>
+      </div>
+    </article>
+  )
+}
+
 export function AdminProducts({
   products,
   activeCouponCount,
+  coupons,
   stock,
   soldUnits,
   ratings,
 }: {
   products: AdminProductView[]
   activeCouponCount: number
+  coupons: AdminCouponOption[]
   stock: Record<ShopSize, number> | null
   /** Units sold per design across paid orders. */
   soldUnits: Record<string, number>
@@ -694,7 +983,7 @@ export function AdminProducts({
 }) {
   const { t, i18n } = useTranslation()
   const [query, setQuery] = useState('')
-  const [tab, setTab] = useState<'active' | 'archived'>('active')
+  const [tab, setTab] = useState<'active' | 'archived' | 'trash'>('active')
   const [page, setPage] = useState(1)
   const labels = {
     add: t('shop.admin.products.add'),
@@ -702,10 +991,13 @@ export function AdminProducts({
     save: t('shop.admin.products.save'),
     archive: t('shop.admin.products.archive'),
     restore: t('shop.admin.products.restore'),
+    delete: t('shop.admin.products.delete'),
   }
   const themeOptions = shopThemeOptions(products)
-  const active = products.filter((product) => product.active)
-  const archived = products.filter((product) => !product.active)
+  const live = products.filter((product) => product.deletedAt === null)
+  const active = live.filter((product) => product.active)
+  const archived = live.filter((product) => !product.active)
+  const trashed = products.filter((product) => product.deletedAt !== null)
   const lowStock = stock === null ? 0 : lowStockSizes(stock).length
   // Weighted across reviews, not an average of per-product averages, so a
   // design with a single 5 does not count as much as one with forty reviews.
@@ -732,9 +1024,11 @@ export function AdminProducts({
     product.slug.toLocaleLowerCase().includes(needle)
   const visibleActive = active.filter(matches)
   const visibleArchived = archived.filter(matches)
-  // One list at a time, so the archived products are a click away at the top of
-  // the section instead of a second grid far below the active ones.
-  const shown = tab === 'active' ? visibleActive : visibleArchived
+  const visibleTrashed = trashed.filter(matches)
+  // One list at a time, so archived and trashed designs are a click away at
+  // the top of the section instead of a second grid far below the active ones.
+  const shown =
+    tab === 'active' ? visibleActive : tab === 'archived' ? visibleArchived : visibleTrashed
   const totalPages = Math.max(1, Math.ceil(shown.length / ADMIN_PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const pageItems = shown.slice(
@@ -757,11 +1051,9 @@ export function AdminProducts({
 
   return (
     <AdminShell active="products">
-      <div>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-products-title">
-          {t('shop.admin.products.title')}
-        </h1>
-      </div>
+      <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-products-title">
+        {t('shop.admin.products.title')}
+      </h1>
 
       <div className="mt-5">
         <AdminStatGrid
@@ -775,6 +1067,11 @@ export function AdminProducts({
               label: t('shop.admin.stats.archivedProducts'),
               value: archived.length,
               testid: 'admin-stat-archived-products',
+            },
+            {
+              label: t('shop.admin.stats.trashedProducts'),
+              value: trashed.length,
+              testid: 'admin-stat-trashed-products',
             },
             {
               label: t('shop.admin.stats.lowStockSizes'),
@@ -795,7 +1092,7 @@ export function AdminProducts({
         />
       </div>
 
-      <CreateProduct labels={labels} stock={stock} themeOptions={themeOptions} />
+      <CreateProduct labels={labels} themeOptions={themeOptions} coupons={coupons} />
 
       {/* The cards borrow the storefront's card surface, so the admin grid and
           the shop grid read as the same product card. */}
@@ -809,6 +1106,10 @@ export function AdminProducts({
               {
                 key: 'archived',
                 label: t('shop.admin.products.archivedCount', { count: archived.length }),
+              },
+              {
+                key: 'trash',
+                label: t('shop.admin.products.trashCount', { count: trashed.length }),
               },
             ] as const
           ).map((option) => {
@@ -862,19 +1163,28 @@ export function AdminProducts({
         ) : (
           <>
             <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pageItems.map((product) => (
-                <EditProduct
-                  key={product.slug}
-                  product={product}
-                  labels={labels}
-                  activeCouponCount={activeCouponCount}
-                  sold={soldUnits[product.slug] ?? 0}
-                  rating={ratings[product.slug] ?? null}
-                  isHero={product.slug === heroSlug}
-                  stock={stock}
-                  themeOptions={themeOptions}
-                />
-              ))}
+              {pageItems.map((product) =>
+                tab === 'trash' ? (
+                  <TrashedProduct
+                    key={product.slug}
+                    product={product}
+                    restoreLabel={labels.restore}
+                  />
+                ) : (
+                  <EditProduct
+                    key={product.slug}
+                    product={product}
+                    labels={labels}
+                    activeCouponCount={activeCouponCount}
+                    sold={soldUnits[product.slug] ?? 0}
+                    rating={ratings[product.slug] ?? null}
+                    isHero={product.slug === heroSlug}
+                    stock={stock}
+                    themeOptions={themeOptions}
+                    coupons={coupons}
+                  />
+                ),
+              )}
             </div>
             {totalPages > 1 && (
               <nav

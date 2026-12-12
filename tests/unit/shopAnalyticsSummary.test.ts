@@ -95,6 +95,57 @@ describe('shop analytics summary', () => {
     ])
   })
 
+  it('returns one row per day, oldest first, including days with no activity', async () => {
+    await recordShopAnalyticsEvent('product_view', 'bought-the-dip', NOW)
+    await recordShopAnalyticsEvent('product_view', 'bought-the-dip', NOW)
+    await recordShopAnalyticsEvent('add_to_bag', 'bought-the-dip', NOW)
+    await recordShopAnalyticsEvent(
+      'checkout_start',
+      null,
+      Date.parse('2026-12-09T10:00:00Z'),
+    )
+    await recordShopPurchase('ref-daily', Date.parse('2026-12-08T10:00:00Z'))
+
+    const summary = await getShopAnalyticsSummary(7, NOW)
+    expect(summary.daily.map((row) => row.day)).toEqual([
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+    ])
+    expect(summary.daily.at(-1)).toEqual({
+      day: '2026-12-10',
+      product_view: 2,
+      add_to_bag: 1,
+      checkout_start: 0,
+      purchase: 0,
+    })
+    expect(summary.daily[4]).toEqual({
+      day: '2026-12-08',
+      product_view: 0,
+      add_to_bag: 0,
+      checkout_start: 0,
+      purchase: 1,
+    })
+    expect(summary.daily[3]).toEqual({
+      day: '2026-12-07',
+      product_view: 0,
+      add_to_bag: 0,
+      checkout_start: 0,
+      purchase: 0,
+    })
+    // The per-day rows must add up to the totals the page shows.
+    expect(
+      summary.daily.reduce((sum, row) => sum + row.product_view, 0),
+    ).toBe(summary.totals.product_view)
+    expect(summary.daily.reduce((sum, row) => sum + row.purchase, 0)).toBe(
+      summary.totals.purchase,
+    )
+  })
+
   it('uses a single day when one day is requested', async () => {
     await recordShopAnalyticsEvent('product_view', 'bought-the-dip', NOW)
     const summary = await getShopAnalyticsSummary(1, NOW)

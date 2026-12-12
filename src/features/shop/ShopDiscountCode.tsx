@@ -14,6 +14,7 @@ export type DiscountPreviewReason =
   | 'not_started'
   | 'expired'
   | 'min_subtotal'
+  | 'not_applicable'
   | 'exhausted'
   | 'per_user_limit'
   | 'invalid'
@@ -130,6 +131,7 @@ const PREVIEW_REASONS: readonly DiscountPreviewReason[] = [
   'not_started',
   'expired',
   'min_subtotal',
+  'not_applicable',
   'exhausted',
   'per_user_limit',
   'invalid',

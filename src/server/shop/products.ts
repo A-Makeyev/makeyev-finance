@@ -40,6 +40,8 @@ export interface ShopProductDoc {
   slug: string
   name: string
   colour: ShopColour
+  /** Exact swatch chosen by the admin; absent falls back to the preset. */
+  colourHex?: string | null
   theme: ShopTheme
   badge?: ShopBadge
   featured: boolean
@@ -55,7 +57,15 @@ export interface ShopProductDoc {
   saleEndsAt?: Date | null
   createdAt: Date
   updatedAt: Date
+  /**
+   * When the admin moved the design to the trash. Absent or null means it is
+   * not deleted; the public catalogue never shows a row with a date here.
+   */
+  deletedAt?: Date | null
 }
+
+/** How long a trashed design can be restored before it is purged for good. */
+export const PRODUCT_TRASH_RETENTION_DAYS = 30
 
 function seedDescription(slug: string): { he: string; en: string } {
   const heDesigns = he.translation.shop.designs as Record<string, { description: string }>
@@ -111,6 +121,9 @@ function toDesign(
     name: doc.name,
     gallery: doc.gallery as unknown as ShopGallery,
     colour: doc.colour,
+    ...(typeof doc.colourHex === 'string' && /^#[0-9a-f]{6}$/i.test(doc.colourHex)
+      ? { colourHex: doc.colourHex.toLowerCase() }
+      : {}),
     theme: doc.theme,
     ...(doc.createdAt instanceof Date ? { createdAt: doc.createdAt.toISOString() } : {}),
     ...(doc.featured ? { featured: true } : {}),
@@ -229,7 +242,12 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
     await ensureIndexes()
     await seedIfEmpty()
     const collection = (await getDb()).collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
-    const docs = await collection.find({ active: true }).sort({ position: 1, name: 1 }).toArray()
+    // `deletedAt: null` matches both a stored null and a row from before the
+    // trash existed, so old rows stay visible and trashed ones stay hidden.
+    const docs = await collection
+      .find({ active: true, deletedAt: null })
+      .sort({ position: 1, name: 1 })
+      .toArray()
     // A failed write must not hide the catalogue; the picker has its own
     // fallback and the migration will retry on the next read.
     await migrateLegacyHero(collection, docs).catch(() => undefined)
@@ -273,15 +291,32 @@ export async function getStorefrontDesign(slug: string): Promise<ShopDesign | nu
   return designs.find((design) => design.slug === slug) ?? null
 }
 
-/** Every product, including archived ones, for the admin panel. */
+/** Every product, including archived and trashed ones, for the admin panel. */
 export async function getAdminProductDocs(): Promise<ShopProductDoc[]> {
   await ensureIndexes()
   await seedIfEmpty()
+  // Trash older than the retention window is removed on the first admin read,
+  // so the purge needs no scheduler. Photo bytes are left to the image route;
+  // removing a row only unpublishes the design.
+  await purgeDeletedProducts().catch(() => 0)
   return (await getDb())
     .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
     .find({})
-    .sort({ active: -1, position: 1, name: 1 })
+    .sort({ active: -1, deletedAt: 1, position: 1, name: 1 })
     .toArray()
+}
+
+/**
+ * Permanently removes designs that have been in the trash longer than the
+ * retention window. Returns how many rows went away.
+ */
+export async function purgeDeletedProducts(now: Date = new Date()): Promise<number> {
+  await ensureIndexes()
+  const cutoff = new Date(now.getTime() - PRODUCT_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000)
+  const result = await (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .deleteMany({ deletedAt: { $ne: null, $lte: cutoff } })
+  return result.deletedCount
 }
 
 export async function getProductDoc(slug: string): Promise<ShopProductDoc | null> {
@@ -295,6 +330,7 @@ export interface ShopProductInput {
   slug: string
   name: string
   colour: ShopColour
+  colourHex?: string | null
   theme: ShopTheme
   badge: ShopBadge | null
   /**
@@ -361,5 +397,21 @@ export async function setProductActive(slug: string, active: boolean): Promise<b
   const result = await (await getDb())
     .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
     .updateOne({ slug }, { $set: { active, updatedAt: new Date() } })
+  return result.matchedCount === 1
+}
+
+/**
+ * Moves a design to the trash, or brings it back. Trashing only stamps a date:
+ * the row keeps its photos, copy and archive state, so a restore within the
+ * retention window is exact. The storefront filters trashed rows out.
+ */
+export async function setProductDeleted(slug: string, deleted: boolean): Promise<boolean> {
+  await ensureIndexes()
+  const result = await (await getDb())
+    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    .updateOne(
+      { slug },
+      { $set: { deletedAt: deleted ? new Date() : null, updatedAt: new Date() } },
+    )
   return result.matchedCount === 1
 }

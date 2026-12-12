@@ -11,6 +11,7 @@ import {
   FaTrashAlt,
 } from 'react-icons/fa'
 import { Link, usePathname } from '@/router'
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { initialsFor } from '@/lib/avatar'
 import {
   SHOP_REVIEW_MAX_BODY,
@@ -32,6 +33,9 @@ function formatAverage(value: number, locale: string): string {
 function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(value)
 }
+
+/** Reviews per page in the product page's list. */
+const REVIEW_PAGE_SIZE = 6
 
 /**
  * Five stars filled to the nearest half, so a 3.5 average shows a half star
@@ -129,7 +133,7 @@ function ReviewCard({
   const average = formatAverage(review.rating, i18n.language)
   return (
     <article
-      className={`h-full rounded-2xl border bg-surface-card p-4 sm:p-5 ${
+      className={`shop-review-card h-full rounded-2xl border p-5 sm:p-6 ${
         own ? 'border-[var(--shop-accent)]/45' : 'border-line-soft'
       }`}
       data-testid={own ? 'shop-own-review' : 'shop-review'}
@@ -165,7 +169,7 @@ function ReviewCard({
             )}
           </div>
           <div className="mt-2 flex items-center gap-2">
-            <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+            <ShopStars value={review.rating} className="h-4 w-4" />
             <span className="sr-only">
               {t('shop.reviews.ratingValue', { rating: average })}
             </span>
@@ -180,14 +184,14 @@ function ReviewCard({
           )}
 
           {review.title && (
-            <h4 className="mt-3 text-base font-semibold text-ink">{review.title}</h4>
+            <h4 className="mt-3 text-lg font-semibold text-ink">{review.title}</h4>
           )}
           {review.body ? (
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+            <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-ink-muted">
               {review.body}
             </p>
           ) : (
-            <p className="mt-2 text-sm italic text-ink-muted">{t('shop.reviews.noText')}</p>
+            <p className="mt-2 text-[17px] italic text-ink-muted">{t('shop.reviews.noText')}</p>
           )}
 
           {review.photos.length > 0 && (
@@ -505,15 +509,23 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   const pathname = usePathname()
   const [mode, setMode] = useState<'idle' | 'write' | 'edit'>('idle')
   const [deleting, setDeleting] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const locale = i18n.language.startsWith('en') ? 'en-GB' : 'he-IL'
   const dateFormatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeZone: 'Asia/Jerusalem',
   })
+  const [page, setPage] = useState(1)
   const summary = state.summary
   const own = state.ownReview
   const otherReviews = state.reviews.filter((review) => review.id !== own?.id)
+  const totalPages = Math.max(1, Math.ceil(otherReviews.length / REVIEW_PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageReviews = otherReviews.slice(
+    (currentPage - 1) * REVIEW_PAGE_SIZE,
+    currentPage * REVIEW_PAGE_SIZE,
+  )
 
   function mapError(code: string | undefined): string {
     switch (code) {
@@ -568,7 +580,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
 
   async function removeReview() {
     if (!own) return
-    if (!window.confirm(t('shop.reviews.deleteConfirm'))) return
+    setDeleteOpen(false)
     setDeleting(true)
     setDeleteError(null)
     try {
@@ -593,7 +605,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   return (
     <section className="mt-16" data-testid="shop-reviews">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-xl font-bold tracking-tight text-ink">
+        <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
           {t('shop.reviews.heading')}
         </h2>
         {state.eligible && !own && mode === 'idle' && (
@@ -627,130 +639,198 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
         </div>
       )}
 
-      {summary && summary.count > 0 && (
-        <div className="mt-4 grid max-w-lg gap-3 sm:grid-cols-[auto_1fr] sm:items-center sm:gap-5">
-          <div className="flex items-center gap-3 sm:block sm:text-center">
-            <p className="text-2xl font-bold leading-none text-ink">
-              {formatAverage(summary.average, i18n.language)}
-            </p>
-            <div className="mt-1">
-              <ShopStars value={summary.average} className="h-3 w-3" />
-            </div>
-            <p className="mt-1 text-xs text-ink-muted">
-              {t('shop.reviews.count', { count: summary.count })}
-            </p>
-          </div>
-          <div className="min-w-0">
-            <div className="max-w-56 space-y-1.5">
-              {[5, 4, 3, 2, 1].map((star) => {
-                const count =
-                  summary.distribution[String(star) as '1' | '2' | '3' | '4' | '5']
-                const percent = summary.count > 0 ? Math.round((count / summary.count) * 100) : 0
-                return (
-                  <div
-                    key={star}
-                    role="img"
-                    className="flex items-center gap-2"
-                    aria-label={t('shop.reviews.distributionRow', {
-                      stars: star,
-                      count,
-                    })}
-                  >
-                    <FaStar className="h-2.5 w-2.5 shrink-0 text-[var(--shop-star)]" aria-hidden />
-                    <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-soft" aria-hidden>
-                      <span
-                        className="block h-full rounded-full bg-[var(--shop-star)]"
-                        style={{ width: `${percent}%` }}
-                      />
-                    </span>
-                    <span
-                      className="w-6 shrink-0 text-end text-xs tabular-nums text-ink-muted"
-                      aria-hidden
+      {/* Rating summary on one side, the reviews themselves on the other, so
+          the bars and the review cards sit in the same row on wide screens. */}
+      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr] lg:items-start lg:gap-10">
+        <div className="min-w-0">
+          {summary && summary.count > 0 && (
+            <div data-testid="shop-review-summary">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <ShopStars value={summary.average} className="h-4 w-4" />
+                <span className="text-sm font-semibold text-ink">
+                  {t('shop.reviews.ratingValue', {
+                    rating: formatAverage(summary.average, i18n.language),
+                  })}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-ink-muted">
+                {t('shop.reviews.ratingsCount', {
+                  total: formatCount(summary.count, i18n.language),
+                })}
+              </p>
+              <div className="mt-3 space-y-1.5 sm:max-w-72">
+                {[5, 4, 3, 2, 1].map((star) => {
+                  const count =
+                    summary.distribution[String(star) as '1' | '2' | '3' | '4' | '5']
+                  const percent =
+                    summary.count > 0 ? Math.round((count / summary.count) * 100) : 0
+                  return (
+                    <div
+                      key={star}
+                      role="img"
+                      className="flex items-center gap-2"
+                      aria-label={t('shop.reviews.distributionRow', {
+                        stars: star,
+                        count,
+                      })}
                     >
-                      {formatCount(count, i18n.language)}
-                    </span>
-                  </div>
-                )
-              })}
+                      <span
+                        className="inline-flex w-10 shrink-0 items-center gap-1 text-xs tabular-nums text-ink-muted"
+                        aria-hidden
+                      >
+                        <FaStar
+                          className="h-2.5 w-2.5 shrink-0 text-[var(--shop-star)]"
+                        />
+                        {formatCount(star, i18n.language)}
+                      </span>
+                      <span
+                        className="h-3 min-w-0 flex-1 overflow-hidden rounded-sm border border-line-strong bg-surface-soft"
+                        aria-hidden
+                      >
+                        <span
+                          className="block h-full bg-[var(--shop-star)]"
+                          style={{ width: `${percent}%` }}
+                        />
+                      </span>
+                      <span
+                        className="w-10 shrink-0 text-end text-xs tabular-nums text-ink-muted"
+                        aria-hidden
+                      >
+                        {formatCount(percent, i18n.language)}%
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
             </div>
-          </div>
+          )}
+
+          {summary && summary.count === 0 && !state.loading && !state.error && (
+            <div className="rounded-2xl border border-line-soft bg-surface-card p-5">
+              <p className="text-base font-semibold text-ink">
+                {t('shop.reviews.noReviews')}
+              </p>
+              {state.eligible && (
+                <p className="mt-1 text-sm text-ink-muted">{t('shop.reviews.beFirst')}</p>
+              )}
+            </div>
+          )}
+
+          {!state.signedIn && !state.loading && !state.error && (
+            <p className="mt-4 text-sm text-ink-muted" data-testid="shop-review-signin">
+              <Link
+                to={`/login?next=${encodeURIComponent(pathname)}`}
+                className="font-semibold text-ink px-1 hover:underline"
+              >
+                {t('shop.reviews.signIn')}
+              </Link>
+              {t('shop.reviews.signInHint')}
+            </p>
+          )}
+
+
         </div>
-      )}
 
-      {summary && summary.count === 0 && !state.loading && !state.error && (
-        <div className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5">
-          <p className="text-base font-semibold text-ink">{t('shop.reviews.noReviews')}</p>
-          {state.eligible && <p className="mt-1 text-sm text-ink-muted">{t('shop.reviews.beFirst')}</p>}
+        <div className="min-w-0">
+          {own && mode !== 'edit' && (
+            <div className="mb-4">
+              <ReviewCard
+                review={own}
+                dateFormatter={dateFormatter}
+                own
+                pending={deleting}
+                onEdit={state.eligible ? () => setMode('edit') : undefined}
+                onDelete={() => setDeleteOpen(true)}
+              />
+            </div>
+          )}
+
+          {mode === 'write' && (
+            <ReviewForm
+              onCancel={() => setMode('idle')}
+              onSave={saveReview}
+            />
+          )}
+          {mode === 'edit' && own && (
+            <ReviewForm
+              key={own.id}
+              initial={own}
+              onCancel={() => setMode('idle')}
+              onSave={saveReview}
+            />
+          )}
+
+          {deleteError && (
+            <p className="mt-3 text-sm text-danger" role="alert">
+              {deleteError}
+            </p>
+          )}
+
+          {otherReviews.length > 0 && (
+            <>
+              {/* Pagination lives at the top of the review column, so the cards
+                  start directly under it instead of below an empty summary. */}
+              <div
+                className="mb-4 flex flex-wrap items-center justify-between gap-2"
+                data-testid="shop-reviews-pagination"
+              >
+                <p className="text-sm text-ink-muted" aria-live="polite">
+                  {t('shop.reviews.pagination', {
+                    page: currentPage,
+                    pages: totalPages,
+                  })}
+                </p>
+                {totalPages > 1 && (
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPage(currentPage - 1)}
+                      disabled={currentPage === 1}
+                      className="rounded-full border border-line-strong bg-surface-card px-4 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
+                      data-testid="shop-reviews-previous"
+                    >
+                      {t('shop.reviews.previousPage')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPage(currentPage + 1)}
+                      disabled={currentPage === totalPages}
+                      className="rounded-full border border-line-strong bg-surface-card px-4 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
+                      data-testid="shop-reviews-next"
+                    >
+                      {t('shop.reviews.nextPage')}
+                    </button>
+                  </div>
+                )}
+              </div>
+              {/* One column until the widest breakpoint, so the cards stay full
+                  width on tablets and phones instead of shrinking to two. */}
+              <ul
+                className="grid gap-4 xl:grid-cols-2"
+                data-testid="shop-reviews-list"
+              >
+                {pageReviews.map((review) => (
+                  <li key={review.id} className="min-w-0">
+                    <ReviewCard review={review} dateFormatter={dateFormatter} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </div>
-      )}
+      </div>
 
-      {!state.signedIn && !state.loading && !state.error && (
-        <p className="mt-5 text-sm text-ink-muted" data-testid="shop-review-signin">
-          {t('shop.reviews.signInHint')}
-          <Link
-            to={`/login?next=${encodeURIComponent(pathname)}`}
-            className="font-semibold text-ink underline underline-offset-4"
-          >
-            {t('shop.reviews.signIn')}
-          </Link>
-        </p>
-      )}
-
-      {state.signedIn && !state.eligible && !state.loading && !state.error && (
-        <p
-          className="mt-5 rounded-xl border border-line-soft bg-surface-card px-4 py-3 text-sm text-ink-muted"
-          data-testid="shop-review-verified-only"
-        >
-          {t('shop.reviews.verifiedOnly')}
-        </p>
-      )}
-
-      {own && mode !== 'edit' && (
-        <div className="mt-5">
-          <ReviewCard
-            review={own}
-            dateFormatter={dateFormatter}
-            own
-            pending={deleting}
-            onEdit={state.eligible ? () => setMode('edit') : undefined}
-            onDelete={removeReview}
-          />
-        </div>
-      )}
-
-      {mode === 'write' && (
-        <ReviewForm
-          onCancel={() => setMode('idle')}
-          onSave={saveReview}
-        />
-      )}
-      {mode === 'edit' && own && (
-        <ReviewForm
-          key={own.id}
-          initial={own}
-          onCancel={() => setMode('idle')}
-          onSave={saveReview}
-        />
-      )}
-
-      {deleteError && (
-        <p className="mt-3 text-sm text-danger" role="alert">
-          {deleteError}
-        </p>
-      )}
-
-      {otherReviews.length > 0 && (
-        <ul
-          className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-          data-testid="shop-reviews-list"
-        >
-          {otherReviews.map((review) => (
-            <li key={review.id}>
-              <ReviewCard review={review} dateFormatter={dateFormatter} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={t('shop.reviews.deleteConfirmTitle')}
+        body={t('shop.reviews.deleteConfirm')}
+        confirmLabel={t('shop.reviews.deleteReview')}
+        cancelLabel={t('shop.reviews.cancel')}
+        onConfirm={() => void removeReview()}
+        pending={deleting}
+        testId="shop-review-delete-dialog"
+      />
     </section>
   )
 }

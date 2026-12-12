@@ -89,14 +89,14 @@ export function ProductCard({
           sizes={CARD_SIZES}
           loading="lazy"
           onLoad={() => setImageLoaded(true)}
-          className={`absolute left-1/2 top-1/2 h-[84%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+          className={`absolute left-1/2 top-1/2 h-[84%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain transition duration-200 ease-out group-hover:scale-[1.015] group-hover:opacity-0 motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
         />
         <span
           aria-hidden
           data-loaded={imageLoaded ? 'true' : undefined}
-          className={`shop-skeleton shop-card-skeleton pointer-events-none absolute inset-0 transition-opacity duration-500 motion-reduce:transition-none ${
+          className={`shop-skeleton shop-card-skeleton pointer-events-none absolute inset-0 transition-opacity duration-200 motion-reduce:transition-none ${
             imageLoaded ? 'opacity-0' : 'opacity-100'
           }`}
           data-testid="shop-card-skeleton"
@@ -112,7 +112,7 @@ export function ProductCard({
             loading="lazy"
             onLoad={() => setFrontLoaded(true)}
             data-testid="shop-card-front-image"
-            className={`absolute left-1/2 top-1/2 h-[84%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
+            className={`absolute left-1/2 top-1/2 h-[84%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain opacity-0 transition duration-200 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100 ${
               frontLoaded ? 'group-hover:opacity-100' : ''
             }`}
           />
@@ -123,7 +123,7 @@ export function ProductCard({
         <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center gap-2">
           {design.badge && (
             <span
-              className={`inline-flex items-center justify-center rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold leading-none text-[var(--shop-page)] backdrop-blur transition-transform duration-300 motion-reduce:transition-none group-hover:rotate-0 ${
+              className={`inline-flex items-center justify-center rounded-full bg-[var(--shop-accent)] px-3 py-1 text-[11px] font-bold leading-none text-[var(--shop-page)] backdrop-blur ${
                 rtl ? 'rotate-[18deg]' : '-rotate-[18deg]'
               }`}
             >
@@ -173,7 +173,10 @@ export function ProductCard({
                 <span
                   aria-hidden
                   className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-[var(--shop-swatch-ring)]"
-                  style={{ backgroundColor: SHOP_COLOUR_SWATCH[design.colour] }}
+                  style={{
+                    backgroundColor:
+                      design.colourHex ?? SHOP_COLOUR_SWATCH[design.colour],
+                  }}
                 />
                 {t(`shop.colours.${design.colour}`)}
               </span>
@@ -246,12 +249,7 @@ export function ProductCard({
         </div>
         <span className="mt-3 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
           {t('shop.viewProduct')}
-          <Arrow
-            className={`h-2.5 w-2.5 transition-transform motion-reduce:transition-none ${
-              rtl ? 'group-hover:-translate-x-0.5' : 'group-hover:translate-x-0.5'
-            }`}
-            aria-hidden
-          />
+          <Arrow className="h-2.5 w-2.5" aria-hidden />
         </span>
       </div>
 

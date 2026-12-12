@@ -1,11 +1,12 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { formatCurrency } from '@/lib/format'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
+import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import {
   SHOP_DISCOUNT_KINDS,
   type ShopDiscountKind,
@@ -17,6 +18,7 @@ import {
 } from './adminDiscount'
 import {
   createDiscountAction,
+  deleteDiscountAction,
   setDiscountActiveAction,
 } from '@/server/shop/discountActions'
 
@@ -66,9 +68,17 @@ function ValueLabel({ discount }: { discount: AdminDiscountView }) {
   return <>{t('shop.admin.discounts.kinds.free_shipping')}</>
 }
 
-function CreateDiscount({ save }: { save: string }) {
+function CreateDiscount({
+  save,
+  products,
+}: {
+  save: string
+  products: { slug: string; name: string; active: boolean }[]
+}) {
   const { t } = useTranslation()
   const [state, action] = useActionState(createDiscountAction, EMPTY_DISCOUNT_ACTION_STATE)
+  const [scope, setScope] = useState<'all' | 'selected'>('all')
+  const selectable = products.filter((product) => product.active)
 
   return (
     <section className="mt-6 rounded-xl border border-line-soft bg-surface-card p-5" data-testid="admin-discount-create">
@@ -161,6 +171,71 @@ function CreateDiscount({ save }: { save: string }) {
           </label>
         </div>
 
+        {/* Which products the code covers. "All products" leaves the code
+            unscoped; picking specific products stores their slugs on the code
+            and the checkout only discounts those lines. */}
+        <fieldset className="rounded-lg border border-line-soft bg-surface-page/60 p-3">
+          <legend className="px-1 text-xs font-medium text-ink-muted">
+            {t('shop.admin.discounts.scope')}
+          </legend>
+          <div className="flex flex-wrap gap-4">
+            <label className="inline-flex items-center gap-2 text-sm text-ink">
+              <input
+                type="radio"
+                name="scope"
+                value="all"
+                checked={scope === 'all'}
+                onChange={() => setScope('all')}
+                className="h-4 w-4 accent-[var(--admin-accent)]"
+              />
+              {t('shop.admin.discounts.allProducts')}
+            </label>
+            <label className="inline-flex items-center gap-2 text-sm text-ink">
+              <input
+                type="radio"
+                name="scope"
+                value="selected"
+                checked={scope === 'selected'}
+                onChange={() => setScope('selected')}
+                className="h-4 w-4 accent-[var(--admin-accent)]"
+                data-testid="admin-discount-scope-selected"
+              />
+              {t('shop.admin.discounts.selectedProducts')}
+            </label>
+          </div>
+          {scope === 'selected' && (
+            <div className="mt-3">
+              {selectable.length === 0 ? (
+                <p className="text-xs text-ink-muted">
+                  {t('shop.admin.discounts.noProducts')}
+                </p>
+              ) : (
+                <ul
+                  className="grid max-h-56 gap-1.5 overflow-y-auto rounded-md border border-line-soft bg-surface-card p-2 sm:grid-cols-2"
+                  data-testid="admin-discount-products"
+                >
+                  {selectable.map((product) => (
+                    <li key={product.slug}>
+                      <label className="flex items-center gap-2 rounded px-1 py-0.5 text-sm text-ink hover:bg-surface-soft">
+                        <input
+                          type="checkbox"
+                          name="productIds"
+                          value={product.slug}
+                          className="h-4 w-4 shrink-0 accent-[var(--admin-accent)]"
+                        />
+                        <span className="min-w-0 truncate">{product.name}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-1 text-[11px] text-ink-muted">
+                {t('shop.admin.discounts.scopeHint')}
+              </p>
+            </div>
+          )}
+        </fieldset>
+
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton label={save} />
           <span className="text-xs text-ink-muted">{t('shop.admin.discounts.createHint')}</span>
@@ -171,14 +246,37 @@ function CreateDiscount({ save }: { save: string }) {
   )
 }
 
-function DiscountCard({ discount, labels }: { discount: AdminDiscountView; labels: { pause: string; resume: string } }) {
+function DiscountCard({
+  discount,
+  products,
+  labels,
+}: {
+  discount: AdminDiscountView
+  products: { slug: string; name: string; active: boolean }[]
+  labels: { pause: string; resume: string; delete: string }
+}) {
   const { t, i18n } = useTranslation()
   const [state, action] = useActionState(setDiscountActiveAction, EMPTY_DISCOUNT_ACTION_STATE)
+  const [deleteState, deleteAction] = useActionState(
+    deleteDiscountAction,
+    EMPTY_DISCOUNT_ACTION_STATE,
+  )
   const dateFormatter = new Intl.DateTimeFormat(i18n.language.startsWith('en') ? 'en-GB' : 'he-IL', {
     dateStyle: 'medium',
     timeZone: 'Asia/Jerusalem',
   })
   const date = (value: string) => (value === '' ? null : dateFormatter.format(new Date(value)))
+  const names = new Map(products.map((product) => [product.slug, product.name]))
+  const assignment =
+    discount.productIds === null
+      ? t('shop.admin.discounts.appliesToAll')
+      : discount.productIds.length === 0
+        ? t('shop.admin.discounts.appliesToNone')
+        : t('shop.admin.discounts.appliesTo', {
+            products: discount.productIds
+              .map((slug) => names.get(slug) ?? slug)
+              .join(', '),
+          })
 
   return (
     <article
@@ -223,6 +321,12 @@ function DiscountCard({ discount, labels }: { discount: AdminDiscountView; label
                   end: date(discount.endsAt) ?? t('shop.admin.discounts.noEnd'),
                 })}
           </p>
+          <p
+            className="mt-1 text-xs text-ink-muted"
+            data-testid={`admin-discount-products-${discount.code}`}
+          >
+            {assignment}
+          </p>
           {!discount.active && (
             <p className="mt-1 text-xs font-semibold text-danger">
               {t('shop.admin.discounts.paused')}
@@ -230,25 +334,49 @@ function DiscountCard({ discount, labels }: { discount: AdminDiscountView; label
           )}
         </div>
 
-        <form action={action} className="flex items-center gap-2">
-          <input type="hidden" name="id" value={discount.id} />
-          <input type="hidden" name="active" value={discount.active ? 'false' : 'true'} />
-          <button type="submit" className={SECONDARY_BUTTON_CLASS}>
-            {discount.active ? labels.pause : labels.resume}
-          </button>
-        </form>
+        <div className="flex flex-wrap items-center gap-2">
+          <form action={action} className="flex items-center gap-2">
+            <input type="hidden" name="id" value={discount.id} />
+            <input type="hidden" name="active" value={discount.active ? 'false' : 'true'} />
+            <button type="submit" className={SECONDARY_BUTTON_CLASS}>
+              {discount.active ? labels.pause : labels.resume}
+            </button>
+          </form>
+          <ConfirmForm
+            action={deleteAction}
+            confirmTitle={t('shop.admin.discounts.deleteConfirmTitle')}
+            confirmBody={t('shop.admin.discounts.deleteConfirm')}
+            confirmLabel={labels.delete}
+            cancelLabel={t('shop.admin.discounts.cancel')}
+            className="flex items-center gap-2"
+            buttonClassName="inline-flex items-center justify-center rounded-lg border border-danger/40 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
+            buttonContent={labels.delete}
+            buttonTestId={`admin-discount-delete-${discount.code}`}
+            dialogTestId={`admin-discount-delete-dialog-${discount.code}`}
+          >
+            <input type="hidden" name="id" value={discount.id} />
+          </ConfirmForm>
+        </div>
       </div>
       <Message state={state} />
+      <Message state={deleteState} />
     </article>
   )
 }
 
-export function AdminDiscounts({ discounts }: { discounts: AdminDiscountView[] }) {
+export function AdminDiscounts({
+  discounts,
+  products,
+}: {
+  discounts: AdminDiscountView[]
+  products: { slug: string; name: string; active: boolean }[]
+}) {
   const { t } = useTranslation()
   const labels = {
     save: t('shop.admin.discounts.save'),
     pause: t('shop.admin.discounts.pause'),
     resume: t('shop.admin.discounts.resume'),
+    delete: t('shop.admin.discounts.delete'),
   }
   const activeCount = discounts.filter((discount) => discount.active).length
   const pausedCount = discounts.length - activeCount
@@ -292,7 +420,7 @@ export function AdminDiscounts({ discounts }: { discounts: AdminDiscountView[] }
         />
       </div>
 
-      <CreateDiscount save={labels.save} />
+      <CreateDiscount save={labels.save} products={products} />
 
         <section className="mt-8" data-testid="admin-discount-list">
           <h2 className="text-lg font-semibold text-ink">
@@ -303,7 +431,12 @@ export function AdminDiscounts({ discounts }: { discounts: AdminDiscountView[] }
           ) : (
             <div className="mt-3 grid gap-3">
               {discounts.map((discount) => (
-                <DiscountCard key={discount.id} discount={discount} labels={labels} />
+                <DiscountCard
+                  key={discount.id}
+                  discount={discount}
+                  products={products}
+                  labels={labels}
+                />
               ))}
             </div>
           )}

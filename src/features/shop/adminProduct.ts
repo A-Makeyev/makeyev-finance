@@ -22,6 +22,8 @@ export interface AdminProductView {
   slug: string
   name: string
   colour: ShopColour
+  /** The admin's exact swatch, or null when the preset applies. */
+  colourHex: string | null
   theme: ShopTheme
   badge: ShopBadge | null
   featured: boolean
@@ -42,6 +44,19 @@ export interface AdminProductView {
   compareAtPrice: number | null
   /** Whole percent off while a sale is active, or null. */
   percentOff: number | null
+  /** ISO time the design went to the trash, or null when it is live/archived. */
+  deletedAt: string | null
+  /** Whole days until the trash purges it, or null when it is not trashed. */
+  trashDaysLeft: number | null
+}
+
+/** One coupon as the product form's assignment list renders it. */
+export interface AdminCouponOption {
+  id: string
+  code: string
+  active: boolean
+  /** Assigned product slugs, or null when the coupon covers every product. */
+  productIds: string[] | null
 }
 
 export const EMPTY_PRODUCT_ACTION_STATE: ProductActionState = { ok: false, message: '' }

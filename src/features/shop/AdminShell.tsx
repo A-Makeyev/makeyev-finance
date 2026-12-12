@@ -1,11 +1,11 @@
 'use client'
 
-import type { ComponentType, ReactNode } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FiPackage, FiStar, FiTag, FiTruck } from 'react-icons/fi'
+import { FiBarChart2, FiMenu, FiPackage, FiStar, FiTag, FiTruck } from 'react-icons/fi'
 import { Link } from '@/router'
 
-export type AdminSection = 'orders' | 'products' | 'discounts' | 'reviews'
+export type AdminSection = 'analytics' | 'orders' | 'products' | 'discounts' | 'reviews'
 
 type NavItem = {
   key: AdminSection
@@ -14,6 +14,7 @@ type NavItem = {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { key: 'analytics', href: '/admin/analytics', icon: FiBarChart2 },
   { key: 'orders', href: '/admin/orders', icon: FiTruck },
   { key: 'products', href: '/admin/products', icon: FiPackage },
   { key: 'discounts', href: '/admin/discounts', icon: FiTag },
@@ -35,6 +36,10 @@ export function AdminShell({
 }) {
   const { t, i18n } = useTranslation()
   const isEnglish = i18n.language.startsWith('en')
+  // The console docks to the page edge. It starts open so the names are there
+  // on first look; the button at its top folds it back to a strip of icons.
+  const [open, setOpen] = useState(true)
+  const toggleLabel = open ? t('shop.admin.nav.close') : t('shop.admin.nav.open')
 
   const href = (item: NavItem) => (isEnglish ? `/en${item.href}` : item.href)
 
@@ -42,34 +47,53 @@ export function AdminShell({
     // The admin sets its own direction from the active language, so every
     // field, label and button row inside follows Hebrew RTL or English LTR
     // even before the document-level switch finishes hydrating.
-    <div className="below-chrome min-h-screen bg-surface-page" dir={i18n.dir()}>
-      <div className="mx-auto flex w-full max-w-[1320px] gap-6 px-4 pb-20 pt-8">
-        <aside className="hidden w-[230px] shrink-0 lg:block">
-          <div className="admin-rail-card">
-            <p className="admin-rail-eyebrow">{t('shop.admin.nav.console')}</p>
-            <p className="admin-rail-title">{t('shop.admin.profileLink')}</p>
-            <nav className="mt-4 grid gap-1" aria-label={t('shop.admin.nav.label')}>
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon
-                const isActive = item.key === active
-                return (
-                  <Link
-                    key={item.key}
-                    to={href(item)}
-                    className="admin-nav-link"
-                    aria-current={isActive ? 'page' : undefined}
-                    data-testid={`admin-nav-${item.key}`}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden />
-                    <span>{t(`shop.admin.nav.${item.key}`)}</span>
-                  </Link>
-                )
-              })}
-            </nav>
-          </div>
+    <div className="admin-scope below-chrome min-h-screen bg-surface-page" dir={i18n.dir()}>
+        {/* Docked to the page edge: a column of icons that opens to the full
+            names. max-lg:hidden keeps the chip row on phones, where a fixed
+            strip would sit on top of the content. */}
+        <aside className="admin-dock max-lg:hidden" data-open={open ? 'true' : 'false'}>
+          <button
+            type="button"
+            onClick={() => setOpen((previous) => !previous)}
+            className="admin-dock-toggle"
+            aria-expanded={open}
+            aria-label={toggleLabel}
+            title={toggleLabel}
+            data-testid="admin-nav-toggle"
+          >
+            <FiMenu className="h-4 w-4 shrink-0" aria-hidden />
+            {open && <span className="admin-dock-label">{t('shop.admin.nav.console')}</span>}
+          </button>
+          <nav className="grid gap-1" aria-label={t('shop.admin.nav.label')}>
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon
+              const isActive = item.key === active
+              const label = t(`shop.admin.nav.${item.key}`)
+              return (
+                <Link
+                  key={item.key}
+                  to={href(item)}
+                  className="admin-nav-link"
+                  aria-current={isActive ? 'page' : undefined}
+                  aria-label={label}
+                  title={label}
+                  data-testid={`admin-nav-${item.key}`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden />
+                  {open && <span className="admin-dock-label">{label}</span>}
+                </Link>
+              )
+            })}
+          </nav>
         </aside>
 
-        <div className="min-w-0 flex-1">
+      {/* Equal padding on both sides keeps the page centred, and the room it
+          reserves matches the dock, so the panel sits over the margin instead
+          of on top of the content. */}
+      <div
+        className={`pb-20 pt-8 ${open ? 'lg:ps-56 lg:pe-56' : 'lg:ps-16 lg:pe-16'}`}
+      >
+        <div className="mx-auto w-full max-w-[1320px] px-4">
           <nav className="admin-mobile-nav lg:hidden" aria-label={t('shop.admin.nav.label')}>
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
@@ -105,7 +129,11 @@ export function AdminStatGrid({
   return (
     <dl
       className={`grid grid-cols-2 gap-3 ${
-        stats.length > 4 ? 'xl:grid-cols-5' : 'xl:grid-cols-4'
+        stats.length > 5
+          ? 'xl:grid-cols-6'
+          : stats.length > 4
+            ? 'xl:grid-cols-5'
+            : 'xl:grid-cols-4'
       }`}
     >
       {stats.map((stat) => (

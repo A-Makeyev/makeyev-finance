@@ -38,6 +38,11 @@ export default async function Page({
   const productNames = Object.fromEntries(
     productDocs.map((product) => [product.slug, product.name]),
   )
+  // First gallery photo per design, so each review card shows the shirt it is
+  // about instead of a wall of text.
+  const productImages = Object.fromEntries(
+    productDocs.map((product) => [product.slug, product.gallery[0] ?? '']),
+  )
   const rawProduct = Array.isArray(resolved.product) ? resolved.product[0] : resolved.product
   // Only a real design can scope the list; an unknown slug widens it back to all.
   const productId = rawProduct && productNames[rawProduct] ? rawProduct : null
@@ -69,6 +74,7 @@ export default async function Page({
         total={result.total}
         pageSize={result.pageSize}
         productNames={productNames}
+        productImages={productImages}
       />
     </LocaleShell>
   )

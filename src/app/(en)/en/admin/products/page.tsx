@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { LocaleShell } from '../../LocaleShell'
 import { AdminProducts } from '@/features/shop/AdminProducts'
-import type { AdminProductView } from '@/features/shop/adminProduct'
+import type { AdminCouponOption, AdminProductView } from '@/features/shop/adminProduct'
 import { requireAdminSession } from '@/server/auth/admin'
-import { getAdminProductDocs } from '@/server/shop/products'
+import { getAdminProductDocs, PRODUCT_TRASH_RETENTION_DAYS } from '@/server/shop/products'
 import { ilsFromAgorot, resolveShopPrice, saleEndInputValue } from '@/features/shop/pricing'
 import { getShopPricing } from '@/server/shop/config'
 import { listShopDiscounts } from '@/server/shop/discounts'
@@ -47,10 +47,21 @@ export default async function Page() {
       },
       now,
     )
+    const deletedAt = product.deletedAt instanceof Date ? product.deletedAt : null
+    const trashDaysLeft = deletedAt
+      ? Math.max(
+          0,
+          Math.ceil(
+            (deletedAt.getTime() + PRODUCT_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000 - now.getTime()) /
+              (24 * 60 * 60 * 1000),
+          ),
+        )
+      : null
     return {
       slug: product.slug,
       name: product.name,
       colour: product.colour,
+      colourHex: product.colourHex ?? null,
       theme: product.theme,
       badge: product.badge ?? null,
       featured: product.featured,
@@ -66,12 +77,19 @@ export default async function Page() {
       displayPrice: resolved?.unitPrice ?? null,
       compareAtPrice: resolved?.compareAtPrice ?? null,
       percentOff: resolved?.percentOff ?? null,
+      deletedAt: deletedAt ? deletedAt.toISOString() : null,
+      trashDaysLeft,
     }
   })
 
-  const activeCouponCount = (await listShopDiscounts().catch(() => [])).filter(
-    (discount) => discount.active,
-  ).length
+  const allDiscounts = await listShopDiscounts().catch(() => [])
+  const activeCouponCount = allDiscounts.filter((discount) => discount.active).length
+  const coupons: AdminCouponOption[] = allDiscounts.map((discount) => ({
+    id: discount._id.toHexString(),
+    code: discount.code,
+    active: discount.active,
+    productIds: Array.isArray(discount.productIds) ? [...discount.productIds] : null,
+  }))
   const stock = await getStockSnapshot().catch((error: unknown) => {
     console.error(
       `[shop] admin stock lookup failed: ${
@@ -93,6 +111,7 @@ export default async function Page() {
       <AdminProducts
         products={products}
         activeCouponCount={activeCouponCount}
+        coupons={coupons}
         stock={stock}
         soldUnits={soldUnits}
         ratings={ratings}

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { parseShopCheckout } from '@/features/shop/address'
 import {
   applyShopDiscount,
+  shopDiscountEligibleSubtotal,
   type ShopDiscountFailure,
   type ShopDiscountTotals,
 } from '@/features/shop/discount'
@@ -142,12 +143,24 @@ export async function POST(request: Request) {
     shipping: pricing.shipping,
     total: shopOrderTotal(lines, pricing.shipping),
   }
+  // A scoped code only discounts its own product lines. Computed from the
+  // stored document, never from the browser, so an edited cart cannot widen it.
+  let eligibleSubtotal = subtotal
   if (input.discountCode) {
     discountDoc = await getShopDiscount(input.discountCode).catch(() => null)
     if (!discountDoc) return invalidDiscount('not_found')
-    const evaluated = evaluateShopDiscount(discountDoc, subtotal)
+    eligibleSubtotal = shopDiscountEligibleSubtotal(
+      { productIds: discountDoc.productIds ?? undefined },
+      lines,
+    )
+    const evaluated = evaluateShopDiscount(discountDoc, subtotal, new Date(), eligibleSubtotal)
     if (!evaluated.ok) return invalidDiscount(evaluated.reason)
-    const applied = applyShopDiscount(subtotal, pricing.shipping, evaluated.rule)
+    const applied = applyShopDiscount(
+      subtotal,
+      pricing.shipping,
+      evaluated.rule,
+      eligibleSubtotal,
+    )
     if (!applied) return invalidDiscount('invalid')
     totals = applied
   }
@@ -175,6 +188,7 @@ export async function POST(request: Request) {
       orderId: referenceId,
       userId,
       subtotal,
+      eligibleSubtotal,
     })
     if (reserved !== 'reserved') {
       await releaseQuantities(quantities).catch(() => undefined)

@@ -16,6 +16,8 @@ import {
   MAX_SHOP_QUANTITY,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
+  sortShopDesigns,
+  type ShopDesign,
 } from './product'
 import { shopOrderTotal, shopSubtotal, type ShopPricedLine } from './order'
 import type { SavedAddressView } from './adminAddress'
@@ -65,6 +67,17 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
   const locale = i18n.language.startsWith('en') ? 'en' : 'he'
   const BackIcon = i18n.dir() === 'rtl' ? FaArrowRight : FaArrowLeft
   const units = cartUnits(state.cart)
+  // Recently viewed designs lead the empty-bag suggestions; any remaining
+  // slots are filled with the best-rated designs, so the grid is always full.
+  const viewedDesigns = state.viewed
+    .map((slug) => findDesign(slug))
+    .filter((design): design is ShopDesign => design !== null)
+  const suggestionDesigns = [
+    ...viewedDesigns,
+    ...sortShopDesigns(designs, 'rating').filter(
+      (design) => !viewedDesigns.some((viewed) => viewed.slug === design.slug),
+    ),
+  ].slice(0, 6)
   // Prices are per design; the env price is only the seed fallback.
   const pricedLines = state.cart.map((line) => {
     const design = findDesign(line.productId)
@@ -177,7 +190,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 {t('shop.bagSuggestions')}
               </h2>
               <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">
-                {designs.slice(0, 4).map((design) => (
+                {suggestionDesigns.map((design) => (
                   <li key={design.slug}>
                     <ProductCard design={design} unitPrice={unitPrice} />
                   </li>

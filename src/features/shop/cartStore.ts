@@ -24,6 +24,7 @@ import {
  */
 
 const STORAGE_KEY = 'shop_state_v1'
+const MAX_VIEWED = 12
 
 export interface CartLine {
   productId: string
@@ -54,13 +55,21 @@ export const EMPTY_CHECKOUT: CheckoutDraft = {
 export interface ShopState {
   cart: CartLine[]
   wishlist: string[]
+  /** Product slugs, most recently viewed first. Used for bag suggestions. */
+  viewed: string[]
   /** The applied code, uppercase, or '' when none. The server revalidates it. */
   discountCode: string
   /** Checkout details from the last attempt, kept so a buyer edits rather than retypes. */
   checkout: CheckoutDraft
 }
 
-const EMPTY: ShopState = { cart: [], wishlist: [], discountCode: '', checkout: EMPTY_CHECKOUT }
+const EMPTY: ShopState = {
+  cart: [],
+  wishlist: [],
+  viewed: [],
+  discountCode: '',
+  checkout: EMPTY_CHECKOUT,
+}
 
 let state: ShopState = EMPTY
 let hydrated = false
@@ -119,6 +128,14 @@ function sanitize(raw: unknown): ShopState {
     }
   }
 
+  const viewed: string[] = []
+  if (Array.isArray(record.viewed)) {
+    for (const slug of record.viewed) {
+      if (isShopSlugFormat(slug) && !viewed.includes(slug)) viewed.push(slug)
+      if (viewed.length >= MAX_VIEWED) break
+    }
+  }
+
   const discountCode = normalizeShopDiscountCode(record.discountCode) ?? ''
 
   const rawCheckout =
@@ -139,7 +156,7 @@ function sanitize(raw: unknown): ShopState {
     postalCode: field('postalCode', 10),
   }
 
-  return { cart, wishlist, discountCode, checkout }
+  return { cart, wishlist, viewed, discountCode, checkout }
 }
 
 export function hydrateShopState(): void {
@@ -288,6 +305,21 @@ export function setDiscountCode(code: string | null): void {
   const normalized = code === null ? '' : (normalizeShopDiscountCode(code) ?? '')
   if (normalized === state.discountCode) return
   setState({ ...state, discountCode: normalized })
+}
+
+/**
+ * Records a product view, newest first, capped so the stored list cannot grow
+ * without bound. This is local browsing history only; the server's analytics
+ * counter is separate and never read back into the bag.
+ */
+export function recordProductView(productId: string): void {
+  if (!isShopSlugFormat(productId)) return
+  if (state.viewed[0] === productId) return
+  const viewed = [productId, ...state.viewed.filter((slug) => slug !== productId)].slice(
+    0,
+    MAX_VIEWED,
+  )
+  setState({ ...state, viewed })
 }
 
 export function toggleWishlist(productId: string): void {

@@ -6,6 +6,7 @@ import type { AdminDiscountView } from '@/features/shop/adminDiscount'
 import { ilsFromAgorot, saleEndInputValue } from '@/features/shop/pricing'
 import { requireAdminSession } from '@/server/auth/admin'
 import { listShopDiscounts } from '@/server/shop/discounts'
+import { getAdminProductDocs } from '@/server/shop/products'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default async function Page() {
     kind: doc.kind,
     value: doc.kind === 'fixed' ? ilsFromAgorot(doc.value) : doc.value,
     minSubtotal: doc.minSubtotalAgorot > 0 ? ilsFromAgorot(doc.minSubtotalAgorot) : null,
+    productIds: Array.isArray(doc.productIds) ? [...doc.productIds] : null,
     startsAt: saleEndInputValue(doc.startsAt),
     endsAt: saleEndInputValue(doc.endsAt),
     maxRedemptions: doc.maxRedemptions,
@@ -45,9 +47,15 @@ export default async function Page() {
     createdAt: doc.createdAt.toISOString(),
   }))
 
+  const products = (await getAdminProductDocs().catch(() => [])).map((product) => ({
+    slug: product.slug,
+    name: product.name,
+    active: product.active,
+  }))
+
   return (
     <LocaleShell>
-      <AdminDiscounts discounts={discounts} />
+      <AdminDiscounts discounts={discounts} products={products} />
     </LocaleShell>
   )
 }

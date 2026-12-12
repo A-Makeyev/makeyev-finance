@@ -260,6 +260,22 @@ describe('admin fulfilment store', () => {
     expect(stale.orders.map((item) => item.referenceId)).toEqual(['one'])
   })
 
+  it('shows unfulfilled orders that waited a day before newer ones', async () => {
+    const now = Date.now()
+    const hour = 60 * 60 * 1000
+    await insertShopOrder(paid('shipped-new', new Date(now - 2 * hour).toISOString()))
+    await setShopOrderFulfillment('shipped-new', fulfillment('shipped'))
+    await insertShopOrder(paid('waiting-old', new Date(now - 72 * hour).toISOString()))
+    await insertShopOrder(paid('fresh', new Date(now - 1 * hour).toISOString()))
+
+    const result = await searchPaidShopOrders()
+    expect(result.orders.map((item) => item.referenceId)).toEqual([
+      'waiting-old',
+      'fresh',
+      'shipped-new',
+    ])
+  })
+
   it('lists expired holds and old in-flight orders for reconciliation', async () => {
     const now = Date.parse('2026-12-01T12:00:00Z')
     const fiveMinutesAgo = new Date(now - 5 * 60 * 1000)

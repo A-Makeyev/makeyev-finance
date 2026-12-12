@@ -1,5 +1,9 @@
 import type { Filter, WithId } from 'mongodb'
-import type { ShopFulfillmentStatus } from '@/features/shop/fulfillment'
+import {
+  ORDER_LATE_AFTER_MS,
+  ORDER_URGENT_AFTER_MS,
+  type ShopFulfillmentStatus,
+} from '@/features/shop/fulfillment'
 import { getDb } from '../auth/mongo'
 import type { ShopOrderDoc, ShopOrderPaidDetails } from './types'
 import {
@@ -197,11 +201,39 @@ export async function searchPaidShopOrders(
   // last real page instead of rendering an empty list and a false page number.
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const resolvedPage = Math.min(page, pages)
+  // Orders that have waited at least a day unfulfilled come first, then the
+  // rest newest first. The sort runs in the database because the list is
+  // paged: sorting only the current page would move a card between pages.
+  const nowMs = Date.now()
+  const urgentSince = new Date(nowMs - ORDER_URGENT_AFTER_MS)
+  const lateSince = new Date(nowMs - ORDER_LATE_AFTER_MS)
+  const pending = {
+    $or: [
+      { $eq: ['$fulfillmentStatus', 'unfulfilled'] },
+      { $eq: [{ $type: '$fulfillmentStatus' }, 'missing'] },
+    ],
+  }
   const orders = await collection
-    .find(match)
-    .sort({ paidAt: -1, createdAt: -1 })
-    .skip((resolvedPage - 1) * pageSize)
-    .limit(pageSize)
+    .aggregate<WithId<ShopOrderDoc>>([
+      { $match: match },
+      {
+        $addFields: {
+          _urgent: {
+            $switch: {
+              branches: [
+                { case: { $and: [pending, { $lte: ['$paidAt', lateSince] }] }, then: 2 },
+                { case: { $and: [pending, { $lte: ['$paidAt', urgentSince] }] }, then: 1 },
+              ],
+              default: 0,
+            },
+          },
+        },
+      },
+      { $sort: { _urgent: -1, paidAt: -1, createdAt: -1 } },
+      { $skip: (resolvedPage - 1) * pageSize },
+      { $limit: pageSize },
+      { $project: { _urgent: 0 } },
+    ])
     .toArray()
   return { orders, total, page: resolvedPage, pageSize }
 }

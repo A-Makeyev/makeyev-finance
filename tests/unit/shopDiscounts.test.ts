@@ -12,6 +12,7 @@ import {
   releaseShopDiscount,
   reserveShopDiscount,
   setShopDiscountActive,
+  syncProductDiscounts,
 } from '@/server/shop/discounts'
 import type { ShopDiscountDoc } from '@/server/shop/types'
 
@@ -92,6 +93,49 @@ describe('discount codes', () => {
       subtotal: 199.99,
     })
     expect(result).toBe('min_subtotal')
+  })
+
+  it('stores product scope and refuses a cart with no assigned line', async () => {
+    const doc = await makeCode({ productIds: ['bull-run-shirt'] })
+    expect((await getShopDiscount('STONKS10'))?.productIds).toEqual(['bull-run-shirt'])
+
+    expect(
+      await reserveShopDiscount({
+        doc,
+        orderId: 'scoped-none',
+        userId: null,
+        subtotal: 129,
+        eligibleSubtotal: 0,
+      }),
+    ).toBe('not_applicable')
+
+    expect(
+      await reserveShopDiscount({
+        doc,
+        orderId: 'scoped-ok',
+        userId: null,
+        subtotal: 257,
+        eligibleSubtotal: 129,
+      }),
+    ).toBe('reserved')
+  })
+
+  it('attaches and detaches a product without widening an unscoped code', async () => {
+    const scoped = await makeCode({ code: 'SCOPED10', productIds: ['bull-run-shirt'] })
+    const all = await makeCode({ code: 'ALL10' })
+
+    await syncProductDiscounts('bear-market-shirt', [scoped._id.toHexString(), all._id.toHexString()])
+    expect((await getShopDiscount('SCOPED10'))?.productIds).toEqual([
+      'bull-run-shirt',
+      'bear-market-shirt',
+    ])
+    // An absent list stays absent rather than becoming a two-product scope.
+    expect((await getShopDiscount('ALL10'))?.productIds).toBeUndefined()
+
+    // Detaching the last product leaves an intentionally empty scope.
+    await syncProductDiscounts('bull-run-shirt', [all._id.toHexString()])
+    await syncProductDiscounts('bear-market-shirt', [all._id.toHexString()])
+    expect((await getShopDiscount('SCOPED10'))?.productIds).toEqual([])
   })
 })
 

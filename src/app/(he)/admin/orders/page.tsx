@@ -4,13 +4,9 @@ import { LocaleShell } from '../../LocaleShell'
 import { AdminOrders } from '@/features/shop/AdminOrders'
 import { toAdminOrderViews } from '@/features/shop/adminOrder'
 import { requireAdminSession } from '@/server/auth/admin'
-import { getShopOrderStats, searchPaidShopOrders } from '@/server/shop/repo'
+import { searchPaidShopOrders } from '@/server/shop/repo'
 import { parseAdminOrderSearch } from '@/server/shop/orderSearch'
 import { getAdminProductDocs } from '@/server/shop/products'
-import {
-  getShopAnalyticsSummary,
-  parseAnalyticsDays,
-} from '@/server/shop/analytics'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -29,7 +25,6 @@ export default async function Page({
     q?: string | string[]
     status?: string | string[]
     page?: string | string[]
-    days?: string | string[]
   }>
 }) {
   const access = await requireAdminSession()
@@ -39,7 +34,6 @@ export default async function Page({
 
   const resolvedSearch = await searchParams
   const search = parseAdminOrderSearch(resolvedSearch)
-  const analyticsDays = parseAnalyticsDays(resolvedSearch.days)
   const result = await searchPaidShopOrders({
     query: search.query,
     status: search.status,
@@ -50,33 +44,6 @@ export default async function Page({
   const productNames = Object.fromEntries(
     productDocs.map((product) => [product.slug, product.name]),
   )
-  const analytics = await getShopAnalyticsSummary(analyticsDays).catch((error: unknown) => {
-    console.error(
-      `[shop] admin analytics lookup failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-    return null
-  })
-  // The order-side dashboard shares the analytics window, so both halves
-  // describe the same dates. A failure here must not hide the order list.
-  const analyticsWindow = analytics ?? {
-    since: new Date(Date.now() - (analyticsDays - 1) * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .slice(0, 10),
-    until: new Date().toISOString().slice(0, 10),
-  }
-  const orderStats = await getShopOrderStats(analyticsWindow.since, analyticsWindow.until).catch(
-    (error: unknown) => {
-      console.error(
-        `[shop] admin order stats failed: ${
-          error instanceof Error ? error.message : 'unknown error'
-        }`,
-      )
-      return null
-    },
-  )
-
   return (
     <LocaleShell>
       <AdminOrders
@@ -85,9 +52,8 @@ export default async function Page({
         page={result.page}
         total={result.total}
         pageSize={result.pageSize}
-        analytics={analytics}
-        orderStats={orderStats}
         productNames={productNames}
+        now={Date.now()}
       />
     </LocaleShell>
   )

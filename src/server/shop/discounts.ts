@@ -75,6 +75,7 @@ function toRule(doc: ShopDiscountDoc) {
     kind: doc.kind,
     value: doc.value,
     minSubtotalAgorot: doc.minSubtotalAgorot,
+    ...(doc.productIds == null ? {} : { productIds: doc.productIds }),
   }
 }
 
@@ -91,11 +92,14 @@ export async function getShopDiscount(code: unknown): Promise<WithId<ShopDiscoun
 /**
  * The rule for a code that may be used with this subtotal right now, or the
  * reason it cannot. Amounts are converted to ILS only at this boundary.
+ * `eligibleSubtotal` is the part of the cart the code may discount: the whole
+ * subtotal for an unscoped code, only the assigned lines for a scoped one.
  */
 export function evaluateShopDiscount(
   doc: ShopDiscountDoc,
   subtotal: number,
   now: Date = new Date(),
+  eligibleSubtotal: number = subtotal,
 ): { ok: true; rule: ReturnType<typeof toRule> } | { ok: false; reason: ShopDiscountFailure } {
   const rule = toRule(doc)
   const failure = shopDiscountFailure(
@@ -107,6 +111,7 @@ export function evaluateShopDiscount(
     },
     subtotal,
     now,
+    eligibleSubtotal,
   )
   return failure ? { ok: false, reason: failure } : { ok: true, rule }
 }
@@ -118,6 +123,7 @@ export type ReserveDiscountResult =
   | 'not_started'
   | 'expired'
   | 'min_subtotal'
+  | 'not_applicable'
   | 'invalid'
   | 'exhausted'
   | 'per_user_limit'
@@ -134,6 +140,8 @@ export async function reserveShopDiscount(input: {
   orderId: string
   userId: string | null
   subtotal: number
+  /** The part of the subtotal a scoped code may discount; defaults to all. */
+  eligibleSubtotal?: number
   now?: Date
 }): Promise<ReserveDiscountResult> {
   const { doc, orderId, userId, subtotal } = input
@@ -143,7 +151,12 @@ export async function reserveShopDiscount(input: {
   const codes = db.collection<ShopDiscountDoc>(CODES)
   const userCounts = db.collection<ShopDiscountUserCountDoc>(USER_COUNTS)
 
-  const evaluation = evaluateShopDiscount(doc, subtotal, input.now ?? new Date())
+  const evaluation = evaluateShopDiscount(
+    doc,
+    subtotal,
+    input.now ?? new Date(),
+    input.eligibleSubtotal ?? subtotal,
+  )
   if (!evaluation.ok) return evaluation.reason
 
   const existing = await redemptions.findOne({ orderId })
@@ -285,6 +298,8 @@ export interface CreateShopDiscountInput {
   kind: ShopDiscountKind
   value: number
   minSubtotalAgorot: number
+  /** Assigned product slugs; omit or null for every product. */
+  productIds?: string[] | null
   startsAt: Date | null
   endsAt: Date | null
   maxRedemptions: number | null
@@ -301,6 +316,7 @@ export async function createShopDiscount(
     kind: input.kind,
     value: input.value,
     minSubtotalAgorot: input.minSubtotalAgorot,
+    ...(input.productIds == null ? {} : { productIds: input.productIds }),
     startsAt: input.startsAt,
     endsAt: input.endsAt,
     maxRedemptions: input.maxRedemptions,
@@ -314,6 +330,40 @@ export async function createShopDiscount(
   return { ...doc, _id: result.insertedId }
 }
 
+/**
+ * Makes one product's coupon assignments match the checkbox list an admin
+ * submitted. Unscoped codes already cover every product and are left alone; a
+ * scoped code gains or loses this slug. Removing the last assignment leaves an
+ * empty list, which the checkout treats as a code that applies to nothing
+ * rather than quietly widening it to every product.
+ */
+export async function syncProductDiscounts(
+  productSlug: string,
+  selectedIds: readonly string[],
+): Promise<void> {
+  await ensureIndexes()
+  const codes = (await getDb()).collection<ShopDiscountDoc>(CODES)
+  const docs = await codes.find({ productIds: { $exists: true } }).toArray()
+  const selected = new Set(selectedIds)
+  const operations = docs.flatMap((doc) => {
+    const ids = doc.productIds
+    if (!Array.isArray(ids)) return []
+    const has = ids.includes(productSlug)
+    const want = selected.has(doc._id.toHexString())
+    if (has === want) return []
+    const next = want ? [...ids, productSlug] : ids.filter((id) => id !== productSlug)
+    return [
+      {
+        updateOne: {
+          filter: { _id: doc._id },
+          update: { $set: { productIds: next } },
+        },
+      },
+    ]
+  })
+  if (operations.length > 0) await codes.bulkWrite(operations)
+}
+
 /** Pauses or resumes a code. Returns false when the id is not a real code. */
 export async function setShopDiscountActive(id: string, active: boolean): Promise<boolean> {
   if (!ObjectId.isValid(id)) return false
@@ -322,4 +372,18 @@ export async function setShopDiscountActive(id: string, active: boolean): Promis
     .collection<ShopDiscountDoc>(CODES)
     .updateOne({ _id: new ObjectId(id) }, { $set: { active } })
   return result.matchedCount > 0
+}
+
+/**
+ * Removes a code permanently. The reservation ledger keeps its rows so past
+ * orders still explain which code they used; only the code itself goes away.
+ * Returns false when the id is not a real code.
+ */
+export async function deleteShopDiscount(id: string): Promise<boolean> {
+  if (!ObjectId.isValid(id)) return false
+  await ensureIndexes()
+  const result = await (await getDb())
+    .collection<ShopDiscountDoc>(CODES)
+    .deleteOne({ _id: new ObjectId(id) })
+  return result.deletedCount > 0
 }

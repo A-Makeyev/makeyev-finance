@@ -2,6 +2,7 @@
 
 import { useTranslation } from 'react-i18next'
 import { usePathname } from '@/router'
+import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { AdminShell } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import {
@@ -15,6 +16,7 @@ import {
 } from './reviews'
 import type { ShopReviewAdminItem } from '@/server/shop/reviews'
 import { findShopDesign } from './product'
+import { ShopImage } from './ShopImage'
 import { ShopStars } from './ShopReviews'
 
 const SECONDARY_BUTTON =
@@ -35,6 +37,7 @@ export function AdminReviews({
   total,
   pageSize,
   productNames,
+  productImages,
 }: {
   reviews: ShopReviewAdminItem[]
   status: ShopReviewStatus | null
@@ -44,6 +47,8 @@ export function AdminReviews({
   total: number
   pageSize: number
   productNames: Record<string, string>
+  /** First gallery photo per design, shown on each review card. */
+  productImages: Record<string, string>
 }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
@@ -147,6 +152,7 @@ export function AdminReviews({
         {t('shop.admin.reviews.count', { count: total })}
       </h2>
 
+      {/* Two cards per row on desktop, one on a phone. */}
       {reviews.length === 0 ? (
         <p
           className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
@@ -155,24 +161,44 @@ export function AdminReviews({
           {t('shop.admin.reviews.empty')}
         </p>
       ) : (
-        <ul className="mt-4 space-y-4" data-testid="admin-reviews">
-          {reviews.map((review) => (
-            <li
+        <ul className="mt-4 grid gap-4 lg:grid-cols-2" data-testid="admin-reviews">
+          {reviews.map((review) => {
+            const image = productImages[review.productId] ?? ''
+            return (
+              <li
               key={review.id}
-              className="rounded-xl border border-line-soft bg-surface-card p-5"
+              className="flex h-full flex-col rounded-xl border border-line-soft bg-surface-card p-5"
               data-testid="admin-review"
               data-status={review.status}
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-semibold text-ink">
-                    {productNames[review.productId] ||
-                      findShopDesign(review.productId)?.name ||
-                      review.productId}
-                  </p>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    {t('shop.admin.reviews.buyer')}: {review.userName}
-                  </p>
+                <div className="flex min-w-0 items-start gap-3">
+                  {/* The shirt the review is about, so the list reads as
+                      products and not as a wall of text. */}
+                  {image !== '' && (
+                    <span
+                      className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-line-soft bg-surface-soft"
+                      data-testid="admin-review-image"
+                    >
+                      <ShopImage
+                        src={image}
+                        alt=""
+                        fill
+                        sizes="64px"
+                        className="object-contain p-1"
+                      />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">
+                      {productNames[review.productId] ||
+                        findShopDesign(review.productId)?.name ||
+                        review.productId}
+                    </p>
+                    <p className="mt-1 text-sm text-ink-muted">
+                      {t('shop.admin.reviews.buyer')}: {review.userName}
+                    </p>
+                  </div>
                 </div>
                 <span
                   className="rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-xs font-semibold text-ink"
@@ -226,7 +252,7 @@ export function AdminReviews({
                 </p>
               )}
 
-              <div className="mt-4 flex flex-wrap items-end gap-3">
+              <div className="mt-auto flex flex-wrap items-end gap-3 pt-4">
                 {review.status === 'published' && (
                   <form action={hideShopReviewAction} className="flex flex-wrap items-end gap-2">
                     <input type="hidden" name="id" value={review.id} />
@@ -257,27 +283,25 @@ export function AdminReviews({
                 )}
 
                 {review.status !== 'deleted' && (
-                  <form
+                  <ConfirmForm
                     action={deleteShopReviewAction}
-                    onSubmit={(event) => {
-                      if (!window.confirm(t('shop.admin.reviews.deleteConfirm'))) {
-                        event.preventDefault()
-                      }
-                    }}
+                    confirmTitle={t('shop.admin.reviews.deleteConfirmTitle')}
+                    confirmBody={t('shop.admin.reviews.deleteConfirm')}
+                    confirmLabel={t('shop.admin.reviews.delete')}
+                    cancelLabel={t('shop.admin.discounts.cancel')}
+                    className="inline-flex"
+                    buttonClassName="inline-flex rounded-lg border border-danger/40 px-3.5 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
+                    buttonContent={t('shop.admin.reviews.delete')}
+                    buttonTestId="admin-review-delete"
+                    dialogTestId="admin-review-delete-dialog"
                   >
                     <input type="hidden" name="id" value={review.id} />
-                    <button
-                      type="submit"
-                      className="inline-flex rounded-lg border border-danger/40 px-3.5 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
-                      data-testid="admin-review-delete"
-                    >
-                      {t('shop.admin.reviews.delete')}
-                    </button>
-                  </form>
+                  </ConfirmForm>
                 )}
               </div>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
 
