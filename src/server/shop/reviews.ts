@@ -452,6 +452,23 @@ export interface ShopReviewAdminPage {
   pageSize: number
 }
 
+/** How many reviews sit in each status, for the admin summary cards. */
+export async function getAdminShopReviewStatusCounts(): Promise<
+  Record<ShopReviewStatus, number>
+> {
+  await ensureIndexes()
+  const db = await getDb()
+  const rows = await db
+    .collection<ShopReviewDoc>(COLLECTION)
+    .aggregate<{ _id: ShopReviewStatus; count: number }>([
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ])
+    .toArray()
+  const counts: Record<ShopReviewStatus, number> = { published: 0, hidden: 0, deleted: 0 }
+  for (const row of rows) counts[row._id] = row.count
+  return counts
+}
+
 /**
  * Admin list, newest first, paginated and optionally scoped to one design.
  * Deleted rows are included so history stays visible.

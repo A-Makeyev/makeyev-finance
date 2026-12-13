@@ -38,7 +38,6 @@ import { SizeGuide } from './SizeGuide'
 import { authClient } from '@/lib/auth-client'
 import {
   addToCart,
-  openShopBag,
   recordProductView,
   toggleWishlist,
   useShopState,
@@ -109,6 +108,13 @@ export function ShopProduct({
     recordProductView(design.slug)
   }, [design.slug])
 
+  // The "added" toast clears itself, so a later add always shows it again.
+  useEffect(() => {
+    if (!added) return
+    const timer = window.setTimeout(() => setAdded(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [added])
+
   function chooseSize(next: ShopSize) {
     setSize(next)
     setError(null)
@@ -139,7 +145,6 @@ export function ShopProduct({
     setError(null)
     setAdded(true)
     trackShopEvent('add_to_bag', design.slug)
-    openShopBag()
   }
 
   function buyNow() {
@@ -216,6 +221,7 @@ export function ShopProduct({
                   if (session?.user) void persistWishlistToggle(design.slug, next)
                 }}
                 aria-pressed={saved}
+                aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
                 className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
                   saved
                     ? 'border-soft-red bg-surface-card text-soft-red'
@@ -229,7 +235,22 @@ export function ShopProduct({
                 ) : (
                   <FaRegHeart className="h-3.5 w-3.5" aria-hidden />
                 )}
-                {saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
+                {/* Both labels share one grid cell, so the button keeps the
+                    width of the longer one and saving never shifts the row. */}
+                <span className="inline-grid">
+                  <span
+                    aria-hidden
+                    className={`col-start-1 row-start-1 ${saved ? 'invisible' : ''}`}
+                  >
+                    {t('shop.wishlistAdd')}
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`col-start-1 row-start-1 ${saved ? '' : 'invisible'}`}
+                  >
+                    {t('shop.wishlistRemove')}
+                  </span>
+                </span>
               </button>
               <ShareButton design={design} />
             </div>
@@ -264,43 +285,6 @@ export function ShopProduct({
               )}
             </p>
 
-            <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              {compareAtPrice !== null ? (
-                <>
-                  <p
-                    className="text-xl font-semibold text-[var(--shop-sale)]"
-                    data-testid="shop-price"
-                  >
-                    <span className="sr-only">{t('shop.priceNow')} </span>
-                    {formatCurrency(price ?? compareAtPrice)}
-                  </p>
-                  <p className="text-base text-ink-muted line-through" data-testid="shop-compare-price">
-                    <span className="sr-only">{t('shop.priceWas')} </span>
-                    {formatCurrency(compareAtPrice)}
-                  </p>
-                  {percentOff !== null && (
-                    <span
-                      className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-xs font-bold text-[var(--shop-page)]"
-                      data-testid="shop-percent-off"
-                    >
-                      {t('shop.percentOff', { percent: percentOff })}
-                    </span>
-                  )}
-                </>
-              ) : (
-                <p className="text-xl font-semibold text-ink" data-testid="shop-price">
-                  {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
-                </p>
-              )}
-              {hasPricing && (
-                <p className="text-sm text-ink-muted">
-                  {shipping === 0
-                    ? t('shop.shippingFreeLabel')
-                    : t('shop.shippingAtCheckout', { amount: formatCurrency(shipping ?? 0) })}
-                </p>
-              )}
-            </div>
-
             <p
               className="mt-4 max-w-lg text-base leading-relaxed text-ink-muted"
               data-testid="shop-description"
@@ -323,6 +307,45 @@ export function ShopProduct({
                 charging. When pricing is missing the bag is hidden instead,
                 because every line in it would read "price unavailable". */}
             <div className="mt-7 space-y-5">
+              {/* The price sits in the buy box, next to the size and add
+                  controls, so the buyer never has to scroll back up to see it. */}
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line-soft pb-4">
+                {compareAtPrice !== null ? (
+                  <>
+                    <p
+                      className="text-2xl font-bold text-[var(--shop-sale)]"
+                      data-testid="shop-price"
+                    >
+                      <span className="sr-only">{t('shop.priceNow')} </span>
+                      {formatCurrency(price ?? compareAtPrice)}
+                    </p>
+                    <p className="text-base text-ink-muted line-through" data-testid="shop-compare-price">
+                      <span className="sr-only">{t('shop.priceWas')} </span>
+                      {formatCurrency(compareAtPrice)}
+                    </p>
+                    {percentOff !== null && (
+                      <span
+                        className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-xs font-bold text-[var(--shop-page)]"
+                        data-testid="shop-percent-off"
+                      >
+                        {t('shop.percentOff', { percent: percentOff })}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-2xl font-bold text-ink" data-testid="shop-price">
+                    {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
+                  </p>
+                )}
+                {hasPricing && (
+                  <p className="text-sm text-ink-muted">
+                    {shipping === 0
+                      ? t('shop.shippingFreeLabel')
+                      : t('shop.shippingAtCheckout', { amount: formatCurrency(shipping ?? 0) })}
+                  </p>
+                )}
+              </div>
+
               <div>
                 <div className="flex items-baseline justify-between gap-3">
                   <span className="block text-base font-medium text-ink">
@@ -424,7 +447,7 @@ export function ShopProduct({
                       className="inline-flex h-12 shrink-0 items-center justify-center rounded-xl bg-ink px-4 text-base font-semibold text-surface-card transition-colors hover:bg-ink/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page sm:px-5"
                       data-testid="shop-add-to-bag"
                     >
-                      {added ? t('shop.addedToBag') : t('shop.addToBag')}
+                      {t('shop.addToBag')}
                     </button>
                   </div>
                 </div>
@@ -532,6 +555,27 @@ export function ShopProduct({
             </div>
           </div>
         </div>
+
+        {/* A short toast confirms the add without opening the drawer. It clears
+            itself after three seconds and holds no focus. */}
+        {added && (
+          <div
+            className="pointer-events-none fixed inset-x-0 bottom-6 z-[1200] flex justify-center px-4"
+            role="status"
+            aria-live="polite"
+            data-testid="shop-added-toast"
+          >
+            <p className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-ink px-5 py-3 text-base font-semibold text-surface-card shadow-2xl">
+              {t('shop.addedToBag')}
+              <Link
+                to="/shop/bag"
+                className="rounded-full bg-surface-card px-3 py-1 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+              >
+                {t('shop.thankYou.viewBag')}
+              </Link>
+            </p>
+          </div>
+        )}
 
         <ShopReviews slug={design.slug} state={reviews} />
 

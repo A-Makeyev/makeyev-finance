@@ -67,7 +67,6 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
   const locale = i18n.language.startsWith('en') ? 'en' : 'he'
   const BackIcon = i18n.dir() === 'rtl' ? FaArrowRight : FaArrowLeft
   const units = cartUnits(state.cart)
-  const firstDesign = state.cart[0] ? findDesign(state.cart[0].productId) : null
   // Recently viewed designs lead the empty-bag suggestions; any remaining
   // slots are filled with the best-rated designs, so the grid is always full.
   const viewedDesigns = state.viewed
@@ -79,6 +78,11 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
       (design) => !viewedDesigns.some((viewed) => viewed.slug === design.slug),
     ),
   ].slice(0, 6)
+  // The filled bag fills its main column with designs that are not already in
+  // it, so a short bag does not leave a blank middle beside the summary.
+  const recommendationDesigns = suggestionDesigns
+    .filter((design) => !state.cart.some((line) => line.productId === design.slug))
+    .slice(0, 3)
   // Prices are per design; the env price is only the seed fallback.
   const pricedLines = state.cart.map((line) => {
     const design = findDesign(line.productId)
@@ -201,8 +205,11 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
             </section>
           </>
         ) : (
-          <div className="mt-7 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <ul className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface-card px-4 sm:px-5">
+          <div className="mt-7 flex flex-col gap-6 lg:grid lg:items-start lg:grid-cols-[minmax(0,1fr)_360px]">
+            {/* `contents` lets the phone layout order items, summary and
+                suggestions in one column; from lg it is the main column. */}
+            <div className="contents lg:grid lg:min-w-0 lg:gap-6">
+            <ul className="order-1 divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface-card px-4 sm:px-5 lg:order-none">
               {state.cart.map((line) => {
                 const design = findDesign(line.productId)
                 if (!design) return null
@@ -212,12 +219,12 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 return (
                   <li
                     key={`${line.productId}:${line.size}`}
-                    className="flex gap-3 py-4 sm:gap-4 sm:py-5"
+                    className="flex items-center gap-3 py-4 sm:gap-4 sm:py-5"
                     data-testid="shop-bag-line"
                   >
                     <Link
                       to={`/shop/products/${design.slug}`}
-                      className="shrink-0 self-start rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                       aria-label={t('shop.viewProductNamed', { design: design.name })}
                     >
                       <ShopImage
@@ -229,8 +236,10 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                         className="shop-image-glass aspect-[4/5] w-20 rounded-lg object-contain sm:w-24"
                       />
                     </Link>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <div className="flex items-start justify-between gap-2">
+                    {/* The name, size and unit price sit on the shirt's
+                        centre line; the line total and quantity stay at the
+                        other side of the row. */}
+                    <div className="flex min-w-0 flex-1 flex-col justify-center">
                         <div className="min-w-0">
                           <Link
                             to={`/shop/products/${design.slug}`}
@@ -238,72 +247,74 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                           >
                             {design.name}
                           </Link>
-                          <p className="mt-0.5 text-sm text-ink-muted">
-                            {t('shop.sizeLabel')}: <span dir="ltr">{line.size}</span>
-                          </p>
-                          {lineUnitPrice !== null && (
-                            <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-                              <span className="font-semibold text-ink">
-                                {formatCurrency(lineUnitPrice)}
-                              </span>
-                              <span className="text-ink-muted">{t('shop.each')}</span>
-                              {lineCompareAtPrice !== null && (
-                                <span
-                                  className="text-ink-muted line-through"
-                                  data-testid="shop-bag-compare-price"
-                                >
-                                  <span className="sr-only">{t('shop.priceWas')} </span>
-                                  {formatCurrency(lineCompareAtPrice)}
-                                </span>
-                              )}
-                              {linePercentOff !== null && (
-                                <span className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold text-[var(--shop-page)]">
-                                  {t('shop.percentOff', { percent: linePercentOff })}
-                                </span>
-                              )}
-                            </p>
+                      <p className="mt-0.5 text-sm text-ink-muted">
+                        {t('shop.sizeLabel')}: <span dir="ltr">{line.size}</span>
+                      </p>
+                      {lineUnitPrice !== null && (
+                        <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
+                          <span className="font-semibold text-ink">
+                            {formatCurrency(lineUnitPrice)}
+                          </span>
+                          <span className="text-ink-muted">{t('shop.each')}</span>
+                          {lineCompareAtPrice !== null && (
+                            <span
+                              className="text-ink-muted line-through"
+                              data-testid="shop-bag-compare-price"
+                            >
+                              <span className="sr-only">{t('shop.priceWas')} </span>
+                              {formatCurrency(lineCompareAtPrice)}
+                            </span>
                           )}
+                          {linePercentOff !== null && (
+                            <span className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold text-[var(--shop-page)]">
+                              {t('shop.percentOff', { percent: linePercentOff })}
+                            </span>
+                          )}
+                        </p>
+                      )}
                         </div>
+                    </div>
+                    {/* The line total sits directly above the quantity
+                        control, so a buyer does not track across the whole row
+                        to match quantity with what it costs. */}
+                    <div className="flex shrink-0 flex-col items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(line.productId, line.size)}
+                        className="rounded p-1.5 text-ink-muted transition-colors hover:bg-surface-soft hover:text-danger"
+                        aria-label={`${t('shop.remove')} ${design.name}`}
+                        data-testid="shop-bag-remove"
+                      >
+                        <FaTrashAlt className="h-3.5 w-3.5" aria-hidden />
+                      </button>
+                      {lineUnitPrice !== null && (
+                        <p className="text-base font-semibold text-ink">
+                          {formatCurrency(lineUnitPrice * line.quantity)}
+                        </p>
+                      )}
+                      <div className="inline-flex items-center rounded-full border border-line-strong">
                         <button
                           type="button"
-                          onClick={() => removeFromCart(line.productId, line.size)}
-                          className="rounded p-1.5 text-ink-muted transition-colors hover:bg-surface-soft hover:text-danger"
-                          aria-label={`${t('shop.remove')} ${design.name}`}
-                          data-testid="shop-bag-remove"
+                          onClick={() => setCartQuantity(line.productId, line.size, line.quantity - 1)}
+                          className="p-2 text-ink-muted hover:text-ink"
+                          aria-label={t('shop.decreaseQuantity')}
+                          data-testid="shop-bag-decrease"
                         >
-                          <FaTrashAlt className="h-3.5 w-3.5" aria-hidden />
+                          <FaMinus className="h-3 w-3" aria-hidden />
                         </button>
-                      </div>
-                      <div className="mt-auto flex items-end justify-between gap-3 pt-3">
-                        {lineUnitPrice !== null && (
-                          <p className="text-base font-semibold text-ink">
-                            {formatCurrency(lineUnitPrice * line.quantity)}
-                          </p>
-                        )}
-                        <div className="inline-flex items-center rounded-full border border-line-strong">
-                          <button
-                            type="button"
-                            onClick={() => setCartQuantity(line.productId, line.size, line.quantity - 1)}
-                            className="p-2 text-ink-muted hover:text-ink"
-                            aria-label={t('shop.decreaseQuantity')}
-                            data-testid="shop-bag-decrease"
-                          >
-                            <FaMinus className="h-3 w-3" aria-hidden />
-                          </button>
-                          <span className="min-w-[28px] text-center text-base font-semibold text-ink" data-testid="shop-bag-quantity">
-                            {line.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setCartQuantity(line.productId, line.size, line.quantity + 1)}
-                            disabled={line.quantity >= MAX_SHOP_QUANTITY}
-                            className="p-2 text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
-                            aria-label={t('shop.increaseQuantity')}
-                            data-testid="shop-bag-increase"
-                          >
-                            <FaPlus className="h-3 w-3" aria-hidden />
-                          </button>
-                        </div>
+                        <span className="min-w-[28px] text-center text-base font-semibold text-ink" data-testid="shop-bag-quantity">
+                          {line.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setCartQuantity(line.productId, line.size, line.quantity + 1)}
+                          disabled={line.quantity >= MAX_SHOP_QUANTITY}
+                          className="p-2 text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                          aria-label={t('shop.increaseQuantity')}
+                          data-testid="shop-bag-increase"
+                        >
+                          <FaPlus className="h-3 w-3" aria-hidden />
+                        </button>
                       </div>
                     </div>
                   </li>
@@ -311,7 +322,26 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
               })}
             </ul>
 
-            <aside className="grid gap-4">
+              {/* AliExpress-style filler for the main column: the buyer keeps
+                  shopping instead of looking at a blank half-page. On phones
+                  it follows the summary and checkout. */}
+              {recommendationDesigns.length > 0 && (
+                <section className="order-3 max-lg:hidden" data-testid="shop-bag-suggestions">
+                  <h2 className="text-xl font-bold tracking-tight text-ink">
+                    {t('shop.bagSuggestions')}
+                  </h2>
+                  <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4">
+                    {recommendationDesigns.map((design) => (
+                      <li key={design.slug}>
+                        <ProductCard design={design} unitPrice={unitPrice} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+
+            <aside className="order-2 grid self-start gap-4 lg:order-none lg:sticky lg:top-24">
               <section
                 aria-labelledby="shop-bag-summary-title"
                 className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5"
@@ -320,24 +350,6 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 <h2 id="shop-bag-summary-title" className="text-xl font-bold text-ink">
                   {t('shop.summary')}
                 </h2>
-
-                {firstDesign && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <ShopImage
-                      src={firstDesign.gallery[0]}
-                      alt={firstDesign.name}
-                      width={SHOP_IMAGE_WIDTH}
-                      height={SHOP_IMAGE_HEIGHT}
-                      sizes="56px"
-                      className="shop-image-glass aspect-[4/5] w-14 shrink-0 rounded-lg object-contain"
-                    />
-                    <p className="text-base font-semibold text-ink">
-                      {units === 1
-                        ? t('shop.bagCountOne')
-                        : t('shop.bagCount', { count: units })}
-                    </p>
-                  </div>
-                )}
 
                 <div className="mt-4">
                   <DiscountCodeForm
@@ -350,6 +362,10 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 </div>
 
                 <dl className="mt-4 space-y-2.5 text-base">
+                  <div className="flex justify-between gap-3" data-testid="shop-bag-items">
+                    <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>
+                    <dd className="font-medium text-ink">{units}</dd>
+                  </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-ink-muted">{t('shop.subtotalLabel')}</dt>
                     <dd className="font-medium text-ink">
@@ -387,6 +403,8 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                 </dl>
               </section>
 
+              {/* Delivery details live in the side column under the summary, so
+                  the main column is free for the items and the suggestions. */}
               <div className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5">
                 <ShopCheckoutForm
                   defaultEmail={buyerEmail}
@@ -426,16 +444,17 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                     {t('shop.checkoutUnavailable')}
                   </p>
                 )}
-                <p className="mt-2 text-center text-sm text-ink-muted">
-                  {t('shop.cartShippingNote')}
-                </p>
-                <Link
-                  to="/shop"
-                  className="mt-3 inline-flex text-sm font-semibold text-ink underline-offset-4 hover:underline"
-                >
-                  {t('shop.continueShopping')}
-                </Link>
               </div>
+
+              <p className="px-1 text-sm leading-relaxed text-ink-muted">
+                {t('shop.cartShippingNote')}
+              </p>
+              <Link
+                to="/shop"
+                className="inline-flex px-1 text-sm font-semibold text-ink underline-offset-4 hover:underline"
+              >
+                {t('shop.continueShopping')}
+              </Link>
             </aside>
           </div>
         )}

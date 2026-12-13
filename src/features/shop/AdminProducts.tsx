@@ -1167,10 +1167,7 @@ export function AdminProducts({
         </label>
 
         {shown.length === 0 ? (
-          <p
-            className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
-            data-testid="admin-products-no-matches"
-          >
+          <p className="mt-3 text-sm text-ink-muted" data-testid="admin-products-no-matches">
             {t('shop.admin.products.noMatches')}
           </p>
         ) : (

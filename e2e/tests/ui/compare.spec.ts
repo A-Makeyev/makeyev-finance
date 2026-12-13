@@ -685,7 +685,7 @@ test.describe('mortgage comparison - /compare', () => {
     // so several mixes stay readable.
     await expect(chart.locator('.compare-trend-line')).toHaveCount(1)
     await expect(chart.locator('.compare-rate-band')).toHaveCount(1)
-    await expect(chart.locator('.compare-rate-key span')).toHaveCount(2)
+    await expect(chart.locator('.compare-rate-key > span')).toHaveCount(2)
     await expect(chart.locator('.compare-rate-key')).toContainText("טווח: ±1 נק'")
     // Every priced mix resets, so there is no missing-range caption.
     await expect(page.getByTestId('compare-rate-chart-note')).toHaveCount(0)
@@ -773,7 +773,7 @@ test.describe('mortgage comparison - /compare', () => {
     await expect(resetList).not.toContainText('עדכוני ריבית')
     // Only the no-change line is keyed, since no step path is drawn.
     const key = chart.locator('.compare-rate-key')
-    await expect(key.locator('span')).toHaveCount(1)
+    await expect(key.locator('> span')).toHaveCount(1)
     await expect(key).toContainText('ללא שינוי')
     await expect(chart).not.toContainText('עלייה של')
     // Both mixes still expose a one-column data table.

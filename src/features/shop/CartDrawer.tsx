@@ -15,10 +15,9 @@ import {
   cartUnits,
   removeFromCart,
   setCartQuantity,
-  setDiscountCode,
   useShopState,
 } from './cartStore'
-import { DiscountCodeForm, useDiscountPreview } from './ShopDiscountCode'
+import { useDiscountPreview } from './ShopDiscountCode'
 import { useFindShopDesign } from './ShopCatalogContext'
 import { ShopImage } from './ShopImage'
 
@@ -65,8 +64,6 @@ export function CartDrawer({
   const total = hasPricing && shipping !== null ? shopOrderTotal(priced, shipping) : null
   const previewState = useDiscountPreview(state.discountCode, state.cart, subtotal, shipping)
   const preview = previewState.status === 'ready' ? previewState.preview : null
-  const discountError =
-    previewState.status === 'error' ? t(`shop.discount.errors.${previewState.reason}`) : null
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -129,7 +126,11 @@ export function CartDrawer({
                 const linePercentOff = design.percentOff ?? null
                 const lineKey = `${line.productId}:${line.size}`
                 return (
-                  <li key={lineKey} className="flex gap-4 py-4" data-testid="shop-bag-line">
+                  <li
+                    key={lineKey}
+                    className="flex gap-4 py-4"
+                    data-testid="shop-bag-line"
+                  >
                     <Link
                       to={`/shop/products/${design.slug}`}
                       onClick={() => onOpenChange(false)}
@@ -191,7 +192,12 @@ export function CartDrawer({
                         </button>
                       </div>
 
-                      <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+                      <div className="mt-auto flex flex-col items-end gap-2 pt-3">
+                        {lineUnitPrice !== null && (
+                          <p className="text-base font-semibold text-ink">
+                            {formatCurrency(lineUnitPrice * line.quantity)}
+                          </p>
+                        )}
                         <div className="inline-flex items-center rounded-full border border-line-strong">
                           <button
                             type="button"
@@ -223,11 +229,6 @@ export function CartDrawer({
                             <FaPlus className="h-3 w-3" aria-hidden />
                           </button>
                         </div>
-                        {lineUnitPrice !== null && (
-                          <p className="text-base font-semibold text-ink">
-                            {formatCurrency(lineUnitPrice * line.quantity)}
-                          </p>
-                        )}
                       </div>
                     </div>
                   </li>
@@ -238,15 +239,6 @@ export function CartDrawer({
 
           {state.cart.length > 0 && (
             <div className="border-t border-line-soft bg-surface-card px-5 py-4">
-              <div className="mb-3">
-                <DiscountCodeForm
-                  code={state.discountCode}
-                  disabled={false}
-                  error={discountError}
-                  onApply={setDiscountCode}
-                  onRemove={() => setDiscountCode(null)}
-                />
-              </div>
               <dl className="space-y-2 text-base">
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>

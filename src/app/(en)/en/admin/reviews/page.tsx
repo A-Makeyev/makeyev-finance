@@ -5,7 +5,10 @@ import { AdminReviews } from '@/features/shop/AdminReviews'
 import { isShopReviewStatus } from '@/features/shop/reviews'
 import { requireAdminSession } from '@/server/auth/admin'
 import { getAdminProductDocs } from '@/server/shop/products'
-import { listAdminShopReviews } from '@/server/shop/reviews'
+import {
+  getAdminShopReviewStatusCounts,
+  listAdminShopReviews,
+} from '@/server/shop/reviews'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -48,6 +51,11 @@ export default async function Page({
   const productId = rawProduct && productNames[rawProduct] ? rawProduct : null
   const rawPhotos = Array.isArray(resolved.photos) ? resolved.photos[0] : resolved.photos
   const hasPhotos = rawPhotos === '1'
+  const statusCounts = await getAdminShopReviewStatusCounts().catch(() => ({
+    published: 0,
+    hidden: 0,
+    deleted: 0,
+  }))
   const result = await listAdminShopReviews(status, {
     productId,
     page,
@@ -75,6 +83,7 @@ export default async function Page({
         pageSize={result.pageSize}
         productNames={productNames}
         productImages={productImages}
+        statusCounts={statusCounts}
       />
     </LocaleShell>
   )

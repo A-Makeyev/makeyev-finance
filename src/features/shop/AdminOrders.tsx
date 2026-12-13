@@ -260,7 +260,7 @@ export function AdminOrders({
                     half the page wide, so stacking them made it twice as tall
                     as it needed to be. The form sits opposite the items list,
                     and each field keeps its own label above it. */}
-                <div className="mt-4 grid gap-4 md:grid-cols-2 md:items-start">
+                <div className="mt-4 grid gap-4 md:grid-cols-2 md:items-start lg:grid-cols-1 xl:grid-cols-2">
                   <div className="grid gap-3">
                     <dl className="space-y-2.5 text-base">
                       <div>

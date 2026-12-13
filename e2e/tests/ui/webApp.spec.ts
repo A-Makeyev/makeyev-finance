@@ -239,9 +239,11 @@ test.describe('web app: navigation + chrome parity', () => {
       (await page.locator('[data-testid="logo"] img:visible').boundingBox())!
     const logo = await logoOf()
 
-    // Hamburger in the left third, controls in the right third.
+    // Hamburger in the left third, controls pinned to the right edge. The row
+    // holds wishlist, bag and account, so its left edge sits near the middle.
     expect(hamburger.x).toBeLessThan(390 / 3)
-    expect(controls.x).toBeGreaterThan((390 * 2) / 3)
+    expect(controls.x).toBeGreaterThan(390 / 2)
+    expect(390 - (controls.x + controls.width)).toBeLessThan(390 * 0.08)
     // The logo is centred in the bar (its midpoint sits at the viewport middle).
     expect(Math.abs(logo.x + logo.width / 2 - 195)).toBeLessThan(6)
 

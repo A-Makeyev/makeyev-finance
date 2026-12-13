@@ -62,17 +62,22 @@ export function AdminShell({
             names. max-lg:hidden keeps the chip row on phones, where a fixed
             strip would sit on top of the content. */}
         <aside className="admin-dock max-lg:hidden" data-open={open ? 'true' : 'false'}>
-          <button
-            type="button"
-            onClick={() => setOpen((previous) => !previous)}
-            className="admin-dock-toggle"
-            aria-expanded={open}
-            aria-label={toggleLabel}
-            title={toggleLabel}
-            data-testid="admin-nav-toggle"
-          >
-            <ToggleIcon className="h-4 w-4 shrink-0" aria-hidden />
-          </button>
+          <div className="admin-dock-head">
+            {open && (
+              <p className="admin-dock-title">{t('shop.admin.profileLink')}</p>
+            )}
+            <button
+              type="button"
+              onClick={() => setOpen((previous) => !previous)}
+              className="admin-dock-toggle"
+              aria-expanded={open}
+              aria-label={toggleLabel}
+              title={toggleLabel}
+              data-testid="admin-nav-toggle"
+            >
+              <ToggleIcon className="h-4 w-4 shrink-0" aria-hidden />
+            </button>
+          </div>
           <nav className="grid gap-1" aria-label={t('shop.admin.nav.label')}>
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon

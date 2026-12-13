@@ -135,8 +135,9 @@ function ReviewCard({
     <article
       className={`shop-review-card h-full rounded-2xl border p-5 sm:p-6 ${
         own ? 'border-[var(--shop-accent)]/45' : 'border-line-soft'
-      }`}
+      } ${review.authorDeleted ? 'opacity-60 saturate-50' : ''}`}
       data-testid={own ? 'shop-own-review' : 'shop-review'}
+      data-deleted={review.authorDeleted ? 'true' : undefined}
     >
       <div className="flex items-start gap-3">
         <ReviewAvatar review={review} />
@@ -627,16 +628,16 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
       )}
 
       {state.error && (
-        <div className="mt-4 rounded-xl border border-line-soft bg-surface-card p-4">
-          <p className="text-sm text-ink-muted">{t('shop.reviews.loadError')}</p>
+        <p className="mt-4 text-sm text-ink-muted">
+          {t('shop.reviews.loadError')}{' '}
           <button
             type="button"
             onClick={state.reload}
-            className="mt-2 text-sm font-semibold text-ink underline underline-offset-4"
+            className="font-semibold text-ink underline underline-offset-4"
           >
             {t('shop.reviews.retry')}
           </button>
-        </div>
+        </p>
       )}
 
       {/* Rating summary on one side, the reviews themselves on the other, so

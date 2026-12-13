@@ -28,6 +28,12 @@ const panelBackground = (page: Page) =>
 /** "rgb(r, g, b)" -> the three channels, so a test can assert "dark" without
     pinning the exact palette value. */
 function channelsOf(rgb: string): number[] {
+  // Chrome serializes color-mix() as `color(srgb 0.09 0.12 0.13 / 0.82)`,
+  // where the channels are space-separated fractions, not rgb() bytes.
+  const modern = rgb.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/)
+  if (modern) {
+    return modern.slice(1, 4).map((channel) => Math.round(Number(channel) * 255))
+  }
   return rgb
     .replace(/[^0-9,]/g, '')
     .split(',')

@@ -1,9 +1,9 @@
 'use client'
 
 import { useTranslation } from 'react-i18next'
-import { usePathname } from '@/router'
+import { Link, usePathname } from '@/router'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
-import { AdminShell } from './AdminShell'
+import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import {
   deleteShopReviewAction,
@@ -38,6 +38,7 @@ export function AdminReviews({
   pageSize,
   productNames,
   productImages,
+  statusCounts,
 }: {
   reviews: ShopReviewAdminItem[]
   status: ShopReviewStatus | null
@@ -49,6 +50,8 @@ export function AdminReviews({
   productNames: Record<string, string>
   /** First gallery photo per design, shown on each review card. */
   productImages: Record<string, string>
+  /** Totals per status, shown as the same summary cards the products page uses. */
+  statusCounts: Record<ShopReviewStatus, number>
 }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
@@ -70,6 +73,29 @@ export function AdminReviews({
     return query === '' ? pathname : `${pathname}?${query}`
   }
 
+  /** A status tab's link, keeping the product and photo filters. */
+  function statusHref(next: ShopReviewStatus | null): string {
+    const params = new URLSearchParams()
+    if (next !== null) params.set('status', next)
+    if (productId !== null) params.set('product', productId)
+    if (hasPhotos) params.set('photos', '1')
+    const query = params.toString()
+    return query === '' ? pathname : `${pathname}?${query}`
+  }
+
+  const statusTabs: Array<{ key: ShopReviewStatus | null; label: string; count: number }> = [
+    {
+      key: null,
+      label: t('shop.admin.reviews.allStatuses'),
+      count: statusCounts.published + statusCounts.hidden + statusCounts.deleted,
+    },
+    ...SHOP_REVIEW_STATUSES.map((option) => ({
+      key: option,
+      label: t(`shop.admin.reviews.statuses.${option}`),
+      count: statusCounts[option],
+    })),
+  ]
+
   const products = Object.entries(productNames)
     .map(([slug, name]) => ({ slug, name }))
     .sort((a, b) => a.name.localeCompare(b.name, i18n.language))
@@ -85,28 +111,35 @@ export function AdminReviews({
         </p>
       </div>
 
+      <div className="mt-5" data-testid="admin-reviews-stats">
+        <AdminStatGrid
+          stats={[
+            {
+              label: t('shop.admin.stats.publishedReviews'),
+              value: statusCounts.published,
+              testid: 'admin-stat-published-reviews',
+            },
+            {
+              label: t('shop.admin.stats.hiddenReviews'),
+              value: statusCounts.hidden,
+              testid: 'admin-stat-hidden-reviews',
+            },
+            {
+              label: t('shop.admin.stats.deletedReviews'),
+              value: statusCounts.deleted,
+              testid: 'admin-stat-deleted-reviews',
+            },
+          ]}
+        />
+      </div>
+
       <form
         action={pathname}
         method="get"
-        className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-2 sm:items-end xl:grid-cols-4"
+        className="mt-5 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-2 sm:items-end xl:grid-cols-3"
         data-testid="admin-reviews-filter"
       >
-        <label className="text-xs text-ink-muted">
-          <span className="mb-1 block font-medium">{t('shop.admin.reviews.statusFilter')}</span>
-          <AppSelect
-            name="status"
-            defaultValue={status ?? ''}
-            testId="admin-reviews-status"
-            className="sm:w-44"
-          >
-            <option value="">{t('shop.admin.reviews.allStatuses')}</option>
-            {SHOP_REVIEW_STATUSES.map((option) => (
-              <option key={option} value={option}>
-                {t(`shop.admin.reviews.statuses.${option}`)}
-              </option>
-            ))}
-          </AppSelect>
-        </label>
+        <input type="hidden" name="status" value={status ?? ''} />
         <label className="min-w-0 text-xs text-ink-muted">
           <span className="mb-1 block font-medium">{t('shop.admin.reviews.productFilter')}</span>
           <AppSelect name="product" defaultValue={productId ?? ''} testId="admin-reviews-product">
@@ -122,12 +155,7 @@ export function AdminReviews({
           <span className="mb-1 block font-medium">
             {t('shop.admin.reviews.photosFilter')}
           </span>
-          <AppSelect
-            name="photos"
-            defaultValue={hasPhotos ? '1' : ''}
-            testId="admin-reviews-photos"
-            className="sm:w-44"
-          >
+          <AppSelect name="photos" defaultValue={hasPhotos ? '1' : ''} testId="admin-reviews-photos">
             <option value="">{t('shop.admin.reviews.allPhotos')}</option>
             <option value="1">{t('shop.admin.reviews.withPhotos')}</option>
           </AppSelect>
@@ -148,6 +176,29 @@ export function AdminReviews({
         </div>
       </form>
 
+      {/* Status filters as pill tabs with their counts, the same control the
+          products list uses. They sit under the other filters. */}
+      <div className="mt-5 flex flex-wrap gap-2" data-testid="admin-reviews-tabs">
+        {statusTabs.map((option) => {
+          const selected = status === option.key
+          return (
+            <Link
+              key={option.key ?? 'all'}
+              to={statusHref(option.key)}
+              aria-current={selected ? 'page' : undefined}
+              className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                selected
+                  ? 'border-ink bg-ink text-surface-page'
+                  : 'border-line-strong text-ink hover:bg-surface-soft'
+              }`}
+              data-testid={`admin-reviews-tab-${option.key ?? 'all'}`}
+            >
+              {option.label} ({option.count})
+            </Link>
+          )
+        })}
+      </div>
+
       <h2 className="mt-7 text-lg font-semibold text-ink">
         {t('shop.admin.reviews.count', { count: total })}
       </h2>
@@ -167,7 +218,11 @@ export function AdminReviews({
             return (
               <li
               key={review.id}
-              className="flex h-full flex-col rounded-xl border border-line-soft bg-surface-card p-5"
+              className={`flex h-full flex-col rounded-xl border border-line-soft p-5 ${
+                review.status === 'deleted'
+                  ? 'bg-surface-soft'
+                  : 'bg-surface-card'
+              }`}
               data-testid="admin-review"
               data-status={review.status}
             >

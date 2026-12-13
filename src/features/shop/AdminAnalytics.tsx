@@ -691,8 +691,8 @@ export function AdminAnalytics({
           <h3 className="text-base font-semibold text-ink">
             {t('shop.admin.analytics.statusTitle')}
           </h3>
-          <p className="mt-1 text-sm text-ink-muted">{t('shop.admin.analytics.statusIntro')}</p>
-          <div className="mt-3 flex flex-1 flex-col items-center gap-4 pt-10 lg:pt-20">
+          <p className="text-sm text-ink-muted">{t('shop.admin.analytics.statusIntro')}</p>
+          <div className="flex flex-1 flex-col items-center gap-4 pt-10 lg:pt-20">
             <div
               className="relative h-40 w-40 shrink-0 rounded-full"
               style={{ background: donutStops }}

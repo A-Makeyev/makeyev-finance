@@ -14648,12 +14648,21 @@ nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-ac
 
 /* ===========================================================================
    SHOP ADMIN CONSOLE
-   The rail is deliberately dark in BOTH themes, like the hero strips, the
-   footer and the calculator's headline card. It is new chrome, so its colours
-   are named here rather than sprinkled as literal utilities. Everything beside
-   the rail keeps using the normal theme roles.
+   The rail follows the site theme: a light card in light mode and the near-
+   black slab in dark mode. Its colours are named here rather than sprinkled
+   as literal utilities. Everything beside the rail keeps using the normal
+   theme roles.
 =========================================================================== */
 :root {
+  --admin-rail: #f6f9fa;
+  --admin-rail-ink: #16232a;
+  --admin-rail-muted: #5c6f75;
+  --admin-rail-line: rgba(15, 23, 42, 0.12);
+  --admin-accent: #1586bc;
+  --admin-accent-soft: rgba(35, 170, 222, 0.12);
+}
+
+:root[data-theme='dark'] {
   --admin-rail: #0c1b21;
   --admin-rail-ink: #eef6f5;
   --admin-rail-muted: #9db3b0;
@@ -14721,6 +14730,33 @@ nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-ac
 
 .admin-dock[data-open='true'] {
   inline-size: 220px;
+}
+
+.admin-dock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-inline: 10px;
+}
+
+.admin-dock:not([data-open='true']) .admin-dock-head {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.admin-dock-head .admin-dock-toggle {
+  min-block-size: 32px;
+  padding: 4px;
+}
+
+.admin-dock-title {
+  margin: 0;
+  color: var(--admin-rail-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .admin-dock-toggle {
