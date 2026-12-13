@@ -206,7 +206,7 @@ export function AdminOrders({
                 // The urgency shows as a red bar on the start edge of the
                 // card, not as a red frame: the frame fought with the card
                 // border and made the whole list look like an error.
-                className={`rounded-xl border border-line-soft bg-surface-card p-5 ${
+                className={`rounded-xl border border-line-soft bg-surface-card p-4 ${
                   urgency === 'normal' ? '' : 'border-s-4 border-s-danger'
                 }`}
                 data-testid="admin-order"
@@ -256,142 +256,146 @@ export function AdminOrders({
                   </div>
                 </div>
 
-                {/* One column, and each label sits directly above its value,
-                      so the text does not split across the card. */}
-                <div className="mt-4 grid gap-3">
-                  <dl className="space-y-2.5 text-base">
-                    <div>
-                      <dt className="text-sm text-ink-muted">{t('shop.admin.items')}</dt>
-                      <dd className="mt-0.5 text-ink" data-testid="admin-order-items">
-                        {order.items.map((item) => (
-                          <span key={`${item.productId}:${item.size}`} className="block">
-                            {item.name ||
-                              productNames[item.productId] ||
-                              findShopDesign(item.productId)?.name ||
-                              item.productId}{' '}
-                            <span dir="ltr" className="text-ink-muted">
-                              {item.size} × {item.quantity}
+                {/* Details and the fulfilment form share one row: the card is
+                    half the page wide, so stacking them made it twice as tall
+                    as it needed to be. The form sits opposite the items list,
+                    and each field keeps its own label above it. */}
+                <div className="mt-4 grid gap-4 md:grid-cols-2 md:items-start">
+                  <div className="grid gap-3">
+                    <dl className="space-y-2.5 text-base">
+                      <div>
+                        <dt className="text-sm text-ink-muted">{t('shop.admin.items')}</dt>
+                        <dd className="mt-0.5 text-ink" data-testid="admin-order-items">
+                          {order.items.map((item) => (
+                            <span key={`${item.productId}:${item.size}`} className="block">
+                              {item.name ||
+                                productNames[item.productId] ||
+                                findShopDesign(item.productId)?.name ||
+                                item.productId}{' '}
+                              <span dir="ltr" className="text-ink-muted">
+                                {item.size} × {item.quantity}
+                              </span>
                             </span>
+                          ))}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm text-ink-muted">{t('shop.admin.total')}</dt>
+                        <dd className="mt-0.5 font-semibold text-ink">
+                          {formatCurrency(order.total)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm text-ink-muted">{t('shop.admin.buyer')}</dt>
+                        <dd className="mt-0.5 break-all text-ink">
+                          {order.buyerEmail ?? t('shop.admin.guest')}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm text-ink-muted">{t('shop.admin.paidAt')}</dt>
+                        <dd className="mt-0.5 text-ink">
+                          <span dir="ltr" className="inline-block">
+                            {dateFormatter.format(new Date(order.paidAt))}
                           </span>
-                        ))}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-ink-muted">{t('shop.admin.total')}</dt>
-                      <dd className="mt-0.5 font-semibold text-ink">
-                        {formatCurrency(order.total)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-ink-muted">{t('shop.admin.buyer')}</dt>
-                      <dd className="mt-0.5 break-all text-ink">
-                        {order.buyerEmail ?? t('shop.admin.guest')}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-sm text-ink-muted">{t('shop.admin.paidAt')}</dt>
-                      <dd className="mt-0.5 text-ink">
-                        <span dir="ltr" className="inline-block">
-                          {dateFormatter.format(new Date(order.paidAt))}
-                        </span>
-                      </dd>
-                    </div>
-                  </dl>
+                        </dd>
+                      </div>
+                    </dl>
 
-                  <div className="text-base">
-                    <p className="text-ink-muted">{t('shop.admin.shipTo')}</p>
-                    <p className="mt-1 leading-relaxed text-ink">
-                      {address || t('shop.admin.noAddress')}
-                    </p>
-                    {order.trackingNumber && (
-                      <p className="mt-2 text-ink" data-testid="admin-order-tracking">
-                        <span className="text-ink-muted">{t('shop.admin.trackingLabel')}: </span>
-                        <span dir="ltr">{order.trackingNumber}</span>
-                        {order.carrier && (
-                          <span className="text-ink-muted"> · {order.carrier}</span>
-                        )}
+                    <div className="text-base">
+                      <p className="text-ink-muted">{t('shop.admin.shipTo')}</p>
+                      <p className="mt-1 leading-relaxed text-ink">
+                        {address || t('shop.admin.noAddress')}
                       </p>
-                    )}
-                    {order.shippedNotifiedAt && (
-                      <p className="mt-2 text-sm text-ink-muted" data-testid="admin-order-notified">
-                        {t('shop.admin.notifiedAt', {
-                          date: dateFormatter.format(new Date(order.shippedNotifiedAt)),
+                      {order.trackingNumber && (
+                        <p className="mt-2 text-ink" data-testid="admin-order-tracking">
+                          <span className="text-ink-muted">{t('shop.admin.trackingLabel')}: </span>
+                          <span dir="ltr">{order.trackingNumber}</span>
+                          {order.carrier && (
+                            <span className="text-ink-muted"> · {order.carrier}</span>
+                          )}
+                        </p>
+                      )}
+                      {order.shippedNotifiedAt && (
+                        <p className="mt-2 text-sm text-ink-muted" data-testid="admin-order-notified">
+                          {t('shop.admin.notifiedAt', {
+                            date: dateFormatter.format(new Date(order.shippedNotifiedAt)),
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <form
+                    action={updateFulfillmentStatus}
+                    className="grid gap-3 rounded-lg border border-line-soft bg-surface-soft/40 p-3"
+                  >
+                    <input type="hidden" name="referenceId" value={order.referenceId} />
+                    <div>
+                      <label htmlFor={statusId} className="block text-sm font-medium text-ink-muted">
+                        {t('shop.admin.fulfillment')}
+                      </label>
+                      <AppSelect
+                        selectId={statusId}
+                        name="status"
+                        defaultValue={order.fulfillmentStatus}
+                        testId="admin-order-select"
+                        className="mt-1 h-10 py-0 text-base"
+                      >
+                        {SHOP_FULFILLMENT_STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {t(`shop.admin.statuses.${status}`)}
+                          </option>
+                        ))}
+                      </AppSelect>
+                    </div>
+                    <div>
+                      <label htmlFor={carrierId} className="block text-sm font-medium text-ink-muted">
+                        {t('shop.admin.carrierLabel')}
+                        <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
+                      </label>
+                      <input
+                        id={carrierId}
+                        name="carrier"
+                        defaultValue={order.carrier ?? ''}
+                        maxLength={40}
+                        className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
+                        data-testid="admin-order-carrier"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor={trackingId}
+                        className="block text-sm font-medium text-ink-muted"
+                      >
+                        {t('shop.admin.trackingLabel')}
+                        <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
+                      </label>
+                      <input
+                        id={trackingId}
+                        name="trackingNumber"
+                        defaultValue={order.trackingNumber ?? ''}
+                        maxLength={64}
+                        dir="ltr"
+                        className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
+                        data-testid="admin-order-tracking-input"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-4 text-base font-semibold text-ink hover:bg-surface-soft"
+                      data-testid="admin-order-save"
+                    >
+                      {t('shop.admin.save')}
+                    </button>
+                    {order.fulfillmentUpdatedAt && (
+                      <p className="text-sm text-ink-muted">
+                        {t('shop.admin.updatedAt', {
+                          date: dateFormatter.format(new Date(order.fulfillmentUpdatedAt)),
                         })}
                       </p>
                     )}
-                  </div>
+                  </form>
                 </div>
-
-                <form
-                  action={updateFulfillmentStatus}
-                  className="mt-4 flex flex-wrap items-end gap-3 border-t border-line-soft pt-4"
-                >
-                  <input type="hidden" name="referenceId" value={order.referenceId} />
-                  <div className="min-w-[160px] flex-1">
-                    <label htmlFor={statusId} className="block text-sm font-medium text-ink-muted">
-                      {t('shop.admin.fulfillment')}
-                    </label>
-                    <AppSelect
-                      selectId={statusId}
-                      name="status"
-                      defaultValue={order.fulfillmentStatus}
-                      testId="admin-order-select"
-                      className="mt-1 h-10 py-0 text-base"
-                    >
-                      {SHOP_FULFILLMENT_STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {t(`shop.admin.statuses.${status}`)}
-                        </option>
-                      ))}
-                    </AppSelect>
-                  </div>
-                  <div className="min-w-[140px] flex-1">
-                    <label htmlFor={carrierId} className="block text-sm font-medium text-ink-muted">
-                      {t('shop.admin.carrierLabel')}
-                      <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
-                    </label>
-                    <input
-                      id={carrierId}
-                      name="carrier"
-                      defaultValue={order.carrier ?? ''}
-                      maxLength={40}
-                      className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
-                      data-testid="admin-order-carrier"
-                    />
-                  </div>
-                  <div className="min-w-[160px] flex-1">
-                    <label
-                      htmlFor={trackingId}
-                      className="block text-sm font-medium text-ink-muted"
-                    >
-                      {t('shop.admin.trackingLabel')}
-                      <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
-                    </label>
-                    <input
-                      id={trackingId}
-                      name="trackingNumber"
-                      defaultValue={order.trackingNumber ?? ''}
-                      maxLength={64}
-                      dir="ltr"
-                      className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
-                      data-testid="admin-order-tracking-input"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className="inline-flex h-10 items-center rounded-lg border border-line-strong bg-surface-raised px-4 text-base font-semibold text-ink hover:bg-surface-soft"
-                    data-testid="admin-order-save"
-                  >
-                    {t('shop.admin.save')}
-                  </button>
-                  {order.fulfillmentUpdatedAt && (
-                    <p className="w-full text-sm text-ink-muted">
-                      {t('shop.admin.updatedAt', {
-                        date: dateFormatter.format(new Date(order.fulfillmentUpdatedAt)),
-                      })}
-                    </p>
-                  )}
-                </form>
 
                 <div className="mt-4 rounded-lg border border-line-soft">
                   <div className="p-4">
@@ -442,7 +446,7 @@ export function AdminOrders({
                         </label>
                         <button
                           type="submit"
-                          className="rounded-lg border border-danger/50 bg-danger/10 px-4 py-2 text-base font-semibold text-danger transition-colors hover:border-danger/70 hover:bg-danger/20"
+                          className="rounded-lg border border-danger/50 bg-danger/10 px-4 py-2 text-base font-semibold text-danger transition-colors hover:bg-danger/15"
                           data-testid="admin-order-refund-button"
                         >
                           {t('shop.admin.refundAction')}

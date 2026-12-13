@@ -442,6 +442,13 @@ export function AdminAnalytics({
     FUNNEL_HEIGHT -
     FUNNEL_PAD.bottom -
     (Math.max(0, value) / peak) * (FUNNEL_HEIGHT - FUNNEL_PAD.top - FUNNEL_PAD.bottom)
+  const funnelArea = (series: Array<{ x: number; y: number }>): string => {
+    if (series.length === 0) return ''
+    const bottom = FUNNEL_HEIGHT - FUNNEL_PAD.bottom
+    const first = series[0]
+    const last = series[series.length - 1]
+    return `${linePath(series)} L${last.x},${bottom} L${first.x},${bottom} Z`
+  }
   const funnelLines = funnelSteps.map((step) => {
     const peak = funnelPeaks[step.field]
     const series = funnelDays.map((row, index) => ({
@@ -450,7 +457,7 @@ export function AdminAnalytics({
       day: row.day,
       value: row[step.field],
     }))
-    return { ...step, series, path: linePath(series) }
+    return { ...step, series, path: linePath(series), area: funnelArea(series) }
   })
   const funnelFirstDay = funnelDays[0]?.day
   const funnelLastDay = funnelDays[funnelDays.length - 1]?.day
@@ -505,9 +512,6 @@ export function AdminAnalytics({
           </button>
         </div>
       </div>
-      <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-        {t('shop.admin.analytics.intro', { days: summary.days })}
-      </p>
 
       <nav
         className="mt-4 flex flex-wrap items-center gap-2"
@@ -688,7 +692,7 @@ export function AdminAnalytics({
             {t('shop.admin.analytics.statusTitle')}
           </h3>
           <p className="mt-1 text-sm text-ink-muted">{t('shop.admin.analytics.statusIntro')}</p>
-          <div className="mt-3 flex flex-1 flex-col items-center gap-4 pt-10">
+          <div className="mt-3 flex flex-1 flex-col items-center gap-4 pt-10 lg:pt-20">
             <div
               className="relative h-40 w-40 shrink-0 rounded-full"
               style={{ background: donutStops }}
@@ -787,6 +791,21 @@ export function AdminAnalytics({
             preserveAspectRatio="none"
             data-testid="admin-analytics-funnel-line"
           >
+            <defs>
+              {funnelSteps.map((step) => (
+                <linearGradient
+                  key={step.key}
+                  id={`funnel-${gradientId}-${step.key}`}
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+                  <stop offset="0%" stopColor={step.colour} stopOpacity="0.24" />
+                  <stop offset="100%" stopColor={step.colour} stopOpacity="0" />
+                </linearGradient>
+              ))}
+            </defs>
             {[0.25, 0.5, 0.75].map((fraction) => (
               <line
                 key={fraction}
@@ -796,6 +815,18 @@ export function AdminAnalytics({
                 y2={FUNNEL_HEIGHT * fraction}
                 stroke="var(--line-soft)"
                 strokeDasharray="4 6"
+              />
+            ))}
+            {/* A soft area under each line, fading to the card colour, so the
+                stages read as tinted bands instead of four bare strokes. All
+                of them are drawn before any line so the fills never sit on top
+                of a neighbouring stroke. */}
+            {funnelLines.map((line) => (
+              <path
+                key={`area-${line.key}`}
+                d={line.area}
+                fill={`url(#funnel-${gradientId}-${line.key})`}
+                data-testid={`admin-analytics-funnel-area-${line.key}`}
               />
             ))}
             {funnelLines.map((line) => (
@@ -939,7 +970,11 @@ export function AdminAnalytics({
                   {summary.topDesigns.map((row, index) => (
                     <tr
                       key={row.productId}
-                      className="border-b border-line-soft transition-colors last:border-0 hover:bg-surface-soft/70"
+                      className={`transition-colors hover:bg-surface-soft/70 ${
+                        index < summary.topDesigns.length - 1
+                          ? 'border-b border-line-soft'
+                          : ''
+                      }`}
                     >
                       <td className="py-2.5 pe-1">
                         <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface-card text-[11px] font-bold tabular-nums text-ink-muted">

@@ -484,14 +484,16 @@ function CreateProduct({
   const [open, setOpen] = useState(false)
 
   return (
-    <section
-      className="mt-6 rounded-xl border border-line-soft bg-surface-card px-6 py-4"
-      data-testid="admin-product-create"
-    >
+    // The card appears only while the form is open. The wrapper animates its
+    // grid row from 0fr to 1fr, so opening and closing slide smoothly instead
+    // of popping. The form stays mounted (inert while closed) so a half-filled
+    // draft survives a toggle.
+    <section className="mt-6" data-testid="admin-product-create">
       <button
         type="button"
         onClick={() => setOpen((previous) => !previous)}
         aria-expanded={open}
+        aria-controls="admin-product-create-panel"
         className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-lg font-semibold text-surface-page transition-opacity hover:opacity-90"
         data-testid="admin-product-create-toggle"
       >
@@ -501,20 +503,31 @@ function CreateProduct({
           className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      {open && (
-        <form action={action} className="mt-4">
-          <ProductFields
-            mode="create"
-            stock={null}
-            themeOptions={themeOptions}
-            coupons={coupons}
-          />
-          <div className="mt-4 flex items-center gap-3">
-            <SubmitButton label={labels.save} />
+      <div
+        id="admin-product-create-panel"
+        aria-hidden={!open}
+        inert={!open}
+        className={`grid transition-all duration-300 ease-out motion-reduce:transition-none ${
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <div className="mt-4 rounded-xl border border-line-soft bg-surface-card px-6 pb-4 pt-4">
+            <form action={action}>
+              <ProductFields
+                mode="create"
+                stock={null}
+                themeOptions={themeOptions}
+                coupons={coupons}
+              />
+              <div className="mt-4 flex items-center gap-3">
+                <SubmitButton label={labels.save} />
+              </div>
+              <Message state={state} />
+            </form>
           </div>
-          <Message state={state} />
-        </form>
-      )}
+        </div>
+      </div>
     </section>
   )
 }
@@ -815,7 +828,7 @@ function EditProduct({
             confirmLabel={labels.delete}
             cancelLabel={t('shop.admin.discounts.cancel')}
             className="flex items-center gap-2"
-            buttonClassName="inline-flex items-center gap-1.5 text-sm font-semibold text-danger transition-opacity hover:opacity-75"
+            buttonClassName="inline-flex items-center gap-1.5 text-sm font-semibold text-danger transition-opacity hover:opacity-85"
             buttonTestId={`admin-product-delete-${product.slug}`}
             dialogTestId={`admin-product-delete-dialog-${product.slug}`}
             buttonContent={

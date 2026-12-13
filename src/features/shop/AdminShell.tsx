@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FiBarChart2, FiMenu, FiPackage, FiStar, FiTag, FiTruck } from 'react-icons/fi'
+import { FiBarChart2, FiChevronLeft, FiChevronRight, FiPackage, FiStar, FiTag, FiTruck } from 'react-icons/fi'
 import { Link } from '@/router'
 
 export type AdminSection = 'analytics' | 'orders' | 'products' | 'discounts' | 'reviews'
@@ -40,6 +40,16 @@ export function AdminShell({
   // on first look; the button at its top folds it back to a strip of icons.
   const [open, setOpen] = useState(true)
   const toggleLabel = open ? t('shop.admin.nav.close') : t('shop.admin.nav.open')
+  // The arrow points the way the rail will move: toward the page edge to fold
+  // it in, away from the edge to unfold it. RTL mirrors both directions.
+  const rtl = i18n.dir() === 'rtl'
+  const ToggleIcon = rtl
+    ? open
+      ? FiChevronRight
+      : FiChevronLeft
+    : open
+      ? FiChevronLeft
+      : FiChevronRight
 
   const href = (item: NavItem) => (isEnglish ? `/en${item.href}` : item.href)
 
@@ -61,8 +71,7 @@ export function AdminShell({
             title={toggleLabel}
             data-testid="admin-nav-toggle"
           >
-            <FiMenu className="h-4 w-4 shrink-0" aria-hidden />
-            {open && <span className="admin-dock-label">{t('shop.admin.nav.console')}</span>}
+            <ToggleIcon className="h-4 w-4 shrink-0" aria-hidden />
           </button>
           <nav className="grid gap-1" aria-label={t('shop.admin.nav.label')}>
             {NAV_ITEMS.map((item) => {

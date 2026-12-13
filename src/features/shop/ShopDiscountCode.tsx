@@ -173,7 +173,7 @@ export function DiscountCodeForm({
     return (
       <div data-testid="shop-discount-applied">
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-soft bg-surface-soft px-3 py-2">
-          <p className="text-sm text-ink">
+          <p className="text-base text-ink">
             <span className="text-ink-muted">{t('shop.discount.applied')} </span>
             <span dir="ltr" className="font-semibold">
               {code}
@@ -182,14 +182,14 @@ export function DiscountCodeForm({
           <button
             type="button"
             onClick={onRemove}
-            className="text-xs font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+            className="text-sm font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
             data-testid="shop-discount-remove"
           >
             {t('shop.discount.remove')}
           </button>
         </div>
         {error && (
-          <p className="mt-2 text-xs text-danger" role="alert" data-testid="shop-discount-error">
+          <p className="mt-2 text-sm text-danger" role="alert" data-testid="shop-discount-error">
             {error}
           </p>
         )}
@@ -211,7 +211,7 @@ export function DiscountCodeForm({
       }}
       data-testid="shop-discount-form"
     >
-      <label htmlFor="shop-discount-code" className="block text-xs font-medium text-ink-muted">
+      <label htmlFor="shop-discount-code" className="block text-sm font-medium text-ink-muted">
         {t('shop.discount.label')}
       </label>
       <div className="mt-1 flex gap-2">
@@ -230,7 +230,7 @@ export function DiscountCodeForm({
           dir={i18n.dir()}
           placeholder={t('shop.discount.placeholder')}
           disabled={disabled}
-          className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm uppercase text-ink placeholder:normal-case placeholder:text-ink-muted disabled:opacity-60"
+          className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-card px-3 py-2.5 text-base uppercase text-ink placeholder:normal-case placeholder:text-ink-muted disabled:opacity-60"
           aria-invalid={invalid}
           aria-describedby={invalid || error ? 'shop-discount-message' : undefined}
           data-testid="shop-discount-input"
@@ -238,7 +238,7 @@ export function DiscountCodeForm({
         <button
           type="submit"
           disabled={disabled}
-          className="rounded-lg border border-line-strong px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-60"
+          className="rounded-lg border border-line-strong px-3.5 py-2.5 text-base font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-60"
           data-testid="shop-discount-apply"
         >
           {t('shop.discount.apply')}
@@ -247,7 +247,7 @@ export function DiscountCodeForm({
       {(invalid || error) && (
         <p
           id="shop-discount-message"
-          className="mt-2 text-xs text-danger"
+          className="mt-2 text-sm text-danger"
           role="alert"
           data-testid="shop-discount-error"
         >

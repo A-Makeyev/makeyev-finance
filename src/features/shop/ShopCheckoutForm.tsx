@@ -10,8 +10,8 @@ import { decideEmailPrefill } from './checkoutEmail'
 import type { SavedAddressView } from './adminAddress'
 
 const INPUT_CLASS =
-  'w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted'
-const LABEL_CLASS = 'block text-xs font-medium text-ink-muted'
+  'w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2.5 text-base text-ink placeholder:text-ink-muted'
+const LABEL_CLASS = 'block text-sm font-medium text-ink-muted'
 
 function Field({
   name,
@@ -110,8 +110,8 @@ export function ShopCheckoutForm({
 
   return (
     <fieldset disabled={disabled} data-testid="shop-checkout-form">
-      <legend className="text-sm font-semibold text-ink">{t('shop.checkoutForm.title')}</legend>
-      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+      <legend className="text-lg font-semibold text-ink">{t('shop.checkoutForm.title')}</legend>
+      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
         {t('shop.checkoutForm.intro')}
       </p>
       {savedAddresses && savedAddresses.length > 0 && (
@@ -130,7 +130,7 @@ export function ShopCheckoutForm({
                 key={address.id}
                 type="button"
                 onClick={() => applySavedAddress(address)}
-                className="rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-start text-xs text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+                className="rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-start text-sm text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
                 data-testid={`shop-checkout-saved-address-${address.id}`}
               >
                 <span className="block font-semibold">{address.label}</span>
@@ -202,9 +202,9 @@ export function ShopCheckoutForm({
           autoComplete="address-level2"
         />
       </div>
-      <p className="mt-2 text-xs text-ink-muted">{t('shop.checkoutForm.country')}</p>
+      <p className="mt-2.5 text-sm text-ink-muted">{t('shop.checkoutForm.country')}</p>
       {error && (
-        <p className="mt-2 text-xs text-danger" role="alert" data-testid="shop-checkout-error">
+        <p className="mt-2 text-sm text-danger" role="alert" data-testid="shop-checkout-error">
           {error}
         </p>
       )}

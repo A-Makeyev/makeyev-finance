@@ -1824,7 +1824,6 @@ export const en: { translation: Translation } = {
         profileLink: 'Manage shop',
         nav: {
           label: 'Shop admin navigation',
-          console: 'Admin console',
           open: 'Open the admin menu',
           close: 'Close the admin menu',
           analytics: 'Sales & analytics',
@@ -2107,8 +2106,6 @@ export const en: { translation: Translation } = {
           pageIntro: 'Every graph, revenue figure and conversion rate in one place.',
           backToShop: 'Back to the shop admin',
           title: 'Shop analytics',
-          intro:
-            'Aggregate counts for the last {{days}} days, in UTC. The shop stores no visitor data; these are the same counters the public shop writes.',
           views: 'Product views',
           addToBag: 'Added to bag',
           checkouts: 'Checkout starts',
