@@ -1645,7 +1645,6 @@ export const en: { translation: Translation } = {
       },
             checkoutForm: {
         title: 'Delivery details',
-        intro: 'The order ships to this address, and the receipt goes to this email.',
         email: 'Email address',
         fullName: 'Full name',
         phone: 'Phone',
@@ -1756,6 +1755,7 @@ export const en: { translation: Translation } = {
       bagEmptyHint: 'Add a design to get started.',
       bagEmptyCta: 'Browse the collection',
       bagSuggestions: 'Popular designs',
+      summary: 'Summary',
       bagCount: 'Items: {{count}}',
       bagCountOne: 'One item',
       remove: 'Remove',

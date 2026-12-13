@@ -1625,7 +1625,6 @@ export const he = {
       },
       checkoutForm: {
         title: 'פרטי משלוח',
-        intro: 'ההזמנה תישלח לכתובת הזו, והקבלה תישלח לכתובת המייל.',
         email: 'כתובת מייל',
         fullName: 'שם מלא',
         phone: 'טלפון',
@@ -1734,6 +1733,7 @@ export const he = {
       bagEmptyHint: 'הוסיפו עיצוב כדי להתחיל.',
       bagEmptyCta: 'לצפייה בקולקציה',
       bagSuggestions: 'עיצובים פופולריים',
+      summary: 'סיכום',
       bagCount: 'פריטים: {{count}}',
       bagCountOne: 'פריט אחד',
       remove: 'הסרה',

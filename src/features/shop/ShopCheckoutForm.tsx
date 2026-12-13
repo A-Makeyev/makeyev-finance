@@ -111,9 +111,6 @@ export function ShopCheckoutForm({
   return (
     <fieldset disabled={disabled} data-testid="shop-checkout-form">
       <legend className="text-lg font-semibold text-ink">{t('shop.checkoutForm.title')}</legend>
-      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-        {t('shop.checkoutForm.intro')}
-      </p>
       {savedAddresses && savedAddresses.length > 0 && (
         <div className="mt-3">
           <span className={`${LABEL_CLASS} mb-1`}>
