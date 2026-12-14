@@ -1,0 +1,117 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { MongoClient } from 'mongodb'
+import { parseMongoUris } from '@/server/auth/config'
+import { connectFirstAvailable, mongoTargetLabel } from '@/server/auth/mongo'
+
+const DEPLOYED = 'mongodb://atlas.example:27017/prod'
+const LOCAL = 'mongodb://127.0.0.1:27017/dev'
+
+/** A client stand-in; connectFirstAvailable only passes it through. */
+function client(name: string) {
+  return { name } as unknown as MongoClient
+}
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('parseMongoUris', () => {
+  it('tries the deployed URI first in development, the local one second', () => {
+    expect(
+      parseMongoUris({ NODE_ENV: 'development', MONGODB_URI: DEPLOYED, MONGODB_URI_LOCAL: LOCAL }),
+    ).toEqual([DEPLOYED, LOCAL])
+  })
+
+  it('uses whichever URI is set on its own', () => {
+    expect(parseMongoUris({ NODE_ENV: 'development', MONGODB_URI: DEPLOYED })).toEqual([DEPLOYED])
+    expect(parseMongoUris({ NODE_ENV: 'development', MONGODB_URI_LOCAL: LOCAL })).toEqual([LOCAL])
+    expect(parseMongoUris({ NODE_ENV: 'development' })).toEqual([])
+  })
+
+  it('drops duplicates, so one server is not waited for twice', () => {
+    expect(
+      parseMongoUris({ NODE_ENV: 'development', MONGODB_URI: LOCAL, MONGODB_URI_LOCAL: LOCAL }),
+    ).toEqual([LOCAL])
+  })
+
+  it('treats blank values as unset', () => {
+    expect(
+      parseMongoUris({ NODE_ENV: 'development', MONGODB_URI: '  ', MONGODB_URI_LOCAL: LOCAL }),
+    ).toEqual([LOCAL])
+  })
+
+  it('never falls back to the local database outside development', () => {
+    // A production failover would write real rows into a database the deploy
+    // does not know about, so production gets exactly one target.
+    expect(parseMongoUris({ NODE_ENV: 'production', MONGODB_URI: DEPLOYED, MONGODB_URI_LOCAL: LOCAL })).toEqual([
+      DEPLOYED,
+    ])
+    expect(parseMongoUris({ NODE_ENV: 'test', MONGODB_URI: DEPLOYED, MONGODB_URI_LOCAL: LOCAL })).toEqual([
+      DEPLOYED,
+    ])
+  })
+
+  it('still lets the local value stand in when the deployed one is blank', () => {
+    expect(parseMongoUris({ NODE_ENV: 'production', MONGODB_URI: '', MONGODB_URI_LOCAL: LOCAL })).toEqual([
+      LOCAL,
+    ])
+  })
+})
+
+describe('connectFirstAvailable', () => {
+  it('returns the first target that answers', async () => {
+    const connect = vi.fn(async (uri: string) => client(uri))
+    const result = await connectFirstAvailable([DEPLOYED, LOCAL], connect)
+    expect(connect).toHaveBeenCalledTimes(1)
+    expect(connect).toHaveBeenCalledWith(DEPLOYED)
+    expect(result).toEqual(client(DEPLOYED))
+  })
+
+  it('falls back to the next target and says which one it used', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const connect = vi.fn(async (uri: string) => {
+      if (uri === DEPLOYED) throw new Error('connect ECONNREFUSED')
+      return client(uri)
+    })
+
+    const result = await connectFirstAvailable([DEPLOYED, LOCAL], connect)
+
+    expect(connect.mock.calls.map(([uri]) => uri)).toEqual([DEPLOYED, LOCAL])
+    expect(result).toEqual(client(LOCAL))
+    expect(warn).toHaveBeenCalledTimes(2)
+    expect(warn.mock.calls[1][0]).toContain(`using the fallback Mongo target ${new URL(LOCAL).host}`)
+  })
+
+  it('rethrows the last error when every target is unreachable', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const connect = vi.fn(async (uri: string) => {
+      throw new Error(`unreachable: ${uri}`)
+    })
+
+    await expect(connectFirstAvailable([DEPLOYED, LOCAL], connect)).rejects.toThrow(
+      `unreachable: ${LOCAL}`,
+    )
+    expect(connect).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the plain error and the quiet log when there is a single target', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    await expect(
+      connectFirstAvailable([DEPLOYED], async () => {
+        throw new Error('connect ECONNREFUSED')
+      }),
+    ).rejects.toThrow('connect ECONNREFUSED')
+    expect(warn).not.toHaveBeenCalled()
+  })
+})
+
+describe('mongoTargetLabel', () => {
+  it('keeps the host and database and drops the credentials', () => {
+    const label = mongoTargetLabel('mongodb://app:super-secret@atlas.example:27017/prod')
+    expect(label).toBe('atlas.example:27017/prod')
+    expect(label).not.toContain('super-secret')
+  })
+
+  it('degrades to a generic label instead of echoing a malformed URI', () => {
+    expect(mongoTargetLabel('not a uri')).toBe('the configured Mongo URI')
+  })
+})

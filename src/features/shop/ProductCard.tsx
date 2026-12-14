@@ -40,10 +40,13 @@ export function ProductCard({
   design,
   unitPrice,
   stock = null,
+  align = 'start',
 }: {
   design: ShopDesign
   unitPrice: number | null
   stock?: Record<ShopSize, number> | null
+  /** `center` centres the text under the photo, for the compact strips. */
+  align?: 'start' | 'center'
 }) {
   const { t, i18n } = useTranslation()
   const state = useShopState()
@@ -154,7 +157,7 @@ export function ProductCard({
 
       {/* The details sit under the photo on its centre line: name, meta row,
           rating and price all read as one centred block. */}
-      <div className="mt-3 flex flex-1 flex-col items-center px-2 text-center">
+      <div className={`mt-3 flex flex-1 flex-col px-1 ${align === 'center' ? 'items-center text-center' : 'items-start text-start'}`}>
         <h3 className="text-lg font-semibold leading-snug text-ink">{design.name}</h3>
         {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
           <p className="mt-1 text-sm font-semibold text-danger" data-testid="shop-card-stock">
@@ -229,19 +232,15 @@ export function ProductCard({
             {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
           </p>
         )}
-        {/* The discount sits under the price. The slot keeps its height on
-            every card, so a sale does not move the link below it. */}
-        <div className="mt-1 flex min-h-[1.125rem] justify-center">
-          {percentOff !== null && compareAtPrice !== null && (
-            <span
-              className="inline-flex items-center justify-center rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
-              data-testid="shop-card-percent-off"
-            >
-              {t('shop.percentOff', { percent: percentOff })}
-            </span>
-          )}
-        </div>
-        <span className="mt-3 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
+        {percentOff !== null && compareAtPrice !== null && (
+          <span
+            className="inline-flex items-center rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
+            data-testid="shop-card-percent-off"
+          >
+            {t('shop.percentOff', { percent: percentOff })}
+          </span>
+        )}
+        <span className="mt-1 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
           {t('shop.viewProduct')}
           <Arrow className="h-2.5 w-2.5" aria-hidden />
         </span>
