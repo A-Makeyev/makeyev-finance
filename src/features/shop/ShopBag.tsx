@@ -40,6 +40,7 @@ import { ProductCard } from './ProductCard'
 import { PayPalMark } from './PayPalMark'
 import { useFindShopDesign, useShopDesigns } from './ShopCatalogContext'
 import { ShopImage } from './ShopImage'
+import { ShopPriceAlert } from './ShopPriceAlert'
 
 interface ShopBagProps {
   unitPrice: number | null
@@ -49,13 +50,22 @@ interface ShopBagProps {
   buyerEmail: string | null
   /** Saved delivery addresses for signed-in buyers, used to prefill checkout. */
   savedAddresses?: SavedAddressView[]
+  /** True when the mail provider is configured, so price alerts can be sent. */
+  priceNotifyReady: boolean
 }
 
 /**
  * The full-page bag, for buyers who prefer a page to the drawer. Both read the
  * same store and post the same validated cart, so they cannot disagree.
  */
-export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAddresses }: ShopBagProps) {
+export function ShopBag({
+  unitPrice,
+  shipping,
+  paypalReady,
+  buyerEmail,
+  savedAddresses,
+  priceNotifyReady,
+}: ShopBagProps) {
   const { t, i18n } = useTranslation()
   const designs = useShopDesigns()
   const findDesign = useFindShopDesign()
@@ -107,7 +117,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
   }
   const recommendationDesigns = [...recommendationPool.values()].slice(
     0,
-    Math.max(3, Math.min(savedDesigns.length, 6)),
+    Math.max(4, Math.min(savedDesigns.length, 6)),
   )
   // Prices are per design; the env price is only the seed fallback.
   const pricedLines = state.cart.map((line) => {
@@ -190,7 +200,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
             <button
               type="button"
               onClick={() => setClearOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-danger transition-colors hover:border-danger/40 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-danger transition-all duration-200 hover:-translate-y-0.5 hover:border-danger/50 hover:bg-danger/10 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
               data-testid="shop-bag-clear"
             >
               <FaTrashAlt className="h-3.5 w-3.5" aria-hidden />
@@ -471,6 +481,8 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
                     {t('shop.checkoutUnavailable')}
                   </p>
                 )}
+
+                <ShopPriceAlert ready={priceNotifyReady} />
               </div>
             </aside>
 
@@ -495,6 +507,7 @@ export function ShopBag({ unitPrice, shipping, paypalReady, buyerEmail, savedAdd
             )}
           </div>
         )}
+
       </div>
       <ConfirmDialog
         open={clearOpen}

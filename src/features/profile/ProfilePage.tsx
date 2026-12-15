@@ -4,10 +4,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FaClipboardList,
-  FaHeart,
   FaKey,
   FaRegUser,
-  FaShoppingBag,
   FaSignOutAlt,
   FaTrashAlt,
 } from 'react-icons/fa'
@@ -31,11 +29,11 @@ import {
 import { SavedMixesSection } from '@/features/mixes/SavedMixesSection'
 import { SavedComparisonsSection } from '@/features/comparisons/SavedComparisonsSection'
 import { SavedRefinancesSection } from '@/features/refinances/SavedRefinancesSection'
-import { cartUnits, useShopState } from '@/features/shop/cartStore'
 import { AddressBook } from '@/features/shop/AddressBook'
-import { useServerWishlist } from '@/features/shop/wishlistApi'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { Confetti } from './Confetti'
+import { PurchaseHistory } from './PurchaseHistory'
+import type { PurchaseHistoryItemView } from './purchaseHistoryView'
 import { RepliesSection } from './RepliesSection'
 import type { Role } from '@/server/auth/roles'
 
@@ -133,6 +131,7 @@ export function ProfilePage({
   hasPassword,
   justVerified = false,
   addresses,
+  purchaseItems,
 }: {
   name: string
   email: string
@@ -140,6 +139,8 @@ export function ProfilePage({
   role: Role
   /** The buyer's saved delivery addresses, already scoped to this user. */
   addresses: SavedAddressView[]
+  /** Paid purchase lines, already scoped to this user on the server. */
+  purchaseItems: PurchaseHistoryItemView[]
   /**
    * Whether this account can be proved with a password. Resolved on the server
    * (src/server/auth/accounts) because it decides whether the delete modal
@@ -151,11 +152,6 @@ export function ProfilePage({
 }) {
   const { t, i18n } = useTranslation()
   const router = useRouter()
-  const shop = useShopState()
-  const bagUnits = cartUnits(shop.cart)
-  const serverWishlist = useServerWishlist(true)
-  const wishlistCount =
-    serverWishlist.data !== undefined ? serverWishlist.data.length : shop.wishlist.length
 
   // Claim any guest orders placed with this email before sign-up. Idempotent.
   useEffect(() => {
@@ -591,47 +587,6 @@ export function ProfilePage({
           </div>
         </section>
 
-        <section
-          className={`mt-5 profile-library-panel ${CARD_CLASS}`}
-          data-testid="profile-shop"
-        >
-          <h2 className="text-lg font-semibold text-ink">{t('shop.profileShopTitle')}</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Link
-              to="/shop/wishlist"
-              className="flex items-center gap-3 rounded-xl border border-line-soft bg-surface-raised px-4 py-3 text-ink transition-colors hover:border-ink"
-            >
-              <FaHeart className="h-5 w-5 shrink-0 text-soft-red" aria-hidden />
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold">
-                  {t('shop.profileWishlistLink')}
-                </span>
-                <span className="block text-xs text-ink-muted">
-                  {wishlistCount > 0
-                    ? t('shop.profileWishlistCount', { count: wishlistCount })
-                    : t('shop.profileWishlistEmpty')}
-                </span>
-              </span>
-            </Link>
-            <Link
-              to="/shop/bag"
-              className="flex items-center gap-3 rounded-xl border border-line-soft bg-surface-raised px-4 py-3 text-ink transition-colors hover:border-ink"
-            >
-              <FaShoppingBag className="h-5 w-5 shrink-0" aria-hidden />
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold">
-                  {t('shop.profileBagLink')}
-                </span>
-                <span className="block text-xs text-ink-muted">
-                  {bagUnits > 0
-                    ? t('shop.profileBagCount', { count: bagUnits })
-                    : t('shop.profileBagEmpty')}
-                </span>
-              </span>
-            </Link>
-          </div>
-        </section>
-
         <AddressBook addresses={addresses} />
 
         <section className={`mt-5 profile-library-panel ${CARD_CLASS}`}>
@@ -649,6 +604,8 @@ export function ProfilePage({
         <section className={`mt-5 profile-library-panel ${CARD_CLASS}`}>
           <RepliesSection />
         </section>
+
+        <PurchaseHistory items={purchaseItems} />
       </div>
 
       <AppModal

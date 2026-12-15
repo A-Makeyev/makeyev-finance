@@ -6,7 +6,9 @@ import { getServerSession } from '@/server/auth/session'
 import { accountHasPassword } from '@/server/auth/accounts'
 import { toRole } from '@/server/auth/roles'
 import { listShopAddresses } from '@/server/shop/addresses'
+import { listBuyerPaidShopOrders } from '@/server/shop/repo'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
+import { toPurchaseHistoryItems } from '@/features/profile/purchaseHistoryView'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -41,6 +43,8 @@ export default async function Page({
   // password only when the account actually has one.
   const hasPassword = await accountHasPassword()
   const docs = await listShopAddresses(session.user.id).catch(() => [])
+  const orderDocs = await listBuyerPaidShopOrders(session.user.id).catch(() => [])
+  const purchaseItems = toPurchaseHistoryItems(orderDocs)
   const addresses: SavedAddressView[] = docs.map((address) => ({
     id: address._id.toHexString(),
     label: address.label,
@@ -63,6 +67,7 @@ export default async function Page({
         hasPassword={hasPassword}
         justVerified={verified === '1'}
         addresses={addresses}
+        purchaseItems={purchaseItems}
       />
     </LocaleShell>
   )

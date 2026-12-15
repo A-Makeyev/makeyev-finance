@@ -1,6 +1,5 @@
 'use client'
 
-import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -17,20 +16,9 @@ export function ShopCatalogueSkeleton() {
       aria-busy="true"
     >
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
-        <div className="mt-6 flex h-[440px] items-center justify-center px-4 md:min-h-[560px]">
-          {/* The hero holds its slot while the catalogue loads: the bare
-              transparent brand mark, pulsing. */}
-          <Image
-            src="/images/M-LIGHT-T.png"
-            alt=""
-            aria-hidden
-            width={506}
-            height={388}
-            priority
-            className="shop-hero-loader h-auto w-full max-w-[320px]"
-            data-testid="shop-hero-loader"
-          />
-        </div>
+        {/* Empty hero while the catalogue loads: the brand mark appears
+            once the shirts have arrived. */}
+        <div className="mt-6" aria-hidden />
 
         <div className="mt-14 space-y-3">
           <div className="shop-skeleton h-8 w-40 rounded-full" />

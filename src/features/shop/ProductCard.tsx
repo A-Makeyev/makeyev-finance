@@ -184,7 +184,7 @@ export function ProductCard({
           <span>{t(`shop.themes.${design.theme}`, { defaultValue: shopThemeName(design.theme) })}</span>
         </p>
         <p
-          className="mt-1 flex items-center justify-center gap-1.5 text-sm text-ink"
+          className="mt-1.5 flex items-center justify-center gap-1.5 text-sm text-ink"
           data-testid="shop-card-rating"
           data-empty={!design.rating || design.rating.count === 0 ? 'true' : undefined}
         >
@@ -197,7 +197,7 @@ export function ProductCard({
                   maximumFractionDigits: 1,
                 }).format(design.rating.average)}
               </span>
-              <span className="text-ink-muted">
+              <span className="text-ink-muted mb-0.5">
                 ({new Intl.NumberFormat(i18n.language).format(design.rating.count)})
               </span>
               <span className="sr-only">
@@ -225,15 +225,15 @@ export function ProductCard({
             <span className="sr-only">{t('shop.priceNow')} </span>
             <span>{formatCurrency(price ?? compareAtPrice)}</span>
             <span
-              className="text-sm font-normal text-ink-muted line-through"
+              className="text-sm font-normal text-ink-muted line-through mt-1"
               data-testid="shop-card-compare-price"
             >
-              <span className="sr-only">{t('shop.priceWas')} </span>
+              <span className="sr-only">{t('shop.priceWas')}</span>
               {formatCurrency(compareAtPrice)}
             </span>
             {percentOff !== null && (
               <span
-                className="inline-flex shrink-0 items-center rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
+                className="inline-flex shrink-0 items-center rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 mt-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
                 data-testid="shop-card-percent-off"
               >
                 {t('shop.percentOff', { percent: percentOff })}
@@ -247,7 +247,7 @@ export function ProductCard({
         )}
         <span className="mt-1 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
           {t('shop.viewProduct')}
-          <Arrow className="h-2.5 w-2.5" aria-hidden />
+          <Arrow className="h-2.5 w-2.5 mt-1" aria-hidden />
         </span>
       </div>
 

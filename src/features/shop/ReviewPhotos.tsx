@@ -30,7 +30,7 @@ export function ReviewPhotos({
               type="button"
               onClick={() => setActive(url)}
               aria-label={t('shop.reviews.photos.view')}
-              className="block overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className="block overflow-hidden rounded-lg border border-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
               data-testid={`${testId}-button`}
             >
               <img

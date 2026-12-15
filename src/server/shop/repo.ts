@@ -351,6 +351,25 @@ export async function listPaidShopOrders(limit = 100): Promise<WithId<ShopOrderD
   return orders
 }
 
+/**
+ * The paid orders of one signed-in buyer, newest first. Every caller passes the
+ * id from the session, so this never reads another buyer's orders.
+ */
+export async function listBuyerPaidShopOrders(
+  userId: string,
+  limit = 200,
+): Promise<WithId<ShopOrderDoc>[]> {
+  if (!userId) return []
+  await ensureIndexes()
+  const capped = Math.min(Math.max(1, Math.trunc(limit)), 500)
+  return (await getDb())
+    .collection<ShopOrderDoc>(COLLECTION)
+    .find({ userId, status: 'paid' })
+    .sort({ paidAt: -1, createdAt: -1 })
+    .limit(capped)
+    .toArray()
+}
+
 export interface ShopFulfillmentUpdate {
   status: ShopFulfillmentStatus
   carrier: string | null

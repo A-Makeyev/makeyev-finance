@@ -6,6 +6,7 @@ import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getServerSession } from '@/server/auth/session'
 import { listShopAddresses } from '@/server/shop/addresses'
+import { canSendMail } from '@/server/mail/config'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { he } from '@/i18n/he'
 
@@ -48,6 +49,7 @@ export default async function Page() {
           paypalReady={getPayPalConfig() !== null}
           buyerEmail={session?.user.email ?? null}
           savedAddresses={savedAddresses}
+          priceNotifyReady={canSendMail()}
         />
       </ShopCatalogProvider>
     </LocaleShell>

@@ -138,9 +138,9 @@ function ReviewCard({
     <article
       className={`${
         own
-          ? 'shop-own-review rounded-xl p-4 ring-1 ring-line-soft'
-          : 'relative px-4 py-5 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-line-soft'
-      } ${review.authorDeleted ? 'opacity-60 saturate-50' : ''}`}
+          ? 'shop-own-review rounded-2xl border border-line-soft p-4 sm:p-5'
+          : 'rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5'
+      } h-full ${review.authorDeleted ? 'opacity-60 saturate-50' : ''}`}
       data-testid={own ? 'shop-own-review' : 'shop-review'}
       data-deleted={review.authorDeleted ? 'true' : undefined}
     >
@@ -185,25 +185,23 @@ function ReviewCard({
             </span>
           </div>
 
-          {/* The text sits in the same column as the stars, so the card reads
-              as one block instead of jumping back under the avatar. */}
-          {review.title && (
-            <h4 className="mt-3 text-lg font-semibold text-ink">{review.title}</h4>
-          )}
-          {review.body ? (
-            <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-ink-muted">
-              {review.body}
-            </p>
-          ) : (
-            <p className="mt-2 text-[17px] italic text-ink-muted">{t('shop.reviews.noText')}</p>
-          )}
-
-          <ReviewPhotos
-            photos={review.photos}
-            testId="shop-review-photos"
-            className="mt-3 flex flex-wrap gap-2"
-            imageClassName="h-28 w-28 object-cover sm:h-32 sm:w-32"
-          />
+          {/* The text and photos share one row: the photos sit at the side of
+              the description, not below it, and every card keeps the same
+              height in the grid. */}
+          <div className="mt-2 flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              {review.title && (
+                <h4 className="mt-1 text-lg font-semibold text-ink">{review.title}</h4>
+              )}
+              {review.body ? (
+                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-ink-muted">
+                  {review.body}
+                </p>
+              ) : (
+                <p className="mt-2 text-[17px] italic text-ink-muted">
+                  {t('shop.reviews.noText')}
+                </p>
+              )}
 
           {/* The owner's actions live in the text column, so they start on the
               same edge as the review above them instead of at the card's edge. */}
@@ -234,6 +232,14 @@ function ReviewCard({
               )}
             </div>
           )}
+            </div>
+            <ReviewPhotos
+              photos={review.photos}
+              testId="shop-review-photos"
+              className="flex max-w-[45%] shrink-0 flex-wrap gap-2"
+              imageClassName="h-28 w-28 object-cover sm:h-32 sm:w-32"
+            />
+          </div>
         </div>
       </div>
     </article>
@@ -935,8 +941,8 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 <FadeList
                   items={pageReviews}
                   keyOf={(review) => review.id}
-                  className="grid gap-4 xl:grid-cols-2 [&>li:first-child_article]:before:hidden xl:[&>li:nth-child(2)_article]:before:hidden"
-                  itemClassName="min-w-0"
+                  className="grid auto-rows-fr gap-4 xl:grid-cols-2"
+                  itemClassName="h-full min-w-0"
                   testId="shop-reviews-list"
                   render={(review) => (
                     <ReviewCard review={review} dateFormatter={dateFormatter} />

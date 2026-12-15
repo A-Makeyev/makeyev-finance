@@ -14157,9 +14157,9 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 /* The shop hero's loading mark: the bare brand logo breathing while the
    catalogue is read, in place of a plain placeholder block. */
 .shop-hero-loader {
-  /* Same steady pass as the skeleton: linear at 1.6s, so the breathing mark
-     keeps a constant speed instead of easing in and out. */
-  animation: shop-hero-pulse 1.6s linear infinite;
+  /* A soft, even breath: quick enough to read as loading, slow enough that the
+     mark does not blink. */
+  animation: shop-hero-pulse 1.2s ease-in-out infinite;
 }
 
 /* Once the catalogue replaces its skeleton, ease it in so the swap reads as a

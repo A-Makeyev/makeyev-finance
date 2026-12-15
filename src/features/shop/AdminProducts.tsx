@@ -50,7 +50,7 @@ const LABEL_CLASS = 'block text-base font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-base font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SMALL_BUTTON_CLASS =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-strong bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-soft bg-surface-soft/60 px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink'
 const EDIT_BUTTON_CLASS =
   'inline-flex w-full items-center justify-center rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-surface-page transition-opacity hover:opacity-90'
 /** Six per page: two rows of the three-column grid, three of the two-column one. */
@@ -123,6 +123,7 @@ function ProductFields({
   const themeLabel = useThemeLabel()
   const [removedPhotos, setRemovedPhotos] = useState<string[]>([])
   const [pendingPhoto, setPendingPhoto] = useState<string | null>(null)
+  const [viewPhoto, setViewPhoto] = useState<string | null>(null)
   const [colour, setColour] = useState<ShopColour>(product?.colour ?? 'black')
   const [colourHex, setColourHex] = useState(
     product?.colourHex ?? SHOP_COLOUR_SWATCH[product?.colour ?? 'black'],
@@ -366,7 +367,7 @@ function ProductFields({
             {t('shop.admin.products.noCoupons')}
           </p>
         ) : (
-          <ul className="mt-2 flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+          <ul className="mt-3 flex max-h-40 flex-wrap gap-2.5 overflow-y-auto">
             {coupons.map((coupon) => {
               const allProducts = coupon.productIds === null
               const checked = couponCovers(coupon)
@@ -374,7 +375,7 @@ function ProductFields({
                 <li key={coupon.id}>
                   {/* A coupon is a pill you toggle, not a row with a box at
                       one end: the whole pill is the click target. */}
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line-soft bg-surface-card px-2.5 py-1 text-sm text-ink transition-colors hover:bg-surface-soft has-[:checked]:border-ink has-[:checked]:bg-surface-soft has-[:disabled]:cursor-default">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line-soft bg-surface-card px-3 py-1.5 text-sm text-ink transition-colors hover:bg-surface-soft has-[:checked]:border-ink has-[:checked]:bg-surface-soft has-[:disabled]:cursor-default">
                     <input
                       type="checkbox"
                       name="couponIds"
@@ -419,13 +420,21 @@ function ProductFields({
                 <li key={photo} className="w-[92px]">
                   <input type="hidden" name="currentPhoto" value={photo} />
                   <div className="admin-photo-tile relative aspect-square overflow-hidden rounded-lg">
-                    <ShopImage
-                      src={photo}
-                      alt=""
-                      fill
-                      sizes="92px"
-                      className="object-contain p-1"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setViewPhoto(photo)}
+                      className="relative block h-full w-full"
+                      aria-label={t('shop.gallery.openModal')}
+                      data-testid={`admin-product-view-photo-${photo}`}
+                    >
+                      <ShopImage
+                        src={photo}
+                        alt=""
+                        fill
+                        sizes="92px"
+                        className="object-contain p-1"
+                      />
+                    </button>
                     <button
                       type="button"
                       onClick={() => setPendingPhoto(photo)}
@@ -455,6 +464,28 @@ function ProductFields({
           {t('shop.admin.products.photosHint', { max: MAX_PRODUCT_PHOTOS })}
         </p>
       </div>
+
+      <AppModal
+        open={viewPhoto !== null}
+        onOpenChange={(next) => {
+          if (!next) setViewPhoto(null)
+        }}
+        testId="admin-product-photo-viewer"
+        dir={i18n.dir()}
+        contentClassName="!max-w-[720px] p-4"
+      >
+        {viewPhoto && (
+          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-surface-soft">
+            <ShopImage
+              src={viewPhoto}
+              alt=""
+              fill
+              sizes="(max-width: 720px) 90vw, 680px"
+              className="object-contain p-3"
+            />
+          </div>
+        )}
+      </AppModal>
 
       <ConfirmDialog
         open={pendingPhoto !== null}
@@ -969,7 +1000,7 @@ function TrashedProduct({
             confirmLabel={restoreLabel}
             cancelLabel={t('shop.admin.discounts.cancel')}
             className="flex items-center gap-2"
-            buttonClassName="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+            buttonClassName="inline-flex items-center gap-1.5 rounded-lg border border-line-soft bg-surface-soft/60 px-3 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
             buttonTestId={`admin-product-restore-${product.slug}`}
             dialogTestId={`admin-product-restore-dialog-${product.slug}`}
             buttonContent={

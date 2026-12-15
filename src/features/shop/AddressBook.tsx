@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
@@ -142,11 +142,11 @@ function CreateAddress() {
   const { t } = useTranslation()
   const [state, action] = useActionState(saveAddressAction, EMPTY_ADDRESS_ACTION_STATE)
   return (
-    <details className="mt-4 rounded-xl border border-line-soft bg-surface-raised p-4" data-testid="profile-address-create">
+    <details className="mt-4" data-testid="profile-address-create">
       <summary className={`${PRIMARY_BUTTON_CLASS} cursor-pointer list-none`}>
         {t('shop.addresses.add')}
       </summary>
-      <form action={action} className="mt-3">
+      <form action={action} className="mt-3 rounded-xl border border-line-soft bg-surface-card p-4">
         <AddressFields />
         <div className="mt-3">
           <Submit label={t('shop.addresses.save')} />
@@ -159,6 +159,7 @@ function CreateAddress() {
 
 function SavedAddress({ address }: { address: SavedAddressView }) {
   const { t } = useTranslation()
+  const [editing, setEditing] = useState(false)
   const [saveState, saveAction] = useActionState(
     saveAddressAction,
     EMPTY_ADDRESS_ACTION_STATE,
@@ -209,6 +210,14 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
               </button>
             </form>
           )}
+          <button
+            type="button"
+            onClick={() => setEditing((value) => !value)}
+            className={SECONDARY_BUTTON_CLASS}
+            data-testid={`profile-address-edit-${address.id}`}
+          >
+            {t('shop.addresses.edit')}
+          </button>
           <ConfirmForm
             action={deleteAction}
             confirmTitle={t('shop.addresses.deleteConfirmTitle')}
@@ -225,10 +234,7 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
         </div>
       </div>
 
-      <details className="mt-3">
-        <summary className={`${SECONDARY_BUTTON_CLASS} cursor-pointer`}>
-          {t('shop.addresses.edit')}
-        </summary>
+      {editing && (
         <form action={saveAction} className="mt-3 border-t border-line-soft pt-3">
           <input type="hidden" name="id" value={address.id} />
           <AddressFields address={address} />
@@ -237,7 +243,7 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
           </div>
           <Message state={saveState} />
         </form>
-      </details>
+      )}
 
       <Message state={deleteState} />
       <Message state={defaultState} />
@@ -249,13 +255,19 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
 export function AddressBook({ addresses }: { addresses: SavedAddressView[] }) {
   const { t } = useTranslation()
   return (
-    <section className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5" data-testid="profile-addresses">
+    <section
+      className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5"
+      data-testid="profile-addresses"
+    >
       <h2 className="text-lg font-semibold text-ink">{t('shop.addresses.title')}</h2>
 
       {addresses.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">{t('shop.addresses.empty')}</p>
       ) : (
-        <div className="mt-4 grid gap-3" data-testid="profile-address-list">
+        <div
+          className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+          data-testid="profile-address-list"
+        >
           {addresses.map((address) => (
             <SavedAddress key={address.id} address={address} />
           ))}

@@ -30,6 +30,14 @@ function percent(numerator: number, denominator: number): string {
   return `${((numerator / denominator) * 100).toFixed(1)}%`
 }
 
+/** Evenly spaced date ticks, capped so a 30 or 90 day window stays readable. */
+function chartTickIndices(length: number, max = 7): number[] {
+  if (length <= max) return Array.from({ length }, (_, index) => index)
+  return Array.from({ length: max }, (_, index) =>
+    Math.round((index / (max - 1)) * (length - 1)),
+  )
+}
+
 function csvCell(value: string | number): string {
   return `"${String(value).replaceAll('"', '""')}"`
 }
@@ -495,8 +503,6 @@ export function AdminAnalytics({
     )
     return { ...step, series, path: linePath(series), area: funnelArea(series), best }
   })
-  const funnelFirstDay = funnelDays[0]?.day
-  const funnelLastDay = funnelDays[funnelDays.length - 1]?.day
   // Side figures show each stage's total in its own colour. They sit outside
   // the plot and are spaced apart so no two numbers overlap.
   const funnelSideLabels = (() => {
@@ -739,15 +745,23 @@ export function AdminAnalytics({
                 </div>
                 </div>
               </div>
-              <p className="mt-1 flex justify-between px-1.5 text-[11px] text-ink-muted" dir="ltr">
-                <span>{dateFormatter.format(new Date(`${daily[0].day}T00:00:00Z`))}</span>
-                <span>
-                  {dateFormatter.format(new Date(`${daily[daily.length - 1].day}T00:00:00Z`))}
-                </span>
-              </p>
+              <div
+                className="relative mt-1 h-4 px-1.5 text-[10px] tabular-nums text-ink-muted"
+                dir="ltr"
+                aria-hidden
+              >
+                {chartTickIndices(daily.length).map((index) => (
+                  <span
+                    key={daily[index].day}
+                    className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+                    style={{ left: `${(points[index].x / CHART_WIDTH) * 100}%` }}
+                  >
+                    {dateFormatter.format(new Date(`${daily[index].day}T00:00:00Z`))}
+                  </span>
+                ))}
+              </div>
               <div className="mt-3 text-sm text-ink-muted">
-                <p className="font-semibold text-ink">{t('shop.admin.analytics.tableView')}</p>
-                <div className="mt-2">
+                <div>
                   {/* One padding pair on every cell, header and body alike, so
                       each figure sits under its own heading. The date keeps
                       LTR digits inside a span: putting dir on the cell flipped
@@ -758,10 +772,10 @@ export function AdminAnalytics({
                         <th scope="col" className="px-2 py-1 text-start font-medium">
                           {t('shop.admin.analytics.day')}
                         </th>
-                        <th scope="col" className="px-2 py-1 text-end font-medium">
+                        <th scope="col" className="px-2 py-1 text-start font-medium">
                           {t('shop.admin.analytics.orders')}
                         </th>
-                        <th scope="col" className="px-2 py-1 text-end font-medium">
+                        <th scope="col" className="px-2 py-1 text-start font-medium">
                           {t('shop.admin.analytics.revenue')}
                         </th>
                       </tr>
@@ -774,8 +788,8 @@ export function AdminAnalytics({
                               {rangeFormatter.format(new Date(`${row.day}T00:00:00Z`))}
                             </span>
                           </td>
-                          <td className="px-2 py-1 text-end tabular-nums">{row.orders}</td>
-                          <td className="px-2 py-1 text-end tabular-nums">
+                          <td className="px-2 py-1 text-start tabular-nums">{row.orders}</td>
+                          <td className="px-2 py-1 text-start tabular-nums">
                             {formatCurrency(row.revenue)}
                           </td>
                         </tr>
@@ -796,7 +810,7 @@ export function AdminAnalytics({
           <h3 className="text-base font-semibold text-ink">
             {t('shop.admin.analytics.statusTitle')}
           </h3>
-          <div className="flex flex-1 flex-col items-center gap-4 pt-10">
+          <div className="flex flex-1 flex-col items-center gap-4 pt-2">
             {/* The same donut the top designs use, so every slice here answers
                 a hover with its status, its order count and its share. */}
             <ProductDonut
@@ -965,17 +979,31 @@ export function AdminAnalytics({
               </svg>
             </div>
           </div>
-          <p className="mt-1 flex justify-between text-[11px] text-ink-muted" dir="ltr">
-            <span>{funnelRightToLeft ? funnelLastDay : funnelFirstDay}</span>
-            <span>{funnelRightToLeft ? funnelFirstDay : funnelLastDay}</span>
-          </p>
+          <div
+            className="relative mt-1 h-4 px-1 text-[10px] tabular-nums text-ink-muted"
+            dir="ltr"
+            aria-hidden
+          >
+            {chartTickIndices(funnelDays.length).map((index) => (
+              <span
+                key={funnelDays[index].day}
+                className="absolute top-0 -translate-x-1/2 whitespace-nowrap"
+                style={{ left: `${(funnelX(index) / CHART_WIDTH) * 100}%` }}
+              >
+                {dateFormatter.format(new Date(`${funnelDays[index].day}T00:00:00Z`))}
+              </span>
+            ))}
+          </div>
           {/* The legend carries the same colours and stage totals, so the graph
               is never the only way to read the numbers. */}
           <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {funnelSteps.map((step, index) => {
               const previous = index > 0 ? funnelSteps[index - 1].value : null
               return (
-                <li key={step.key} className="text-center">
+                <li
+                  key={step.key}
+                  className="rounded-xl border border-line-soft bg-surface-card px-3 py-3 text-center"
+                >
                   <span className="flex items-center justify-center gap-1.5 text-sm text-ink-muted">
                     <span
                       aria-hidden="true"
@@ -1083,10 +1111,10 @@ export function AdminAnalytics({
                     <th scope="col" className="py-2 pe-3 text-start font-medium">
                       {t('shop.admin.analytics.design')}
                     </th>
-                    <th scope="col" className="px-3 py-2 text-end font-medium">
+                    <th scope="col" className="px-3 py-2 text-start font-medium">
                       {t('shop.admin.analytics.views')}
                     </th>
-                    <th scope="col" className="ps-3 py-2 text-end font-medium">
+                    <th scope="col" className="ps-3 py-2 text-start font-medium">
                       {t('shop.admin.analytics.addToBag')}
                     </th>
                   </tr>
@@ -1107,15 +1135,15 @@ export function AdminAnalytics({
                             cut to "… You Gonna Short That" names nothing. */}
                         <span className="block leading-snug">{designName(row.productId)}</span>
                       </td>
-                      <td className="px-3 py-2.5 text-end tabular-nums text-ink">
-                        <span className="inline-flex min-w-20 items-baseline justify-end gap-2.5">
+                      <td className="px-3 py-2.5 text-start tabular-nums text-ink">
+                        <span className="inline-flex min-w-20 items-baseline justify-start gap-2.5">
                           <span className="font-semibold">{row.views}</span>
                           <span className="text-[11px] text-ink-muted">
                             {percent(row.views, topViews)}
                           </span>
                         </span>
                       </td>
-                      <td className="ps-3 py-2.5 text-end">
+                      <td className="ps-3 py-2.5 text-start">
                         <span className="inline-flex min-w-8 justify-center rounded-full bg-surface-card px-2 py-0.5 text-sm font-semibold tabular-nums text-ink">
                           {row.addToBag}
                         </span>
