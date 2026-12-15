@@ -3,9 +3,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  FaArrowLeft,
-  FaArrowRight,
-  FaChevronDown,
+  FaArrowLeft,
+  FaArrowRight,
+  FaCheck,
+  FaChevronDown,
   FaExclamationTriangle,
   FaHeart,
   FaMinus,
@@ -78,8 +79,15 @@ export function ShopProduct({
   const reviews = useShopReviews(design.slug, design.rating ?? null)
   const [size, setSize] = useState<ShopSize | ''>('')
   const [quantity, setQuantity] = useState(1)
-  const [error, setError] = useState<string | null>(null)
-  const [added, setAdded] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  // One toast carries both the "added" confirmation and the missing-size
+  // hint, so the buyer never has to look for an inline line under the button.
+  const [toast, setToast] = useState<{
+    id: number
+    tone: 'success' | 'error'
+    message: string
+  } | null>(null)
+  const [toastVisible, setToastVisible] = useState(false)
 
   const locale = i18n.language.startsWith('en') ? 'en' : 'he'
   const rtl = i18n.dir() === 'rtl'
@@ -111,28 +119,37 @@ export function ShopProduct({
     recordProductView(design.slug)
   }, [design.slug])
 
-  // The "added" toast clears itself, so a later add always shows it again.
-  useEffect(() => {
-    if (!added) return
-    const timer = window.setTimeout(() => setAdded(false), 3000)
-    return () => window.clearTimeout(timer)
-  }, [added])
-
-  function chooseSize(next: ShopSize) {
-    setSize(next)
-    setError(null)
-    setAdded(false)
-    if (stock && quantity > Math.min(MAX_SHOP_QUANTITY, stock[next])) setQuantity(1)
+  // The toast fades out before it unmounts, exactly like the calculator's
+  // saved-mix pill.
+  useEffect(() => {
+    if (!toast) return
+    setToastVisible(true)
+    const hide = window.setTimeout(() => setToastVisible(false), 2700)
+    const clear = window.setTimeout(() => setToast(null), 3000)
+    return () => {
+      window.clearTimeout(hide)
+      window.clearTimeout(clear)
+    }
+  }, [toast])
+
+  function showToast(tone: 'success' | 'error', message: string) {
+    setToast({ id: Date.now(), tone, message })
+  }
+
+  function chooseSize(next: ShopSize) {
+    setSize(next)
+    setError(null)
+    if (stock && quantity > Math.min(MAX_SHOP_QUANTITY, stock[next])) setQuantity(1)
   }
 
   function changeQuantity(next: number) {
     setQuantity(Math.min(maxQuantity, Math.max(1, next)))
   }
 
-  function addToBag() {
-    if (!size) {
-      setError(t('shop.chooseSizeFirst'))
-      return
+  function addToBag() {
+    if (!size) {
+      showToast('error', t('shop.chooseSizeFirst'))
+      return
     }
     const result = addToCart({ productId: design.slug, size, quantity })
     if (!result.ok) {
@@ -145,15 +162,15 @@ export function ShopProduct({
       )
       return
     }
-    setError(null)
-    setAdded(true)
-    trackShopEvent('add_to_bag', design.slug)
-  }
-
-  function buyNow() {
-    if (!size) {
-      setError(t('shop.chooseSizeFirst'))
-      return
+    setError(null)
+    showToast('success', t('shop.addedToBag'))
+    trackShopEvent('add_to_bag', design.slug)
+  }
+
+  function buyNow() {
+    if (!size) {
+      showToast('error', t('shop.chooseSizeFirst'))
+      return
     }
     // Checkout now needs a delivery address, so quick buy hands off to the bag
     // instead of posting straight to PayPal without one.
@@ -560,25 +577,33 @@ export function ShopProduct({
           </div>
         </div>
 
-        {/* A short toast confirms the add without opening the drawer. It clears
-            itself after three seconds and holds no focus. */}
-        {added && (
-          <div
-            className="pointer-events-none fixed inset-x-0 bottom-6 z-[1200] flex justify-center px-4"
-            role="status"
-            aria-live="polite"
-            data-testid="shop-added-toast"
-          >
-            <p className="pointer-events-auto flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-ink px-5 py-3 text-base font-semibold text-surface-card shadow-2xl">
-              {t('shop.addedToBag')}
-              <Link
-                to="/shop/bag"
-                className="rounded-full bg-surface-card px-3 py-1 text-sm font-semibold text-ink underline-offset-4 hover:underline"
-              >
-                {t('shop.thankYou.viewBag')}
-              </Link>
-            </p>
-          </div>
+        {/* One pill, same build as the calculator's saved-mix toast: a dark
+            rounded capsule with a check glyph. It sits above the gallery
+            viewer and every modal. */}
+        {toast && (
+          <div
+            aria-live="polite"
+            role="status"
+            data-testid={toast.tone === 'success' ? 'shop-added-toast' : 'shop-size-toast'}
+            className={`pointer-events-none fixed bottom-24 left-1/2 z-[1500] -translate-x-1/2 transition-opacity duration-300 ${
+              toastVisible ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div
+              dir="auto"
+              className="flex max-w-[min(92vw,26rem)] items-center gap-2.5 whitespace-nowrap rounded-full bg-ink/90 px-5 py-2.5 text-[14px] font-semibold text-surface-card shadow-[0_4px_14px_0_rgba(15,15,15,0.35)] backdrop-blur-sm"
+            >
+              {toast.tone === 'success' ? (
+                <FaCheck aria-hidden="true" className="text-[13px] text-soft-blue" />
+              ) : (
+                <FaExclamationTriangle
+                  aria-hidden="true"
+                  className="text-[13px] text-soft-red"
+                />
+              )}
+              <span className="min-w-0 truncate">{toast.message}</span>
+            </div>
+          </div>
         )}
 
         <ShopReviews slug={design.slug} state={reviews} />

@@ -509,8 +509,10 @@ export function ProfilePage({
               <p className="truncate text-xl font-semibold text-ink" data-testid="profile-name">
                 {name || email}
               </p>
-              <p className="truncate text-sm text-ink-muted" dir="ltr" data-testid="profile-email">
-                {email}
+              <p className="truncate text-sm text-ink-muted" data-testid="profile-email">
+                {/* The address itself is Latin, but the LINE still starts on
+                    the page's reading side, so it lines up with the name. */}
+                <span dir="ltr">{email}</span>
               </p>
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                 <span className="text-xs text-ink-muted">{t('auth.profileRoleLabel')}</span>
@@ -594,7 +596,6 @@ export function ProfilePage({
           data-testid="profile-shop"
         >
           <h2 className="text-lg font-semibold text-ink">{t('shop.profileShopTitle')}</h2>
-          <p className="mt-1 text-sm text-ink-muted">{t('shop.profileShopIntro')}</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Link
               to="/shop/wishlist"

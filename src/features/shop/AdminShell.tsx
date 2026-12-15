@@ -114,7 +114,7 @@ export function AdminShell({
           it is open: folding the rail then cannot shift the page under it,
           which is what used to move every element when the nav opened. The
           closed rail simply sits inside that margin. */}
-      <div className="pb-20 pt-8 lg:ps-64 lg:pe-6">
+      <div className="pb-20 pt-8 lg:ps-64 lg:pe-64">
         <div className="mx-auto w-full max-w-[1320px] px-4">
           <nav className="admin-mobile-nav lg:hidden" aria-label={t('shop.admin.nav.label')}>
             {NAV_ITEMS.map((item) => {
@@ -156,9 +156,9 @@ export function AdminStatGrid({
 }) {
   if (compact) {
     return (
-      <dl
-        className="grid grid-cols-3 gap-2"
-        data-testid="admin-stat-grid-compact"
+            <dl
+        className="grid max-w-xl grid-cols-3 gap-2"
+        data-testid="admin-stat-grid-compact"
       >
         {stats.map((stat) => (
           <div

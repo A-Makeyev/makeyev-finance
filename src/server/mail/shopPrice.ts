@@ -60,14 +60,16 @@ function shell(params: PriceEmailBase, action: { label: string; url: string }, c
   const actionUrl = escapeHtml(action.url)
 
   const html = [
-    `<div dir="${params.locale === 'en' ? 'ltr' : 'rtl'}" style="font-family: Arial, sans-serif; color: #18293C;">`,
-    `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin: 0 0 16px;">${introText.html}</p>`,
-    `<p style="margin: 0 0 8px;"><a href="${actionUrl}">${escapeHtml(action.label)}</a></p>`,
+    `<div dir="${params.locale === 'en' ? 'ltr' : 'rtl'}" style="margin: 0; padding: 24px 12px; background-color: #F5F2EC;">`,
+    '<div style="max-width: 560px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E4DED3; border-radius: 14px; padding: 28px 24px; font-family: Arial, sans-serif; color: #18293C;">',
+    `<h1 style="font-size: 22px; line-height: 1.35; margin: 0 0 16px;">${escapeHtml(copy.heading)}</h1>`,
+    `<p style="margin: 0 0 20px; line-height: 1.6;">${introText.html}</p>`,
+    `<p style="margin: 0 0 8px;"><a href="${actionUrl}" style="display: inline-block; background-color: #18293C; color: #FFFFFF; text-decoration: none; padding: 11px 22px; border-radius: 999px; font-weight: 600;">${escapeHtml(action.label)}</a></p>`,
     `<p style="margin: 0 0 24px; font-size: 13px; color: #555555;">${escapeHtml(copy.hint)}</p>`,
-    '<hr style="border: 0; border-top: 1px solid #cccccc; margin: 24px 0;" />',
-    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
+    '<hr style="border: 0; border-top: 1px solid #E4DED3; margin: 24px 0;" />',
+    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}" style="color: #555555;">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
     `<p style="margin: 0; font-size: 12px; color: #777777;">${escapeHtml(copy.unsubscribeHint)}</p>`,
+    '</div>',
     '</div>',
   ].join('')
 
@@ -113,6 +115,8 @@ export interface BroadcastEmailParams extends PriceEmailBase {
   /** Written by the admin; blank lines separate paragraphs. */
   message: string
   shopUrl: string
+  /** When set, the body shows the inline image the admin attached. */
+  hasImage?: boolean
 }
 
 /**
@@ -140,15 +144,22 @@ export function buildBroadcastEmail(params: BroadcastEmailParams): PriceEmailCon
   const unsubscribe = escapeHtml(params.unsubscribeUrl)
   const shopUrl = escapeHtml(params.shopUrl)
 
+  const image = params.hasImage
+    ? '<img src="cid:broadcast-image" alt="" width="560" style="display: block; width: 100%; max-width: 560px; height: auto; border-radius: 10px; margin: 0 0 20px;" />'
+    : ''
+
   const html = [
-    `<div dir="${params.locale === 'en' ? 'ltr' : 'rtl'}" style="font-family: Arial, sans-serif; color: #18293C;">`,
-    `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(subject)}</h1>`,
+    `<div dir="${params.locale === 'en' ? 'ltr' : 'rtl'}" style="margin: 0; padding: 24px 12px; background-color: #F5F2EC;">`,
+    '<div style="max-width: 560px; margin: 0 auto; background-color: #FFFFFF; border: 1px solid #E4DED3; border-radius: 14px; padding: 28px 24px; font-family: Arial, sans-serif; color: #18293C;">',
+    image,
+    `<h1 style="font-size: 22px; line-height: 1.35; margin: 0 0 16px;">${escapeHtml(subject)}</h1>`,
     htmlParagraphs,
-    `<p style="margin: 0 0 8px;"><a href="${shopUrl}">${escapeHtml(copy.shopLabel)}</a></p>`,
+    `<p style="margin: 4px 0 8px;"><a href="${shopUrl}" style="color: #18293C; font-weight: 600;">${escapeHtml(copy.shopLabel)}</a></p>`,
     `<p style="margin: 0 0 24px; font-size: 13px; color: #555555;">${escapeHtml(copy.hint)}</p>`,
-    '<hr style="border: 0; border-top: 1px solid #cccccc; margin: 24px 0;" />',
-    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
+    '<hr style="border: 0; border-top: 1px solid #E4DED3; margin: 24px 0;" />',
+    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}" style="color: #555555;">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
     `<p style="margin: 0; font-size: 12px; color: #777777;">${escapeHtml(copy.unsubscribeHint)}</p>`,
+    '</div>',
     '</div>',
   ].join('')
 

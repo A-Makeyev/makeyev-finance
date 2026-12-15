@@ -28,7 +28,7 @@ export default async function Page() {
     pending: 0,
     unsubscribed: 0,
   }))
-  const subscribers = await listPriceSubscribers(24).catch(() => [])
+  const subscribers = await listPriceSubscribers(500).catch(() => [])
 
   return (
     <LocaleShell>

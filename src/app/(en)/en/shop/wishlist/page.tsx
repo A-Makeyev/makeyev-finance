@@ -5,7 +5,6 @@ import { ShopCatalogProvider } from '@/features/shop/ShopCatalogContext'
 import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { canSendMail } from '@/server/mail/config'
-import { getStockSnapshot } from '@/server/shop/stock'
 import { en } from '@/i18n/en'
 
 export const metadata: Metadata = {
@@ -18,7 +17,6 @@ export const dynamic = 'force-dynamic'
 export default async function Page() {
   const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
-  const stock = await getStockSnapshot().catch(() => null)
   return (
     <LocaleShell>
       <ShopCatalogProvider
@@ -29,7 +27,6 @@ export default async function Page() {
       >
         <ShopWishlist
           unitPrice={pricing?.unitPrice ?? null}
-          stock={stock}
           stockNotifyReady={canSendMail()}
         />
       </ShopCatalogProvider>

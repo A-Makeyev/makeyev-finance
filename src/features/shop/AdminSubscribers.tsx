@@ -1,9 +1,10 @@
 'use client'
 
-import { useActionState } from 'react'
+import { useActionState, useMemo, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AdminShell, AdminStatGrid } from './AdminShell'
+import { AppSelect } from '@/components/ui/AppSelect'
 import { sendSubscribersEmailAction } from '@/server/shop/subscriberActions'
 import {
   EMPTY_SUBSCRIBER_ACTION_STATE,
@@ -80,6 +81,16 @@ export function AdminSubscribers({
     sendSubscribersEmailAction,
     EMPTY_SUBSCRIBER_ACTION_STATE,
   )
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState<'' | PriceSubscriberSummary['status']>('')
+  const visible = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    return subscribers.filter(
+      (subscriber) =>
+        (status === '' || subscriber.status === status) &&
+        (needle === '' || subscriber.email.toLowerCase().includes(needle)),
+    )
+  }, [subscribers, query, status])
   const dateFormatter = new Intl.DateTimeFormat(
     i18n.language.startsWith('en') ? 'en-GB' : 'he-IL',
     { dateStyle: 'medium', timeZone: 'Asia/Jerusalem' },
@@ -91,9 +102,6 @@ export function AdminSubscribers({
         <h1 className="text-2xl font-bold text-ink" data-testid="admin-subscribers-title">
           {t('shop.admin.subscribers.title')}
         </h1>
-        <p className="mt-1 max-w-3xl text-sm text-ink-muted">
-          {t('shop.admin.subscribers.intro')}
-        </p>
       </header>
 
       <div className="mt-6">
@@ -126,7 +134,6 @@ export function AdminSubscribers({
         <h2 className="text-lg font-semibold text-ink">
           {t('shop.admin.subscribers.formTitle')}
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">{t('shop.admin.subscribers.formIntro')}</p>
 
         <form action={action} className="mt-4 grid gap-4">
           <label className={LABEL_CLASS}>
@@ -153,6 +160,20 @@ export function AdminSubscribers({
             />
           </label>
 
+          <label className={LABEL_CLASS}>
+            <span className="mb-1 block">{t('shop.admin.subscribers.image')}</span>
+            <input
+              type="file"
+              name="image"
+              accept="image/png,image/jpeg"
+              className="block max-w-full cursor-pointer text-base text-ink-muted file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-soft file:px-3 file:py-2 file:text-base file:font-medium file:text-ink"
+              data-testid="admin-subscribers-image"
+            />
+            <span className="mt-1 block text-[11px] font-normal text-ink-muted">
+              {t('shop.admin.subscribers.imageHint')}
+            </span>
+          </label>
+
           <label className="flex items-start gap-2 text-sm text-ink-muted">
             <input
               type="checkbox"
@@ -174,20 +195,66 @@ export function AdminSubscribers({
       </section>
 
       <section
-        className="mt-6 rounded-xl border border-line-soft bg-surface-card p-5"
+        className="mt-6 border-t border-line-strong pt-6"
         data-testid="admin-subscribers-list"
       >
-        <h2 className="text-lg font-semibold text-ink">
-          {t('shop.admin.subscribers.listTitle')}
-        </h2>
-        <p className="mt-1 text-sm text-ink-muted">{t('shop.admin.subscribers.listIntro')}</p>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold text-ink">
+            {t('shop.admin.subscribers.listTitle')}
+          </h2>
+          <p className="text-sm text-ink-muted">
+            {t('shop.admin.subscribers.count', { count: visible.length })}
+          </p>
+        </div>
+
+        {subscribers.length > 0 && (
+          <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+            <label className="min-w-0 text-sm text-ink-muted">
+              <span className="mb-1 block font-medium">
+                {t('shop.admin.subscribers.searchLabel')}
+              </span>
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('shop.admin.subscribers.searchPlaceholder')}
+                className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink placeholder:text-ink-muted"
+                data-testid="admin-subscribers-search"
+              />
+            </label>
+            <label className="text-sm text-ink-muted">
+              <span className="mb-1 block font-medium">
+                {t('shop.admin.subscribers.status')}
+              </span>
+              <AppSelect
+                value={status}
+                onChange={(value) =>
+                  setStatus(value as '' | PriceSubscriberSummary['status'])
+                }
+                testId="admin-subscribers-status"
+                className="h-10 py-0 text-base"
+              >
+                <option value="">{t('shop.admin.subscribers.allStatuses')}</option>
+                <option value="active">{t('shop.admin.subscribers.statuses.active')}</option>
+                <option value="pending">{t('shop.admin.subscribers.statuses.pending')}</option>
+                <option value="unsubscribed">
+                  {t('shop.admin.subscribers.statuses.unsubscribed')}
+                </option>
+              </AppSelect>
+            </label>
+          </div>
+        )}
 
         {subscribers.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-muted">
+          <p className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted">
             {t('shop.admin.subscribers.listEmpty')}
           </p>
+        ) : visible.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted">
+            {t('shop.admin.subscribers.noResults')}
+          </p>
         ) : (
-          <div className="mt-3 overflow-x-auto">
+          <div className="mt-3 overflow-x-auto rounded-xl border border-line-soft bg-surface-card p-4">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
                 <tr className="border-b border-line-soft text-start text-xs text-ink-muted">
@@ -206,25 +273,25 @@ export function AdminSubscribers({
                 </tr>
               </thead>
               <tbody>
-                {subscribers.map((subscriber) => (
+                {visible.map((subscriber) => (
                   <tr
                     key={subscriber.email}
                     className="border-b border-line-soft last:border-0"
                   >
-                    <td className="py-2 pe-3 text-ink" dir="ltr">
-                      {subscriber.email}
+                    <td className="py-2 pe-3 text-start text-ink">
+                      <span dir="ltr">{subscriber.email}</span>
                     </td>
-                    <td className="py-2 pe-3 text-ink-muted">
+                    <td className="py-2 pe-3 text-start text-ink-muted">
                       {t(
                         subscriber.locale === 'en'
                           ? 'shop.admin.subscribers.languageEn'
                           : 'shop.admin.subscribers.languageHe',
                       )}
                     </td>
-                    <td className="py-2 pe-3">
+                    <td className="py-2 pe-3 text-start">
                       <StatusBadge status={subscriber.status} />
                     </td>
-                    <td className="py-2 text-ink-muted">
+                    <td className="py-2 text-start text-ink-muted">
                       {dateFormatter.format(new Date(subscriber.subscribedAt))}
                     </td>
                   </tr>

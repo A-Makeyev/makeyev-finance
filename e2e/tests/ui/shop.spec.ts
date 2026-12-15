@@ -350,7 +350,7 @@ test('switches product slides and opens the viewer from the photo', async ({ moc
   await shop.goto('/shop/products/we-are-bagholders')
 
   await expect(shop.galleryImage).toHaveAttribute('alt', 'We Are Bagholders, גב')
-  await shop.galleryThumb('front').click()
+  await shop.galleryThumb(1).click()
   await expect(shop.galleryImage).toHaveAttribute('alt', 'We Are Bagholders, חזית')
   await expect(shop.galleryImage).toHaveAttribute('src', /we-are-bagholders-front\.png/)
 

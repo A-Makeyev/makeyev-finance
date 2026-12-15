@@ -175,8 +175,8 @@ export class ShopPage {
     return this.page.getByTestId(`shop-filter-theme-${option}`)
   }
 
-  galleryThumb(key: 'front' | 'back' | 'detail'): Locator {
-    return this.page.getByTestId(`shop-gallery-thumb-${key}`)
+  galleryThumb(index: number): Locator {
+    return this.page.getByTestId(`shop-gallery-thumb-${index}`)
   }
 
   /** One row of the size chart, e.g. the `M` row with its chest and length. */

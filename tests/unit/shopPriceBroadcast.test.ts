@@ -118,6 +118,35 @@ describe('sendPriceBroadcast', () => {
     expect(alerts.releasePriceAlertClaim).toHaveBeenCalled()
   })
 
+  it('attaches the admin image inline when one is given', async () => {
+    await sendPriceBroadcast('Sale', 'Twenty percent off.', {
+      image: {
+        filename: 'sale.png',
+        contentType: 'image/png',
+        content: 'aGVsbG8=',
+      },
+    })
+
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.html).toContain('cid:broadcast-image')
+    expect(message.attachments).toEqual([
+      {
+        filename: 'sale.png',
+        content: 'aGVsbG8=',
+        contentType: 'image/png',
+        contentId: 'broadcast-image',
+      },
+    ])
+  })
+
+  it('sends no image markup or attachment without one', async () => {
+    await sendPriceBroadcast('Sale', 'Twenty percent off.')
+
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.html).not.toContain('cid:broadcast-image')
+    expect(message.attachments).toBeUndefined()
+  })
+
   it('escapes admin HTML written in the message', async () => {
     await sendPriceBroadcast('Sale <b>now</b>', 'Click <script>x</script>')
 

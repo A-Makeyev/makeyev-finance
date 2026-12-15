@@ -91,9 +91,11 @@ describe('catalogue URL filters', () => {
   })
 
   it('accepts only the offered rating floors', () => {
+    expect(parseShopFilters('?rating=5').minRating).toBe(5)
     expect(parseShopFilters('?rating=4').minRating).toBe(4)
     expect(parseShopFilters('?rating=3').minRating).toBe(3)
-    expect(parseShopFilters('?rating=5').minRating).toBeNull()
+    expect(parseShopFilters('?rating=2').minRating).toBe(2)
+    expect(parseShopFilters('?rating=1').minRating).toBe(1)
     expect(parseShopFilters('?rating=abc').minRating).toBeNull()
     expect(
       parseShopFilters(serializeShopFilters({ ...EMPTY_SHOP_FILTERS, minRating: 4 })).minRating,

@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { FaCalendarAlt } from 'react-icons/fa'
 import { formatCurrency } from '@/lib/format'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
@@ -75,7 +76,7 @@ function CreateDiscount({
   save: string
   products: { slug: string; name: string; active: boolean }[]
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [state, action] = useActionState(createDiscountAction, EMPTY_DISCOUNT_ACTION_STATE)
   const [scope, setScope] = useState<'all' | 'selected'>('all')
   const selectable = products.filter((product) => product.active)
@@ -91,7 +92,6 @@ function CreateDiscount({
               name="code"
               required
               maxLength={32}
-              dir="ltr"
               placeholder="STONKS10"
               className={`${INPUT_CLASS} uppercase`}
               data-testid="admin-discount-code"
@@ -134,11 +134,33 @@ function CreateDiscount({
           </label>
           <label className={LABEL_CLASS}>
             <span className="mb-1 block">{t('shop.admin.discounts.startsAt')}</span>
-            <input type="date" name="startsAt" className={INPUT_CLASS} />
+            <span className="relative block">
+              <input
+                type="date"
+                name="startsAt"
+                dir={i18n.dir()}
+                className={`${INPUT_CLASS} admin-date-input pe-9 text-start`}
+              />
+              <FaCalendarAlt
+                className="pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                aria-hidden
+              />
+            </span>
           </label>
           <label className={LABEL_CLASS}>
             <span className="mb-1 block">{t('shop.admin.discounts.endsAt')}</span>
-            <input type="date" name="endsAt" className={INPUT_CLASS} />
+            <span className="relative block">
+              <input
+                type="date"
+                name="endsAt"
+                dir={i18n.dir()}
+                className={`${INPUT_CLASS} admin-date-input pe-9 text-start`}
+              />
+              <FaCalendarAlt
+                className="pointer-events-none absolute end-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                aria-hidden
+              />
+            </span>
           </label>
         </div>
 
@@ -174,7 +196,11 @@ function CreateDiscount({
         {/* Which products the code covers. "All products" leaves the code
             unscoped; picking specific products stores their slugs on the code
             and the checkout only discounts those lines. */}
-        <fieldset className="rounded-lg border border-line-soft bg-surface-page/60 p-3">
+        <fieldset
+          className={`rounded-lg border border-line-soft bg-surface-page/60 p-3 ${
+            scope === 'all' ? 'w-fit max-w-full' : ''
+          }`}
+        >
           <legend className="px-1 text-xs font-medium text-ink-muted">
             {t('shop.admin.discounts.scope')}
           </legend>
@@ -238,7 +264,6 @@ function CreateDiscount({
 
         <div className="flex flex-wrap items-center gap-3">
           <SubmitButton label={save} />
-          <span className="text-xs text-ink-muted">{t('shop.admin.discounts.createHint')}</span>
         </div>
         <Message state={state} />
       </form>
@@ -280,15 +305,14 @@ function DiscountCard({
 
   return (
     <article
-      className={`rounded-xl border border-line-soft bg-surface-card p-4 ${
+      className={`flex h-full flex-col rounded-xl border border-line-soft bg-surface-card p-4 ${
         discount.active ? '' : 'opacity-70'
       }`}
       data-testid={`admin-discount-${discount.code}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="font-mono text-base font-semibold text-ink" dir="ltr">
-            {discount.code}
+      <div className="min-w-0">
+          <h3 className="font-mono text-base font-semibold text-ink">
+            <span dir="ltr">{discount.code}</span>
           </h3>
           <p className="mt-1 text-sm text-ink">
             <ValueLabel discount={discount} />
@@ -332,31 +356,30 @@ function DiscountCard({
               {t('shop.admin.discounts.paused')}
             </p>
           )}
-        </div>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <form action={action} className="flex items-center gap-2">
-            <input type="hidden" name="id" value={discount.id} />
-            <input type="hidden" name="active" value={discount.active ? 'false' : 'true'} />
-            <button type="submit" className={SECONDARY_BUTTON_CLASS}>
-              {discount.active ? labels.pause : labels.resume}
-            </button>
-          </form>
-          <ConfirmForm
-            action={deleteAction}
-            confirmTitle={t('shop.admin.discounts.deleteConfirmTitle')}
-            confirmBody={t('shop.admin.discounts.deleteConfirm')}
-            confirmLabel={labels.delete}
-            cancelLabel={t('shop.admin.discounts.cancel')}
-            className="flex items-center gap-2"
-            buttonClassName="inline-flex items-center justify-center rounded-lg border border-danger/40 px-4 py-2 text-sm font-semibold text-danger transition-colors hover:bg-danger/10"
-            buttonContent={labels.delete}
-            buttonTestId={`admin-discount-delete-${discount.code}`}
-            dialogTestId={`admin-discount-delete-dialog-${discount.code}`}
-          >
-            <input type="hidden" name="id" value={discount.id} />
-          </ConfirmForm>
-        </div>
+      <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line-soft pt-3">
+        <form action={action} className="w-full">
+          <input type="hidden" name="id" value={discount.id} />
+          <input type="hidden" name="active" value={discount.active ? 'false' : 'true'} />
+          <button type="submit" className={`${SECONDARY_BUTTON_CLASS} w-full`}>
+            {discount.active ? labels.pause : labels.resume}
+          </button>
+        </form>
+        <ConfirmForm
+          action={deleteAction}
+          confirmTitle={t('shop.admin.discounts.deleteConfirmTitle')}
+          confirmBody={t('shop.admin.discounts.deleteConfirm')}
+          confirmLabel={labels.delete}
+          cancelLabel={t('shop.admin.discounts.cancel')}
+          className="w-full"
+          buttonClassName="inline-flex w-full items-center justify-center rounded-lg border border-line-strong px-4 py-2 text-sm font-semibold text-danger transition-colors hover:border-danger/40 hover:bg-danger/10"
+          buttonContent={labels.delete}
+          buttonTestId={`admin-discount-delete-${discount.code}`}
+          dialogTestId={`admin-discount-delete-dialog-${discount.code}`}
+        >
+          <input type="hidden" name="id" value={discount.id} />
+        </ConfirmForm>
       </div>
       <Message state={state} />
       <Message state={deleteState} />
@@ -388,9 +411,6 @@ export function AdminDiscounts({
         <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-discounts-title">
           {t('shop.admin.discounts.title')}
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-          {t('shop.admin.discounts.intro')}
-        </p>
       </div>
 
       <div className="mt-5">
@@ -429,7 +449,7 @@ export function AdminDiscounts({
           {discounts.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted">{t('shop.admin.discounts.empty')}</p>
           ) : (
-            <div className="mt-3 grid gap-3">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {discounts.map((discount) => (
                 <DiscountCard
                   key={discount.id}

@@ -9,6 +9,7 @@ export interface SubscriberActionState {
     | 'forbidden'
     | 'invalid_subject'
     | 'invalid_message'
+    | 'invalid_image'
     | 'unconfigured'
     | 'empty'
     | 'sent'

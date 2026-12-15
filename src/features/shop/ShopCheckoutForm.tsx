@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { setCheckoutField,
   useShopState,
@@ -73,6 +73,39 @@ export function ShopCheckoutForm({
   const draft = state.checkout
   /** The account email that was offered once, so deleting it does not refill. */
   const emailPrefilled = useRef<string | null>(null)
+  const savedList = savedAddresses ?? []
+  const hasSaved = savedList.length > 0
+  const defaultSaved = savedList.find((address) => address.isDefault) ?? savedList[0] ?? null
+  const draftMatchesSaved = savedList.some(
+    (address) =>
+      draft.fullName === address.fullName &&
+      draft.street === address.street &&
+      draft.city === address.city &&
+      draft.postalCode === address.postalCode,
+  )
+  const draftEmpty =
+    draft.fullName.trim() === '' &&
+    draft.street.trim() === '' &&
+    draft.city.trim() === '' &&
+    draft.postalCode.trim() === ''
+  const [selectedId, setSelectedId] = useState<string | null>(() => {
+    if (!hasSaved) return null
+    if (draftMatchesSaved) {
+      const matching = savedList.find(
+        (address) =>
+          draft.fullName === address.fullName &&
+          draft.street === address.street &&
+          draft.city === address.city &&
+          draft.postalCode === address.postalCode,
+      )
+      if (matching) return matching.id
+    }
+    return draftEmpty ? (defaultSaved?.id ?? null) : null
+  })
+  // With saved addresses the friendly default is the picker; the manual form
+  // opens only when the buyer asks for another address or already has a
+  // custom draft that does not match any saved one.
+  const [showManual, setShowManual] = useState(() => !hasSaved || (!draftEmpty && !draftMatchesSaved))
 
   function applySavedAddress(address: SavedAddressView) {
     setCheckoutField('fullName', address.fullName)
@@ -95,14 +128,14 @@ export function ShopCheckoutForm({
   useEffect(() => {
     // Prefill from the default saved address once, so a returning buyer does
     // not retype their delivery details. Only when the draft is still empty.
-    if (!savedAddresses || savedAddresses.length === 0) return
+    if (savedList.length === 0) return
     const empty =
       draft.fullName.trim() === '' &&
       draft.street.trim() === '' &&
       draft.city.trim() === '' &&
       draft.postalCode.trim() === ''
     if (!empty) return
-    const chosen = savedAddresses.find((address) => address.isDefault) ?? savedAddresses[0]
+    const chosen = savedList.find((address) => address.isDefault) ?? savedList[0]
     applySavedAddress(chosen)
     // Run only when the saved list arrives; the draft guard prevents clobbering edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,48 +143,75 @@ export function ShopCheckoutForm({
 
   return (
     <fieldset disabled={disabled} data-testid="shop-checkout-form">
-      <legend className="text-lg font-semibold text-ink">{t('shop.checkoutForm.title')}</legend>
-      {savedAddresses && savedAddresses.length > 0 && (
+      <legend className="text-lg font-semibold text-ink">
+        {hasSaved && !showManual
+          ? t('shop.checkoutForm.savedAddress')
+          : t('shop.checkoutForm.title')}
+      </legend>
+      {hasSaved && (
         <div className="mt-3">
-          <span className={`${LABEL_CLASS} mb-1`}>
-            {t('shop.checkoutForm.savedAddress')}
-          </span>
           <div
-            className="flex flex-wrap gap-2"
+            className="grid gap-2 sm:grid-cols-2"
             role="group"
             aria-label={t('shop.checkoutForm.savedAddress')}
             data-testid="shop-checkout-saved-address"
           >
-            {savedAddresses.map((address) => (
-              <button
-                key={address.id}
-                type="button"
-                onClick={() => applySavedAddress(address)}
-                className="rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-start text-sm text-ink transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
-                data-testid={`shop-checkout-saved-address-${address.id}`}
-              >
-                <span className="block font-semibold">{address.label}</span>
-                <span className="mt-0.5 block text-ink-muted">
-                  {address.street}, {address.city}
-                </span>
-              </button>
-            ))}
+            {savedList.map((address) => {
+              const selected = !showManual && selectedId === address.id
+              return (
+                <button
+                  key={address.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => {
+                    applySavedAddress(address)
+                    setSelectedId(address.id)
+                    setShowManual(false)
+                  }}
+                  className={`rounded-xl border px-3 py-2.5 text-start text-sm text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page ${
+                    selected
+                      ? 'border-ink bg-surface-soft'
+                      : 'border-line-strong bg-surface-card hover:bg-surface-soft'
+                  }`}
+                  data-testid={`shop-checkout-saved-address-${address.id}`}
+                >
+                  <span className="block font-semibold">{address.label}</span>
+                  <span className="mt-0.5 block text-ink-muted">
+                    {address.street}, {address.city}
+                  </span>
+                </button>
+              )
+            })}
           </div>
+          {!showManual && (
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedId(null)
+                setShowManual(true)
+              }}
+              className="mt-4 inline-flex w-full items-center justify-center rounded-xl border border-dashed border-line-strong px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:border-ink hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+              data-testid="shop-checkout-new-address"
+            >
+              {t('shop.checkoutForm.newAddress')}
+            </button>
+          )}
         </div>
       )}
+      <div className="mt-3">
+        {/* No dir override: like the auth fields, the email follows the page
+            direction, so Hebrew text and the caret start at the right edge. */}
+        <Field
+          name="email"
+          label={t('shop.checkoutForm.email')}
+          draft={draft}
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+        />
+      </div>
+      {(showManual || !hasSaved) && (
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          {/* No dir override: like the auth fields, the email follows the page
-              direction, so Hebrew text and the caret start at the right edge. */}
-          <Field
-            name="email"
-            label={t('shop.checkoutForm.email')}
-            draft={draft}
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-          />
-        </div>
         <div className="sm:col-span-2">
           <Field
             name="fullName"
@@ -167,7 +227,6 @@ export function ShopCheckoutForm({
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          dir="ltr"
         />
         <Field
           name="postalCode"
@@ -175,7 +234,6 @@ export function ShopCheckoutForm({
           draft={draft}
           inputMode="numeric"
           autoComplete="postal-code"
-          dir="ltr"
         />
         <div className="sm:col-span-2">
           <Field
@@ -199,7 +257,10 @@ export function ShopCheckoutForm({
           autoComplete="address-level2"
         />
       </div>
-      <p className="mt-2.5 text-sm text-ink-muted">{t('shop.checkoutForm.country')}</p>
+      )}
+      {(showManual || !hasSaved) && (
+        <p className="mt-2.5 text-sm text-ink-muted">{t('shop.checkoutForm.country')}</p>
+      )}
       {error && (
         <p className="mt-2 text-sm text-danger" role="alert" data-testid="shop-checkout-error">
           {error}

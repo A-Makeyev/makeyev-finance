@@ -300,7 +300,7 @@ export function SaveMixButton() {
         <div
           aria-live="polite"
           data-testid="save-mix-saved"
-          className={`pointer-events-none fixed bottom-24 left-1/2 z-[1100] -translate-x-1/2 transition-opacity duration-300 ${toastVisible ? 'opacity-100' : 'opacity-0'
+          className={`pointer-events-none fixed bottom-24 left-1/2 z-[1500] -translate-x-1/2 transition-opacity duration-300 ${toastVisible ? 'opacity-100' : 'opacity-0'
             }`}
         >
           <div

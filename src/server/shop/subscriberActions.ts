@@ -19,7 +19,8 @@ import { sendPriceBroadcast } from './priceBroadcast'
  * validates both fields. Only confirmed rows are read by the sender, so a
  * pending or unsubscribed address is never mailed, and every mail carries that
  * address's own unsubscribe link. The message is plain text written by the
- * admin; no HTML is accepted.
+ * admin; no HTML is accepted. An optional PNG/JPEG image is attached and shown
+ * inline, with its type and size checked here rather than in the browser.
  */
 export async function sendSubscribersEmailAction(
   _previous: SubscriberActionState,
@@ -39,6 +40,10 @@ export async function sendSubscribersEmailAction(
   if (formData.get('confirm') !== 'yes') {
     return { ...EMPTY_SUBSCRIBER_ACTION_STATE, message: 'invalid_message' }
   }
+  const image = await readImage(formData.get('image'))
+  if (image === 'invalid') {
+    return { ...EMPTY_SUBSCRIBER_ACTION_STATE, message: 'invalid_image' }
+  }
   if (!canSendMail()) return { ...EMPTY_SUBSCRIBER_ACTION_STATE, message: 'unconfigured' }
 
   const counts = await getPriceSubscriberCounts().catch(() => null)
@@ -47,7 +52,10 @@ export async function sendSubscribersEmailAction(
   }
 
   try {
-    const result = await sendPriceBroadcast(subject, message)
+    const result =
+      image === null
+        ? await sendPriceBroadcast(subject, message)
+        : await sendPriceBroadcast(subject, message, { image })
     revalidatePath('/admin/subscribers')
     revalidatePath('/en/admin/subscribers')
     if (result.sent === 0) {
@@ -66,4 +74,27 @@ export async function sendSubscribersEmailAction(
 
 function text(value: FormDataEntryValue | null): string {
   return typeof value === 'string' ? value : ''
+}
+
+const IMAGE_TYPES = new Set(['image/png', 'image/jpeg'])
+const IMAGE_MAX_BYTES = 5 * 1024 * 1024
+
+/**
+ * Reads the optional inline image. Anything that is not a PNG/JPEG within the
+ * size cap is rejected rather than silently dropped, so the admin knows the
+ * mail did not include the picture they picked.
+ */
+async function readImage(
+  value: FormDataEntryValue | null,
+): Promise<{ filename: string; contentType: string; content: string } | null | 'invalid'> {
+  if (value === null || typeof value === 'string') return null
+  if (!('arrayBuffer' in value)) return null
+  if (value.size === 0) return null
+  if (!IMAGE_TYPES.has(value.type) || value.size > IMAGE_MAX_BYTES) return 'invalid'
+  const bytes = Buffer.from(await value.arrayBuffer())
+  return {
+    filename: value.name || (value.type === 'image/png' ? 'image.png' : 'image.jpg'),
+    contentType: value.type,
+    content: bytes.toString('base64'),
+  }
 }

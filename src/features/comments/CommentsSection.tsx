@@ -242,14 +242,14 @@ export function CommentsSection({ slug }: { slug: string }) {
           src={comment.userImage}
           alt=""
           referrerPolicy="no-referrer"
-          className="h-8 w-8 shrink-0 rounded-full object-cover"
+          className="h-8 w-8 shrink-0 rounded-full border border-line-strong object-cover"
         />
       )
     }
     return (
       <span
         aria-hidden="true"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-soft text-xs font-semibold text-ink"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft text-xs font-semibold text-ink"
       >
         {initials || <FaRegComment />}
       </span>
@@ -637,7 +637,7 @@ export function CommentsSection({ slug }: { slug: string }) {
         <div
           aria-live="polite"
           data-testid="comment-toast"
-          className={`pointer-events-none fixed bottom-24 left-1/2 z-[1100] -translate-x-1/2 transition-opacity duration-300 ${toastVisible ? 'opacity-100' : 'opacity-0'
+          className={`pointer-events-none fixed bottom-24 left-1/2 z-[1500] -translate-x-1/2 transition-opacity duration-300 ${toastVisible ? 'opacity-100' : 'opacity-0'
             }`}
         >
           <div

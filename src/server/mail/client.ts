@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import type { CreateEmailOptions, CreateEmailResponse } from 'resend'
+import type { Attachment, CreateEmailOptions, CreateEmailResponse } from 'resend'
 import { canSendMail, getMailConfig, type MailConfig } from './config'
 
 /**
@@ -19,6 +19,8 @@ export interface MailMessage {
   text: string
   /** Set only when the visitor's address is syntactically valid. */
   replyTo?: string
+  /** Inline image or files; only the admin broadcast currently attaches one. */
+  attachments?: Attachment[]
 }
 
 /**
@@ -88,6 +90,7 @@ export function createResendTransport(options: ResendTransportOptions = {}): Mai
         html: message.html,
         text: message.text,
         ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+        ...(message.attachments ? { attachments: message.attachments } : {}),
       }
 
       let response: CreateEmailResponse

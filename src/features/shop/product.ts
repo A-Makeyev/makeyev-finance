@@ -995,11 +995,10 @@ export const SHOP_SORTS = ['curated', 'name', 'rating'] as const
 export type ShopSort = (typeof SHOP_SORTS)[number]
 
 /**
- * The minimum-star filters offered in the catalogue. Two thresholds are enough
- * to separate "well rated" from "rated at all" without pretending there is
- * meaningful data behind a 5-star-only view.
+ * The minimum-star filters offered in the catalogue: every whole star, so a
+ * buyer can narrow from "five only" down to "one and up".
  */
-export const SHOP_RATING_FILTERS = [4, 3] as const
+export const SHOP_RATING_FILTERS = [5, 4, 3, 2, 1] as const
 export type ShopRatingFilter = (typeof SHOP_RATING_FILTERS)[number]
 
 export function isShopRatingFilter(value: unknown): value is ShopRatingFilter {

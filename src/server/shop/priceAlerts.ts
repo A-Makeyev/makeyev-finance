@@ -352,7 +352,7 @@ export async function listPriceSubscribers(
     .collection<PriceSubscriberDoc>(COLLECTION)
     .find({}, { projection: { email: 1, locale: 1, status: 1, createdAt: 1 } })
     .sort({ createdAt: -1 })
-    .limit(Math.min(100, Math.max(1, limit)))
+    .limit(Math.min(500, Math.max(1, limit)))
     .toArray()
   return docs.map((doc) => ({
     email: doc.email,

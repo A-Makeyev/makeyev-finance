@@ -183,38 +183,43 @@ export function ProductCard({
           <span aria-hidden>·</span>
           <span>{t(`shop.themes.${design.theme}`, { defaultValue: shopThemeName(design.theme) })}</span>
         </p>
-        {design.rating && design.rating.count > 0 && (
-          <p
-            className="mt-1 flex items-center justify-center gap-1.5 text-sm text-ink"
-            data-testid="shop-card-rating"
-          >
-            <ShopStars value={design.rating.average} className="h-3 w-3" />
-            <span className="font-semibold">
-              {new Intl.NumberFormat(i18n.language, {
-                minimumFractionDigits: 1,
-                maximumFractionDigits: 1,
-              }).format(design.rating.average)}
-            </span>
-            <span className="text-ink-muted">
-              ({new Intl.NumberFormat(i18n.language).format(design.rating.count)})
-            </span>
-            <span className="sr-only">
-              {t('shop.reviews.ratingValue', {
-                rating: new Intl.NumberFormat(i18n.language, {
+        <p
+          className="mt-1 flex items-center justify-center gap-1.5 text-sm text-ink"
+          data-testid="shop-card-rating"
+          data-empty={!design.rating || design.rating.count === 0 ? 'true' : undefined}
+        >
+          <ShopStars value={design.rating?.average ?? 0} className="h-3 w-3" />
+          {design.rating && design.rating.count > 0 ? (
+            <>
+              <span className="font-semibold">
+                {new Intl.NumberFormat(i18n.language, {
                   minimumFractionDigits: 1,
                   maximumFractionDigits: 1,
-                }).format(design.rating.average),
-              })}
-            </span>
-          </p>
-        )}
+                }).format(design.rating.average)}
+              </span>
+              <span className="text-ink-muted">
+                ({new Intl.NumberFormat(i18n.language).format(design.rating.count)})
+              </span>
+              <span className="sr-only">
+                {t('shop.reviews.ratingValue', {
+                  rating: new Intl.NumberFormat(i18n.language, {
+                    minimumFractionDigits: 1,
+                    maximumFractionDigits: 1,
+                  }).format(design.rating.average),
+                })}
+              </span>
+            </>
+          ) : (
+            <span className="text-xs text-ink-muted">{t('shop.noReviewsYet')}</span>
+          )}
+        </p>
 
         {compareAtPrice !== null ? (
           // Sale and original price share one line: a third line for the
           // discount would push the "view product" link lower than on a
           // card without a sale.
           <p
-            className="mt-1 flex flex-wrap items-baseline justify-center gap-x-1.5 text-lg font-semibold text-[var(--shop-sale)]"
+            className="mt-1 flex flex-nowrap items-center justify-center gap-x-1.5 text-lg font-semibold text-[var(--shop-sale)]"
             data-testid="shop-card-price"
           >
             <span className="sr-only">{t('shop.priceNow')} </span>
@@ -226,19 +231,19 @@ export function ProductCard({
               <span className="sr-only">{t('shop.priceWas')} </span>
               {formatCurrency(compareAtPrice)}
             </span>
+            {percentOff !== null && (
+              <span
+                className="inline-flex shrink-0 items-center rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
+                data-testid="shop-card-percent-off"
+              >
+                {t('shop.percentOff', { percent: percentOff })}
+              </span>
+            )}
           </p>
         ) : (
           <p className="mt-1 text-lg font-semibold text-ink" data-testid="shop-card-price">
             {price === null ? t('shop.priceUnavailable') : formatCurrency(price)}
           </p>
-        )}
-        {percentOff !== null && compareAtPrice !== null && (
-          <span
-            className="inline-flex items-center rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 text-[11px] font-bold leading-none text-[var(--shop-page)]"
-            data-testid="shop-card-percent-off"
-          >
-            {t('shop.percentOff', { percent: percentOff })}
-          </span>
         )}
         <span className="mt-1 inline-flex items-center gap-1.5 text-base font-semibold text-ink">
           {t('shop.viewProduct')}

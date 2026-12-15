@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useTranslation } from 'react-i18next'
 import {
@@ -124,7 +124,11 @@ export function ShopCatalogue({
   const [heroStep, setHeroStep] = useState(0)
   // The hero shows the brand mark until the first shirt has decoded, so a slow
   // photo leaves the mark breathing rather than an empty panel with text on it.
-  const [heroReady, setHeroReady] = useState(false)
+  const [heroReady, setHeroReady] = useState(false)
+  // A priority image can finish before hydration attaches `onLoad`, which left
+  // the brand loader painted over a fully loaded hero. The ref lets mount
+  // check whether the image is already complete.
+  const heroImage = useRef<HTMLImageElement>(null)
   // The server picks the rotating pool once per request. Starting from that
   // exact list keeps loading and hydration on the same image: selecting a
   // second random pool here used to flash the hero on every reload.
@@ -202,7 +206,11 @@ export function ShopCatalogue({
   const PagePreviousIcon = rtl ? FaChevronRight : FaChevronLeft
   const PageNextIcon = rtl ? FaChevronLeft : FaChevronRight
 
-  useEffect(() => {
+  useEffect(() => {
+    if (heroImage.current?.complete) setHeroReady(true)
+  }, [])
+
+  useEffect(() => {
     if (heroPool.length < 2) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const timer = window.setInterval(() => {
@@ -282,7 +290,8 @@ export function ShopCatalogue({
                     data-testid={active ? 'shop-hero-link' : undefined}
                     tabIndex={active ? 0 : -1}
                   >
-                    <Image
+                    <Image
+                      ref={index === 0 ? heroImage : undefined}
                       src={design.gallery[0]}
                       alt={active ? design.name : ''}
                       width={SHOP_IMAGE_WIDTH}
@@ -394,9 +403,9 @@ export function ShopCatalogue({
               <label htmlFor="shop-search" className="sr-only">
                 {t('shop.filters.searchLabel')}
               </label>
-              <FaSearch
-                className="pointer-events-none absolute start-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
-                aria-hidden
+              <FaSearch
+                className="pointer-events-none absolute end-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                aria-hidden
               />
               <input
                 id="shop-search"
@@ -421,7 +430,7 @@ export function ShopCatalogue({
                 <button
                   type="button"
                   onClick={() => commitFilters({ ...filters, query: '' }, 'replace')}
-                  className="absolute end-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+                  className="absolute start-2 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
                   aria-label={t('shop.filters.clearSearch')}
                   data-testid="shop-search-clear"
                 >

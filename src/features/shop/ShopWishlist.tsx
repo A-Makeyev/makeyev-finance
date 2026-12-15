@@ -2,19 +2,16 @@
 
 import { useTranslation } from 'react-i18next'
 import { FaArrowLeft, FaArrowRight, FaRegHeart } from 'react-icons/fa'
-import { Link, useSearchParams } from '@/router'
-import { type ShopSize } from './product'
+import { Link, useSearchParams } from '@/router'
 import { useShopState } from './cartStore'
 import { FadeList } from '@/components/ui/Fade'
-import { ProductCard } from './ProductCard'
-import { ShopPriceAlert } from './ShopPriceAlert'
-import { ShopStockNotify } from './ShopStockNotify'
-import { useShopDesigns } from './ShopCatalogContext'
-
-interface ShopWishlistProps {
-  unitPrice: number | null
-  stock: Record<ShopSize, number> | null
-  stockNotifyReady: boolean
+import { ProductCard } from './ProductCard'
+import { ShopPriceAlert } from './ShopPriceAlert'
+import { useShopDesigns } from './ShopCatalogContext'
+
+interface ShopWishlistProps {
+  unitPrice: number | null
+  stockNotifyReady: boolean
 }
 
 const NOTICE_KEYS = {
@@ -28,10 +25,9 @@ const NOTICE_KEYS = {
 const NOTICE_VALUES = new Set(Object.keys(NOTICE_KEYS))
 
 /** Saved designs for this browser, in catalogue order. */
-export function ShopWishlist({
-  unitPrice,
-  stock,
-  stockNotifyReady,
+export function ShopWishlist({
+  unitPrice,
+  stockNotifyReady,
 }: ShopWishlistProps) {
   const { t, i18n } = useTranslation()
   const BackIcon = i18n.dir() === 'rtl' ? FaArrowRight : FaArrowLeft
@@ -57,14 +53,9 @@ export function ShopWishlist({
           </Link>
         </div>
         <div className="mt-3">
-          <h1 className="text-3xl font-bold tracking-tight text-ink" data-testid="shop-wishlist-title">
-            {t('shop.wishlistTitle')}
-          </h1>
-          {saved.length > 0 && (
-            <p className="mt-1 text-xs font-medium text-ink-muted">
-              {t('shop.designCount', { count: saved.length })}
-            </p>
-          )}
+          <h1 className="text-3xl font-bold tracking-tight text-ink" data-testid="shop-wishlist-title">
+            {t('shop.wishlistTitle')}
+          </h1>
         </div>
 
         {noticeKey && (
@@ -100,14 +91,13 @@ export function ShopWishlist({
             </Link>
           </div>
         ) : (
-          <>
-            <FadeList
-              items={saved}
-              keyOf={(design) => design.slug}
-              className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
-              render={(design) => <ProductCard design={design} unitPrice={unitPrice} />}
-            />
-            <ShopStockNotify saved={saved} stock={stock} ready={stockNotifyReady} />
+          <>
+            <FadeList
+              items={saved}
+              keyOf={(design) => design.slug}
+              className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
+              render={(design) => <ProductCard design={design} unitPrice={unitPrice} />}
+            />
           </>
         )}
 

@@ -183,11 +183,14 @@ function readRawEnv(): Record<string, string | undefined> {
   // `parseMongoUris`), and it is used outright when MONGODB_URI is blank. One
   // .env can therefore hold both the deployed and the local URI without
   // editing either when switching.
-  const deployedUri = blankToUndefined(process.env.MONGODB_URI)
-  const localUri = blankToUndefined(process.env.MONGODB_URI_LOCAL)
-
-  return {
-    MONGODB_URI: deployedUri ?? localUri,
+    const deployedUri = blankToUndefined(process.env.MONGODB_URI)
+  const localUri = blankToUndefined(process.env.MONGODB_URI_LOCAL)
+
+  return {
+    // Development prefers the local URI when it is set, matching .env.example
+    // and the seed script; production and tests use the deployed one.
+    MONGODB_URI:
+      process.env.NODE_ENV === 'development' ? (localUri ?? deployedUri) : (deployedUri ?? localUri),
     MONGODB_URI_LOCAL: localUri,
     BETTER_AUTH_SECRET: blankToUndefined(process.env.BETTER_AUTH_SECRET),
     BETTER_AUTH_URL: blankToUndefined(process.env.BETTER_AUTH_URL),

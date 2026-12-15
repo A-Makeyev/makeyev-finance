@@ -1,7 +1,8 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { usePathname } from '@/router'
+import { usePathname, useRouter } from '@/router'
 import { AdminShell } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { formatCurrency } from '@/lib/format'
@@ -41,8 +42,41 @@ export function AdminOrders({
 }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
+  const router = useRouter()
+  const [query, setQuery] = useState(search.query)
+  const [status, setStatus] = useState(search.status ?? '')
   const filtered = search.query !== '' || search.status !== null
   const pages = Math.max(1, Math.ceil(total / pageSize))
+
+  // Keep the latest router functions in a ref: the adapter returns a new object
+  // on every render, so depending on it would re-run the navigation effect
+  // endlessly. The refs let the effect depend only on the filter values.
+  const routerRef = useRef(router)
+  routerRef.current = router
+  const pathnameRef = useRef(pathname)
+  pathnameRef.current = pathname
+  const didMount = useRef(false)
+
+  // Filters apply as the admin types or picks a status, without a submit
+  // button. A short debounce keeps one request for a word typed quickly, and
+  // every change resets pagination to the first page.
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true
+      return
+    }
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams()
+      const trimmed = query.trim()
+      if (trimmed !== '') params.set('q', trimmed)
+      if (status !== '') params.set('status', status)
+      const queryString = params.toString()
+      routerRef.current.replace(
+        queryString === '' ? pathnameRef.current : `${pathnameRef.current}?${queryString}`,
+      )
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [query, status])
 
   function pageHref(target: number): string {
     const params = new URLSearchParams()
@@ -70,10 +104,8 @@ export function AdminOrders({
         </h1>
       </div>
 
-      <form
-        action={pathname}
-        method="get"
-        className="mt-6 grid gap-3 rounded-xl border border-line-soft bg-surface-card p-4 sm:grid-cols-[1fr_auto_auto] sm:items-end"
+      <div
+        className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end"
         data-testid="admin-orders-filter"
       >
         <label className="min-w-0 text-sm text-ink-muted">
@@ -81,7 +113,8 @@ export function AdminOrders({
           <input
             type="search"
             name="q"
-            defaultValue={search.query}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
             maxLength={MAX_ADMIN_ORDER_QUERY_LENGTH}
             placeholder={t('shop.admin.searchPlaceholder')}
             className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink placeholder:text-ink-muted"
@@ -92,37 +125,35 @@ export function AdminOrders({
           <span className="mb-1 block font-medium">{t('shop.admin.statusFilter')}</span>
           <AppSelect
             name="status"
-            defaultValue={search.status ?? ''}
+            value={status}
+            onChange={setStatus}
             testId="admin-orders-status"
             className="h-10 py-0 text-base sm:w-auto"
           >
             <option value="">{t('shop.admin.allStatuses')}</option>
-            {SHOP_FULFILLMENT_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {t(`shop.admin.statuses.${status}`)}
+            {SHOP_FULFILLMENT_STATUSES.map((option) => (
+              <option key={option} value={option}>
+                {t(`shop.admin.statuses.${option}`)}
               </option>
             ))}
           </AppSelect>
         </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="submit"
-            className="inline-flex h-10 items-center rounded-lg border border-line-strong bg-surface-raised px-4 text-base font-semibold text-ink hover:bg-surface-soft"
-            data-testid="admin-orders-search-submit"
-          >
-            {t('shop.admin.searchAction')}
-          </button>
-          {filtered && (
-            <a
-              href={pathname}
+        <div className="flex flex-wrap items-center gap-2 sm:pb-2.5">
+          {(query !== '' || status !== '') && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                setStatus('')
+              }}
               className="text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
               data-testid="admin-orders-search-clear"
             >
               {t('shop.admin.clearSearch')}
-            </a>
+            </button>
           )}
         </div>
-      </form>
+      </div>
 
       {/* Counts and pages sit above the list: the cards are tall, so a
             pager at the very bottom is out of sight. */}
@@ -375,7 +406,6 @@ export function AdminOrders({
                         name="trackingNumber"
                         defaultValue={order.trackingNumber ?? ''}
                         maxLength={64}
-                        dir="ltr"
                         className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
                         data-testid="admin-order-tracking-input"
                       />

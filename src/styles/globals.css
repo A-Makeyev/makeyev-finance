@@ -14050,12 +14050,12 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    strips, hero overlays) is outside the scope and untouched.
 =========================================================================== */
 .shop-scope {
-  --shop-page: #c7d3e1;
+  --shop-page: #e6edf5;
   /* Cards and product tiles share the bag's card colour, so a catalogue tile
-     and a cart line read as the same surface (user-requested). A soft blue
-     grey, not white, so the cards sit on the page instead of glaring off it. */
-  --shop-card: #e6edf5;
-  --shop-soft: #d8e2ec;
+     and a cart line read as the same surface (user-requested). A light blue
+     grey, lighter than the old tint so the shop reads clearly in light mode. */
+  --shop-card: #f6f9fc;
+  --shop-soft: #e9f0f7;
   /* The catalogue skeleton's tiles: dark enough to read as loading placeholders
      against the page (user-requested). The flash is the highlight swept across
      them by .shop-skeleton below. */
@@ -14233,12 +14233,12 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    field. The washes stay translucent enough that the page text keeps its AA
    contrast. Reduced-motion users get one still frame. */
 .shop-page {
-  background-color: #d7dfe9;
+  background-color: #edf2f8;
   background-image:
-    radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.16), transparent 66%),
-    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.12), transparent 68%),
-    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.12), transparent 70%),
-    linear-gradient(158deg, #dfe6ef 0%, #d4dce7 46%, #dae1eb 100%);
+    radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.08), transparent 66%),
+    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.06), transparent 68%),
+    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.06), transparent 70%),
+    linear-gradient(158deg, #f4f7fb 0%, #e8eef6 46%, #eef3f9 100%);
   background-size: 150% 150%, 145% 145%, 140% 140%, 100% 100%;
   animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
@@ -14260,17 +14260,17 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 /* The drawer paints no field of its own: it takes `bg-surface-page`, so it is
    the same surface as the bag page it belongs to (user-requested). */
 :root:not([data-theme='dark']) .shop-scope.shop-cart {
-  --shop-page: #d3dde9;
-  --surface-page: #d3dde9;
+  --shop-page: #eaf0f7;
+  --surface-page: #eaf0f7;
 }
 
 :root:not([data-theme='dark']) .shop-page.shop-cart {
-  background-color: #d3dde9;
+  background-color: #eaf0f7;
   background-image:
-    radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.13), transparent 66%),
-    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.11), transparent 68%),
-    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.11), transparent 70%),
-    linear-gradient(158deg, #dbe4ef 0%, #ced9e5 46%, #d5deea 100%);
+    radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.07), transparent 66%),
+    radial-gradient(58% 42% at 84% 4%, rgba(100, 88, 170, 0.06), transparent 68%),
+    radial-gradient(52% 38% at 52% 20%, rgba(59, 130, 246, 0.06), transparent 70%),
+    linear-gradient(158deg, #f2f6fa 0%, #e4ecf5 46%, #ebf1f8 100%);
 }
 
 @keyframes shop-bg-drift {
@@ -14297,9 +14297,19 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    bag, so a catalogue card and a cart card are one surface. The dark theme
    keeps its glass treatment below. */
 .shop-scope .shop-tile-surface {
-  background: var(--shop-card);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #dde7f1;
+  border: 1px solid rgba(15, 23, 42, 0.12);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+}
+
+/* The buyer's own review card uses the same surface as the product tile, so it
+   stands apart from the plain reviews without a separate palette. */
+.shop-scope .shop-own-review {
+  background: #dde7f1;
+}
+
+:root[data-theme='dark'] .shop-scope .shop-own-review {
+  background: var(--shop-card);
 }
 
 /* In dark mode the tile is the same card surface as a bag line (user-requested),
@@ -14738,7 +14748,7 @@ nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-ac
   justify-content: space-between;
   gap: 8px;
   min-block-size: 40px;
-  padding-inline: 10px;
+  padding-inline: 10px 4px;
 }
 
 .admin-dock:not([data-open='true']) .admin-dock-head {

@@ -21,12 +21,21 @@ import {
  * empty.
  */
 
+export interface BroadcastImage {
+  filename: string
+  contentType: string
+  /** Base64, without a data: prefix. */
+  content: string
+}
+
 export interface BroadcastOptions {
   transport?: MailTransport
   now?: number
   origin?: string
   limit?: number
   maxRecipients?: number
+  /** Optional image shown inline and attached to every message. */
+  image?: BroadcastImage
   /** Test override; one random key per send otherwise. */
   key?: string
 }
@@ -66,6 +75,7 @@ export async function sendPriceBroadcast(
         message,
         shopUrl: `${origin}${shopPath(subscriber.locale, '/shop')}`,
         unsubscribeUrl: `${origin}/api/shop/price-alerts/unsubscribe?token=${encodeURIComponent(subscriber.unsubscribeToken)}`,
+        hasImage: options.image !== undefined,
       })
 
       try {
@@ -75,6 +85,18 @@ export async function sendPriceBroadcast(
             subject: content.subject,
             html: content.html,
             text: content.text,
+            ...(options.image
+              ? {
+                  attachments: [
+                    {
+                      filename: options.image.filename,
+                      content: options.image.content,
+                      contentType: options.image.contentType,
+                      contentId: 'broadcast-image',
+                    },
+                  ],
+                }
+              : {}),
           },
           options.transport,
         )

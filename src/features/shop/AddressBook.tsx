@@ -80,7 +80,6 @@ function AddressFields({ address }: { address?: SavedAddressView }) {
           type="tel"
           required
           maxLength={24}
-          dir="ltr"
           autoComplete="tel"
           defaultValue={address?.phone ?? ''}
           className={INPUT_CLASS}
@@ -93,7 +92,6 @@ function AddressFields({ address }: { address?: SavedAddressView }) {
           required
           maxLength={10}
           inputMode="numeric"
-          dir="ltr"
           autoComplete="postal-code"
           defaultValue={address?.postalCode ?? ''}
           className={INPUT_CLASS}
@@ -145,7 +143,7 @@ function CreateAddress() {
   const [state, action] = useActionState(saveAddressAction, EMPTY_ADDRESS_ACTION_STATE)
   return (
     <details className="mt-4 rounded-xl border border-line-soft bg-surface-raised p-4" data-testid="profile-address-create">
-      <summary className="cursor-pointer text-sm font-semibold text-ink">
+      <summary className={`${PRIMARY_BUTTON_CLASS} cursor-pointer list-none`}>
         {t('shop.addresses.add')}
       </summary>
       <form action={action} className="mt-3">
@@ -202,8 +200,12 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
           {!address.isDefault && (
             <form action={defaultAction}>
               <input type="hidden" name="id" value={address.id} />
-              <button type="submit" className={SECONDARY_BUTTON_CLASS}>
-                {t('shop.addresses.setDefault')}
+              <button
+                type="submit"
+                className={SECONDARY_BUTTON_CLASS}
+                data-testid={`profile-address-choose-${address.id}`}
+              >
+                {t('shop.addresses.choose')}
               </button>
             </form>
           )}
@@ -249,7 +251,6 @@ export function AddressBook({ addresses }: { addresses: SavedAddressView[] }) {
   return (
     <section className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5" data-testid="profile-addresses">
       <h2 className="text-lg font-semibold text-ink">{t('shop.addresses.title')}</h2>
-      <p className="mt-1 text-sm text-ink-muted">{t('shop.addresses.intro')}</p>
 
       {addresses.length === 0 ? (
         <p className="mt-3 text-sm text-ink-muted">{t('shop.addresses.empty')}</p>
