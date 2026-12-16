@@ -41,7 +41,7 @@ const mongod = await MongoMemoryServer.create({
   instance: { port, dbName, dbPath },
 })
 
-console.log(`✅ [dev-mongo] mongod ready at ${mongod.getUri(dbName)}`)
+console.log(`✓ [dev-mongo] mongod ready at ${mongod.getUri(dbName)}`)
 console.log(`[dev-mongo] data directory: ${dbPath}`)
 console.log(
   '[dev-mongo] set MONGODB_URI (or MONGODB_URI_LOCAL) to that URI in .env, then run `npm run seed`',

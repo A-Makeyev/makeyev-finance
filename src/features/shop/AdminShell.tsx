@@ -19,13 +19,13 @@ type NavItem = {
   icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean }>
 }
 
-const NAV_ITEMS: NavItem[] = [
-  { key: 'analytics', href: '/admin/analytics', icon: FiBarChart2 },
-  { key: 'orders', href: '/admin/orders', icon: FiTruck },
-  { key: 'products', href: '/admin/products', icon: FiPackage },
-  { key: 'discounts', href: '/admin/discounts', icon: FiTag },
-  { key: 'reviews', href: '/admin/reviews', icon: FiStar },
-  { key: 'subscribers', href: '/admin/subscribers', icon: FiMail },
+const NAV_ITEMS: NavItem[] = [
+  { key: 'products', href: '/admin/products', icon: FiPackage },
+  { key: 'analytics', href: '/admin/analytics', icon: FiBarChart2 },
+  { key: 'orders', href: '/admin/orders', icon: FiTruck },
+  { key: 'discounts', href: '/admin/discounts', icon: FiTag },
+  { key: 'reviews', href: '/admin/reviews', icon: FiStar },
+  { key: 'subscribers', href: '/admin/subscribers', icon: FiMail },
 ]
 
 /**

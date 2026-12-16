@@ -158,7 +158,9 @@ export function ProductCard({
       {/* The details sit under the photo on its centre line: name, meta row,
           rating and price all read as one centred block. */}
       <div className={`mt-3 flex flex-1 flex-col px-1 ${align === 'center' ? 'items-center text-center' : 'items-start text-start'}`}>
-        <h3 className="text-lg font-semibold leading-snug text-ink">{design.name}</h3>
+        <h3 className="min-h-[2.75em] text-lg font-semibold leading-snug text-ink sm:min-h-0">
+          {design.name}
+        </h3>
         {totalStock !== null && totalStock <= LOW_STOCK_THRESHOLD && (
           <p className="mt-1 text-sm font-semibold text-danger" data-testid="shop-card-stock">
             {totalStock === 0
@@ -168,7 +170,7 @@ export function ProductCard({
                 : t('shop.lowStockCount', { amount: totalStock })}
           </p>
         )}
-        <p className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-base text-ink-muted">
+        <p className="mt-1 flex min-h-[52px] flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-base text-ink-muted sm:min-h-0">
           <span className="inline-flex items-center gap-1.5">
             <span
               aria-hidden

@@ -1,7 +1,8 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, usePathname } from '@/router'
+import { Link, usePathname, useRouter } from '@/router'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { FadeList } from '@/components/ui/Fade'
@@ -11,6 +12,7 @@ import {
   unhideShopReviewAction,
 } from '@/server/shop/adminActions'
 import {
+  MAX_ADMIN_REVIEW_QUERY_LENGTH,
   SHOP_REVIEW_STATUSES,
   type ShopReviewStatus,
 } from './reviews'
@@ -34,6 +36,7 @@ export function AdminReviews({
   status,
   productId,
   hasPhotos,
+  query,
   page,
   total,
   pageSize,
@@ -45,6 +48,7 @@ export function AdminReviews({
   status: ShopReviewStatus | null
   productId: string | null
   hasPhotos: boolean
+  query: string
   page: number
   total: number
   pageSize: number
@@ -56,32 +60,75 @@ export function AdminReviews({
 }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
+  const router = useRouter()
   const isEnglish = i18n.language.startsWith('en')
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const dateFormatter = new Intl.DateTimeFormat(isEnglish ? 'en-GB' : 'he-IL', {
-    dateStyle: 'medium',
+    // The Hebrew short form is numeric (26.11.2026). A medium form mixes a
+    // Hebrew month name into a date followed by a time, and the bidi algorithm
+    // reorders the comma and year around it.
+    dateStyle: isEnglish ? 'medium' : 'short',
     timeStyle: 'short',
     timeZone: 'Asia/Jerusalem',
   })
+  const [queryInput, setQueryInput] = useState(query)
+
+  // Keep the latest router and filters in refs: the adapter returns a new
+  // object every render, and the debounced navigation must keep filters set
+  // after the timer started. The effect depends only on the typed query.
+  const routerRef = useRef(router)
+  routerRef.current = router
+  const pathnameRef = useRef(pathname)
+  pathnameRef.current = pathname
+  const filtersRef = useRef({ status, productId, hasPhotos })
+  filtersRef.current = { status, productId, hasPhotos }
+  const didMount = useRef(false)
+
+  // The search applies while the admin types, without a submit button. Every
+  // change returns to the first page, and the other filters stay in the URL.
+  useEffect(() => {
+    if (!didMount.current) {
+      didMount.current = true
+      return
+    }
+    const timer = setTimeout(() => {
+      const params = new URLSearchParams()
+      const trimmed = queryInput.trim()
+      const latest = filtersRef.current
+      if (trimmed !== '') params.set('q', trimmed)
+      if (latest.status !== null) params.set('status', latest.status)
+      if (latest.productId !== null) params.set('product', latest.productId)
+      if (latest.hasPhotos) params.set('photos', '1')
+      const queryString = params.toString()
+      routerRef.current.replace(
+        queryString === ''
+          ? pathnameRef.current
+          : `${pathnameRef.current}?${queryString}`,
+      )
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [queryInput])
 
   function pageHref(target: number): string {
     const params = new URLSearchParams()
+    if (query !== '') params.set('q', query)
     if (status !== null) params.set('status', status)
     if (productId !== null) params.set('product', productId)
     if (hasPhotos) params.set('photos', '1')
     if (target > 1) params.set('page', String(target))
-    const query = params.toString()
-    return query === '' ? pathname : `${pathname}?${query}`
+    const queryString = params.toString()
+    return queryString === '' ? pathname : `${pathname}?${queryString}`
   }
 
   /** A status tab's link, keeping the product and photo filters. */
   function statusHref(next: ShopReviewStatus | null): string {
     const params = new URLSearchParams()
+    if (query !== '') params.set('q', query)
     if (next !== null) params.set('status', next)
     if (productId !== null) params.set('product', productId)
     if (hasPhotos) params.set('photos', '1')
-    const query = params.toString()
-    return query === '' ? pathname : `${pathname}?${query}`
+    const queryString = params.toString()
+    return queryString === '' ? pathname : `${pathname}?${queryString}`
   }
 
   const statusTabs: Array<{ key: ShopReviewStatus | null; label: string; count: number }> = [
@@ -152,6 +199,34 @@ export function AdminReviews({
         })}
       </div>
 
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        <label className="min-w-0 flex-1 text-sm text-ink-muted sm:max-w-sm">
+          <span className="mb-1 block font-medium">
+            {t('shop.admin.reviews.searchLabel')}
+          </span>
+          <input
+            type="search"
+            name="q"
+            value={queryInput}
+            onChange={(event) => setQueryInput(event.target.value)}
+            maxLength={MAX_ADMIN_REVIEW_QUERY_LENGTH}
+            placeholder={t('shop.admin.reviews.searchPlaceholder')}
+            className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink placeholder:text-ink-muted"
+            data-testid="admin-reviews-search"
+          />
+        </label>
+        {queryInput !== '' && (
+          <button
+            type="button"
+            onClick={() => setQueryInput('')}
+            className="pb-2.5 text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
+            data-testid="admin-reviews-search-clear"
+          >
+            {t('shop.admin.reviews.clearSearch')}
+          </button>
+        )}
+      </div>
+
       <h2 className="mt-7 text-lg font-semibold text-ink">
         {t('shop.admin.reviews.count', { count: total })}
       </h2>
@@ -162,7 +237,9 @@ export function AdminReviews({
           className="mt-3 rounded-xl border border-line-soft bg-surface-card px-5 py-6 text-sm text-ink-muted"
           data-testid="admin-reviews-empty"
         >
-          {t('shop.admin.reviews.empty')}
+          {query !== ''
+            ? t('shop.admin.reviews.noMatches')
+            : t('shop.admin.reviews.empty')}
         </p>
       ) : (
         <FadeList

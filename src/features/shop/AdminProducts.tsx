@@ -50,12 +50,11 @@ const LABEL_CLASS = 'block text-base font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-base font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SMALL_BUTTON_CLASS =
-  'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-line-soft bg-surface-soft/60 px-2 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card'
-const ICON_BUTTON_CLASS =
-  'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line-soft bg-surface-soft/60 text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-line-soft bg-surface-soft/60 px-2.5 py-1.5 text-xs font-semibold text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink'
 const EDIT_BUTTON_CLASS =
-  'inline-flex h-8 min-w-0 flex-1 items-center justify-center rounded-lg bg-ink px-2 text-xs font-semibold text-surface-page transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card'
-/** Six per page: two rows of the three-column grid. */
+  'inline-flex w-full items-center justify-center rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-surface-page transition-opacity hover:opacity-90'
+/** Six per page: two rows of the three-column grid, three of the two-column one. */
+
 const ADMIN_PAGE_SIZE = 6
 
 /**
@@ -697,7 +696,7 @@ function EditProduct({
 
   return (
     <article
-      className={`admin-product-card flex h-full flex-col overflow-hidden rounded-2xl border border-line-soft bg-surface-card ${
+      className={`admin-product-card shop-tile-surface flex h-full flex-col overflow-hidden rounded-2xl ${
         product.active ? '' : 'opacity-70'
       }`}
       data-testid={`admin-product-${product.slug}`}
@@ -706,137 +705,125 @@ function EditProduct({
         type="button"
         onClick={openEditor}
         aria-label={labels.edit}
-        className="shop-photo-tile relative block aspect-[4/3] w-full shrink-0 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ink"
+        className="shop-photo-tile relative block aspect-[6/5] w-full overflow-hidden"
         data-testid={`admin-product-open-${product.slug}`}
       >
         <ShopImage
           src={product.gallery[0]}
           alt=""
           fill
-          sizes="(max-width: 639px) 100vw, 33vw"
-          className="object-contain p-[10%]"
+          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+          className="object-contain p-[7%]"
         />
         {isHero && product.active && (
-          <span className="absolute top-3 start-3 rounded-full bg-[var(--admin-accent)] px-2 py-0.5 text-[11px] font-bold text-surface-page">
+          <span className="absolute bottom-2 start-2 rounded-full bg-[var(--admin-accent)] px-2 py-0.5 text-[11px] font-bold text-surface-page">
             {t('shop.admin.products.heroBadge')}
           </span>
         )}
         {!product.active && (
-          <span className="absolute top-3 end-3 rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-surface-page">
+          <span className="absolute end-2 top-2 rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-surface-page">
             {t('shop.admin.products.archived')}
           </span>
         )}
       </button>
 
-      <div className="flex flex-1 flex-col gap-2 p-3.5">
-        <div className="min-w-0">
-          <h3
-            className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-ink"
-            title={product.name}
-          >
+      {/* One card around the photo and the text, so the details sit on the
+          same surface as the image instead of on the page under it. */}
+      <div className="flex flex-1 items-start gap-3 px-4 pb-4 pt-3">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h3 className="min-w-0 truncate text-base font-semibold leading-snug text-ink">
             {product.name}
           </h3>
           {/* The slug keeps LTR characters but aligns to the card's reading
-              start, so it sits under the name in Hebrew. */}
+              start, so it sits under the name in Hebrew instead of under the
+              action column. */}
           <p className="mt-0.5 truncate text-xs text-ink-muted">
             <span dir="ltr">{product.slug}</span>
           </p>
-        </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-ink">
+            <span>{t(`shop.colours.${product.colour}`)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{themeLabel(product.theme)}</span>
+          </p>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-surface-soft/70 px-2 py-0.5 text-xs text-ink">
-            <span
-              aria-hidden
-              className="h-2 w-2 shrink-0 rounded-full ring-1 ring-[var(--shop-swatch-ring)]"
-              style={{ backgroundColor: product.colourHex ?? SHOP_COLOUR_SWATCH[product.colour] }}
-            />
-            {t(`shop.colours.${product.colour}`)}
-          </span>
-          <span className="inline-flex items-center rounded-full border border-line-soft px-2 py-0.5 text-xs text-ink-muted">
-            {themeLabel(product.theme)}
-          </span>
-        </div>
-
-        {/* What buyers did with this design, and a way straight to its
-            reviews. */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span
-            className="text-ink-muted"
-            data-testid={`admin-product-sold-${product.slug}`}
-          >
-            {sold === 0
-              ? t('shop.admin.products.noSales')
-              : t('shop.admin.products.soldCount', { count: sold })}
-          </span>
-          <Link
-            to={`${isEnglish ? '/en' : ''}/admin/reviews?product=${encodeURIComponent(product.slug)}`}
-            className="inline-flex items-center gap-1 rounded-full border border-line-soft px-2 py-0.5 text-ink transition-colors hover:bg-surface-soft"
-            data-testid={`admin-product-reviews-${product.slug}`}
-          >
-            {rating && rating.count > 0 ? (
-              <>
-                <ShopStars value={rating.average} className="h-2.5 w-2.5" />
-                <span className="font-semibold">
-                  {new Intl.NumberFormat(i18n.language, {
-                    minimumFractionDigits: 1,
-                    maximumFractionDigits: 1,
-                  }).format(rating.average)}
-                </span>
-                <span className="text-ink-muted">
-                  {t('shop.admin.products.reviewsCount', { count: rating.count })}
-                </span>
-              </>
-            ) : (
-              <span className="text-ink-muted">{t('shop.admin.products.noReviews')}</span>
-            )}
-          </Link>
-        </div>
-
-        <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
-          {product.displayPrice !== null && (
-            <span className="text-base font-bold text-ink">
-              {onSale && product.compareAtPrice !== null ? (
+          {/* What buyers did with this design, and a way straight to its
+              reviews. */}
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink">
+            <span data-testid={`admin-product-sold-${product.slug}`}>
+              {sold === 0
+                ? t('shop.admin.products.noSales')
+                : t('shop.admin.products.soldCount', { count: sold })}
+            </span>
+            <Link
+              to={`${isEnglish ? '/en' : ''}/admin/reviews?product=${encodeURIComponent(product.slug)}`}
+              className="inline-flex items-center gap-1 rounded-full border border-line-soft px-2 py-0.5 transition-colors hover:bg-surface-soft hover:text-ink"
+              data-testid={`admin-product-reviews-${product.slug}`}
+            >
+              {rating && rating.count > 0 ? (
                 <>
-                  <span>{formatCurrency(product.displayPrice)}</span>{' '}
-                  <span className="text-xs font-normal line-through text-ink-muted">
-                    {formatCurrency(product.compareAtPrice)}
+                  <ShopStars value={rating.average} className="h-2.5 w-2.5" />
+                  <span className="font-semibold">
+                    {new Intl.NumberFormat(i18n.language, {
+                      minimumFractionDigits: 1,
+                      maximumFractionDigits: 1,
+                    }).format(rating.average)}
                   </span>
+                  <span>{t('shop.admin.products.reviewsCount', { count: rating.count })}</span>
                 </>
               ) : (
-                formatCurrency(product.displayPrice)
+                <span>{t('shop.admin.products.noReviews')}</span>
               )}
-            </span>
-          )}
-          {onSale ? (
-            <span
-              className="rounded-full bg-[var(--shop-sale)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--shop-sale)]"
-              data-testid={`admin-product-sale-${product.slug}`}
-            >
-              {product.percentOff !== null
-                ? t('shop.percentOff', { percent: product.percentOff })
-                : t('shop.admin.products.onSale')}
-            </span>
-          ) : (
-            <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink-muted">
-              {t('shop.admin.products.noSale')}
-            </span>
-          )}
-          {activeCouponCount > 0 && (
-            <Link
-              to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
-              className="rounded-full border border-line-soft px-2 py-0.5 text-xs font-medium text-ink transition-colors hover:bg-surface-soft"
-              data-testid={`admin-product-coupons-${product.slug}`}
-            >
-              {t('shop.admin.products.couponsCount', { count: activeCouponCount })}
             </Link>
-          )}
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+            {product.displayPrice !== null && (
+              <span className="text-sm text-ink">
+                {onSale && product.compareAtPrice !== null ? (
+                  <>
+                    <span className="font-semibold">
+                      {formatCurrency(product.displayPrice)}
+                    </span>{' '}
+                    <span className="text-xs line-through text-ink-muted">
+                      {formatCurrency(product.compareAtPrice)}
+                    </span>
+                  </>
+                ) : (
+                  formatCurrency(product.displayPrice)
+                )}
+              </span>
+            )}
+            {onSale ? (
+              <span
+                className="rounded-full bg-[var(--shop-sale)]/10 px-2 py-0.5 text-xs font-semibold text-[var(--shop-sale)]"
+                data-testid={`admin-product-sale-${product.slug}`}
+              >
+                {product.percentOff !== null
+                  ? t('shop.percentOff', { percent: product.percentOff })
+                  : t('shop.admin.products.onSale')}
+              </span>
+            ) : (
+              <span className="rounded-full bg-surface-soft px-2 py-0.5 text-xs font-medium text-ink">
+                {t('shop.admin.products.noSale')}
+              </span>
+            )}
+            {activeCouponCount > 0 && (
+              <Link
+                to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
+                className="rounded-full border border-line-soft px-2 py-0.5 text-xs font-medium text-ink transition-colors hover:bg-surface-soft"
+                data-testid={`admin-product-coupons-${product.slug}`}
+              >
+                {t('shop.admin.products.couponsCount', { count: activeCouponCount })}
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* Actions share one footer row, so the text above gets the full
-            card width. Archive and delete are icon triggers so the row still
-            fits the narrowest three-column card. */}
+        {/* Edit, archive and delete are one column at the card's end: one
+            target per row, in the order an admin usually needs them, instead
+            of an oversized edit button plus two links along the bottom. */}
         <div
-          className="flex items-stretch gap-1.5 border-t border-line-soft pt-3"
+          className="flex w-[6.25rem] shrink-0 flex-col gap-1.5"
           data-testid={`admin-product-actions-${product.slug}`}
         >
           <button
@@ -861,17 +848,17 @@ function EditProduct({
             }
             confirmLabel={product.active ? labels.archive : labels.restore}
             cancelLabel={t('shop.admin.discounts.cancel')}
-            className="flex"
-            buttonClassName={ICON_BUTTON_CLASS}
-            buttonAriaLabel={product.active ? labels.archive : labels.restore}
+            className="flex w-full"
+            buttonClassName={`${SMALL_BUTTON_CLASS} w-full`}
             buttonTestId={`admin-product-archive-${product.slug}`}
             dialogTestId={`admin-product-archive-dialog-${product.slug}`}
             buttonContent={
-              product.active ? (
-                <FaArchive className="h-3.5 w-3.5" aria-hidden />
-              ) : (
-                <FaUndo className="h-3.5 w-3.5" aria-hidden />
-              )
+              <>
+                <FaArchive className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">
+                  {product.active ? labels.archive : labels.restore}
+                </span>
+              </>
             }
           >
             <input type="hidden" name="slug" value={product.slug} />
@@ -883,19 +870,23 @@ function EditProduct({
             confirmBody={t('shop.admin.products.deleteConfirm', { days: 30 })}
             confirmLabel={labels.delete}
             cancelLabel={t('shop.admin.discounts.cancel')}
-            className="flex"
-            buttonClassName={`${ICON_BUTTON_CLASS} !border-line-strong !text-danger hover:!border-danger/40 hover:!bg-danger/10`}
-            buttonAriaLabel={labels.delete}
+            className="flex w-full"
+            buttonClassName={`${SMALL_BUTTON_CLASS} w-full !border-line-strong !text-danger hover:!border-danger/40 hover:!bg-danger/10`}
             buttonTestId={`admin-product-delete-${product.slug}`}
             dialogTestId={`admin-product-delete-dialog-${product.slug}`}
-            buttonContent={<FaTrash className="h-3.5 w-3.5" aria-hidden />}
+            buttonContent={
+              <>
+                <FaTrash className="h-3 w-3 shrink-0" aria-hidden />
+                <span className="truncate">{labels.delete}</span>
+              </>
+            }
           >
             <input type="hidden" name="slug" value={product.slug} />
             <input type="hidden" name="deleted" value="true" />
           </ConfirmForm>
+          <Message state={archiveState} />
+          <Message state={trashState} />
         </div>
-        <Message state={archiveState} />
-        <Message state={trashState} />
       </div>
 
       <AppModal
@@ -981,58 +972,49 @@ function TrashedProduct({
 
   return (
     <article
-      className="admin-product-card flex h-full flex-col overflow-hidden rounded-2xl border border-line-soft bg-surface-card"
+      className="shop-tile-surface flex h-full flex-col overflow-hidden rounded-2xl border border-line-soft"
       data-testid={`admin-product-trash-${product.slug}`}
     >
-      <div className="shop-photo-tile relative aspect-[4/3] w-full shrink-0 overflow-hidden opacity-60">
+      <div className="shop-photo-tile relative aspect-[4/3] w-full overflow-hidden opacity-60">
         <ShopImage
           src={product.gallery[0]}
           alt=""
           fill
-          sizes="(max-width: 639px) 100vw, 33vw"
-          className="object-contain p-[10%]"
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className="object-contain p-[9%]"
         />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-3.5">
-        <div className="min-w-0">
-          <h3
-            className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-ink"
-            title={product.name}
-          >
-            {product.name}
-          </h3>
-          <p className="mt-0.5 truncate text-xs text-ink-muted">
-            <span dir="ltr">{product.slug}</span>
-          </p>
-        </div>
-        <p
-          className="mt-auto flex items-center gap-1.5 text-xs text-ink-muted"
-          data-testid={`admin-product-trash-days-${product.slug}`}
-        >
-          <FaTrash className="h-3 w-3 shrink-0 text-danger" aria-hidden />
+      <div className="flex flex-1 flex-col px-3 pb-3 pt-2">
+        <h3 className="min-w-0 text-lg font-semibold leading-snug text-ink">{product.name}</h3>
+        <p className="mt-0.5 truncate text-sm text-ink-muted" dir="ltr">
+          {product.slug}
+        </p>
+        <p className="mt-2 text-xs text-ink-muted" data-testid={`admin-product-trash-days-${product.slug}`}>
           {t('shop.admin.products.trashDaysLeft', { days: product.trashDaysLeft ?? 0 })}
         </p>
-        <ConfirmForm
-          action={action}
-          confirmTitle={t('shop.admin.products.restoreTitle')}
-          confirmBody={t('shop.admin.products.restoreConfirm')}
-          confirmLabel={restoreLabel}
-          cancelLabel={t('shop.admin.discounts.cancel')}
-          className="flex"
-          buttonClassName={`${SMALL_BUTTON_CLASS} w-full`}
-          buttonTestId={`admin-product-restore-${product.slug}`}
-          dialogTestId={`admin-product-restore-dialog-${product.slug}`}
-          buttonContent={
-            <>
-              <FaUndo className="h-3 w-3 shrink-0" aria-hidden />
-              {restoreLabel}
-            </>
-          }
-        >
-          <input type="hidden" name="slug" value={product.slug} />
-          <input type="hidden" name="deleted" value="false" />
-        </ConfirmForm>
-        <Message state={state} />
+        <div className="mt-auto pt-3">
+          <ConfirmForm
+            action={action}
+            confirmTitle={t('shop.admin.products.restoreTitle')}
+            confirmBody={t('shop.admin.products.restoreConfirm')}
+            confirmLabel={restoreLabel}
+            cancelLabel={t('shop.admin.discounts.cancel')}
+            className="flex items-center gap-2"
+            buttonClassName="inline-flex items-center gap-1.5 rounded-lg border border-line-soft bg-surface-soft/60 px-3 py-1.5 text-sm font-semibold text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink"
+            buttonTestId={`admin-product-restore-${product.slug}`}
+            dialogTestId={`admin-product-restore-dialog-${product.slug}`}
+            buttonContent={
+              <>
+                <FaUndo className="h-3 w-3" aria-hidden />
+                {restoreLabel}
+              </>
+            }
+          >
+            <input type="hidden" name="slug" value={product.slug} />
+            <input type="hidden" name="deleted" value="false" />
+          </ConfirmForm>
+          <Message state={state} />
+        </div>
       </div>
     </article>
   )
@@ -1172,64 +1154,60 @@ export function AdminProducts({
           the shop grid read as the same product card. */}
       <section className="shop-scope mt-8" data-testid="admin-product-list">
         {/* Both lists are buttons, always in view, with their counts in the
-            labels: switching to the archive is a toggle, not a scroll hunt.
-            The search sits right under them and takes the same width as the
-            three buttons together, instead of drifting off to the far end. */}
-        <div className="flex w-fit max-w-full flex-col gap-3">
-          <div className="flex flex-wrap gap-2" data-testid="admin-products-tabs">
-            {(
-              [
-                { key: 'active', label: t('shop.admin.products.activeCount', { count: active.length }) },
-                {
-                  key: 'archived',
-                  label: t('shop.admin.products.archivedCount', { count: archived.length }),
-                },
-                {
-                  key: 'trash',
-                  label: t('shop.admin.products.trashCount', { count: trashed.length }),
-                },
-              ] as const
-            ).map((option) => {
-              const selected = tab === option.key
-              return (
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => {
-                    setTab(option.key)
-                    setPage(1)
-                  }}
-                  aria-pressed={selected}
-                  className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
-                    selected
-                      ? 'border-ink bg-ink text-surface-page'
-                      : 'border-line-strong text-ink hover:bg-surface-soft'
-                  }`}
-                  data-testid={`admin-products-tab-${option.key}`}
-                >
-                  {option.label}
-                </button>
-              )
-            })}
-          </div>
-          <label className="block w-full text-xs text-ink-muted">
-            <span className="mb-1 block font-medium">
-              {t('shop.admin.products.searchLabel')}
-            </span>
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value)
-                setPage(1)
-              }}
-              maxLength={80}
-              placeholder={t('shop.admin.products.searchPlaceholder')}
-              className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
-              data-testid="admin-products-search"
-            />
-          </label>
+            labels: switching to the archive is a toggle, not a scroll hunt. */}
+        <div className="flex flex-wrap gap-2" data-testid="admin-products-tabs">
+          {(
+            [
+              { key: 'active', label: t('shop.admin.products.activeCount', { count: active.length }) },
+              {
+                key: 'archived',
+                label: t('shop.admin.products.archivedCount', { count: archived.length }),
+              },
+              {
+                key: 'trash',
+                label: t('shop.admin.products.trashCount', { count: trashed.length }),
+              },
+            ] as const
+          ).map((option) => {
+            const selected = tab === option.key
+            return (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => {
+                  setTab(option.key)
+                  setPage(1)
+                }}
+                aria-pressed={selected}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink ${
+                  selected
+                    ? 'border-ink bg-ink text-surface-page'
+                    : 'border-line-strong text-ink hover:bg-surface-soft'
+                }`}
+                data-testid={`admin-products-tab-${option.key}`}
+              >
+                {option.label}
+              </button>
+            )
+          })}
         </div>
+        <label className="mt-3 block max-w-xs text-xs text-ink-muted">
+          <span className="mb-1 block font-medium">
+            {t('shop.admin.products.searchLabel')}
+          </span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value)
+              setPage(1)
+            }}
+            maxLength={80}
+            placeholder={t('shop.admin.products.searchPlaceholder')}
+            className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
+            data-testid="admin-products-search"
+          />
+        </label>
 
         {shown.length === 0 ? (
           <p className="mt-3 text-sm text-ink-muted" data-testid="admin-products-no-matches">
@@ -1237,7 +1215,7 @@ export function AdminProducts({
           </p>
         ) : (
           <>
-            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {pageItems.map((product) =>
                 tab === 'trash' ? (
                   <TrashedProduct

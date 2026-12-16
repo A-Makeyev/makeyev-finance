@@ -36,6 +36,7 @@ import {
   type ShopFilters,
 } from './filters'
 import { ProductCard } from './ProductCard'
+import { ShopCatalogueSkeleton } from './ShopCatalogueSkeleton'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { FadeList } from '@/components/ui/Fade'
 
@@ -122,8 +123,17 @@ export function ShopCatalogue({
   )
   const [page, setPage] = useState(1)
   const [heroStep, setHeroStep] = useState(0)
-  const [heroReady, setHeroReady] = useState(false)
+  // The first hero photo and its stacked shirt must both load before the logo
+  // fades out and the hero and catalogue appear together.
+  const [mainLoaded, setMainLoaded] = useState(false)
+  const [stackLoaded, setStackLoaded] = useState(false)
+  const [logoHidden, setLogoHidden] = useState(false)
+  const [contentShown, setContentShown] = useState(false)
+  // Crossfades the loading skeleton into the mounted catalogue.
+  const [skeletonOverlay, setSkeletonOverlay] = useState(true)
+  const [skeletonFade, setSkeletonFade] = useState(false)
   const heroImage = useRef<HTMLImageElement>(null)
+  const stackImage = useRef<HTMLImageElement>(null)
   // The hero shows the brand mark and shirts together from the start.
   // All images are visible immediately; no staged fade.
   const [heroPool] = useState<ShopDesign[]>(() => {
@@ -147,8 +157,36 @@ export function ShopCatalogue({
   }, [lockedTheme])
 
   useEffect(() => {
-    if (heroImage.current?.complete) setHeroReady(true)
+    if (heroImage.current?.complete) setMainLoaded(true)
+    if (stackImage.current?.complete) setStackLoaded(true)
   }, [])
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setSkeletonFade(true))
+    const timer = window.setTimeout(() => setSkeletonOverlay(false), 320)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  const firstDesign = heroPool[0]
+  const heroImagesReady =
+    firstDesign === undefined ||
+    (mainLoaded && (firstDesign.gallery[1] === undefined || stackLoaded))
+
+  useEffect(() => {
+    if (lockedTheme) return
+    if (firstDesign === undefined) {
+      setContentShown(true)
+      return
+    }
+    if (!heroImagesReady) return
+    setLogoHidden(true)
+    // Let the logo finish fading out before the hero and cards fade in.
+    const timer = window.setTimeout(() => setContentShown(true), 350)
+    return () => window.clearTimeout(timer)
+  }, [lockedTheme, firstDesign, heroImagesReady])
 
   /**
    * Filter clicks create history entries; typing replaces the current one so a
@@ -222,7 +260,7 @@ export function ShopCatalogue({
     t(`shop.themes.${theme}`, { defaultValue: shopThemeName(theme) })
 
   return (
-    <main className="shop-page shop-reveal below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <main className="shop-page below-chrome shop-scope relative min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         {lockedTheme ? (
           <section className="mt-8 max-w-2xl" data-testid="shop-theme-intro">
@@ -250,9 +288,16 @@ export function ShopCatalogue({
           // One composed panel: the title block and the featured shirt share a
           // tinted surface instead of sitting in two columns with a gap. On
           // wide screens the photo tucks slightly under the copy column.
-          <section className="mt-6" data-testid="shop-hero">
+          <section
+            className="shop-hero-panel mt-6"
+            data-testid="shop-hero"
+            data-revealed={contentShown ? 'true' : 'false'}
+          >
           <div className="relative flex min-h-[440px] items-center overflow-hidden rounded-3xl md:min-h-[560px]">
             {heroPool.map((design, index) => {
+              // Only the first slide loads before the reveal, so the extra
+              // slides do not compete with the first shirt for bandwidth.
+              if (index > 0 && !contentShown) return null
               const active = index === heroStep % Math.max(1, heroPool.length)
               return (
                 <div
@@ -267,13 +312,16 @@ export function ShopCatalogue({
                       photo with a thumbnail strip. */}
                   {design.gallery[1] && (
                     <Image
+                      ref={index === 0 ? stackImage : undefined}
                       src={design.gallery[1]}
                       alt=""
                       aria-hidden
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
-                      sizes="100vw"
+                      sizes="(max-width: 768px) 100vw, 640px"
+                      priority={index === 0}
                       loading={index === 0 ? 'eager' : 'lazy'}
+                      onLoad={index === 0 ? () => setStackLoaded(true) : undefined}
                       className="shop-hero-stack-shirt shop-hero-img"
                     />
                   )}
@@ -290,11 +338,11 @@ export function ShopCatalogue({
                       alt={active ? design.name : ''}
                       width={SHOP_IMAGE_WIDTH}
                       height={SHOP_IMAGE_HEIGHT}
-                      sizes="100vw"
+                      sizes="(max-width: 768px) 100vw, 640px"
                       priority={index === 0}
                       loading={index === 0 ? 'eager' : 'lazy'}
-                      onLoad={index === 0 ? () => setHeroReady(true) : undefined}
-                      className={`shop-hero-img shop-hero-img-late h-full w-full scale-95 object-cover object-center transition-transform duration-1000 motion-reduce:opacity-100 ${
+                      onLoad={index === 0 ? () => setMainLoaded(true) : undefined}
+                      className={`shop-hero-img shop-hero-img-late h-full w-full scale-95 object-cover object-center transition-transform duration-1000 ${
                         rtl ? 'rotate-[10deg]' : '-rotate-[10deg]'
                       }`}
                     />
@@ -303,13 +351,12 @@ export function ShopCatalogue({
               )
             })}
             {/* The brand mark holds the centre while the shirts arrive. It
-                fades out slowly, so the swap reads as one loader instead of a
-                logo that disappears in a blink. */}
+                fades out smoothly before the hero and cards appear together. */}
             <div
               aria-hidden
               data-testid="shop-hero-loading-mark"
-              className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center transition-opacity duration-700 ease-out motion-reduce:transition-none ${
-                heroReady ? 'opacity-0' : 'opacity-100'
+              className={`pointer-events-none absolute inset-0 z-[5] flex items-center justify-center transition-opacity duration-[350ms] ease-out motion-reduce:transition-none ${
+                logoHidden ? 'opacity-0' : 'opacity-100'
               }`}
             >
               <Image
@@ -321,7 +368,7 @@ export function ShopCatalogue({
                 className="shop-hero-loader h-auto w-[46%] max-w-[260px]"
               />
             </div>
-            <div className="relative z-10 flex h-full w-full items-center px-4 py-8">
+            <div className="shop-hero-content relative z-10 flex h-full w-full items-center px-4 py-8">
               <div className="flex w-full -rotate-6 translate-y-10 flex-col items-start text-start ms-4 sm:ms-12 md:w-1/2">
                 <h1 className="shop-hero-title whitespace-nowrap text-4xl font-black leading-[0.95] tracking-tight text-ink sm:text-5xl md:text-5xl lg:text-6xl xl:text-7xl">
                   {t('shop.hero.title')}
@@ -527,6 +574,9 @@ export function ShopCatalogue({
                   <ProductCard design={design} unitPrice={unitPrice} stock={stock} />
                 )}
               />
+            {totalPages === 1 && (
+              <div className="mt-8 h-9" aria-hidden />
+            )}
             {totalPages > 1 && (
               <nav
                 className="mt-8 flex items-center justify-center gap-2"
@@ -586,6 +636,15 @@ export function ShopCatalogue({
           )}
         </section>
       </div>
+      {skeletonOverlay && (
+        <div
+          className={`pointer-events-none absolute inset-0 z-30 transition-opacity duration-300 ease-out motion-reduce:transition-none ${
+            skeletonFade ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <ShopCatalogueSkeleton overlay />
+        </div>
+      )}
     </main>
   )
 }

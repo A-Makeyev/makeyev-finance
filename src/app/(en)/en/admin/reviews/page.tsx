@@ -2,7 +2,10 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { LocaleShell } from '../../LocaleShell'
 import { AdminReviews } from '@/features/shop/AdminReviews'
-import { isShopReviewStatus } from '@/features/shop/reviews'
+import {
+  isShopReviewStatus,
+  MAX_ADMIN_REVIEW_QUERY_LENGTH,
+} from '@/features/shop/reviews'
 import { requireAdminSession } from '@/server/auth/admin'
 import { getAdminProductDocs } from '@/server/shop/products'
 import {
@@ -25,6 +28,7 @@ export default async function Page({
     status?: string | string[]
     product?: string | string[]
     photos?: string | string[]
+    q?: string | string[]
     page?: string | string[]
   }>
 }) {
@@ -51,6 +55,21 @@ export default async function Page({
   const productId = rawProduct && productNames[rawProduct] ? rawProduct : null
   const rawPhotos = Array.isArray(resolved.photos) ? resolved.photos[0] : resolved.photos
   const hasPhotos = rawPhotos === '1'
+  const rawQuery = Array.isArray(resolved.q) ? resolved.q[0] : resolved.q
+  const query = (rawQuery ?? '').trim().slice(0, MAX_ADMIN_REVIEW_QUERY_LENGTH)
+  // The design name is not stored on the review, so match it against the
+  // catalogue first and pass the matching slugs to the review query.
+  const needle = query.toLowerCase()
+  const queryProductIds =
+    needle === ''
+      ? undefined
+      : productDocs
+          .filter(
+            (product) =>
+              product.name.toLowerCase().includes(needle) ||
+              product.slug.toLowerCase().includes(needle),
+          )
+          .map((product) => product.slug)
   const statusCounts = await getAdminShopReviewStatusCounts().catch(() => ({
     published: 0,
     hidden: 0,
@@ -60,6 +79,8 @@ export default async function Page({
     productId,
     page,
     hasPhotos,
+    query,
+    queryProductIds,
   }).catch(
     (error: unknown) => {
       console.error(
@@ -78,6 +99,7 @@ export default async function Page({
         status={status}
         productId={productId}
         hasPhotos={hasPhotos}
+        query={query}
         page={result.page}
         total={result.total}
         pageSize={result.pageSize}

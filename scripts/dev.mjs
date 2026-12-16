@@ -9,10 +9,6 @@
  * src/server/auth/mongo.ts), but a fallback target has to be running; starting
  * both here means `npm run dev` is never half-running.
  *
- * The local database is only started when the real one does not answer: one
- * connection attempt against MONGODB_URI decides it. When the real database
- * answers, `next dev` runs against it and no local mongod is started at all.
- *
  * The database is started on the host/port/database named by
  * MONGODB_URI_LOCAL, because that is where the app will look. It keeps its data
  * in .mongo/data and is reused when something is already listening on its port,
@@ -21,7 +17,7 @@
  * Extra arguments go to `next dev`: `npm run dev -- -p 3200`.
  *
  * Usage:
- *   npm run dev                         # real database if it answers, else local
+ *   npm run dev                         # local database if needed, then Next
  *   DEV_MONGO_AUTOSTART=0 npm run dev   # bring your own database
  *   npm run dev:app                     # only Next, the old `npm run dev`
  */
@@ -30,16 +26,8 @@ import { createConnection } from 'node:net'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { MongoClient } from 'mongodb'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
-
-/**
- * How long the real database gets to answer before the local one is started.
- * Matches the app's own server-selection timeout (src/server/auth/mongo.ts), so
- * "unreachable" means the same thing here as it does there.
- */
-const REAL_DB_PROBE_TIMEOUT_MS = 5000
 
 /**
  * Next's own CLI, resolved and run with this Node binary instead of through a
@@ -86,63 +74,6 @@ export function autostartTarget(localUri) {
 
   const dbName = url.pathname.replace(/^\//, '') || 'dev'
   return { host, port, dbName }
-}
-
-/**
- * Host and database only: a Mongo URI can carry a username and password, and
- * those must never reach the terminal.
- *
- * @param {string} uri
- * @returns {string}
- */
-export function mongoLabel(uri) {
-  try {
-    const url = new URL(uri)
-    return `${url.host}${url.pathname}`
-  } catch {
-    return 'the configured Mongo URI'
-  }
-}
-
-/**
- * One connection attempt against the real database, only to decide whether a
- * local one has to run at all. The client is closed either way; the app opens
- * its own connection (this script never serves requests).
- *
- * @param {string | undefined} uri value of MONGODB_URI
- * @returns {Promise<boolean>}
- */
-async function realDatabaseAnswers(uri) {
-  if (!uri) return false
-  /** @type {MongoClient | undefined} */
-  let client
-  try {
-    client = new MongoClient(uri, { serverSelectionTimeoutMS: REAL_DB_PROBE_TIMEOUT_MS })
-    await client.connect()
-    return true
-  } catch {
-    return false
-  } finally {
-    await client?.close().catch(() => {})
-  }
-}
-
-/**
- * Pure: the environment handed to `next dev`.
- *
- * When the real database did not answer and this script started the local one,
- * MONGODB_URI is blanked for the child so the app connects to the local
- * database directly, instead of waiting out the same timeout a second time and
- * then falling back. Blank, not deleted: that is how the app already spells
- * "not configured" (see src/server/auth/config.ts).
- *
- * @param {Record<string, string | undefined>} env
- * @param {{ useLocalDirectly: boolean, localUri: string | undefined }} options
- * @returns {Record<string, string | undefined>}
- */
-export function nextEnvFor(env, { useLocalDirectly, localUri }) {
-  if (!useLocalDirectly || !localUri) return env
-  return { ...env, MONGODB_URI: '', MONGODB_URI_LOCAL: localUri }
 }
 
 /**
@@ -270,48 +201,32 @@ async function startDatabase(target) {
     )
     return
   }
-  console.log(`✅ [dev] local MongoDB ready at mongodb://${target.host}:${target.port}/${target.dbName}`)
+  console.log(`✓ [dev] local MongoDB ready at mongodb://${target.host}:${target.port}/${target.dbName}`)
 }
 
 async function main() {
   const localUri = process.env.MONGODB_URI_LOCAL?.trim()
-  const realUri = process.env.MONGODB_URI?.trim()
   const autostart = process.env.DEV_MONGO_AUTOSTART !== '0'
   const target = autostart ? autostartTarget(localUri) : null
-  // Set once the local database is what the app should use for this session.
-  let useLocalDirectly = false
 
   if (!autostart) {
     console.log('[dev] DEV_MONGO_AUTOSTART=0, not starting a local database')
   } else if (!localUri) {
     console.warn(
       '⚠️ [dev] MONGODB_URI_LOCAL is not set, so there is no local fallback database.' +
-        ' Add e.g. MONGODB_URI_LOCAL=mongodb://127.0.0.1:27017/dev to .env.',
+      ' Add e.g. MONGODB_URI_LOCAL=mongodb://127.0.0.1:27017/dev to .env.',
     )
   } else if (!target) {
     console.warn(
       '⚠️ [dev] MONGODB_URI_LOCAL does not point at loopback, not starting a local database',
     )
-  } else if (realUri && realUri !== localUri && (await realDatabaseAnswers(realUri))) {
-    // `next dev` connects to it on the first auth request; nothing local to run.
+  } else if (await isPortOpen(target.host, target.port)) {
     console.log(
-      `✅ [dev] ${mongoLabel(realUri)} answers, using the real database (the local MongoDB is not started)`,
+      `✓ [dev] a MongoDB is already listening on ${target.host}:${target.port}, reusing it (it is not stopped on exit)`,
     )
+    console.log(`[dev] expected database: MongoDB ${target.dbName} on that port`)
   } else {
-    if (realUri && realUri !== localUri) {
-      console.warn(
-        `⚠️ [dev] ${mongoLabel(realUri)} did not answer, using the local MongoDB for this session`,
-      )
-    }
-    if (await isPortOpen(target.host, target.port)) {
-      console.log(
-        `✅ [dev] a MongoDB is already listening on ${target.host}:${target.port}, reusing it (it is not stopped on exit)`,
-      )
-      console.log(`[dev] expected database: MongoDB ${target.dbName} on that port`)
-    } else {
-      await startDatabase(target)
-    }
-    useLocalDirectly = true
+    await startDatabase(target)
   }
 
   // The database may have exited while we waited (see the exit handler above).
@@ -320,7 +235,6 @@ async function main() {
   nextChild = spawn(process.execPath, [nextBin, 'dev', ...process.argv.slice(2)], {
     cwd: repoRoot,
     stdio: 'inherit',
-    env: nextEnvFor(process.env, { useLocalDirectly, localUri }),
   })
 
   // `next dev` only exits on its own when it fails or is asked to stop, and the

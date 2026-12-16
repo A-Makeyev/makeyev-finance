@@ -8,6 +8,8 @@
 export const SHOP_REVIEW_MAX_TITLE = 80
 export const SHOP_REVIEW_MAX_BODY = 600
 export const SHOP_REVIEW_MAX_PHOTOS = 3
+/** Longest free-text search the admin reviews list accepts. */
+export const MAX_ADMIN_REVIEW_QUERY_LENGTH = 100
 
 /**
  * Photos are uploaded first and referenced by their own-app URL, so a review

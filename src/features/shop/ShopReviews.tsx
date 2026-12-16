@@ -581,15 +581,21 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   // says. Changing a filter goes back to the first page.
   const [ratingFilter, setRatingFilter] = useState<number | null>(null)
   const [photosOnly, setPhotosOnly] = useState(false)
+  const [search, setSearch] = useState('')
   const summary = state.summary
   const own = state.ownReview
   const otherReviews = state.reviews.filter((review) => review.id !== own?.id)
+  const needle = search.trim().toLowerCase()
   const filteredReviews = otherReviews.filter(
     (review) =>
       (ratingFilter === null || review.rating === ratingFilter) &&
-      (!photosOnly || review.photos.length > 0),
+      (!photosOnly || review.photos.length > 0) &&
+      (needle === '' ||
+        review.userName.toLowerCase().includes(needle) ||
+        review.title.toLowerCase().includes(needle) ||
+        review.body.toLowerCase().includes(needle)),
   )
-  const filterActive = ratingFilter !== null || photosOnly
+  const filterActive = ratingFilter !== null || photosOnly || needle !== ''
   const totalPages = Math.max(1, Math.ceil(filteredReviews.length / REVIEW_PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const pageReviews = filteredReviews.slice(
@@ -790,6 +796,37 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
               <h3 className="text-sm font-semibold text-ink">
                 {t('shop.reviews.filterLabel')}
               </h3>
+              <label className="mt-2 block max-w-sm text-xs text-ink-muted">
+                <span className="sr-only">{t('shop.reviews.searchLabel')}</span>
+                <div className="relative">
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(event) => {
+                      setSearch(event.target.value)
+                      setPage(1)
+                    }}
+                    maxLength={80}
+                    placeholder={t('shop.reviews.searchPlaceholder')}
+                    className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 pe-9 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    data-testid="shop-reviews-search"
+                  />
+                  {search !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearch('')
+                        setPage(1)
+                      }}
+                      aria-label={t('shop.reviews.searchClear')}
+                      className="absolute end-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-lg leading-none text-ink-muted hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      data-testid="shop-reviews-search-clear"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              </label>
               <div
                 className="mt-2 flex flex-wrap items-center gap-1.5"
                 role="group"
@@ -802,6 +839,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 onClick={() => {
                   setRatingFilter(null)
                   setPhotosOnly(false)
+                  setSearch('')
                   setPage(1)
                 }}
                 className={filterButtonClass(!filterActive)}

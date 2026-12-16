@@ -75,7 +75,7 @@ export async function connectFirstAvailable(
         // the two hold different users.
         console.warn(`⚠️ [auth] Mongo connected to the fallback ${mongoTargetLabel(uri)}`)
       } else {
-        console.log(`✅ [auth] Mongo connected to ${mongoTargetLabel(uri)}`)
+        console.log(`✓ [auth] Mongo connected to ${mongoTargetLabel(uri)}`)
       }
       return client
     } catch (error) {

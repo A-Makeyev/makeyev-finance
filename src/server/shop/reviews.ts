@@ -1,6 +1,7 @@
 import { ObjectId, type WithId } from 'mongodb'
 import {
   EMPTY_SHOP_RATING_SUMMARY,
+  MAX_ADMIN_REVIEW_QUERY_LENGTH,
   summarizeShopRatings,
   type ShopRatingSummary,
   type ShopReviewStatus,
@@ -445,6 +446,11 @@ export async function softDeleteShopReview(
 
 export const ADMIN_REVIEWS_PAGE_SIZE = 20
 
+/** Makes a user query a literal substring, never a regular expression. */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export interface ShopReviewAdminPage {
   reviews: ShopReviewAdminItem[]
   total: number
@@ -481,6 +487,10 @@ export async function listAdminShopReviews(
     pageSize?: number
     /** Only reviews that carry at least one uploaded photo. */
     hasPhotos?: boolean
+    /** Matches the product name, buyer name, title or body, case-insensitively. */
+    query?: string
+    /** Designs whose name matched the query, resolved by the caller. */
+    queryProductIds?: string[]
   } = {},
 ): Promise<ShopReviewAdminPage> {
   await ensureIndexes()
@@ -493,6 +503,18 @@ export async function listAdminShopReviews(
   if (status) filter.status = status
   if (options.productId) filter.productId = options.productId
   if (options.hasPhotos) filter['photos.0'] = { $exists: true }
+  const query = (options.query ?? '').trim().slice(0, MAX_ADMIN_REVIEW_QUERY_LENGTH)
+  if (query !== '') {
+    const pattern = new RegExp(escapeRegex(query), 'i')
+    const conditions: Record<string, unknown>[] = [
+      { title: pattern },
+      { body: pattern },
+      { userName: pattern },
+    ]
+    const productIds = (options.queryProductIds ?? []).filter(Boolean)
+    if (productIds.length > 0) conditions.push({ productId: { $in: productIds } })
+    filter.$or = conditions
+  }
 
   const collection = (await getDb()).collection<ShopReviewDoc>(COLLECTION)
   const total = await collection.countDocuments(filter)

@@ -414,6 +414,47 @@ describe('review repository', () => {
     expect((await listAdminShopReviews(null)).total).toBe(2)
   })
 
+  it('searches the admin list by review text, buyer and matched design', async () => {
+    const seed = async (
+      productId: string,
+      referenceId: string,
+      name: string,
+      title: string,
+      body: string,
+    ) => {
+      const created = await createShopReview(
+        productId,
+        new ObjectId().toHexString(),
+        referenceId,
+        { name, image: null },
+        { rating: 5, title, body, photos: [] },
+      )
+      if (!created.ok) throw new Error('review was not created')
+    }
+    await seed(PRODUCT, 'order-a', 'Dana Levi', 'Great fit', 'Soft cotton')
+    await seed(OTHER_PRODUCT, 'order-b', 'Omer Cohen', 'Warm shirt', 'Nice print')
+
+    const byBody = await listAdminShopReviews(null, { query: 'cotton' })
+    expect(byBody.total).toBe(1)
+    expect(byBody.reviews[0].productId).toBe(PRODUCT)
+
+    const byBuyer = await listAdminShopReviews(null, { query: 'OMER' })
+    expect(byBuyer.total).toBe(1)
+    expect(byBuyer.reviews[0].title).toBe('Warm shirt')
+
+    const byDesign = await listAdminShopReviews(null, {
+      query: 'bear',
+      queryProductIds: [OTHER_PRODUCT],
+    })
+    expect(byDesign.total).toBe(1)
+    expect(byDesign.reviews[0].productId).toBe(OTHER_PRODUCT)
+
+    // A regex character is a literal, so no query matches every review.
+    const escaped = await listAdminShopReviews(null, { query: '.*' })
+    expect(escaped.total).toBe(0)
+    expect((await listAdminShopReviews(null, { query: '   ' })).total).toBe(2)
+  })
+
   it('paginates and filters the admin list by design', async () => {
     const seed = async (productId: string, count: number) => {
       for (let index = 0; index < count; index += 1) {

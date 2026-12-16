@@ -395,6 +395,7 @@ export function AdminDiscounts({
   products: { slug: string; name: string; active: boolean }[]
 }) {
   const { t } = useTranslation()
+  const [search, setSearch] = useState('')
   const labels = {
     save: t('shop.admin.discounts.save'),
     pause: t('shop.admin.discounts.pause'),
@@ -404,6 +405,18 @@ export function AdminDiscounts({
   const activeCount = discounts.filter((discount) => discount.active).length
   const pausedCount = discounts.length - activeCount
   const redemptions = discounts.reduce((total, discount) => total + discount.redeemedCount, 0)
+  const productNames = new Map(products.map((product) => [product.slug, product.name]))
+  const needle = search.trim().toLowerCase()
+  const filteredDiscounts = discounts.filter(
+    (discount) =>
+      needle === '' ||
+      discount.code.toLowerCase().includes(needle) ||
+      (discount.productIds ?? []).some(
+        (slug) =>
+          slug.toLowerCase().includes(needle) ||
+          (productNames.get(slug) ?? '').toLowerCase().includes(needle),
+      ),
+  )
 
   return (
     <AdminShell active="discounts">
@@ -444,13 +457,44 @@ export function AdminDiscounts({
 
         <section className="mt-8" data-testid="admin-discount-list">
           <h2 className="text-lg font-semibold text-ink">
-            {t('shop.admin.discounts.count', { count: discounts.length })}
+            {t('shop.admin.discounts.count', { count: filteredDiscounts.length })}
           </h2>
+          {discounts.length > 0 && (
+            <label className="mt-3 block max-w-sm text-xs text-ink-muted">
+              <span className="sr-only">{t('shop.admin.discounts.searchLabel')}</span>
+              <div className="relative">
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  maxLength={80}
+                  placeholder={t('shop.admin.discounts.searchPlaceholder')}
+                  className={`${INPUT_CLASS} pe-9`}
+                  data-testid="admin-discounts-search"
+                />
+                {search !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    aria-label={t('shop.admin.discounts.clearSearch')}
+                    className="absolute end-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-lg leading-none text-ink-muted hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    data-testid="admin-discounts-search-clear"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+            </label>
+          )}
           {discounts.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted">{t('shop.admin.discounts.empty')}</p>
+          ) : filteredDiscounts.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-muted" data-testid="admin-discounts-no-matches">
+              {t('shop.admin.discounts.noMatches')}
+            </p>
           ) : (
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {discounts.map((discount) => (
+              {filteredDiscounts.map((discount) => (
                 <DiscountCard
                   key={discount.id}
                   discount={discount}

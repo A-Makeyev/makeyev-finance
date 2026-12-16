@@ -587,6 +587,27 @@ img {
    entirely until a CBS feed resolves), and the navbar clears exactly those two
    heights, so summing them stays correct at every breakpoint. The extra 2rem
    is breathing room between the navbar's bottom edge and the first element. */
+/* Default chrome heights match the fixed strips before their client effects
+   publish the measured values, so the navbar and page content do not jump
+   when those values arrive. */
+:root {
+  --indexes-height: 35px;
+  --markets-height: 35px;
+}
+
+@media screen and (min-width: 1201px) and (max-width: 1690px) {
+  :root {
+    --indexes-height: 55px;
+    --markets-height: 39px;
+  }
+}
+
+@media screen and (min-width: 1691px) {
+  :root {
+    --markets-height: 39px;
+  }
+}
+
 .below-chrome {
   padding-top: calc(var(--indexes-height, 35px) + var(--markets-height, 35px) + 100px + 2rem);
 }
@@ -14184,6 +14205,19 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   animation: none;
 }
 
+@keyframes shop-hero-pulse {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.75;
+  }
+
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
 /* Every shop photo eases onto the page once it has decoded, so a late file
    fades in instead of snapping. ShopImage keeps the image hidden in the server
    markup and swaps to the loaded class on decode, so the reveal is one clean
@@ -14198,19 +14232,6 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 
 .shop-img-loaded {
   opacity: 1;
-}
-
-@keyframes shop-hero-pulse {
-  0%,
-  100% {
-    transform: scale(0.9);
-    opacity: 0.75;
-  }
-
-  50% {
-    transform: scale(1.12);
-    opacity: 1;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -14370,23 +14391,22 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
 }
 
-/* The admin product card sits on the same neutral card surface as the admin
-   stats and panels, with a quiet lift on hover. The shadow is a theme token
-   here rather than a utility: a dark shadow on the dark page would read as the
-   card sinking instead of rising. */
+/* The admin product card borrows the shop tile, so it lifts the same way on
+   hover. The hover shadow is a theme token here rather than a utility: a dark
+   shadow on the dark page would read as the card sinking instead of rising. */
 .admin-product-card {
   transition:
-    transform 250ms ease-out,
-    box-shadow 250ms ease-out;
+    transform 300ms ease-out,
+    box-shadow 300ms ease-out;
 }
 
 .admin-product-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.45);
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
 }
 
 :root[data-theme='dark'] .admin-product-card:hover {
-  box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.85);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -14480,37 +14500,22 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     0 3px 10px rgba(0, 0, 0, 0.75);
 }
 
-/* The hero photos ease in over a full second instead of popping on as soon as
-   the page paints. The rule is CSS-only (not tied to a load event), so it can
-   never show the photo at full strength and then dip back to start the fade. */
-.shop-hero-img {
-  animation: shop-hero-img-in 1100ms ease-out both;
+/* The hero photos and copy stay hidden while the logo loader is on screen. Once
+   the logo has faded out, the hero and the catalogue fade in together. */
+.shop-hero-img,
+.shop-hero-content {
+  opacity: 0;
+  transition: opacity 700ms ease-out;
 }
 
-/* The stacked back shirt leads, then the front shirt fades in after it, so the
-   two photos do not appear on top of each other in the same instant. */
-.shop-hero-img-late {
-  animation-delay: 600ms;
+.shop-hero-panel[data-revealed='true'] .shop-hero-img,
+.shop-hero-panel[data-revealed='true'] .shop-hero-content {
+  opacity: 1;
 }
 
-/* Light mode: a quicker reveal, with a full second between the back shirt and
-   the front shirt. */
-:root:not([data-theme='dark']) .shop-hero-img {
-  animation-duration: 500ms;
-}
-
-:root:not([data-theme='dark']) .shop-hero-img-late {
-  animation-delay: 1000ms;
-}
-
-@keyframes shop-hero-img-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+/* The stacked shirt leads; the main shirt follows one second later. */
+.shop-hero-panel[data-revealed='true'] .shop-hero-img-late {
+  transition-delay: 700ms;
 }
 
 /* Painted behind the shirt slides, so the glow never touches the images
@@ -14528,8 +14533,13 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop-hero-img {
-    animation: none;
+  .shop-hero-img,
+  .shop-hero-content {
+    transition: none;
+  }
+
+  .shop-hero-panel[data-revealed='true'] .shop-hero-img-late {
+    transition-delay: 0ms;
   }
 }
 

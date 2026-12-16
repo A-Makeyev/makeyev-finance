@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autostartTarget, mongoLabel, nextEnvFor } from '../../scripts/dev.mjs'
+import { autostartTarget } from '../../scripts/dev.mjs'
 
 /**
  * What `npm run dev` is allowed to start. Starting a mongod is only useful when
@@ -45,52 +45,4 @@ describe('autostartTarget', () => {
   })
 })
 
-/** The dev log is read by a person, so it must not echo a credential. */
-describe('mongoLabel', () => {
-  it('keeps the host and database and drops the credentials', () => {
-    expect(mongoLabel('mongodb://app:super-secret@atlas.example:27017/prod')).toBe(
-      'atlas.example:27017/prod',
-    )
-    expect(mongoLabel('mongodb://app:super-secret@atlas.example:27017/prod')).not.toContain(
-      'super-secret',
-    )
-  })
 
-  it('degrades to a generic label instead of echoing malformed input', () => {
-    expect(mongoLabel('not a uri')).toBe('the configured Mongo URI')
-  })
-})
-
-/**
- * When the real database did not answer, the app must not retry it and wait out
- * the same timeout again; the child gets the local database as its only target.
- */
-describe('nextEnvFor', () => {
-  const LOCAL = 'mongodb://127.0.0.1:27017/dev'
-  const REAL = 'mongodb://atlas.example:27017/prod'
-
-  it('hands the environment through when the real database is in use', () => {
-    const env = { MONGODB_URI: REAL, MONGODB_URI_LOCAL: LOCAL }
-    expect(nextEnvFor(env, { useLocalDirectly: false, localUri: LOCAL })).toBe(env)
-  })
-
-  it('leaves every unrelated variable alone', () => {
-    const env = { MONGODB_URI: REAL, MONGODB_URI_LOCAL: LOCAL, BETTER_AUTH_SECRET: 'x'.repeat(32) }
-    expect(nextEnvFor(env, { useLocalDirectly: true, localUri: LOCAL }).BETTER_AUTH_SECRET).toBe(
-      env.BETTER_AUTH_SECRET,
-    )
-  })
-
-  it('points the app at the local database only, skipping the known-dead primary', () => {
-    const env = { MONGODB_URI: REAL, MONGODB_URI_LOCAL: LOCAL }
-    expect(nextEnvFor(env, { useLocalDirectly: true, localUri: LOCAL })).toEqual({
-      MONGODB_URI: '',
-      MONGODB_URI_LOCAL: LOCAL,
-    })
-  })
-
-  it('does not blank anything when there is no local URI to point at', () => {
-    const env = { MONGODB_URI: REAL }
-    expect(nextEnvFor(env, { useLocalDirectly: true, localUri: undefined })).toBe(env)
-  })
-})
