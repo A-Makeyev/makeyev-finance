@@ -18,6 +18,7 @@ export function ReviewPhotos({
 }) {
   const { t, i18n } = useTranslation()
   const [active, setActive] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
 
   if (photos.length === 0) return null
 
@@ -28,9 +29,12 @@ export function ReviewPhotos({
           <li key={`${url}-${index}`}>
             <button
               type="button"
-              onClick={() => setActive(url)}
+              onClick={() => {
+                setActive(url)
+                setOpen(true)
+              }}
               aria-label={t('shop.reviews.photos.view')}
-              className="block overflow-hidden rounded-lg border border-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              className="shop-tile-surface shop-photo-tile relative block overflow-hidden rounded-xl border border-line-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
               data-testid={`${testId}-button`}
             >
               <img
@@ -44,10 +48,8 @@ export function ReviewPhotos({
         ))}
       </ul>
       <AppModal
-        open={active !== null}
-        onOpenChange={(open) => {
-          if (!open) setActive(null)
-        }}
+        open={open}
+        onOpenChange={setOpen}
         dir={i18n.dir()}
         testId={`${testId}-modal`}
         contentClassName="max-w-[min(92vw,900px)] p-3 pt-12 sm:p-4 sm:pt-12"

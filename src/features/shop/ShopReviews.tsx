@@ -102,7 +102,7 @@ function ReviewAvatar({ review }: { review: ShopReviewView }) {
         src={review.userImage}
         alt=""
         referrerPolicy="no-referrer"
-        className="avatar-ring h-9 w-9 shrink-0 rounded-full border border-line-strong object-cover"
+        className="avatar-ring h-6 w-6 shrink-0 rounded-full border border-line-strong object-cover"
       />
     )
   }
@@ -110,7 +110,7 @@ function ReviewAvatar({ review }: { review: ShopReviewView }) {
   return (
     <span
       aria-hidden
-      className="avatar-ring flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft text-xs font-semibold text-ink"
+      className="avatar-ring flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-soft text-[10px] font-semibold text-ink"
     >
       {initials || '•'}
     </span>
@@ -138,83 +138,46 @@ function ReviewCard({
     <article
       className={`${
         own
-          ? 'shop-own-review rounded-2xl border border-line-soft p-4 sm:p-5'
-          : 'rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5'
+          ? 'shop-own-review rounded-xl border border-line-soft p-3 sm:p-4'
+          : 'rounded-xl border border-line-soft bg-surface-card p-3 sm:p-4'
       } h-full ${review.authorDeleted ? 'opacity-60 saturate-50' : ''}`}
       data-testid={own ? 'shop-own-review' : 'shop-review'}
       data-deleted={review.authorDeleted ? 'true' : undefined}
     >
-      <div className="flex items-start gap-3">
-        <ReviewAvatar review={review} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <p className="font-semibold text-ink">{review.userName}</p>
-            {review.authorDeleted && (
-              <span className="text-xs text-ink-muted">
-                ({t('shop.reviews.deletedAccount')})
-              </span>
-            )}
-            {review.hidden && (
-              <span
-                className="text-xs font-medium text-ink-muted"
-                title={t('shop.reviews.hiddenReview')}
-                data-testid="shop-review-hidden"
-              >
-                {t('shop.reviews.hiddenBadge')}
-              </span>
-            )}
-          </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-            <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
-              <FaCheckCircle className="h-3 w-3" aria-hidden />
-              {t('shop.reviews.verifiedBuyer')}
-            </span>
-            <span aria-hidden>·</span>
-            <span>{dateFormatter.format(new Date(review.createdAt))}</span>
-            {review.editedAt && (
-              <>
-                <span aria-hidden>·</span>
-                <span>{t('shop.reviews.edited')}</span>
-              </>
-            )}
-          </div>
-          <div className="mt-2 flex items-center gap-2">
-            <ShopStars value={review.rating} className="h-4 w-4" />
-            <span className="sr-only">
-              {t('shop.reviews.ratingValue', { rating: average })}
-            </span>
-          </div>
-
-          {/* The text and photos share one row: the photos sit at the side of
-              the description, not below it, and every card keeps the same
-              height in the grid. */}
-          <div className="mt-2 flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              {review.title && (
-                <h4 className="mt-1 text-lg font-semibold text-ink">{review.title}</h4>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <div className="-ms-1 flex min-w-0 items-center gap-2">
+            <ReviewAvatar review={review} />
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+              <p className="font-semibold text-ink">{review.userName}</p>
+              {review.authorDeleted && (
+                <span className="text-xs text-ink-muted">
+                  ({t('shop.reviews.deletedAccount')})
+                </span>
               )}
-              {review.body ? (
-                <p className="mt-2 whitespace-pre-line text-[17px] leading-relaxed text-ink-muted">
-                  {review.body}
-                </p>
-              ) : (
-                <p className="mt-2 text-[17px] italic text-ink-muted">
-                  {t('shop.reviews.noText')}
-                </p>
+              {review.hidden && (
+                <span
+                  className="text-xs font-medium text-ink-muted"
+                  title={t('shop.reviews.hiddenReview')}
+                  data-testid="shop-review-hidden"
+                >
+                  {t('shop.reviews.hiddenBadge')}
+                </span>
               )}
-
-          {/* The owner's actions live in the text column, so they start on the
-              same edge as the review above them instead of at the card's edge. */}
+            </div>
+          </div>
+          {/* The owner's actions sit at the top of the card so edit and
+              delete are reachable without reading the whole review first. */}
           {own && (onEdit || onDelete) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {onEdit && (
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong px-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   data-testid="shop-review-edit"
                 >
-                  <FaPen className="h-3 w-3" aria-hidden />
+                  <FaPen className="h-2.5 w-2.5" aria-hidden />
                   {t('shop.reviews.editReview')}
                 </button>
               )}
@@ -223,23 +186,58 @@ function ReviewCard({
                   type="button"
                   onClick={onDelete}
                   disabled={pending}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line-strong px-3 py-1.5 text-sm font-semibold text-danger transition-colors hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong px-2 text-xs font-semibold text-danger transition-colors hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   data-testid="shop-review-delete"
                 >
-                  <FaTrashAlt className="h-3 w-3" aria-hidden />
+                  <FaTrashAlt className="h-2.5 w-2.5" aria-hidden />
                   {t('shop.reviews.deleteReview')}
                 </button>
               )}
             </div>
           )}
-            </div>
-            <ReviewPhotos
-              photos={review.photos}
-              testId="shop-review-photos"
-              className="flex max-w-[45%] shrink-0 flex-wrap gap-2"
-              imageClassName="h-28 w-28 object-cover sm:h-32 sm:w-32"
-            />
-          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+          <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
+            <FaCheckCircle className="h-3 w-3" aria-hidden />
+            {t('shop.reviews.verifiedBuyer')}
+          </span>
+          <span aria-hidden>·</span>
+          <span>{dateFormatter.format(new Date(review.createdAt))}</span>
+          {review.editedAt && (
+            <>
+              <span aria-hidden>·</span>
+              <span>{t('shop.reviews.edited')}</span>
+            </>
+          )}
+        </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+          <span className="sr-only">
+            {t('shop.reviews.ratingValue', { rating: average })}
+          </span>
+        </div>
+
+        {/* The photos sit under the description, on the same product-style
+            tile surface the catalogue uses. */}
+        <div className="mt-2 min-w-0">
+          {review.title && (
+            <h4 className="mt-1 text-base font-semibold text-ink">{review.title}</h4>
+          )}
+          {review.body ? (
+            <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-muted">
+              {review.body}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-[15px] italic text-ink-muted">
+              {t('shop.reviews.noText')}
+            </p>
+          )}
+          <ReviewPhotos
+            photos={review.photos}
+            testId="shop-review-photos"
+            className="mt-2 flex flex-wrap gap-2"
+            imageClassName="relative z-10 h-24 w-24 object-contain p-2 sm:h-28 sm:w-28"
+          />
         </div>
       </div>
     </article>
@@ -585,8 +583,11 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   const summary = state.summary
   const own = state.ownReview
   const otherReviews = state.reviews.filter((review) => review.id !== own?.id)
+  // The signed-in buyer's own review joins the list first, except while it is
+  // open in the edit form above it.
+  const allReviews = own && mode !== 'edit' ? [own, ...otherReviews] : otherReviews
   const needle = search.trim().toLowerCase()
-  const filteredReviews = otherReviews.filter(
+  const filteredReviews = allReviews.filter(
     (review) =>
       (ratingFilter === null || review.rating === ratingFilter) &&
       (!photosOnly || review.photos.length > 0) &&
@@ -604,7 +605,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   )
 
   const filterButtonClass = (active: boolean) =>
-    `inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+    `inline-flex h-6 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition-colors ${
       active
         ? 'border-ink bg-ink text-surface-card'
         : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
@@ -687,9 +688,14 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
 
   return (
     <section className="mt-16" data-testid="shop-reviews">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          {t('shop.reviews.heading')}
+      <div className="flex flex-wrap items-end justify-between gap-3 px-2 sm:px-3">
+        <h2 className="flex flex-wrap items-baseline gap-x-1.5 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+          <span>{t('shop.reviews.heading')}</span>
+          {summary && summary.count > 0 && (
+            <span className="font-medium tabular-nums text-ink-muted">
+              ({formatCount(summary.count, i18n.language)})
+            </span>
+          )}
         </h2>
         {state.eligible && !own && mode === 'idle' && (
           <button
@@ -719,11 +725,12 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
       {state.loading ? (
         <ShopReviewsSkeleton label={t('shop.reviews.loading')} />
       ) : (
-      /* A rating panel with the filters directly under it on one side, and the
-          reviews themselves on the other. The panel stays even with no reviews,
-          so the empty product still shows the five-star scale. */
-      <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr] lg:items-start lg:gap-10">
-        <div className="min-w-0">
+      /* The rating panel and the filter controls share one top row; the
+          reviews themselves sit below at full width. The panel stays even with
+          no reviews, so the empty product still shows the five-star scale. */
+      <div className="mt-4">
+        <div className="grid grid-cols-2 items-stretch gap-4 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+          <div className="min-w-0 px-2 sm:px-3">
           {!state.error && (summary !== null || !state.loading) && (
             <div data-testid="shop-review-summary">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -734,12 +741,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                   })}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-ink-muted">
-                {t('shop.reviews.ratingsCount', {
-                  total: formatCount(summary?.count ?? 0, i18n.language),
-                })}
-              </p>
-              <div className="mt-3 space-y-1.5 sm:max-w-72">
+              <div className="mt-3 space-y-1.5 sm:max-w-72 lg:max-w-none">
                 {[5, 4, 3, 2, 1].map((star) => {
                   const count =
                     summary?.distribution[String(star) as '1' | '2' | '3' | '4' | '5'] ?? 0
@@ -788,15 +790,15 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
 
             </div>
           )}
+        </div>
 
-          {/* The filters get their own separated block below the rating panel,
-              with a title, so they read as a control for the review list. */}
-          {otherReviews.length > 0 && (
-            <div className="mt-8 pt-5">
+          {/* The filter controls sit beside the rating panel in the same row. */}
+          {allReviews.length > 0 && (
+            <div className="flex h-full min-w-0 flex-col">
               <h3 className="text-sm font-semibold text-ink">
                 {t('shop.reviews.filterLabel')}
               </h3>
-              <label className="mt-2 block max-w-sm text-xs text-ink-muted">
+              <label className="mt-3 block max-w-sm text-xs text-ink-muted">
                 <span className="sr-only">{t('shop.reviews.searchLabel')}</span>
                 <div className="relative">
                   <input
@@ -808,7 +810,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                     }}
                     maxLength={80}
                     placeholder={t('shop.reviews.searchPlaceholder')}
-                    className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 pe-9 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    className="h-9 w-full rounded-lg border border-line-strong bg-surface-card px-3 pe-9 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                     data-testid="shop-reviews-search"
                   />
                   {search !== '' && (
@@ -828,87 +830,76 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 </div>
               </label>
               <div
-                className="mt-2 flex flex-wrap items-center gap-1.5"
+                className="mt-2 flex flex-col items-start gap-1.5"
                 role="group"
                 aria-label={t('shop.reviews.filterLabel')}
                 data-testid="shop-reviews-filters"
               >
-              <button
-                type="button"
-                aria-pressed={!filterActive}
-                onClick={() => {
-                  setRatingFilter(null)
-                  setPhotosOnly(false)
-                  setSearch('')
-                  setPage(1)
-                }}
-                className={filterButtonClass(!filterActive)}
-                data-testid="shop-reviews-filter-all"
-              >
-                {t('shop.reviews.filterAll')}
-              </button>
-              {[5, 4, 3, 2, 1].map((star) => (
+                <div className="flex flex-wrap items-center gap-2 py-1">
+                  <button
+                    type="button"
+                    aria-pressed={!filterActive}
+                    onClick={() => {
+                      setRatingFilter(null)
+                      setPhotosOnly(false)
+                      setSearch('')
+                      setPage(1)
+                    }}
+                    className={filterButtonClass(!filterActive)}
+                    data-testid="shop-reviews-filter-all"
+                  >
+                    {t('shop.reviews.filterAll')}
+                  </button>
+                  {[5, 4, 3, 2, 1].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      aria-pressed={ratingFilter === star}
+                      onClick={() => {
+                        setRatingFilter(ratingFilter === star ? null : star)
+                        setPage(1)
+                      }}
+                      className={`${filterButtonClass(ratingFilter === star)} w-10 shrink-0 px-0`}
+                      data-testid={`shop-reviews-filter-${star}`}
+                    >
+                      <FaStar className="h-2.5 w-2.5 text-[var(--shop-star)]" aria-hidden />
+                      <span className="tabular-nums">{star}</span>
+                    </button>
+                  ))}
+                </div>
                 <button
-                  key={star}
                   type="button"
-                  aria-pressed={ratingFilter === star}
+                  aria-pressed={photosOnly}
                   onClick={() => {
-                    setRatingFilter(ratingFilter === star ? null : star)
+                    setPhotosOnly((current) => !current)
                     setPage(1)
                   }}
-                  className={filterButtonClass(ratingFilter === star)}
-                  data-testid={`shop-reviews-filter-${star}`}
+                  className={filterButtonClass(photosOnly)}
+                  data-testid="shop-reviews-filter-photos"
                 >
-                  <FaStar className="h-3 w-3 text-[var(--shop-star)]" aria-hidden />
-                  <span className="tabular-nums">{star}</span>
+                  <FaImage className="h-3 w-3" aria-hidden />
+                  {t('shop.reviews.filterPhotos')}
                 </button>
-              ))}
-              <button
-                type="button"
-                aria-pressed={photosOnly}
-                onClick={() => {
-                  setPhotosOnly((current) => !current)
-                  setPage(1)
-                }}
-                className={filterButtonClass(photosOnly)}
-                data-testid="shop-reviews-filter-photos"
-              >
-                <FaImage className="h-3 w-3" aria-hidden />
-                {t('shop.reviews.filterPhotos')}
-              </button>
               </div>
             </div>
           )}
-
-          <Fade show={!state.signedIn && !state.loading && !state.error}>
-            {!state.signedIn && !state.loading && !state.error && (
-              <p className="mt-4 text-sm text-ink-muted" data-testid="shop-review-signin">
-                <Link
-                  to={`/login?next=${encodeURIComponent(pathname)}`}
-                  className="font-semibold text-ink px-1 hover:underline"
-                >
-                  {t('shop.reviews.signIn')}
-                </Link>
-                {t('shop.reviews.signInHint')}
-              </p>
-            )}
-          </Fade>
         </div>
 
-        <div className="min-w-0">
-          <Fade show={Boolean(own && mode !== 'edit')} className="mb-4">
-            {own && (
-              <ReviewCard
-                review={own}
-                dateFormatter={dateFormatter}
-                own
-                pending={deleting}
-                onEdit={state.eligible ? () => setMode('edit') : undefined}
-                onDelete={() => setDeleteOpen(true)}
-              />
-            )}
-          </Fade>
+        <Fade show={!state.signedIn && !state.loading && !state.error}>
+          {!state.signedIn && !state.loading && !state.error && (
+            <p className="mt-4 text-sm text-ink-muted" data-testid="shop-review-signin">
+              <Link
+                to={`/login?next=${encodeURIComponent(pathname)}`}
+                className="font-semibold text-ink px-1 hover:underline"
+              >
+                {t('shop.reviews.signIn')}
+              </Link>
+              {t('shop.reviews.signInHint')}
+            </p>
+          )}
+        </Fade>
 
+        <div className="mt-8 min-w-0">
           <Fade show={mode === 'write'}>
             <ReviewForm onCancel={() => setMode('idle')} onSave={saveReview} />
           </Fade>
@@ -931,12 +922,12 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
             )}
           </Fade>
 
-          <Fade show={otherReviews.length > 0}>
+          <Fade show={allReviews.length > 0}>
             <>
               {/* Pagination lives at the top of the review column, so the cards
                   start directly under it instead of below an empty summary. */}
               <div
-                className="mb-4 flex flex-wrap items-center justify-between gap-2"
+                className="mb-4 flex flex-wrap items-center justify-between gap-2 px-2 sm:px-3"
                 data-testid="shop-reviews-pagination"
               >
                 <p className="text-sm text-ink-muted" aria-live="polite">
@@ -968,9 +959,8 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                   </div>
                 )}
               </div>
-              {/* One column until the widest breakpoint, so the cards stay full
-                  width on tablets and phones instead of shrinking to two. A
-                  deleted or filtered review fades before it leaves the grid. */}
+              {/* Two equal cards per row at every width. A deleted or filtered
+                  review fades before it leaves the grid. */}
               {filteredReviews.length === 0 ? (
                 <p className="text-sm text-ink-muted" data-testid="shop-reviews-filter-empty">
                   {t('shop.reviews.filterEmpty')}
@@ -979,12 +969,23 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 <FadeList
                   items={pageReviews}
                   keyOf={(review) => review.id}
-                  className="grid auto-rows-fr gap-4 xl:grid-cols-2"
+                  className="grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4"
                   itemClassName="h-full min-w-0"
                   testId="shop-reviews-list"
-                  render={(review) => (
-                    <ReviewCard review={review} dateFormatter={dateFormatter} />
-                  )}
+                  render={(review) =>
+                    review.id === own?.id ? (
+                      <ReviewCard
+                        review={review}
+                        dateFormatter={dateFormatter}
+                        own
+                        pending={deleting}
+                        onEdit={state.eligible ? () => setMode('edit') : undefined}
+                        onDelete={() => setDeleteOpen(true)}
+                      />
+                    ) : (
+                      <ReviewCard review={review} dateFormatter={dateFormatter} />
+                    )
+                  }
                 />
               )}
             </>

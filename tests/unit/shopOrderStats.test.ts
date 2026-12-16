@@ -149,4 +149,22 @@ describe('sold units per design', () => {
 
     expect(await getShopSoldUnitsByProduct()).toEqual({ a: 5, b: 1 })
   })
+
+  it('counts only recent paid units when a since date is given', async () => {
+    await insertOrder({
+      status: 'paid',
+      total: 100,
+      paidAt: new Date('2026-11-01T10:00:00.000Z'),
+      items: [{ productId: 'a', quantity: 4 }],
+    })
+    await insertOrder({
+      status: 'paid',
+      total: 100,
+      paidAt: new Date('2026-12-10T10:00:00.000Z'),
+      items: [{ productId: 'a', quantity: 2 }],
+    })
+
+    expect(await getShopSoldUnitsByProduct(new Date('2026-11-16T00:00:00.000Z'))).toEqual({ a: 2 })
+    expect(await getShopSoldUnitsByProduct()).toEqual({ a: 6 })
+  })
 })

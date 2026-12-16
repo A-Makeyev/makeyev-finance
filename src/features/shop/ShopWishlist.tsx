@@ -9,6 +9,10 @@ import { useShopState } from './cartStore'
 import { FadeList } from '@/components/ui/Fade'
 import { ProductCard } from './ProductCard'
 import { ShopPriceAlert } from './ShopPriceAlert'
+import {
+  forgetPriceAlertStatus,
+  rememberPriceAlertStatus,
+} from './priceAlertMemory'
 import { useShopDesigns } from './ShopCatalogContext'
 
 interface ShopWishlistProps {
@@ -19,7 +23,6 @@ interface ShopWishlistProps {
 const NOTICE_KEYS = {
   confirmed: 'shop.stockNotify.confirmed',
   unsubscribed: 'shop.stockNotify.unsubscribed',
-  price_confirmed: 'shop.priceAlert.confirmed',
   price_unsubscribed: 'shop.priceAlert.unsubscribed',
   invalid: 'shop.stockNotify.invalid',
 } as const
@@ -42,6 +45,13 @@ export function ShopWishlist({
     notify && NOTICE_VALUES.has(notify) ? NOTICE_KEYS[notify as keyof typeof NOTICE_KEYS] : null
   const [alertOpen, setAlertOpen] = useState(false)
   const [alertShown, setAlertShown] = useState(false)
+
+  // The confirmation and unsubscribe links land here; remember the result for
+  // the cart page's price-alert card in this browser.
+  useEffect(() => {
+    if (notify === 'price_confirmed') rememberPriceAlertStatus('active')
+    else if (notify === 'price_unsubscribed') forgetPriceAlertStatus()
+  }, [notify])
 
   // Offer the price alert once per visit, and only to a buyer who has actually
   // saved something. The modal is dismissed normally and does not reopen.
@@ -117,7 +127,17 @@ export function ShopWishlist({
         dir={i18n.dir()}
         contentClassName="max-w-[520px] p-5"
       >
-        <ShopPriceAlert ready={stockNotifyReady} defaultOpen embedded />
+        <ShopPriceAlert
+          ready={stockNotifyReady}
+          embedded
+          initialStatus={
+            notify === 'price_confirmed'
+              ? 'active'
+              : notify === 'price_unsubscribed'
+                ? 'unsubscribed'
+                : null
+          }
+        />
       </AppModal>
     </main>
   )

@@ -30,7 +30,7 @@
  */
 import { MongoClient, ObjectId } from 'mongodb'
 import { hashPassword, verifyPassword } from 'better-auth/crypto'
-import { planShopDemoReviews } from './shop-demo-reviews.mjs'
+import { planShopDemoReviews, planShopPortfolioExtraReviews } from './shop-demo-reviews.mjs'
 import { planShopDemoSales } from './shop-demo-sales.mjs'
 
 // npm does not load .env; Node does it natively (existing env vars still win,
@@ -52,6 +52,16 @@ const SAMPLE_USERS = [
   { email: 'admin@makeyev.local', name: 'Anatoly (Admin)', role: 'admin', password: ADMIN_PASSWORD },
   { email: 'advisor@makeyev.local', name: 'Maya (Advisor)', role: 'advisor' },
   { email: 'client@makeyev.local', name: 'Noa (Client)', role: 'client' },
+]
+
+// Extra reviewer rows used only for the "Fuck Your Portfolio" demo reviews.
+// They are excluded from the general demo-review rotation so adding them does
+// not change the other designs' seeded reviews.
+const EXTRA_REVIEW_USERS = [
+  { email: 'dana.reviews@makeyev.local', name: 'Dana' },
+  { email: 'yossi.reviews@makeyev.local', name: 'Yossi' },
+  { email: 'tamar.reviews@makeyev.local', name: 'Tamar' },
+  { email: 'eitan.reviews@makeyev.local', name: 'Eitan' },
 ]
 
 const args = process.argv.slice(2)
@@ -184,9 +194,33 @@ async function seedShopDemo(db) {
   // Reviews need real author rows, otherwise the storefront labels them as a
   // deleted account. Use every account that exists (the sample users plus any
   // real dev account), capped so a big user table does not flood the demo.
+  const extraEmails = EXTRA_REVIEW_USERS.map((user) => user.email)
+  const extraUsers = []
+  for (const reviewer of EXTRA_REVIEW_USERS) {
+    let existing = await db.collection('user').findOne({ email: reviewer.email })
+    if (!existing) {
+      const timestamp = new Date()
+      const doc = {
+        _id: new ObjectId(),
+        name: reviewer.name,
+        email: reviewer.email,
+        emailVerified: true,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        role: 'client',
+      }
+      await db.collection('user').insertOne(doc)
+      existing = doc
+    }
+    extraUsers.push({
+      id: existing._id.toString(),
+      name: existing.name,
+      image: null,
+    })
+  }
   const users = await db
     .collection('user')
-    .find({}, { projection: { name: 1 } })
+    .find({ email: { $nin: extraEmails } }, { projection: { name: 1 } })
     .sort({ createdAt: 1 })
     .limit(6)
     .toArray()
@@ -199,6 +233,9 @@ async function seedShopDemo(db) {
     products.map((product) => ({ slug: product.slug })),
     users.map((user) => ({ id: user._id.toString(), name: publicName(user.name), image: null })),
   )
+  if (products.some((product) => product.slug === 'fuck-your-portfolio')) {
+    planned.push(...planShopPortfolioExtraReviews(extraUsers))
+  }
 
   let reviews = 0
   if (planned.length > 0) {
@@ -208,20 +245,30 @@ async function seedShopDemo(db) {
     await collection
       .createIndex({ productId: 1, userId: 1 }, { unique: true })
       .catch(() => undefined)
-    const photoBySlug = new Map(
-      products.map((product) => [product.slug, product.gallery?.[1] ?? product.gallery?.[0] ?? null]),
+    const photosBySlug = new Map(
+      products.map((product) => [
+        product.slug,
+        (product.gallery ?? []).filter((src) => typeof src === 'string' && src.length > 0),
+      ]),
     )
     const photoAssigned = new Set()
     for (const review of planned) {
       // Give the first review of the first few designs a photo, so the
-      // "with photos" filter has something to show.
+      // "with photos" filter has something to show. Anatoly and Maya reviews
+      // also carry attached photos so their cards show the images.
       let photos = []
-      if (!photoAssigned.has(review.productId) && photoAssigned.size < 3) {
-        const photo = photoBySlug.get(review.productId)
-        if (photo) {
-          photos = [photo]
-          photoAssigned.add(review.productId)
-        }
+      const gallery = photosBySlug.get(review.productId) ?? []
+      const photo = gallery[1] ?? gallery[0]
+      const isNamedDemoUser = review.userName === 'Anatoly' || review.userName === 'Maya'
+      const needsDemoPhoto = !photoAssigned.has(review.productId) && photoAssigned.size < 3
+      if (photo && (isNamedDemoUser || needsDemoPhoto)) {
+        photos =
+          review.userName === 'Anatoly'
+            ? [gallery[1] ?? gallery[0], gallery[0]].filter(
+                (src, index, all) => Boolean(src) && all.indexOf(src) === index,
+              )
+            : [photo]
+        if (needsDemoPhoto) photoAssigned.add(review.productId)
       }
       const result = await collection.updateOne(
         { productId: review.productId, userId: review.userId },
@@ -250,9 +297,20 @@ async function seedShopDemo(db) {
       )
       if (result.upsertedCount === 1) reviews += 1
       else if (photos.length > 0) {
-        // Backfill rows seeded before review photos existed.
+        // Backfill rows seeded before review photos existed, including rows
+        // with an empty photos array. Anatoly's review is topped up to 2.
+        const missingPhotos =
+          review.userName === 'Anatoly'
+            ? {
+                $or: [
+                  { photos: { $exists: false } },
+                  { photos: { $size: 0 } },
+                  { photos: { $size: 1 } },
+                ],
+              }
+            : { $or: [{ photos: { $exists: false } }, { photos: { $size: 0 } }] }
         await collection.updateOne(
-          { productId: review.productId, userId: review.userId, photos: { $exists: false } },
+          { productId: review.productId, userId: review.userId, ...missingPhotos },
           { $set: { photos } },
         )
       }

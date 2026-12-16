@@ -64,6 +64,11 @@ export async function POST(request: Request) {
     email,
     locale: payload.locale,
   })
+  // An already confirmed address stays active and is not mailed another
+  // confirmation link. The response is the same as a fresh signup.
+  if (subscription.alreadyActive) {
+    return NextResponse.json({ ok: true }, { status: 202, headers: NO_STORE })
+  }
   const content = buildPriceConfirmEmail({
     locale: payload.locale,
     confirmUrl: `${siteOrigin()}/api/shop/price-alerts/confirm?token=${encodeURIComponent(subscription.confirmToken)}`,
@@ -83,5 +88,8 @@ export async function POST(request: Request) {
     return fail(502, 'send_failed')
   }
 
-  return NextResponse.json({ ok: true }, { status: 202, headers: NO_STORE })
+  return NextResponse.json(
+    { ok: true, unsubscribeToken: subscription.unsubscribeToken },
+    { status: 202, headers: NO_STORE },
+  )
 }

@@ -211,6 +211,24 @@ export function ShopProduct({
               {design.name}
             </h1>
             <ShopRatingSummary summary={reviews.summary} />
+            {((design.salesCount ?? 0) > 0 || (design.recentSalesCount ?? 0) > 0) && (
+              <p
+                className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted"
+                data-testid="shop-product-sales"
+              >
+                {(design.recentSalesCount ?? 0) > 0 && (
+                  <span>
+                    {t('shop.recentSales', { count: design.recentSalesCount ?? 0 })}
+                  </span>
+                )}
+                {(design.recentSalesCount ?? 0) > 0 && (design.salesCount ?? 0) > 0 && (
+                  <span aria-hidden>·</span>
+                )}
+                {(design.salesCount ?? 0) > 0 && (
+                  <span>{t('shop.totalSales', { count: design.salesCount ?? 0 })}</span>
+                )}
+              </p>
+            )}
             {/* Wishlist and share sit next to the title, where a buyer decides
                 to save or send the design before reading further. */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -277,10 +295,16 @@ export function ShopProduct({
                     <span
                       aria-hidden
                       className={`h-1.5 w-1.5 rounded-full ${
-                        totalStock > 0 ? 'bg-soft-green' : 'bg-danger'
+                        totalStock > LOW_STOCK_THRESHOLD ? 'bg-soft-green' : 'bg-danger'
                       }`}
                     />
-                    {totalStock > 0 ? t('shop.inStock') : t('shop.soldOut')}
+                    {totalStock <= 0
+                      ? t('shop.soldOut')
+                      : totalStock <= LOW_STOCK_THRESHOLD
+                        ? totalStock === 1
+                          ? t('shop.lowStockCountOne')
+                          : t('shop.lowStockCount', { amount: totalStock })
+                        : t('shop.inStock')}
                   </span>
                 </>
               )}
@@ -398,9 +422,14 @@ export function ShopProduct({
               </div>
               {hasPricing && (
                 <div>
-                  <span className="block text-base font-medium text-ink">
-                    {t('shop.quantityLabel')}
-                  </span>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                    <span className="block text-base font-medium text-ink">
+                      {t('shop.quantityLabel')}
+                    </span>
+                    <span className="text-xs text-ink-muted">
+                      {t('shop.lineMaxHint', { max: MAX_SHOP_QUANTITY })}
+                    </span>
+                  </div>
                   {/* Quantity, total and add-to-bag share one row and one
                       height, so the three controls read as a single action. */}
                   <div className="mt-2 flex flex-wrap items-stretch gap-2">
@@ -584,7 +613,7 @@ export function ShopProduct({
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">
             {related.map((item) => (
               <li key={item.slug}>
-                <ProductCard design={item} unitPrice={unitPrice} />
+                <ProductCard design={item} unitPrice={unitPrice} stock={stock} />
               </li>
             ))}
           </ul>

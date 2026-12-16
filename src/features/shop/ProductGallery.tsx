@@ -144,7 +144,7 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               height={SHOP_IMAGE_HEIGHT}
               sizes="(max-width: 640px) 100vw, 60vw"
               loading="eager"
-              className="h-[58vh] max-h-[460px] min-h-[260px] w-full object-contain sm:h-[62vh] sm:max-h-[560px] lg:aspect-[4/5] lg:h-auto lg:max-h-none"
+              className="h-[68vh] max-h-[560px] min-h-[300px] w-full object-contain sm:h-[72vh] sm:max-h-[660px] lg:aspect-[3/4] lg:h-auto lg:max-h-none"
               data-testid="shop-gallery-image"
             />
 

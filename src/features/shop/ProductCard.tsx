@@ -64,6 +64,9 @@ export function ProductCard({
   const price = design.unitPrice ?? unitPrice
   const compareAtPrice = design.compareAtPrice ?? null
   const percentOff = design.percentOff ?? null
+  const salesCount = design.salesCount ?? 0
+  const recentSalesCount = design.recentSalesCount ?? 0
+  const shownSales = recentSalesCount >= 2 ? recentSalesCount : salesCount
 
   /** Fetch the front image only for a device that can hover and a real intent. */
   function revealFront() {
@@ -215,6 +218,17 @@ export function ProductCard({
             <span className="text-xs text-ink-muted">{t('shop.noReviewsYet')}</span>
           )}
         </p>
+
+        {shownSales > 0 && (
+          <p
+            className="mt-1 text-xs font-medium text-ink-muted"
+            data-testid="shop-card-sales"
+          >
+            {recentSalesCount >= 2
+              ? t('shop.recentSales', { count: recentSalesCount })
+              : t('shop.totalSales', { count: salesCount })}
+          </p>
+        )}
 
         {compareAtPrice !== null ? (
           // Sale and original price share one line: a third line for the

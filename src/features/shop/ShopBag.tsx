@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
   FaArrowLeft,
@@ -41,6 +41,10 @@ import { PayPalMark } from './PayPalMark'
 import { useFindShopDesign, useShopDesigns } from './ShopCatalogContext'
 import { ShopImage } from './ShopImage'
 import { ShopPriceAlert } from './ShopPriceAlert'
+import {
+  forgetPriceAlertStatus,
+  rememberPriceAlertStatus,
+} from './priceAlertMemory'
 
 interface ShopBagProps {
   unitPrice: number | null
@@ -50,6 +54,10 @@ interface ShopBagProps {
   buyerEmail: string | null
   /** Saved delivery addresses for signed-in buyers, used to prefill checkout. */
   savedAddresses?: SavedAddressView[]
+  /** Subscription state for the signed-in buyer's email, or null when unknown. */
+  priceAlertStatus?: 'active' | 'pending' | 'unsubscribed' | null
+  /** Signed-in buyers can save the checkout address to their account. */
+  canSaveAddress?: boolean
   /** True when the mail provider is configured, so price alerts can be sent. */
   priceNotifyReady: boolean
 }
@@ -64,6 +72,8 @@ export function ShopBag({
   paypalReady,
   buyerEmail,
   savedAddresses,
+  priceAlertStatus,
+  canSaveAddress = false,
   priceNotifyReady,
 }: ShopBagProps) {
   const { t, i18n } = useTranslation()
@@ -71,7 +81,20 @@ export function ShopBag({
   const findDesign = useFindShopDesign()
   const [params] = useSearchParams()
   const canceled = params.get('canceled') === '1'
+  const notify = params.get('notify')
   const state = useShopState()
+
+  useEffect(() => {
+    if (notify === 'price_confirmed') rememberPriceAlertStatus('active')
+    else if (notify === 'price_unsubscribed') forgetPriceAlertStatus()
+  }, [notify])
+
+  const effectivePriceAlertStatus =
+    notify === 'price_confirmed'
+      ? 'active'
+      : notify === 'price_unsubscribed'
+        ? 'unsubscribed'
+        : priceAlertStatus
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [addressError, setAddressError] = useState<string | null>(null)
@@ -102,7 +125,7 @@ export function ShopBag({
   ]) {
     if (!suggestionPool.has(design.slug)) suggestionPool.set(design.slug, design)
   }
-  const suggestionDesigns = [...suggestionPool.values()].slice(0, 6)
+  const suggestionDesigns = [...suggestionPool.values()].slice(0, 4)
   // The filled bag fills its main column: every wishlist design leads (even if
   // one is already in the cart), then designs not in the bag, then the rest as
   // a fallback so the row always has at least three designs when the catalogue
@@ -115,10 +138,7 @@ export function ShopBag({
   for (const design of sortShopDesigns(designs, 'rating')) {
     recommendationPool.set(design.slug, design)
   }
-  const recommendationDesigns = [...recommendationPool.values()].slice(
-    0,
-    Math.max(4, Math.min(savedDesigns.length, 6)),
-  )
+  const recommendationDesigns = [...recommendationPool.values()].slice(0, 4)
   // Prices are per design; the env price is only the seed fallback.
   const pricedLines = state.cart.map((line) => {
     const design = findDesign(line.productId)
@@ -200,7 +220,7 @@ export function ShopBag({
             <button
               type="button"
               onClick={() => setClearOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-danger transition-all duration-200 hover:-translate-y-0.5 hover:border-danger/50 hover:bg-danger/10 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-danger transition-colors duration-200 hover:border-danger/50 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
               data-testid="shop-bag-clear"
             >
               <FaTrashAlt className="h-3.5 w-3.5" aria-hidden />
@@ -247,7 +267,7 @@ export function ShopBag({
               <h2 className="text-xl font-bold tracking-tight text-ink">
                 {t('shop.bagSuggestions')}
               </h2>
-              <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">
+              <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-4 lg:gap-x-6">
                 {suggestionDesigns.map((design) => (
                   <li key={design.slug}>
                     <ProductCard design={design} unitPrice={unitPrice} align="center" />
@@ -446,6 +466,7 @@ export function ShopBag({
                 <ShopCheckoutForm
                   defaultEmail={buyerEmail}
                   savedAddresses={savedAddresses}
+                  canSaveAddress={canSaveAddress}
                   disabled={pending}
                   error={addressError}
                 />
@@ -482,7 +503,17 @@ export function ShopBag({
                   </p>
                 )}
 
-                <ShopPriceAlert ready={priceNotifyReady} />
+              </div>
+
+              <div
+                className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:col-span-2 sm:p-5 lg:col-span-1"
+                data-testid="shop-bag-price-alert"
+              >
+                <ShopPriceAlert
+                  ready={priceNotifyReady}
+                  initialStatus={effectivePriceAlertStatus}
+                  embedded
+                />
               </div>
             </aside>
 
@@ -496,7 +527,7 @@ export function ShopBag({
                 <h2 className="text-xl font-bold tracking-tight text-ink">
                   {t('shop.bagSuggestions')}
                 </h2>
-                <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4">
+                <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-4 lg:gap-x-6">
                   {recommendationDesigns.map((design) => (
                     <li key={design.slug}>
                       <ProductCard design={design} unitPrice={unitPrice} align="center" />

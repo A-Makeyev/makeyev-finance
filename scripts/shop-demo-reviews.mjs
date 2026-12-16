@@ -138,3 +138,37 @@ export function planShopDemoReviews(products, users, now = new Date()) {
 
   return planned
 }
+
+/**
+ * Four extra reviews for the "Fuck Your Portfolio" design, so that product has
+ * enough reviews to fill its grid and pagination in the dev shop.
+ *
+ * @param {readonly DemoUser[]} users four distinct reviewers
+ * @param {Date} [now]
+ * @returns {PlannedReview[]}
+ */
+export function planShopPortfolioExtraReviews(users, now = new Date()) {
+  const productId = 'fuck-your-portfolio'
+  if (users.length < 4) return []
+  const ratings = [5, 4, 5, 4]
+  const daysAgo = [4, 11, 19, 33]
+  return users.slice(0, 4).map((user, slot) => {
+    const rating = ratings[slot]
+    const copies = REVIEW_COPY[rating]
+    const copy =
+      copies[(hashString(`${productId}:extra:${user.id}`) + slot) % copies.length]
+    const createdAt = new Date(
+      now.getTime() - daysAgo[slot] * DAY_MS - slot * 2 * 60 * 60 * 1000,
+    )
+    return {
+      productId,
+      userId: user.id,
+      userName: user.name,
+      userImage: user.image ?? null,
+      rating,
+      title: copy.title,
+      body: copy.body,
+      createdAt,
+    }
+  })
+}

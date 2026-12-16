@@ -6,6 +6,7 @@ import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getServerSession } from '@/server/auth/session'
 import { listShopAddresses } from '@/server/shop/addresses'
+import { getPriceSubscriberStatus } from '@/server/shop/priceAlerts'
 import { canSendMail } from '@/server/mail/config'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { he } from '@/i18n/he'
@@ -24,6 +25,9 @@ export default async function Page() {
   const addressDocs = session
     ? await listShopAddresses(session.user.id).catch(() => [])
     : []
+  const priceAlertStatus = session
+    ? await getPriceSubscriberStatus(session.user.email).catch(() => null)
+    : null
   const savedAddresses: SavedAddressView[] = addressDocs.map((address) => ({
     id: address._id.toHexString(),
     label: address.label,
@@ -49,6 +53,8 @@ export default async function Page() {
           paypalReady={getPayPalConfig() !== null}
           buyerEmail={session?.user.email ?? null}
           savedAddresses={savedAddresses}
+          canSaveAddress={Boolean(session)}
+          priceAlertStatus={priceAlertStatus}
           priceNotifyReady={canSendMail()}
         />
       </ShopCatalogProvider>

@@ -7,6 +7,7 @@ import {
   isShopColour,
   isShopTheme,
   pickShopBadges,
+  RECENT_SALES_DAYS,
   type ShopBadge,
   type ShopColour,
   type ShopDesign,
@@ -272,11 +273,21 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
       : designs
     // Badges are earned, not set by an admin: sales, ratings and creation date
     // decide. An order-store failure just leaves the catalogue unbadged.
-    const soldUnits = await getShopSoldUnitsByProduct().catch(() => ({}))
+    const soldUnits: Record<string, number> = await getShopSoldUnitsByProduct().catch(() => ({}))
+    const recentSold: Record<string, number> = await getShopSoldUnitsByProduct(
+      new Date(now.getTime() - RECENT_SALES_DAYS * 24 * 60 * 60 * 1000),
+    ).catch(() => ({}))
     const badges = pickShopBadges(rated, soldUnits, now)
     return rated.map((design) => {
       const badge: ShopBadge | undefined = badges[design.slug]
-      return badge ? { ...design, badge } : design
+      const salesCount = soldUnits[design.slug] ?? 0
+      const recentSalesCount = recentSold[design.slug] ?? 0
+      return {
+        ...design,
+        ...(badge ? { badge } : {}),
+        ...(salesCount > 0 ? { salesCount } : {}),
+        ...(recentSalesCount > 0 ? { recentSalesCount } : {}),
+      }
     })
   } catch {
     return SHOP_DESIGNS

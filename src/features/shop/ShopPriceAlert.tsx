@@ -1,10 +1,19 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FaBell, FaChevronDown } from 'react-icons/fa'
+import { FaBell } from 'react-icons/fa'
+import {
+  forgetPriceAlertStatus,
+  forgetPriceAlertUnsubscribeToken,
+  readPriceAlertStatus,
+  readPriceAlertUnsubscribeToken,
+  rememberPriceAlertStatus,
+  rememberPriceAlertUnsubscribeToken,
+} from './priceAlertMemory'
 
-type FormStatus = 'idle' | 'sending' | 'sent' | 'rate_limited' | 'error'
+type FormStatus = 'idle' | 'sending' | 'rate_limited' | 'error'
+type PriceAlertView = 'checking' | 'form' | 'pending' | 'active'
 
 /**
  * The shop price-drop subscription form.
@@ -14,29 +23,50 @@ type FormStatus = 'idle' | 'sending' | 'sent' | 'rate_limited' | 'error'
  * here. Submitting stores a pending row and sends a confirmation mail; the copy
  * makes clear that nothing is sent until that link is opened.
  *
- * It is deliberately a quiet, collapsible row: a full card took attention away
- * from the bag or wishlist it sits under. Opening the row reveals the form.
+ * The form is always visible (no collapse toggle) inside its own card.
  */
 export function ShopPriceAlert({
   ready,
-  defaultOpen = false,
   embedded = false,
+  initialStatus = null,
 }: {
   ready: boolean
-  defaultOpen?: boolean
   /** True inside a modal, where the row needs no page border or margin. */
   embedded?: boolean
+  /** Server-side subscription state for the signed-in buyer's email. */
+  initialStatus?: 'active' | 'pending' | 'unsubscribed' | null
 }) {
   const { t, i18n } = useTranslation()
-  const [expanded, setExpanded] = useState(defaultOpen)
   const [email, setEmail] = useState('')
   const [consent, setConsent] = useState(false)
   const [status, setStatus] = useState<FormStatus>('idle')
+  const [unsubscribing, setUnsubscribing] = useState(false)
+  const [unsubscribeError, setUnsubscribeError] = useState<string | null>(null)
+  const [view, setView] = useState<PriceAlertView>(() =>
+    initialStatus === 'active' || initialStatus === 'pending'
+      ? initialStatus
+      : initialStatus === 'unsubscribed'
+        ? 'form'
+        : 'checking',
+  )
+
+  useEffect(() => {
+    if (initialStatus === 'active' || initialStatus === 'pending') {
+      setView(initialStatus)
+      return
+    }
+    if (initialStatus === 'unsubscribed') {
+      forgetPriceAlertStatus()
+      setView('form')
+      return
+    }
+    setView(readPriceAlertStatus() ?? 'form')
+  }, [initialStatus])
 
   if (!ready) {
     return (
       <p
-        className="mt-6 text-sm text-ink-muted"
+        className={`${embedded ? '' : 'mt-6'} text-sm text-ink-muted`}
         data-testid="shop-price-alert-unavailable"
       >
         {t('shop.priceAlert.title')}: {t('shop.priceAlert.unavailable')}
@@ -66,7 +96,17 @@ export function ShopPriceAlert({
     }
 
     if (response.status === 202) {
-      setStatus('sent')
+      rememberPriceAlertStatus('pending')
+      try {
+        const data = (await response.json()) as { unsubscribeToken?: unknown }
+        if (typeof data.unsubscribeToken === 'string' && data.unsubscribeToken.length > 0) {
+          rememberPriceAlertUnsubscribeToken(data.unsubscribeToken)
+        }
+      } catch {
+        // The confirmation link still works without a local unsubscribe token.
+      }
+      setStatus('idle')
+      setView('pending')
       setEmail('')
       setConsent(false)
       return
@@ -74,82 +114,157 @@ export function ShopPriceAlert({
     setStatus(response.status === 429 ? 'rate_limited' : 'error')
   }
 
+  async function unsubscribe() {
+    if (unsubscribing) return
+    setUnsubscribing(true)
+    setUnsubscribeError(null)
+    const token = readPriceAlertUnsubscribeToken()
+    try {
+      const response = await fetch('/api/shop/price-alerts/unsubscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(token ? { token } : {}),
+      })
+      if (!response.ok) throw new Error('unsubscribe failed')
+    } catch {
+      setUnsubscribing(false)
+      setUnsubscribeError(t('shop.priceAlert.unsubscribeError'))
+      return
+    }
+    forgetPriceAlertStatus()
+    forgetPriceAlertUnsubscribeToken()
+    setUnsubscribing(false)
+    setView('form')
+  }
+
   const message =
-    status === 'sent'
-      ? t('shop.priceAlert.checkEmail')
-      : status === 'rate_limited'
-        ? t('shop.rateLimited')
-        : status === 'error'
-          ? t('shop.priceAlert.error')
-          : null
+    status === 'rate_limited'
+      ? t('shop.rateLimited')
+      : status === 'error'
+        ? t('shop.priceAlert.error')
+        : null
 
   return (
-    <details
-      open={expanded}
-      onToggle={(event) => setExpanded(event.currentTarget.open)}
-      className={`group ${embedded ? '' : 'mt-8 border-t border-line-soft pt-4'}`}
+    <div
+      className={embedded ? '' : 'mt-8 border-t border-line-soft pt-4'}
       data-testid="shop-price-alert"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
         <FaBell className="h-3.5 w-3.5 shrink-0" aria-hidden />
         <span>{t('shop.priceAlert.title')}</span>
-        <FaChevronDown
-          className="ms-auto h-3 w-3 shrink-0 transition-transform group-open:rotate-180"
-          aria-hidden
-        />
-      </summary>
-      <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-        {t('shop.priceAlert.intro')}
       </p>
+      {view === 'checking' && null}
 
-      <form className="mt-3 flex flex-col gap-3" onSubmit={submit} noValidate>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">{t('shop.priceAlert.emailLabel')}</span>
-            <input
-              type="email"
-              autoComplete="email"
-              required
-              dir={i18n.dir()}
-              className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-              placeholder={t('shop.priceAlert.emailPlaceholder')}
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              data-testid="shop-price-alert-email"
-            />
-          </label>
+      {view === 'active' && (
+        <div className="mt-3" data-testid="shop-price-alert-active">
           <button
-            type="submit"
-            disabled={status === 'sending' || !email.trim() || !consent}
-            className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-ink px-4 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60"
-            data-testid="shop-price-alert-submit"
+            type="button"
+            onClick={unsubscribe}
+            disabled={unsubscribing}
+            className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-line-strong bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            data-testid="shop-price-alert-unsubscribe"
           >
-            {status === 'sending' ? t('shop.priceAlert.sending') : t('shop.priceAlert.submit')}
+            {unsubscribing
+              ? t('shop.priceAlert.unsubscribing')
+              : t('shop.priceAlert.unsubscribeAction')}
+          </button>
+          {unsubscribeError && (
+            <p role="alert" className="mt-2 text-xs leading-relaxed text-danger" data-testid="shop-price-alert-unsubscribe-error">
+              {unsubscribeError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {view === 'pending' && (
+        <div className="mt-2" data-testid="shop-price-alert-pending">
+          <p className="text-sm leading-relaxed text-ink-muted">
+            {t('shop.priceAlert.checkEmail')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              forgetPriceAlertStatus()
+              setView('form')
+            }}
+            className="mt-2 text-xs font-semibold text-ink underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            data-testid="shop-price-alert-resend"
+          >
+            {t('shop.priceAlert.resend')}
           </button>
         </div>
+      )}
 
-        <label className="flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
-          <input
-            type="checkbox"
-            required
-            checked={consent}
-            onChange={(event) => setConsent(event.target.checked)}
-            className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-ink"
-            data-testid="shop-price-alert-consent"
-          />
-          <span>{t('shop.priceAlert.consent')}</span>
-        </label>
-
-        {message && (
-          <p
-            role={status === 'sent' ? 'status' : 'alert'}
-            className={`text-xs leading-relaxed ${status === 'error' ? 'text-danger' : 'text-ink'}`}
-            data-testid="shop-price-alert-status"
-          >
-            {message}
+      {view === 'form' && (
+        <>
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+            {t('shop.priceAlert.intro')}
           </p>
-        )}
-      </form>
-    </details>
+
+          <form className="mt-3 flex flex-col gap-3" onSubmit={submit} noValidate>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <label className="min-w-0 flex-1">
+                <span className="sr-only">{t('shop.priceAlert.emailLabel')}</span>
+                <input
+                  type="email"
+                  autoComplete="email"
+                  required
+                  dir={i18n.dir()}
+                  className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  placeholder={t('shop.priceAlert.emailPlaceholder')}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  data-testid="shop-price-alert-email"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={status === 'sending' || !email.trim() || !consent}
+                className="inline-grid h-10 shrink-0 place-items-center rounded-lg bg-ink px-4 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90 disabled:cursor-not-allowed disabled:opacity-60"
+                data-testid="shop-price-alert-submit"
+              >
+                <span
+                  aria-hidden
+                  className={`col-start-1 row-start-1 ${status === 'sending' ? 'invisible' : ''}`}
+                >
+                  {t('shop.priceAlert.submit')}
+                </span>
+                <span
+                  aria-hidden
+                  className={`col-start-1 row-start-1 ${status === 'sending' ? '' : 'invisible'}`}
+                >
+                  {t('shop.priceAlert.sending')}
+                </span>
+                <span className="sr-only">
+                  {status === 'sending' ? t('shop.priceAlert.sending') : t('shop.priceAlert.submit')}
+                </span>
+              </button>
+            </div>
+
+            <label className="flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
+              <input
+                type="checkbox"
+                required
+                checked={consent}
+                onChange={(event) => setConsent(event.target.checked)}
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-ink"
+                data-testid="shop-price-alert-consent"
+              />
+              <span>{t('shop.priceAlert.consent')}</span>
+            </label>
+
+            {message && (
+              <p
+                role="alert"
+                className={`text-xs leading-relaxed ${status === 'error' ? 'text-danger' : 'text-ink'}`}
+                data-testid="shop-price-alert-status"
+              >
+                {message}
+              </p>
+            )}
+          </form>
+        </>
+      )}
+    </div>
   )
 }

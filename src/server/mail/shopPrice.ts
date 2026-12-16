@@ -55,9 +55,17 @@ function shell(params: PriceEmailBase, action: { label: string; url: string }, c
   hint: string
   unsubscribeLabel: string
   unsubscribeHint: string
-}, introText: { html: string; text: string }): { html: string; text: string } {
+}, introText: { html: string; text: string }, hintAtBottom = false): { html: string; text: string } {
   const unsubscribe = escapeHtml(params.unsubscribeUrl)
   const actionUrl = escapeHtml(action.url)
+  const hintHtml = hintAtBottom
+    ? `<p style="margin: 0; font-size: 13px; line-height: 1.6; color: #555555;">${escapeHtml(copy.hint)}</p>`
+    : `<p style="margin: 0 0 24px; font-size: 13px; color: #555555;">${escapeHtml(copy.hint)}</p>`
+  const unsubscribeHtml = [
+    '<hr style="border: 0; border-top: 1px solid #E4DED3; margin: 24px 0;" />',
+    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}" style="color: #555555;">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
+    `<p style="margin: 0${hintAtBottom ? ' 0 16px' : ''}; font-size: 12px; color: #777777;">${escapeHtml(copy.unsubscribeHint)}</p>`,
+  ]
 
   const html = [
     `<div dir="${params.locale === 'en' ? 'ltr' : 'rtl'}" style="margin: 0; padding: 24px 12px; background-color: #F5F2EC;">`,
@@ -65,10 +73,9 @@ function shell(params: PriceEmailBase, action: { label: string; url: string }, c
     `<h1 style="font-size: 22px; line-height: 1.35; margin: 0 0 16px;">${escapeHtml(copy.heading)}</h1>`,
     `<p style="margin: 0 0 20px; line-height: 1.6;">${introText.html}</p>`,
     `<p style="margin: 0 0 8px;"><a href="${actionUrl}" style="display: inline-block; background-color: #18293C; color: #FFFFFF; text-decoration: none; padding: 11px 22px; border-radius: 999px; font-weight: 600;">${escapeHtml(action.label)}</a></p>`,
-    `<p style="margin: 0 0 24px; font-size: 13px; color: #555555;">${escapeHtml(copy.hint)}</p>`,
-    '<hr style="border: 0; border-top: 1px solid #E4DED3; margin: 24px 0;" />',
-    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}" style="color: #555555;">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
-    `<p style="margin: 0; font-size: 12px; color: #777777;">${escapeHtml(copy.unsubscribeHint)}</p>`,
+    ...(hintAtBottom ? [] : [hintHtml]),
+    ...unsubscribeHtml,
+    ...(hintAtBottom ? [hintHtml] : []),
     '</div>',
     '</div>',
   ].join('')
@@ -79,10 +86,11 @@ function shell(params: PriceEmailBase, action: { label: string; url: string }, c
     introText.text,
     '',
     `${action.label}: ${action.url}`,
-    copy.hint,
+    ...(hintAtBottom ? [] : [copy.hint]),
     '',
     `${copy.unsubscribeLabel}: ${params.unsubscribeUrl}`,
     copy.unsubscribeHint,
+    ...(hintAtBottom ? ['', copy.hint] : []),
   ].join('\n')
 
   return { html, text }
@@ -104,6 +112,7 @@ export function buildPriceConfirmEmail(
       unsubscribeHint: copy.unsubscribeHint,
     },
     { html: escapeHtml(copy.intro), text: copy.intro },
+    true,
   )
 
   return { subject: headerSafe(copy.subject), html: body.html, text: body.text }

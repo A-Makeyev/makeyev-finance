@@ -6,9 +6,9 @@ import { confirmPriceAlert } from '@/server/shop/priceAlerts'
 /**
  * Confirmation link target.
  *
- * Redirects to the wishlist with a status the page can show. An invalid or
- * expired token lands on the same page with `notify=invalid`; the token itself
- * is never echoed back into the browser.
+ * Redirects to the cart where the buyer started the price alert, with a status
+ * the page can show. An invalid or expired token lands on the same page with
+ * `notify=invalid`; the token itself is never echoed back into the browser.
  */
 
 export const runtime = 'nodejs'
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   const locale = result?.locale ?? 'he'
   const status = result?.ok ? 'price_confirmed' : 'invalid'
   const url = new URL(
-    shopPath(locale, `/shop/wishlist?notify=${status}`),
+    shopPath(locale, `/shop/bag?notify=${status}`),
     request.nextUrl.origin,
   )
   return NextResponse.redirect(url, 303)

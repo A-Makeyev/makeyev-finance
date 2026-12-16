@@ -244,12 +244,16 @@ export async function searchPaidShopOrders(
  * fact about buyers rather than a manual flag. Refunds do not remove a sale
  * from this count; the shirt was still shipped.
  */
-export async function getShopSoldUnitsByProduct(): Promise<Record<string, number>> {
+export async function getShopSoldUnitsByProduct(since?: Date): Promise<Record<string, number>> {
   await ensureIndexes()
+  const match: Record<string, unknown> = { status: 'paid' }
+  if (since instanceof Date && Number.isFinite(since.getTime())) {
+    match.paidAt = { $gte: since }
+  }
   const rows = await (await getDb())
     .collection<ShopOrderDoc>(COLLECTION)
     .aggregate<{ _id: string; units: number }>([
-      { $match: { status: 'paid' } },
+      { $match: match },
       { $unwind: '$items' },
       {
         $group: {

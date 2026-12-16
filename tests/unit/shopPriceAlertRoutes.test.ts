@@ -4,16 +4,19 @@ import { NextRequest } from 'next/server'
 const rate = vi.hoisted(() => ({ consumeRateLimit: vi.fn() }))
 const contact = vi.hoisted(() => ({ clientIp: vi.fn() }))
 const mail = vi.hoisted(() => ({ canSendMail: vi.fn(), sendMail: vi.fn() }))
+const auth = vi.hoisted(() => ({ getServerSession: vi.fn() }))
 const storage = vi.hoisted(() => ({
   subscribeToPriceAlerts: vi.fn(),
   confirmPriceAlert: vi.fn(),
   unsubscribePriceAlerts: vi.fn(),
+  unsubscribePriceAlertsByEmail: vi.fn(),
 }))
 
 vi.mock('@/server/ratelimit', () => rate)
 vi.mock('@/server/contact/request', () => contact)
 vi.mock('@/server/mail/config', () => ({ canSendMail: mail.canSendMail }))
 vi.mock('@/server/mail/client', () => ({ sendMail: mail.sendMail }))
+vi.mock('@/server/auth/session', () => ({ getServerSession: auth.getServerSession }))
 vi.mock('@/server/shop/priceAlerts', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>
   return { ...actual, ...storage }
@@ -21,7 +24,10 @@ vi.mock('@/server/shop/priceAlerts', async (importOriginal) => {
 
 import { POST } from '@/app/api/shop/price-alerts/route'
 import { GET as confirm } from '@/app/api/shop/price-alerts/confirm/route'
-import { GET as unsubscribe } from '@/app/api/shop/price-alerts/unsubscribe/route'
+import {
+  GET as unsubscribe,
+  POST as unsubscribePost,
+} from '@/app/api/shop/price-alerts/unsubscribe/route'
 
 const validBody = {
   email: ' Watcher@Example.COM ',
@@ -59,8 +65,11 @@ beforeEach(() => {
   storage.subscribeToPriceAlerts.mockReset()
   storage.confirmPriceAlert.mockReset()
   storage.unsubscribePriceAlerts.mockReset()
+  storage.unsubscribePriceAlertsByEmail.mockReset()
+  auth.getServerSession.mockReset()
 
   rate.consumeRateLimit.mockResolvedValue(true)
+  auth.getServerSession.mockResolvedValue(null)
   contact.clientIp.mockReturnValue('203.0.113.9')
   mail.canSendMail.mockReturnValue(true)
   mail.sendMail.mockResolvedValue(undefined)
@@ -125,6 +134,20 @@ describe('POST /api/shop/price-alerts', () => {
     expect(message.text).toContain(
       'https://shop.test/api/shop/price-alerts/confirm?token=confirm-1',
     )
+    expect(await response.json()).toEqual({ ok: true, unsubscribeToken: 'unsub-1' })
+  })
+
+  it('does not send another confirmation mail to an already active subscriber', async () => {
+    storage.subscribeToPriceAlerts.mockResolvedValue({
+      confirmToken: 'confirm-1',
+      unsubscribeToken: 'unsub-1',
+      alreadyActive: true,
+    })
+
+    const response = await POST(request())
+
+    expect(response.status).toBe(202)
+    expect(mail.sendMail).not.toHaveBeenCalled()
   })
 
   it('reports a provider failure without dropping the pending row', async () => {
@@ -142,7 +165,7 @@ describe('price alert links', () => {
 
     expect(response.status).toBe(303)
     expect(response.headers.get('location')).toBe(
-      'https://shop.test/en/shop/wishlist?notify=price_confirmed',
+      'https://shop.test/en/shop/bag?notify=price_confirmed',
     )
   })
 
@@ -152,7 +175,7 @@ describe('price alert links', () => {
     const response = await confirm(link('confirm', 'bad'))
 
     expect(response.headers.get('location')).toBe(
-      'https://shop.test/shop/wishlist?notify=invalid',
+      'https://shop.test/shop/bag?notify=invalid',
     )
   })
 
@@ -162,8 +185,52 @@ describe('price alert links', () => {
     const response = await unsubscribe(link('unsubscribe', 'unsub-1'))
 
     expect(response.headers.get('location')).toBe(
-      'https://shop.test/shop/wishlist?notify=price_unsubscribed',
+      'https://shop.test/shop/bag?notify=price_unsubscribed',
     )
     expect(storage.unsubscribePriceAlerts).toHaveBeenCalledWith('unsub-1')
+  })
+
+  it('unsubscribes from the cart button with the saved token', async () => {
+    storage.unsubscribePriceAlerts.mockResolvedValue('he')
+
+    const response = await unsubscribePost(
+      new Request('https://shop.test/api/shop/price-alerts/unsubscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ token: 'unsub-1' }),
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(storage.unsubscribePriceAlerts).toHaveBeenCalledWith('unsub-1')
+    expect(storage.unsubscribePriceAlertsByEmail).not.toHaveBeenCalled()
+  })
+
+  it('unsubscribes a signed-in buyer by their own session email', async () => {
+    auth.getServerSession.mockResolvedValue({ user: { email: 'buyer@example.com' } })
+    storage.unsubscribePriceAlertsByEmail.mockResolvedValue('en')
+
+    const response = await unsubscribePost(
+      new Request('https://shop.test/api/shop/price-alerts/unsubscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(storage.unsubscribePriceAlertsByEmail).toHaveBeenCalledWith('buyer@example.com')
+  })
+
+  it('refuses a browser unsubscribe without a token or session', async () => {
+    const response = await unsubscribePost(
+      new Request('https://shop.test/api/shop/price-alerts/unsubscribe', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      }),
+    )
+    expect(response.status).toBe(401)
+    expect(storage.unsubscribePriceAlertsByEmail).not.toHaveBeenCalled()
   })
 })

@@ -49,7 +49,7 @@ function Message({ state }: { state: AddressActionState }) {
 }
 
 function AddressFields({ address }: { address?: SavedAddressView }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className={`${LABEL_CLASS} sm:col-span-2`}>
@@ -78,6 +78,7 @@ function AddressFields({ address }: { address?: SavedAddressView }) {
         <input
           name="phone"
           type="tel"
+          dir={i18n.dir()}
           required
           maxLength={24}
           autoComplete="tel"
@@ -133,7 +134,6 @@ function AddressFields({ address }: { address?: SavedAddressView }) {
         <input type="checkbox" name="isDefault" defaultChecked={address?.isDefault ?? false} />
         {t('shop.addresses.makeDefault')}
       </label>
-      <p className="text-xs text-ink-muted sm:col-span-2">{t('shop.addresses.countryHint')}</p>
     </div>
   )
 }

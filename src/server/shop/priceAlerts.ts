@@ -52,6 +52,8 @@ export interface PriceSubscriptionInput {
 export interface PriceSubscription {
   confirmToken: string
   unsubscribeToken: string
+  /** True when this address is already confirmed (or being notified), so no new mail is needed. */
+  alreadyActive?: boolean
 }
 
 export interface PriceSubscriberCounts {
@@ -105,6 +107,13 @@ export async function subscribeToPriceAlerts(
   if (!email) throw new Error('[shop] invalid price alert email')
 
   const existing = await collection.findOne({ email })
+  if (existing && (existing.status === 'active' || existing.status === 'notifying')) {
+    return {
+      confirmToken: existing.confirmToken,
+      unsubscribeToken: existing.unsubscribeToken,
+      alreadyActive: true,
+    }
+  }
   const confirmToken = randomUUID()
   const unsubscribeToken = existing?.unsubscribeToken ?? randomUUID()
   const at = new Date(now)
@@ -185,6 +194,34 @@ export async function unsubscribePriceAlerts(
   const db = await getDb()
   const collection = db.collection<PriceSubscriberDoc>(COLLECTION)
   const doc = await collection.findOne({ unsubscribeToken: token })
+  if (!doc) return null
+  if (doc.status !== 'unsubscribed') {
+    await collection.updateOne(
+      { _id: doc._id, status: { $ne: 'unsubscribed' } },
+      {
+        $set: {
+          status: 'unsubscribed',
+          unsubscribedAt: new Date(now),
+          updatedAt: new Date(now),
+          notifyingAt: null,
+        },
+      },
+    )
+  }
+  return doc.locale
+}
+
+/** Unsubscribes the signed-in buyer's own address. */
+export async function unsubscribePriceAlertsByEmail(
+  emailInput: string,
+  now: number = Date.now(),
+): Promise<'he' | 'en' | null> {
+  const email = normalizeStockEmail(emailInput)
+  if (!email) return null
+  await ensureIndexes()
+  const db = await getDb()
+  const collection = db.collection<PriceSubscriberDoc>(COLLECTION)
+  const doc = await collection.findOne({ email })
   if (!doc) return null
   if (doc.status !== 'unsubscribed') {
     await collection.updateOne(
@@ -321,6 +358,21 @@ export async function releasePriceAlertClaim(
     { _id: id, status: 'notifying' },
     { $set: { status: 'active', updatedAt: new Date(now), notifyingAt: null } },
   )
+}
+
+/** Current subscription state for an address, or null when it has never subscribed. */
+export async function getPriceSubscriberStatus(
+  emailInput: string,
+): Promise<Exclude<PriceSubscriberStatus, 'notifying'> | null> {
+  const email = normalizeStockEmail(emailInput)
+  if (!email) return null
+  await ensureIndexes()
+  const db = await getDb()
+  const doc = await db
+    .collection<PriceSubscriberDoc>(COLLECTION)
+    .findOne({ email }, { projection: { status: 1 } })
+  if (!doc) return null
+  return doc.status === 'notifying' ? 'active' : doc.status
 }
 
 /** Subscriber totals for the admin console. A missing database reads as zero. */

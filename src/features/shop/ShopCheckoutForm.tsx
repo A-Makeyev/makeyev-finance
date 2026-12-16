@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { useTranslation } from 'react-i18next'
+import { saveAddressAction } from '@/server/shop/addressActions'
 import { setCheckoutField,
   useShopState,
   type CheckoutDraft,
@@ -60,15 +61,20 @@ function Field({
 export function ShopCheckoutForm({
   defaultEmail,
   savedAddresses,
+  canSaveAddress = false,
   disabled,
   error,
 }: {
   defaultEmail: string | null
   savedAddresses?: SavedAddressView[]
+  /** Signed-in buyers can store this delivery address for next time. */
+  canSaveAddress?: boolean
   disabled: boolean
   error: string | null
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [savingAddress, startSavingAddress] = useTransition()
+  const [saveAddressMessage, setSaveAddressMessage] = useState<'saved' | 'error' | null>(null)
   const state = useShopState()
   const draft = state.checkout
   /** The account email that was offered once, so deleting it does not refill. */
@@ -106,6 +112,22 @@ export function ShopCheckoutForm({
   // opens only when the buyer asks for another address or already has a
   // custom draft that does not match any saved one.
   const [showManual, setShowManual] = useState(() => !hasSaved || (!draftEmpty && !draftMatchesSaved))
+
+  function saveCurrentAddress() {
+    if (!canSaveAddress || savingAddress) return
+    const formData = new FormData()
+    formData.set('label', draft.street.trim() || draft.city.trim())
+    formData.set('fullName', draft.fullName)
+    formData.set('phone', draft.phone)
+    formData.set('street', draft.street)
+    formData.set('apartment', draft.apartment)
+    formData.set('city', draft.city)
+    formData.set('postalCode', draft.postalCode)
+    startSavingAddress(async () => {
+      const result = await saveAddressAction({ ok: false, message: '' }, formData)
+      setSaveAddressMessage(result.ok ? 'saved' : 'error')
+    })
+  }
 
   function applySavedAddress(address: SavedAddressView) {
     setCheckoutField('fullName', address.fullName)
@@ -227,6 +249,7 @@ export function ShopCheckoutForm({
           type="tel"
           inputMode="tel"
           autoComplete="tel"
+          dir={i18n.dir()}
         />
         <Field
           name="postalCode"
@@ -258,8 +281,33 @@ export function ShopCheckoutForm({
         />
       </div>
       )}
-      {(showManual || !hasSaved) && (
-        <p className="mt-2.5 text-sm text-ink-muted">{t('shop.checkoutForm.country')}</p>
+      {(showManual || !hasSaved) && canSaveAddress && !draftMatchesSaved && (
+        <div className="mt-3 rounded-xl border border-line-soft bg-surface-soft/60 px-3 py-2.5">
+          <p className="text-sm text-ink">{t('shop.checkoutForm.saveAddressLabel')}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setSaveAddressMessage(null)
+              saveCurrentAddress()
+            }}
+            disabled={savingAddress || !draft.fullName.trim() || !draft.phone.trim() || !draft.street.trim() || !draft.city.trim() || !draft.postalCode.trim()}
+            className="mt-2 inline-flex w-full items-center justify-center rounded-lg border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+            data-testid="shop-checkout-save-address"
+          >
+            {savingAddress ? t('shop.checkoutForm.savingAddress') : t('shop.checkoutForm.saveAddress')}
+          </button>
+          {saveAddressMessage && (
+            <p
+              role="status"
+              className={`mt-1.5 text-xs ${saveAddressMessage === 'saved' ? 'text-ink-muted' : 'text-danger'}`}
+              data-testid="shop-checkout-save-address-message"
+            >
+              {saveAddressMessage === 'saved'
+                ? t('shop.checkoutForm.addressSaved')
+                : t('shop.checkoutForm.addressSaveError')}
+            </p>
+          )}
+        </div>
       )}
       {error && (
         <p className="mt-2 text-sm text-danger" role="alert" data-testid="shop-checkout-error">

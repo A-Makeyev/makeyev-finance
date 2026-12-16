@@ -257,7 +257,14 @@ export interface ShopDesign {
   percentOff?: number | null
   /** Published buyer rating aggregate, attached by the server catalogue. */
   rating?: ShopRatingSummary
+  /** Paid units sold all time, attached by the server catalogue. */
+  salesCount?: number
+  /** Paid units sold in the last RECENT_SALES_DAYS days. */
+  recentSalesCount?: number
 }
+
+/** How recent a sale must be to count as recent demand in the shop. */
+export const RECENT_SALES_DAYS = 30
 
 const gallery = (slug: string): ShopGallery => [
   `/merch/shirt-collection/${slug}-back.png`,
