@@ -35,11 +35,20 @@ npm run dev               # Next dev on http://localhost:3000
 Without `FINNHUB_API_KEY` the `/api/market/quotes` endpoint degrades to 503 and
 the Markets strip hides itself; everything else works.
 
+`npm run dev` first tries `MONGODB_URI` once: if it answers, Next runs against
+it and no local database is started. If it does not answer, the local MongoDB on
+127.0.0.1:27017 is started and Next uses it for that session, so sign-in keeps
+working when the deployed cluster cannot be reached. Run `npm run seed` once for
+the sample accounts; `npm run dev:app` skips the database step when you manage it
+yourself.
+
 ## Scripts
 
 | Script               | Purpose                                                        |
 | -------------------- | -------------------------------------------------------------- |
-| `npm run dev`        | Next dev server on :3000                                       |
+| `npm run dev`        | Local MongoDB if needed + Next dev server on :3000             |
+| `npm run dev:app`    | Only the Next dev server (bring your own database)             |
+| `npm run dev:db`     | Only the local MongoDB on 127.0.0.1:27017 (foreground)         |
 | `npm run build`      | Production build (includes typecheck)                          |
 | `npm run start`      | Serve the production build                                     |
 | `npm run typecheck`  | `tsc --noEmit` for the app and the e2e sources                 |

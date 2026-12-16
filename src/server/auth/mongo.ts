@@ -56,6 +56,10 @@ async function connectOnce(uri: string): Promise<MongoClient> {
  * development ever passes more than one (see `parseMongoUris`); the last error
  * is rethrown so an unreachable database still surfaces as the Mongo error it
  * is. `connect` is injectable for tests.
+ *
+ * Every outcome is logged once, with an icon, because the dev terminal is where
+ * "which database am I actually on" has to be answerable at a glance: the
+ * deployed and local databases hold different users.
  */
 export async function connectFirstAvailable(
   uris: string[],
@@ -69,7 +73,9 @@ export async function connectFirstAvailable(
       if (index > 0) {
         // Which database a dev session landed in is worth stating out loud:
         // the two hold different users.
-        console.warn(`[auth] using the fallback Mongo target ${mongoTargetLabel(uri)}`)
+        console.warn(`⚠️ [auth] Mongo connected to the fallback ${mongoTargetLabel(uri)}`)
+      } else {
+        console.log(`✅ [auth] Mongo connected to ${mongoTargetLabel(uri)}`)
       }
       return client
     } catch (error) {
@@ -77,11 +83,15 @@ export async function connectFirstAvailable(
       const next = uris[index + 1]
       if (next !== undefined) {
         console.warn(
-          `[auth] Mongo target ${mongoTargetLabel(uri)} is unreachable, trying ${mongoTargetLabel(next)}`,
+          `⚠️ [auth] Mongo target ${mongoTargetLabel(uri)} unreachable, trying ${mongoTargetLabel(next)}`,
         )
       }
     }
   }
+
+  console.error(
+    `❌ [auth] Mongo: no target answered (${uris.map(mongoTargetLabel).join(', ')})`,
+  )
 
   throw lastError instanceof Error
     ? lastError
@@ -92,7 +102,7 @@ function createClientPromise(): Promise<MongoClient> {
   const uris = getMongoUris()
   if (uris.length === 0) {
     throw new Error(
-      '[auth] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
+      '❌ [auth] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
     )
   }
   return connectFirstAvailable(uris)

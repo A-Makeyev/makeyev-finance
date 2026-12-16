@@ -58,11 +58,14 @@ describe('parseMongoUris', () => {
 
 describe('connectFirstAvailable', () => {
   it('returns the first target that answers', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const connect = vi.fn(async (uri: string) => client(uri))
     const result = await connectFirstAvailable([DEPLOYED, LOCAL], connect)
     expect(connect).toHaveBeenCalledTimes(1)
     expect(connect).toHaveBeenCalledWith(DEPLOYED)
     expect(result).toEqual(client(DEPLOYED))
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log.mock.calls[0][0]).toContain(`connected to ${new URL(DEPLOYED).host}`)
   })
 
   it('falls back to the next target and says which one it used', async () => {
@@ -77,11 +80,13 @@ describe('connectFirstAvailable', () => {
     expect(connect.mock.calls.map(([uri]) => uri)).toEqual([DEPLOYED, LOCAL])
     expect(result).toEqual(client(LOCAL))
     expect(warn).toHaveBeenCalledTimes(2)
-    expect(warn.mock.calls[1][0]).toContain(`using the fallback Mongo target ${new URL(LOCAL).host}`)
+    expect(warn.mock.calls[0][0]).toContain(`unreachable, trying ${new URL(LOCAL).host}`)
+    expect(warn.mock.calls[1][0]).toContain(`connected to the fallback ${new URL(LOCAL).host}`)
   })
 
   it('rethrows the last error when every target is unreachable', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const connect = vi.fn(async (uri: string) => {
       throw new Error(`unreachable: ${uri}`)
     })
@@ -90,10 +95,16 @@ describe('connectFirstAvailable', () => {
       `unreachable: ${LOCAL}`,
     )
     expect(connect).toHaveBeenCalledTimes(2)
+    // One line naming every target that was tried, so a 500 in the browser is
+    // explained in the terminal.
+    expect(error.mock.calls[0][0]).toContain('no target answered')
+    expect(error.mock.calls[0][0]).toContain(new URL(DEPLOYED).host)
+    expect(error.mock.calls[0][0]).toContain(new URL(LOCAL).host)
   })
 
-  it('keeps the plain error and the quiet log when there is a single target', async () => {
+  it('reports a single target that fails without a fallback warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
 
     await expect(
       connectFirstAvailable([DEPLOYED], async () => {
@@ -101,6 +112,8 @@ describe('connectFirstAvailable', () => {
       }),
     ).rejects.toThrow('connect ECONNREFUSED')
     expect(warn).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(error.mock.calls[0][0]).toContain(new URL(DEPLOYED).host)
   })
 })
 

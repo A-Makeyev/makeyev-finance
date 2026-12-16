@@ -59,6 +59,22 @@ export function duplicateEmails(users) {
   }))
 }
 
+/**
+ * Host and database only: a Mongo URI can carry a username and password, and
+ * those must never be printed.
+ *
+ * @param {string} uri
+ * @returns {string}
+ */
+function targetLabel(uri) {
+  try {
+    const url = new URL(uri)
+    return `${url.host}${url.pathname}`
+  } catch {
+    return 'the configured Mongo URI'
+  }
+}
+
 function parseArgs(argv) {
   return {
     repair: argv.includes('--repair'),
@@ -82,8 +98,23 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     return 1
   }
 
-  const client = new MongoClient(uri)
-  await client.connect()
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
+  try {
+    await client.connect()
+  } catch (error) {
+    await client.close().catch(() => {})
+    // A raw driver stack here buries the one thing worth knowing: nothing is
+    // listening. That is also the answer to most "why can't I sign in" reports.
+    console.error(
+      `[auth-doctor] cannot reach the database at ${targetLabel(uri)}: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    )
+    console.error(
+      '[auth-doctor] start the local database with `npm run dev` (it starts it for you) or `npm run dev:db`, then run `npm run seed` for the sample accounts',
+    )
+    return 1
+  }
   try {
     const db = client.db()
     const users = await db

@@ -16,7 +16,8 @@
  * never expose this port beyond localhost.
  *
  * Usage:
- *   npm run dev:db              # in its own terminal, then npm run dev
+ *   npm run dev                 # starts this automatically when needed
+ *   npm run dev:db              # or in its own terminal, then npm run dev:app
  *   DEV_MONGO_PORT=27018 npm run dev:db
  *
  * Pair it with `npm run seed` for the sample accounts:
@@ -40,7 +41,7 @@ const mongod = await MongoMemoryServer.create({
   instance: { port, dbName, dbPath },
 })
 
-console.log(`[dev-mongo] mongod ready at ${mongod.getUri(dbName)}`)
+console.log(`✅ [dev-mongo] mongod ready at ${mongod.getUri(dbName)}`)
 console.log(`[dev-mongo] data directory: ${dbPath}`)
 console.log(
   '[dev-mongo] set MONGODB_URI (or MONGODB_URI_LOCAL) to that URI in .env, then run `npm run seed`',
@@ -58,3 +59,10 @@ async function shutdown(signal) {
 
 process.on('SIGINT', () => void shutdown('SIGINT'))
 process.on('SIGTERM', () => void shutdown('SIGTERM'))
+
+// `npm run dev` (scripts/dev.mjs) runs this script as a child and asks it to
+// stop over IPC rather than sending a signal: on Windows a signal terminates
+// this process before mongod can be stopped cleanly, leaving it behind.
+process.on('message', (message) => {
+  if (message === 'stop') void shutdown('stop request')
+})
