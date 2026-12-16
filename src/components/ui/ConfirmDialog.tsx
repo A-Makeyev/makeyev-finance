@@ -90,6 +90,7 @@ export function ConfirmForm({
   className,
   buttonClassName,
   buttonContent,
+  buttonAriaLabel,
   buttonTestId,
   dialogTestId,
 }: {
@@ -102,6 +103,8 @@ export function ConfirmForm({
   className?: string
   buttonClassName?: string
   buttonContent: ReactNode
+  /** Accessible name for an icon-only trigger; also shown as its tooltip. */
+  buttonAriaLabel?: string
   buttonTestId?: string
   dialogTestId?: string
 }) {
@@ -128,7 +131,13 @@ export function ConfirmForm({
     <>
       <form ref={formRef} action={action} onSubmit={handleSubmit} className={className}>
         {children}
-        <button type="submit" className={buttonClassName} data-testid={buttonTestId}>
+        <button
+          type="submit"
+          className={buttonClassName}
+          aria-label={buttonAriaLabel}
+          title={buttonAriaLabel}
+          data-testid={buttonTestId}
+        >
           {buttonContent}
         </button>
       </form>

@@ -65,10 +65,11 @@ export function AdminShell({
     // field, label and button row inside follows Hebrew RTL or English LTR
     // even before the document-level switch finishes hydrating.
     <div className="admin-scope below-chrome min-h-screen bg-surface-page" dir={i18n.dir()}>
-        {/* Docked to the page edge: a column of icons that opens to the full
-            names. max-lg:hidden keeps the chip row on phones, where a fixed
-            strip would sit on top of the content. */}
-        <aside className="admin-dock max-lg:hidden" data-open={open ? 'true' : 'false'}>
+        {/* Docked to the page edge: a column of icons that opens to the full
+            names. max-xl:hidden keeps the chip row below 1280px, where the
+            side rail would leave too little room for the page to sit
+            centred. */}
+        <aside className="admin-dock max-xl:hidden" data-open={open ? 'true' : 'false'}>
           <div className="admin-dock-head">
             {open && (
               <p className="admin-dock-title">{t('shop.admin.profileLink')}</p>
@@ -110,13 +111,15 @@ export function AdminShell({
           </nav>
         </aside>
 
-      {/* The inline-start room matches the OPEN rail, always, not only while
-          it is open: folding the rail then cannot shift the page under it,
-          which is what used to move every element when the nav opened. The
-          closed rail simply sits inside that margin. */}
-      <div className="pb-20 pt-8 lg:ps-64 lg:pe-64">
-        <div className="mx-auto w-full max-w-[1320px] px-4">
-          <nav className="admin-mobile-nav lg:hidden" aria-label={t('shop.admin.nav.label')}>
+      {/* The inline-start room matches the OPEN rail, always, not only while
+          it is open: folding the rail then cannot shift the page under it,
+          which is what used to move every element when the nav opened. The
+          same room on the end side keeps the page itself centred in the
+          viewport; below xl the rail becomes the top chip row, so the page
+          is centred there too. */}
+      <div className="pb-20 pt-8 xl:ps-64 xl:pe-64">
+        <div className="mx-auto w-full max-w-[1320px] px-4">
+          <nav className="admin-mobile-nav xl:hidden" aria-label={t('shop.admin.nav.label')}>
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon
               const isActive = item.key === active
@@ -178,15 +181,17 @@ export function AdminStatGrid({
     )
   }
 
-  return (
-    <dl
-      className={`grid grid-cols-2 gap-3 ${
-        stats.length > 5
-          ? 'xl:grid-cols-6'
-          : stats.length > 4
-            ? 'xl:grid-cols-5'
-            : 'xl:grid-cols-4'
-      }`}
+  // Six-stat rows wrap to two rows of three well before the card gets tight:
+  // six across only once the desktop rail is present and the row has room.
+  return (
+    <dl
+      className={`grid grid-cols-2 gap-3 ${
+        stats.length > 5
+          ? 'sm:grid-cols-3 min-[1700px]:grid-cols-6'
+          : stats.length > 4
+            ? 'xl:grid-cols-5'
+            : 'xl:grid-cols-4'
+      }`}
     >
       {stats.map((stat) => (
         <div

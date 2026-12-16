@@ -1910,7 +1910,7 @@ export const he = {
         stats: {
           activeProducts: 'מוצרים פעילים',
           archivedProducts: 'מוצרים בארכיון',
-          trashedProducts: 'מוצרים בסל המחיקה',
+          trashedProducts: 'מוצרים שנמחקו',
           publishedReviews: 'ביקורות מפורסמות',
           hiddenReviews: 'ביקורות מוסתרות',
           deletedReviews: 'ביקורות בסל המחיקה',
