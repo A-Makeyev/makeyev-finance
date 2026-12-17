@@ -2,6 +2,7 @@ export type RememberedPriceAlertStatus = 'pending' | 'active'
 
 const STORAGE_KEY = 'shop_price_alert_status'
 const TOKEN_KEY = 'shop_price_alert_unsubscribe_token'
+const PROMPT_KEY = 'shop_price_alert_prompt_shown'
 
 /** Subscription state this browser saw for price alerts, if any. */
 export function readPriceAlertStatus(): RememberedPriceAlertStatus | null {
@@ -51,5 +52,22 @@ export function forgetPriceAlertUnsubscribeToken(): void {
     window.localStorage.removeItem(TOKEN_KEY)
   } catch {
     // Nothing to clear if storage is unavailable.
+  }
+}
+
+/** True once this browser has seen the wishlist price-alert prompt. */
+export function hasSeenPriceAlertPrompt(): boolean {
+  try {
+    return window.localStorage.getItem(PROMPT_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function rememberPriceAlertPromptShown(): void {
+  try {
+    window.localStorage.setItem(PROMPT_KEY, '1')
+  } catch {
+    // Private mode or full storage: the prompt still opens on this visit.
   }
 }

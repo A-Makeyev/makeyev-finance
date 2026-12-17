@@ -1616,7 +1616,7 @@ export function RefinancePage({
                 <button
                   type="button"
                   data-testid="refinance-add-track"
-                  className="mt-2 inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink lg:mt-0"
+                  className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
                   onClick={addTrack}
                 >
                   <FaPlus aria-hidden="true" />
@@ -1642,6 +1642,204 @@ export function RefinancePage({
                 <p className="mt-1 text-sm text-ink-muted">{t('refinance.proposedLead')}</p>
               </div>
             </div>
+            </div>
+
+                        <div
+              className="mt-4 rounded-xl border border-line-soft bg-surface-soft p-4"
+              data-testid="refinance-fee-draws-card"
+            >
+    <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="input-group">
+                    <span data-testid="refinance-fee-label">{t('refinance.feeLabel')}</span>
+                    <MoneyInput
+                      testId="refinance-fee"
+                      value={active.feeText}
+                      suffix="₪"
+                      onChange={(raw, caret) => {
+                        const result = formatAmountWithCaret(raw, caret)
+                        patchProposal(active.id, { feeText: result.text })
+                        return result
+                      }}
+                    />
+                  </label>
+                  {/* Same type size and top line as the fee label; only the radio
+                      row drops so its centre meets the money field's centre. */}
+                  <fieldset className="input-group min-w-0 self-start sm:ps-4">
+                    <legend data-testid="refinance-fee-mode-label">
+                      {t('refinance.feeModeLabel')}
+                    </legend>
+                    <div className="mt-2 flex flex-wrap gap-4 sm:mt-[19px]" data-testid="refinance-fee-mode-options">
+                      {(['cash', 'capitalized'] as const).map((mode) => (
+                        <label
+                          key={mode}
+                          className="inline-flex items-center gap-2 text-sm font-normal text-ink"
+                        >
+                          <input
+                            type="radio"
+                            name={`fee-mode-${active.id}`}
+                            value={mode}
+                            checked={active.feeMode === mode}
+                            onChange={() => patchProposal(active.id, { feeMode: mode })}
+                          />
+                          {t(mode === 'cash' ? 'refinance.feeCash' : 'refinance.feeCapitalized')}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                </div>
+    
+                <p className="mt-3 text-xs leading-relaxed text-ink-muted">{t('refinance.feeHint')}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                  {t('refinance.balloonHint')}
+                </p>
+                {activeProjection?.missing.includes('fee:invalid') && (
+                  <p role="alert" className="mt-2 text-xs text-danger">
+                    {t('refinance.feeInvalid')}
+                  </p>
+                )}
+                {globalProposedMissing.length > 0 && (
+                  <p className="mt-3 text-xs text-danger" role="status">
+                    {t('refinance.missingLine', {
+                      fields: globalProposedMissing.map(missingFieldLabel).join(', '),
+                    })}
+                  </p>
+                )}
+    
+                <div
+                  className="mt-6 rounded-xl border border-line-soft bg-surface-soft p-4"
+                  data-testid="refinance-draws"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-ink">
+                        {t('refinance.drawsHeading')}
+                      </h3>
+                      <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
+                        {t('refinance.drawsHint')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                      onClick={addDraw}
+                      disabled={active.tracks.length === 0}
+                      data-testid="refinance-add-draw"
+                    >
+                      <FaPlus aria-hidden="true" />
+                      {t('refinance.addDraw')}
+                    </button>
+                  </div>
+    
+                  {active.draws.length > 0 && (
+                    <div className="mt-4 space-y-3">
+                      {active.draws.map((draw, drawIndex) => {
+                        const rowIssues = drawIssuesByRow.get(draw.id) ?? []
+                        const trackIndex = active.tracks.findIndex(
+                          (track) => track.id === draw.trackId,
+                        )
+                        const track = active.tracks[trackIndex]
+                        const termMonths = drawTermMonths.get(draw.trackId)
+                        const approved = activeProjection?.proposedAllocations[trackIndex]
+                        const balloon = track ? parseNumericText(track.balloonText) : null
+                        const messages = rowIssues.map((issue) => {
+                          if (issue.code === 'invalid-month') {
+                            return t('refinance.drawErrorMonth', { max: termMonths ?? 0 })
+                          }
+                          if (issue.code === 'invalid-amount') {
+                            return t('refinance.drawErrorAmount')
+                          }
+                          if (issue.code === 'unknown-track') {
+                            return t('refinance.drawErrorTrack')
+                          }
+                          return t('refinance.drawErrorOverApproved', {
+                            approved: formatCurrency(approved ?? 0),
+                          })
+                        })
+                        if (balloon !== null && balloon > 0 && balloon < 100) {
+                          messages.push(t('refinance.drawErrorBalloon'))
+                        }
+    
+                        return (
+                        <div
+                          key={draw.id}
+                          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.6fr)_minmax(0,1fr)_auto]"
+                          data-testid={`refinance-draw-row-${drawIndex + 1}`}
+                        >
+                          <label className="input-group">
+                            {t('refinance.drawTrack')}
+                            <FlipSelect
+                              value={draw.trackId}
+                              onChange={(value) => patchDraw(draw.id, { trackId: value })}
+                              testId={`refinance-draw-track-${drawIndex + 1}`}
+                            >
+                              {active.tracks.map((option, optionIndex) => (
+                                <option key={option.id} value={option.id}>
+                                  {t('refinance.trackLabel', { index: optionIndex + 1 })}
+                                </option>
+                              ))}
+                            </FlipSelect>
+                          </label>
+                          <label className="input-group">
+                            {t('refinance.drawMonth')}
+                            <TextField
+                              testId={`refinance-draw-month-${drawIndex + 1}`}
+                              inputMode="numeric"
+                              value={draw.monthText}
+                              onChange={(value) => patchDraw(draw.id, { monthText: value })}
+                              suffix={t('refinance.drawMonthSuffix')}
+                            />
+                          </label>
+                          <label className="input-group">
+                            {t('refinance.drawAmount')}
+                            <MoneyInput
+                              testId={`refinance-draw-amount-${drawIndex + 1}`}
+                              value={draw.amountText}
+                              suffix="₪"
+                              onChange={(raw, caret) => {
+                                const result = formatAmountWithCaret(raw, caret)
+                                patchDraw(draw.id, { amountText: result.text })
+                                return result
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="inline-flex items-center justify-center gap-2 self-end rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink sm:col-span-2 lg:col-span-1"
+                            onClick={() => removeDraw(draw.id)}
+                            aria-label={t('refinance.removeDraw')}
+                            title={t('refinance.removeDraw')}
+                          >
+                            <FaRegTrashAlt aria-hidden="true" />
+                            <span className="lg:sr-only">{t('refinance.removeDraw')}</span>
+                          </button>
+                          {messages.length > 0 && (
+                            <p
+                              className="text-xs leading-relaxed text-danger sm:col-span-2 lg:col-span-4"
+                              data-testid={`refinance-draw-error-${drawIndex + 1}`}
+                              role="status"
+                            >
+                              {messages.join(' ')}
+                            </p>
+                          )}
+                        </div>
+                        )
+                      })}
+                    </div>
+                  )}
+    
+                  {drawCeiling !== null && drawCeiling > 0 && active.draws.length > 0 && (
+                    <p
+                      className="mt-3 text-xs leading-relaxed text-ink-muted"
+                      data-testid="refinance-draw-totals"
+                    >
+                      {t('refinance.drawTotals', {
+                        approved: formatCurrency(drawCeiling),
+                        drawn: formatCurrency(drawnTotal),
+                        remaining: formatCurrency(Math.max(0, drawCeiling - drawnTotal)),
+                      })}
+                    </p>
+                  )}
+                </div>
             </div>
 
             <div className="refinance-track-list mt-4 flex flex-col gap-4">
@@ -1794,7 +1992,7 @@ export function RefinancePage({
               {active.tracks.length < MAX_TRACKS && (
                 <button
                   type="button"
-                  className="mt-2 inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink lg:mt-0"
+                  className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
                   onClick={() =>
                     patchProposal(active.id, { tracks: addProposedTrack(active.tracks) })
                   }
@@ -1808,204 +2006,6 @@ export function RefinancePage({
 
             </section>
         </div>
-
-        <section
-          className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5"
-          data-testid="refinance-fee-draws-card"
-        >
-<div className="grid gap-3 sm:grid-cols-2">
-              <label className="input-group">
-                <span data-testid="refinance-fee-label">{t('refinance.feeLabel')}</span>
-                <MoneyInput
-                  testId="refinance-fee"
-                  value={active.feeText}
-                  suffix="₪"
-                  onChange={(raw, caret) => {
-                    const result = formatAmountWithCaret(raw, caret)
-                    patchProposal(active.id, { feeText: result.text })
-                    return result
-                  }}
-                />
-              </label>
-              {/* Same type size and top line as the fee label; only the radio
-                  row drops so its centre meets the money field's centre. */}
-              <fieldset className="input-group min-w-0 self-start sm:ps-4">
-                <legend data-testid="refinance-fee-mode-label">
-                  {t('refinance.feeModeLabel')}
-                </legend>
-                <div className="mt-2 flex flex-wrap gap-4 sm:mt-[19px]" data-testid="refinance-fee-mode-options">
-                  {(['cash', 'capitalized'] as const).map((mode) => (
-                    <label
-                      key={mode}
-                      className="inline-flex items-center gap-2 text-sm font-normal text-ink"
-                    >
-                      <input
-                        type="radio"
-                        name={`fee-mode-${active.id}`}
-                        value={mode}
-                        checked={active.feeMode === mode}
-                        onChange={() => patchProposal(active.id, { feeMode: mode })}
-                      />
-                      {t(mode === 'cash' ? 'refinance.feeCash' : 'refinance.feeCapitalized')}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
-
-            <p className="mt-3 text-xs leading-relaxed text-ink-muted">{t('refinance.feeHint')}</p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              {t('refinance.balloonHint')}
-            </p>
-            {activeProjection?.missing.includes('fee:invalid') && (
-              <p role="alert" className="mt-2 text-xs text-danger">
-                {t('refinance.feeInvalid')}
-              </p>
-            )}
-            {globalProposedMissing.length > 0 && (
-              <p className="mt-3 text-xs text-danger" role="status">
-                {t('refinance.missingLine', {
-                  fields: globalProposedMissing.map(missingFieldLabel).join(', '),
-                })}
-              </p>
-            )}
-
-            <div
-              className="mt-6 rounded-xl border border-line-soft bg-surface-soft p-4"
-              data-testid="refinance-draws"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="text-sm font-semibold text-ink">
-                    {t('refinance.drawsHeading')}
-                  </h3>
-                  <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-                    {t('refinance.drawsHint')}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
-                  onClick={addDraw}
-                  disabled={active.tracks.length === 0}
-                  data-testid="refinance-add-draw"
-                >
-                  <FaPlus aria-hidden="true" />
-                  {t('refinance.addDraw')}
-                </button>
-              </div>
-
-              {active.draws.length > 0 && (
-                <div className="mt-4 space-y-3">
-                  {active.draws.map((draw, drawIndex) => {
-                    const rowIssues = drawIssuesByRow.get(draw.id) ?? []
-                    const trackIndex = active.tracks.findIndex(
-                      (track) => track.id === draw.trackId,
-                    )
-                    const track = active.tracks[trackIndex]
-                    const termMonths = drawTermMonths.get(draw.trackId)
-                    const approved = activeProjection?.proposedAllocations[trackIndex]
-                    const balloon = track ? parseNumericText(track.balloonText) : null
-                    const messages = rowIssues.map((issue) => {
-                      if (issue.code === 'invalid-month') {
-                        return t('refinance.drawErrorMonth', { max: termMonths ?? 0 })
-                      }
-                      if (issue.code === 'invalid-amount') {
-                        return t('refinance.drawErrorAmount')
-                      }
-                      if (issue.code === 'unknown-track') {
-                        return t('refinance.drawErrorTrack')
-                      }
-                      return t('refinance.drawErrorOverApproved', {
-                        approved: formatCurrency(approved ?? 0),
-                      })
-                    })
-                    if (balloon !== null && balloon > 0 && balloon < 100) {
-                      messages.push(t('refinance.drawErrorBalloon'))
-                    }
-
-                    return (
-                    <div
-                      key={draw.id}
-                      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.6fr)_minmax(0,1fr)_auto]"
-                      data-testid={`refinance-draw-row-${drawIndex + 1}`}
-                    >
-                      <label className="input-group">
-                        {t('refinance.drawTrack')}
-                        <FlipSelect
-                          value={draw.trackId}
-                          onChange={(value) => patchDraw(draw.id, { trackId: value })}
-                          testId={`refinance-draw-track-${drawIndex + 1}`}
-                        >
-                          {active.tracks.map((option, optionIndex) => (
-                            <option key={option.id} value={option.id}>
-                              {t('refinance.trackLabel', { index: optionIndex + 1 })}
-                            </option>
-                          ))}
-                        </FlipSelect>
-                      </label>
-                      <label className="input-group">
-                        {t('refinance.drawMonth')}
-                        <TextField
-                          testId={`refinance-draw-month-${drawIndex + 1}`}
-                          inputMode="numeric"
-                          value={draw.monthText}
-                          onChange={(value) => patchDraw(draw.id, { monthText: value })}
-                          suffix={t('refinance.drawMonthSuffix')}
-                        />
-                      </label>
-                      <label className="input-group">
-                        {t('refinance.drawAmount')}
-                        <MoneyInput
-                          testId={`refinance-draw-amount-${drawIndex + 1}`}
-                          value={draw.amountText}
-                          suffix="₪"
-                          onChange={(raw, caret) => {
-                            const result = formatAmountWithCaret(raw, caret)
-                            patchDraw(draw.id, { amountText: result.text })
-                            return result
-                          }}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="inline-flex items-center justify-center gap-2 self-end rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink sm:col-span-2 lg:col-span-1"
-                        onClick={() => removeDraw(draw.id)}
-                        aria-label={t('refinance.removeDraw')}
-                        title={t('refinance.removeDraw')}
-                      >
-                        <FaRegTrashAlt aria-hidden="true" />
-                        <span className="lg:sr-only">{t('refinance.removeDraw')}</span>
-                      </button>
-                      {messages.length > 0 && (
-                        <p
-                          className="text-xs leading-relaxed text-danger sm:col-span-2 lg:col-span-4"
-                          data-testid={`refinance-draw-error-${drawIndex + 1}`}
-                          role="status"
-                        >
-                          {messages.join(' ')}
-                        </p>
-                      )}
-                    </div>
-                    )
-                  })}
-                </div>
-              )}
-
-              {drawCeiling !== null && drawCeiling > 0 && active.draws.length > 0 && (
-                <p
-                  className="mt-3 text-xs leading-relaxed text-ink-muted"
-                  data-testid="refinance-draw-totals"
-                >
-                  {t('refinance.drawTotals', {
-                    approved: formatCurrency(drawCeiling),
-                    drawn: formatCurrency(drawnTotal),
-                    remaining: formatCurrency(Math.max(0, drawCeiling - drawnTotal)),
-                  })}
-                </p>
-              )}
-            </div>
-        </section>
 
         {showResults && existing ? (
           <section className="mt-6" data-testid="refinance-results">

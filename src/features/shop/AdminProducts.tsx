@@ -1,7 +1,15 @@
 'use client'
 
 import { useActionState, useCallback, useEffect, useRef, useState } from 'react'
-import { FaArchive, FaCalendarAlt, FaSpinner, FaTrash, FaUndo } from 'react-icons/fa'
+import {
+  FaArchive,
+  FaCalendarAlt,
+  FaChevronLeft,
+  FaChevronRight,
+  FaSpinner,
+  FaTrash,
+  FaUndo,
+} from 'react-icons/fa'
 import { FiChevronDown } from 'react-icons/fi'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
@@ -123,7 +131,9 @@ function ProductFields({
   const themeLabel = useThemeLabel()
   const [removedPhotos, setRemovedPhotos] = useState<string[]>([])
   const [pendingPhoto, setPendingPhoto] = useState<string | null>(null)
-  const [viewPhoto, setViewPhoto] = useState<string | null>(null)
+  const [viewerIndex, setViewerIndex] = useState<number | null>(null)
+  const [viewerPhotos, setViewerPhotos] = useState<string[]>([])
+  const [newPhotoPreviews, setNewPhotoPreviews] = useState<string[]>([])
   const [colour, setColour] = useState<ShopColour>(product?.colour ?? 'black')
   const [colourHex, setColourHex] = useState(
     product?.colourHex ?? SHOP_COLOUR_SWATCH[product?.colour ?? 'black'],
@@ -132,6 +142,47 @@ function ProductFields({
   const themeChoices = themeOptions.includes(selectedTheme)
     ? themeOptions
     : [selectedTheme, ...themeOptions]
+
+  const rtl = i18n.dir() === 'rtl'
+  const NextIcon = rtl ? FaChevronLeft : FaChevronRight
+  const PreviousIcon = rtl ? FaChevronRight : FaChevronLeft
+  const visiblePhotos = (product?.gallery ?? []).filter(
+    (photo) => !removedPhotos.includes(photo),
+  )
+
+  function openViewer(photos: string[], index: number) {
+    if (photos.length === 0 || index < 0) return
+    setViewerPhotos(photos)
+    setViewerIndex(index)
+  }
+
+  function closeViewer() {
+    setViewerIndex(null)
+  }
+
+  function nextViewer() {
+    setViewerIndex((current) =>
+      current === null ? current : (current + 1) % viewerPhotos.length,
+    )
+  }
+
+  function previousViewer() {
+    setViewerIndex((current) =>
+      current === null
+        ? current
+        : (current - 1 + viewerPhotos.length) % viewerPhotos.length,
+    )
+  }
+
+  function handleNewPhotoFiles(files: FileList | null) {
+    const nextUrls = files
+      ? Array.from(files).map((file) => URL.createObjectURL(file))
+      : []
+    setNewPhotoPreviews((previous) => {
+      previous.forEach((url) => URL.revokeObjectURL(url))
+      return nextUrls
+    })
+  }
 
   function confirmRemovePhoto() {
     if (!pendingPhoto) return
@@ -422,8 +473,8 @@ function ProductFields({
                   <div className="admin-photo-tile relative aspect-square overflow-hidden rounded-lg">
                     <button
                       type="button"
-                      onClick={() => setViewPhoto(photo)}
-                      className="relative block h-full w-full"
+                      onClick={() => openViewer(visiblePhotos, visiblePhotos.indexOf(photo))}
+                      className="group relative block h-full w-full overflow-hidden"
                       aria-label={t('shop.gallery.openModal')}
                       data-testid={`admin-product-view-photo-${photo}`}
                     >
@@ -432,7 +483,7 @@ function ProductFields({
                         alt=""
                         fill
                         sizes="92px"
-                        className="object-contain p-1"
+                        className="object-contain p-1 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
                       />
                     </button>
                     <button
@@ -451,12 +502,39 @@ function ProductFields({
             )}
           </ul>
         )}
+        {newPhotoPreviews.length > 0 && (
+          <ul className="mb-3 flex flex-wrap gap-3" data-testid="admin-product-new-photo-previews">
+            {newPhotoPreviews.map((photo, index) => (
+              <li key={photo} className="w-[92px]">
+                <div className="admin-photo-tile relative aspect-square overflow-hidden rounded-lg">
+                  <button
+                    type="button"
+                    onClick={() => openViewer(newPhotoPreviews, index)}
+                    className="group relative block h-full w-full overflow-hidden"
+                    aria-label={t('shop.gallery.openModal')}
+                    data-testid={`admin-product-new-photo-${index}`}
+                  >
+                    <ShopImage
+                      src={photo}
+                      alt=""
+                      fill
+                      unoptimized
+                      sizes="92px"
+                      className="object-contain p-1 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                    />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
         <input
           type="file"
           name="photos"
           accept="image/png,image/jpeg,image/webp"
           multiple
           required={mode === 'create'}
+          onChange={(event) => handleNewPhotoFiles(event.target.files)}
           className="block max-w-full text-base text-ink-muted file:me-3 file:rounded-md file:border-0 file:bg-surface-soft file:px-3 file:py-2 file:text-base file:font-medium file:text-ink"
           data-testid="admin-product-photos"
         />
@@ -466,23 +544,53 @@ function ProductFields({
       </div>
 
       <AppModal
-        open={viewPhoto !== null}
+        open={viewerIndex !== null && viewerPhotos.length > 0}
         onOpenChange={(next) => {
-          if (!next) setViewPhoto(null)
+          if (!next) closeViewer()
         }}
         testId="admin-product-photo-viewer"
         dir={i18n.dir()}
         contentClassName="!max-w-[720px] p-4"
+        lockScroll
       >
-        {viewPhoto && (
+        {viewerIndex !== null && viewerPhotos[viewerIndex] && (
           <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-surface-soft">
             <ShopImage
-              src={viewPhoto}
+              src={viewerPhotos[viewerIndex]}
               alt=""
               fill
+              unoptimized={viewerPhotos[viewerIndex].startsWith('blob:')}
               sizes="(max-width: 720px) 90vw, 680px"
               className="object-contain p-3"
             />
+            {viewerPhotos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={previousViewer}
+                  aria-label={t('shop.gallery.previous')}
+                  className="absolute start-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  data-testid="admin-product-photo-previous"
+                >
+                  <PreviousIcon className="h-4 w-4" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={nextViewer}
+                  aria-label={t('shop.gallery.next')}
+                  className="absolute end-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  data-testid="admin-product-photo-next"
+                >
+                  <NextIcon className="h-4 w-4" aria-hidden />
+                </button>
+                <span className="pointer-events-none absolute bottom-2 start-1/2 z-20 -translate-x-1/2 rounded-full bg-black/50 px-2 py-0.5 text-xs font-semibold text-white">
+                  {t('shop.gallery.counter', {
+                    current: viewerIndex + 1,
+                    total: viewerPhotos.length,
+                  })}
+                </span>
+              </>
+            )}
           </div>
         )}
       </AppModal>
@@ -894,7 +1002,7 @@ function EditProduct({
         onOpenChange={handleOpenChange}
         testId={`admin-product-modal-${product.slug}`}
         dir={i18n.dir()}
-        contentClassName="!max-w-[1080px] p-6"
+        contentClassName="!max-h-[92vh] !max-w-[1080px] p-6"
       >
         <h2 className="pe-8 text-lg font-semibold text-ink">{labels.edit}</h2>
         <div className="mt-4">
@@ -1155,6 +1263,7 @@ export function AdminProducts({
       <section className="shop-scope mt-8" data-testid="admin-product-list">
         {/* Both lists are buttons, always in view, with their counts in the
             labels: switching to the archive is a toggle, not a scroll hunt. */}
+        <div className="w-fit max-w-full">
         <div className="flex flex-wrap gap-2" data-testid="admin-products-tabs">
           {(
             [
@@ -1191,7 +1300,7 @@ export function AdminProducts({
             )
           })}
         </div>
-        <label className="mt-3 block max-w-xs text-xs text-ink-muted">
+        <label className="mt-3 block w-full text-xs text-ink-muted">
           <span className="mb-1 block font-medium">
             {t('shop.admin.products.searchLabel')}
           </span>
@@ -1208,6 +1317,7 @@ export function AdminProducts({
             data-testid="admin-products-search"
           />
         </label>
+        </div>
 
         {shown.length === 0 ? (
           <p className="mt-3 text-sm text-ink-muted" data-testid="admin-products-no-matches">

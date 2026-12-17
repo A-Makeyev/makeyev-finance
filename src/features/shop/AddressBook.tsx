@@ -179,7 +179,7 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
       data-testid={`profile-address-${address.id}`}
     >
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-ink">
+        <p className="text-xs font-semibold text-ink">
           {address.label}
           {address.isDefault && (
             <span className="ms-2 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-bold text-ink-muted">
@@ -187,7 +187,7 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
             </span>
           )}
         </p>
-        <div className="mt-2 space-y-0.5 text-xs text-ink-muted">
+        <div className="mt-2 space-y-0.5 text-[11px] leading-4 text-ink-muted">
           <p className="break-words">
             <span className="font-medium text-ink">{t('shop.addresses.name')}:</span>{' '}
             {address.fullName}

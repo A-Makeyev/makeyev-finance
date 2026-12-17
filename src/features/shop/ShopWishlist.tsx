@@ -5,12 +5,14 @@ import { useTranslation } from 'react-i18next'
 import { FaArrowLeft, FaArrowRight, FaRegHeart } from 'react-icons/fa'
 import { AppModal } from '@/components/ui/AppModal'
 import { Link, useSearchParams } from '@/router'
-import { useShopState } from './cartStore'
+import { useShopHydrated, useShopState } from './cartStore'
 import { FadeList } from '@/components/ui/Fade'
 import { ProductCard } from './ProductCard'
 import { ShopPriceAlert } from './ShopPriceAlert'
 import {
   forgetPriceAlertStatus,
+  hasSeenPriceAlertPrompt,
+  rememberPriceAlertPromptShown,
   rememberPriceAlertStatus,
 } from './priceAlertMemory'
 import { useShopDesigns } from './ShopCatalogContext'
@@ -39,6 +41,7 @@ export function ShopWishlist({
   const designs = useShopDesigns()
   const [params] = useSearchParams()
   const state = useShopState()
+  const hydrated = useShopHydrated()
   const saved = designs.filter((design) => state.wishlist.includes(design.slug))
   const notify = params.get('notify')
   const noticeKey =
@@ -53,13 +56,16 @@ export function ShopWishlist({
     else if (notify === 'price_unsubscribed') forgetPriceAlertStatus()
   }, [notify])
 
-  // Offer the price alert once per visit, and only to a buyer who has actually
-  // saved something. The modal is dismissed normally and does not reopen.
+  // Offer the price alert once per browser, and only to a buyer who has
+  // actually saved something. The modal is dismissed normally and does not
+  // reopen on later visits.
   useEffect(() => {
-    if (alertShown || saved.length === 0) return
+    if (!hydrated || alertShown || saved.length === 0) return
     setAlertShown(true)
+    if (hasSeenPriceAlertPrompt()) return
+    rememberPriceAlertPromptShown()
     setAlertOpen(true)
-  }, [alertShown, saved.length])
+  }, [alertShown, hydrated, saved.length])
 
   return (
     <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
@@ -90,7 +96,21 @@ export function ShopWishlist({
           </p>
         )}
 
-        {saved.length === 0 ? (
+        {!hydrated ? (
+          <div
+            className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
+            aria-hidden="true"
+            data-testid="shop-wishlist-skeleton"
+          >
+            {[0, 1, 2, 3, 4, 5].map((item) => (
+              <div key={item}>
+                <div className="shop-skeleton aspect-[4/5] w-full rounded-2xl" />
+                <span className="shop-skeleton mt-3 block h-5 w-2/3 rounded-full" />
+                <span className="shop-skeleton mt-2 block h-4 w-1/3 rounded-full" />
+              </div>
+            ))}
+          </div>
+        ) : saved.length === 0 ? (
                     <div
             className="mx-auto mt-8 max-w-xl px-2 text-center"
             data-testid="shop-wishlist-empty"

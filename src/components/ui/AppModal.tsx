@@ -1,7 +1,7 @@
 'use client'
 
 import * as Dialog from '@radix-ui/react-dialog'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 export interface AppModalProps {
@@ -15,6 +15,8 @@ export interface AppModalProps {
   dir?: 'rtl' | 'ltr'
   /** Extra class names merged onto Dialog.Content. */
   contentClassName?: string
+  /** When true, the page behind the modal cannot scroll while it is open. */
+  lockScroll?: boolean
 }
 
 const TONE_BORDER = {
@@ -43,7 +45,17 @@ export function AppModal({
   testId,
   dir = 'ltr',
   contentClassName,
+  lockScroll = false,
 }: AppModalProps) {
+  useEffect(() => {
+    if (!open || !lockScroll) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [open, lockScroll])
+
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <Dialog.Portal>
@@ -66,7 +78,7 @@ export function AppModal({
           <Dialog.Close
             aria-label="close"
             data-testid={`${testId}-close`}
-            className="absolute end-[8px] top-[2px] flex h-[44px] w-[44px] items-center justify-center cursor-pointer border-none bg-none text-[28px] font-semibold leading-none text-ink outline-none transition-[transform,color] duration-300 hover:rotate-90 hover:text-soft-red"
+            className="absolute end-[8px] top-[2px] z-10 flex h-[44px] w-[44px] items-center justify-center cursor-pointer border-none bg-none text-[28px] font-semibold leading-none text-ink outline-none transition-[transform,color] duration-300 hover:rotate-90 hover:text-soft-red"
           >
             &#215;
           </Dialog.Close>
