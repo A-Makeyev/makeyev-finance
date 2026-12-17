@@ -15,6 +15,7 @@ import {
 } from '@/lib/amortization'
 import { AppModal } from '@/components/ui/AppModal'
 import { DateField } from '@/components/ui/DateField'
+import { HelpTooltip } from '@/components/ui/HelpTooltip'
 import { FlipSelect } from '@/components/ui/FlipSelect'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import {
@@ -207,6 +208,7 @@ function NumberField({
   inputMode = 'decimal',
   suffix,
   grouped = false,
+  id,
 }: {
   value: number | null
   onChange: (value: number | null) => void
@@ -214,6 +216,7 @@ function NumberField({
   inputMode?: 'decimal' | 'numeric'
   suffix?: string
   grouped?: boolean
+  id?: string
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const caretRef = useRef<number | null>(null)
@@ -231,6 +234,7 @@ function NumberField({
     <span className="input-wrap">
       <input
         ref={inputRef}
+        id={id}
         inputMode={inputMode}
         data-testid={testId}
         value={text}
@@ -261,16 +265,19 @@ function TextField({
   testId,
   inputMode = 'decimal',
   suffix,
+  id,
 }: {
   value: string
   onChange: (value: string) => void
   testId: string
   inputMode?: 'decimal' | 'numeric'
   suffix?: string
+  id?: string
 }) {
   return (
     <span className="input-wrap">
       <input
+        id={id}
         inputMode={inputMode}
         data-testid={testId}
         value={value}
@@ -1186,7 +1193,6 @@ export function RefinancePage({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h2 className="text-lg font-semibold text-ink">{t('refinance.existingHeading')}</h2>
-                  <p className="mt-1 text-sm text-ink-muted">{t('refinance.existingLead')}</p>
                 </div>
                 {!sessionPending && !signedIn ? (
                   <Link
@@ -1386,10 +1392,18 @@ export function RefinancePage({
               )}
             </div>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="input-group">
-                {t('refinance.resetHeading')}
+            <div className="mt-[23px] grid gap-3 sm:grid-cols-2">
+              <label className="input-group" htmlFor="refinance-reset-step">
+                <span className="label-help-row">
+                  <span className="label-help-text">{t('refinance.resetHeading')}</span>
+                  <HelpTooltip
+                    label={t('refinance.help.resetHintAria')}
+                    content={t('refinance.resetHint')}
+                    testId="help-refinance-reset"
+                  />
+                </span>
                 <TextField
+                  id="refinance-reset-step"
                   testId="refinance-reset-step"
                   value={resetStepText}
                   onChange={setResetStepText}
@@ -1397,15 +1411,6 @@ export function RefinancePage({
                 />
               </label>
             </div>
-            <p
-              className="mt-3 text-xs leading-relaxed text-ink-muted xl:whitespace-nowrap"
-              data-testid="refinance-reset-hint"
-            >
-              {t('refinance.resetHint')}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              {t('refinance.balloonHint')}
-            </p>
             {sharedMissing.includes('resetStep:invalid') && (
               <p role="alert" className="mt-2 text-xs text-danger">
                 {t('refinance.resetStepInvalid')}
@@ -1506,9 +1511,17 @@ export function RefinancePage({
                           grouped
                         />
                       </label>
-                      <label className="input-group">
-                        {t('refinance.balloonLabel')}
+                      <label className="input-group" htmlFor={`refinance-balloon-${index + 1}`}>
+                        <span className="label-help-row">
+                          <span className="label-help-text">{t('refinance.balloonLabel')}</span>
+                          <HelpTooltip
+                            label={t('refinance.help.balloonHintAria')}
+                            content={t('refinance.balloonHint')}
+                            testId={`help-refinance-balloon-${index + 1}`}
+                          />
+                        </span>
                         <NumberField
+                          id={`refinance-balloon-${index + 1}`}
                           testId={`refinance-balloon-${index + 1}`}
                           value={track.balloonPercent ?? null}
                           onChange={(value) =>
@@ -1638,8 +1651,14 @@ export function RefinancePage({
             <div className="refinance-column-heading">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-semibold text-ink">{t('refinance.proposedHeading')}</h2>
-                <p className="mt-1 text-sm text-ink-muted">{t('refinance.proposedLead')}</p>
+                <span className="label-help-row">
+                  <h2 className="text-lg font-semibold text-ink">{t('refinance.proposedHeading')}</h2>
+                  <HelpTooltip
+                    label={t('refinance.help.proposedLeadAria')}
+                    content={t('refinance.proposedLead')}
+                    testId="help-refinance-proposed-lead"
+                  />
+                </span>
               </div>
             </div>
             </div>
@@ -1649,9 +1668,17 @@ export function RefinancePage({
               data-testid="refinance-fee-draws-card"
             >
     <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="input-group">
-                    <span data-testid="refinance-fee-label">{t('refinance.feeLabel')}</span>
+                  <label className="input-group" htmlFor="refinance-fee">
+                    <span className="label-help-row">
+                      <span data-testid="refinance-fee-label">{t('refinance.feeLabel')}</span>
+                      <HelpTooltip
+                        label={t('refinance.help.feeHintAria')}
+                        content={t('refinance.feeHint')}
+                        testId="help-refinance-fee"
+                      />
+                    </span>
                     <MoneyInput
+                      id="refinance-fee"
                       testId="refinance-fee"
                       value={active.feeText}
                       suffix="₪"
@@ -1688,10 +1715,6 @@ export function RefinancePage({
                   </fieldset>
                 </div>
     
-                <p className="mt-3 text-xs leading-relaxed text-ink-muted">{t('refinance.feeHint')}</p>
-                <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-                  {t('refinance.balloonHint')}
-                </p>
                 {activeProjection?.missing.includes('fee:invalid') && (
                   <p role="alert" className="mt-2 text-xs text-danger">
                     {t('refinance.feeInvalid')}
@@ -1712,11 +1735,15 @@ export function RefinancePage({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold text-ink">
-                        {t('refinance.drawsHeading')}
+                        <span className="label-help-row">
+                          <span>{t('refinance.drawsHeading')}</span>
+                          <HelpTooltip
+                            label={t('refinance.help.drawsHintAria')}
+                            content={t('refinance.drawsHint')}
+                            testId="help-refinance-draws"
+                          />
+                        </span>
                       </h3>
-                      <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-muted">
-                        {t('refinance.drawsHint')}
-                      </p>
                     </div>
                     <button
                       type="button"
@@ -1903,9 +1930,20 @@ export function RefinancePage({
                           suffix="%"
                         />
                       </label>
-                      <label className="input-group">
-                        {t('refinance.balloonLabel')}
+                      <label
+                        className="input-group"
+                        htmlFor={`refinance-proposed-balloon-${index + 1}`}
+                      >
+                        <span className="label-help-row">
+                          <span className="label-help-text">{t('refinance.balloonLabel')}</span>
+                          <HelpTooltip
+                            label={t('refinance.help.balloonHintAria')}
+                            content={t('refinance.balloonHint')}
+                            testId={`help-refinance-proposed-balloon-${index + 1}`}
+                          />
+                        </span>
                         <TextField
+                          id={`refinance-proposed-balloon-${index + 1}`}
                           testId={`refinance-proposed-balloon-${index + 1}`}
                           value={track.balloonText}
                           onChange={(value) =>

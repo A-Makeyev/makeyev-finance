@@ -20,6 +20,7 @@ export interface MoneyInputProps {
    * keeps the names unique without threading a name through every call site.
    */
   name?: string
+  id?: string
   testId?: string
   className?: string
 }
@@ -37,6 +38,7 @@ export function MoneyInput({
   suffix,
   ariaLabel,
   name,
+  id,
   testId,
   className,
 }: MoneyInputProps) {
@@ -78,6 +80,7 @@ export function MoneyInput({
         disabled={disabled}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        id={id}
         name={name ?? testId}
         data-testid={testId}
       />

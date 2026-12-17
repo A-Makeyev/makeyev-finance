@@ -1054,6 +1054,13 @@ export const he = {
       proposedHeading: 'ההצעה החדשה',
       proposedLead: 'הקרן כוללת את היתרות ועמלה מגולגלת, אם נבחרה.',
       proposalsAria: 'הצעות המיחזור',
+      help: {
+        proposedLeadAria: 'מידע נוסף על הקרן בהצעה',
+        resetHintAria: 'מידע נוסף על הנחת שינוי הריבית',
+        balloonHintAria: 'מידע נוסף על הבלון',
+        feeHintAria: 'מידע נוסף על עמלת הפירעון',
+        drawsHintAria: 'מידע נוסף על פריסת המשיכות',
+      },
       proposalDefault: 'הצעה {{index}}',
       addProposal: 'הוספת הצעה',
       removeProposal: 'הסרת ההצעה',
@@ -1814,6 +1821,11 @@ export const he = {
         setDefault: 'קביעה כברירת מחדל',
         choose: 'בחירה לכתובת משלוח',
         defaultBadge: 'ברירת מחדל',
+        presets: {
+          home: 'בית',
+          work: 'עבודה',
+          office: 'משרד',
+        },
         messages: {
           created: 'הכתובת נשמרה.',
           saved: 'השינויים נשמרו.',

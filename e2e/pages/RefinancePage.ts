@@ -171,7 +171,8 @@ export class RefinancePage {
   get existingPayment() { return this.page.getByTestId('refinance-existing-payment') }
   get existingInterest() { return this.page.getByTestId('refinance-existing-interest') }
   get resetStep() { return this.page.getByTestId('refinance-reset-step') }
-  get resetHint() { return this.page.getByTestId('refinance-reset-hint') }
+  get resetLabel() { return this.page.locator('label[for="refinance-reset-step"] .label-help-row') }
+  get feeLabelRow() { return this.feeLabel.locator('xpath=..') }
   get feeModeOptions() { return this.page.getByTestId('refinance-fee-mode-options') }
   get existingType() { return this.page.getByTestId('refinance-type-1') }
   get nextReset() { return this.page.getByTestId('refinance-next-reset-1') }
@@ -248,10 +249,12 @@ export class RefinancePage {
     const card = await this.proposalTab(index).boundingBox()
     expect(card!.height).toBeGreaterThanOrEqual(60)
   }
-  /** The reset hint fits on one line at the wide desktop breakpoint. */
-  async expectResetHintSingleLine() {
-    const hint = await this.resetHint.boundingBox()
-    expect(hint!.height).toBeLessThanOrEqual(24)
+  /** The reset and fee labels sit on the same desktop line at the same height. */
+  async expectFooterLabelsAligned() {
+    const reset = await this.resetLabel.boundingBox()
+    const fee = await this.feeLabelRow.boundingBox()
+    expect(Math.abs(reset!.y - fee!.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(reset!.height - fee!.height)).toBeLessThanOrEqual(1)
   }
   /** The fee-mode question shares the fee label's line and type size, while
    *  the radio row is vertically centred on the fee amount field. */

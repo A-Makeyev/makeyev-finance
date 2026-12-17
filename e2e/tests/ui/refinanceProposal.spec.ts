@@ -58,7 +58,7 @@ test('keeps the existing add-track control under its own list as the proposed mi
   // The shared footer row still lines the two assumption fields up.
   await refinance.expectFooterFieldsAligned()
   await refinance.expectOfferCard(1)
-  await refinance.expectResetHintSingleLine()
+  await refinance.expectFooterLabelsAligned()
   await refinance.expectFeeModeOptionsCenteredOnFeeInput()
 })
 

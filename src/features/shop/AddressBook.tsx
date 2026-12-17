@@ -21,7 +21,21 @@ const LABEL_CLASS = 'block text-xs font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SECONDARY_BUTTON_CLASS =
-  'inline-flex items-center justify-center rounded-lg border border-line-strong px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-soft'
+  'inline-flex items-center justify-center rounded-lg border border-line-strong px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:bg-surface-soft'
+const PRESET_LABELS: Record<string, string[]> = {
+  home: ['בית', 'home'],
+  work: ['עבודה', 'work'],
+  office: ['משרד', 'office'],
+}
+
+/** Translates the common preset labels; free-text labels stay as typed. */
+function displayLabel(label: string, t: (key: string) => string): string {
+  const value = label.trim().toLocaleLowerCase()
+  const preset = Object.keys(PRESET_LABELS).find((key) =>
+    PRESET_LABELS[key].includes(value),
+  )
+  return preset ? t(`shop.addresses.presets.${preset}`) : label
+}
 
 function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus()
@@ -175,19 +189,19 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
 
   return (
         <article
-      className="flex h-full flex-col rounded-xl border border-line-soft bg-surface-raised p-4"
+      className="flex h-full flex-col rounded-xl border border-line-soft bg-surface-raised p-3"
       data-testid={`profile-address-${address.id}`}
     >
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-ink">
-          {address.label}
+        <p className="text-[11px] font-semibold text-ink">
+          {displayLabel(address.label, t)}
           {address.isDefault && (
-            <span className="ms-2 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+            <span className="ms-2 rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-bold text-ink-muted">
               {t('shop.addresses.defaultBadge')}
             </span>
           )}
         </p>
-        <div className="mt-2 space-y-0.5 text-[11px] leading-4 text-ink-muted">
+        <div className="mt-1.5 space-y-0.5 text-[10px] leading-[14px] text-ink-muted">
           <p className="break-words">
             <span className="font-medium text-ink">{t('shop.addresses.name')}:</span>{' '}
             {address.fullName}

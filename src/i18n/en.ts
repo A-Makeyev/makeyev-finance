@@ -1068,6 +1068,13 @@ export const en: { translation: Translation } = {
       proposedHeading: 'The new proposal',
       proposedLead: 'Principal includes the balances and any capitalized fee.',
       proposalsAria: 'Refinance proposals',
+      help: {
+        proposedLeadAria: 'More about the proposal principal',
+        resetHintAria: 'More about the rate-change assumption',
+        balloonHintAria: 'More about the balloon',
+        feeHintAria: 'More about the payoff fee',
+        drawsHintAria: 'More about staged draws',
+      },
       proposalDefault: 'Proposal {{index}}',
       addProposal: 'Add proposal',
       removeProposal: 'Remove proposal',
@@ -1836,6 +1843,11 @@ export const en: { translation: Translation } = {
         setDefault: 'Set as default',
         choose: 'Use for delivery',
         defaultBadge: 'Default',
+        presets: {
+          home: 'Home',
+          work: 'Work',
+          office: 'Office',
+        },
         messages: {
           created: 'Address saved.',
           saved: 'Changes saved.',
