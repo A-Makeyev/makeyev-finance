@@ -86,7 +86,7 @@ function useWholeRowTable() {
  * the panel stays out of the page rather than showing a flat duplicate.
  */
 export function ForecastSection() {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const vm = useCalculatorViewModel()
   const tracks = vm.snapshot.scheduleTracks
   const annualInflation = vm.snapshot.annualInflation
@@ -117,12 +117,6 @@ export function ForecastSection() {
 
   const cpiText = formatRatePercent(annualInflation * 100)
   const step = FORECAST_STEP_PERCENT
-  // Locale-aware conjunction ("6 and 11" / "6 ו-11"). A bare comma list
-  // reverses visually in RTL, so the years would read out of order.
-  const resetYearsText = new Intl.ListFormat(i18n.language, {
-    style: 'long',
-    type: 'conjunction',
-  }).format(forecast.resetYears.map(String))
 
   const scenarioLabels: Record<ForecastScenarioId, string> = {
     base: t('calculator.forecast.scenarios.base'),
@@ -166,9 +160,6 @@ export function ForecastSection() {
                 formatTick={formatAxisShekelDetailed}
                 testId="forecast-reset-chart"
               />
-              <p className="forecast-caption" data-testid="forecast-reset-caption">
-                {t('calculator.forecast.resetYears', { years: resetYearsText })}
-              </p>
             </>
           ) : (
             <p className="forecast-empty" data-testid="forecast-no-reset">
@@ -220,7 +211,9 @@ export function ForecastSection() {
         <article className="forecast-card">
           <h3>{t('calculator.forecast.costHeading')}</h3>
           <p className="forecast-card-lead">
-            {t('calculator.forecast.costLead', { cpi: cpiText })}
+            {forecast.hasIndexation
+              ? t('calculator.forecast.costLead', { cpi: cpiText })
+              : t('calculator.forecast.noIndexation')}
           </p>
 
           <ForecastCostChart
@@ -229,15 +222,6 @@ export function ForecastSection() {
             ariaLabel={t('calculator.forecast.chartCostAria')}
             testId="forecast-cost-chart"
           />
-          {forecast.hasIndexation ? (
-            <p className="forecast-caption" data-testid="forecast-cost-caption">
-              {t('calculator.forecast.costCaption', { cpi: cpiText })}
-            </p>
-          ) : (
-            <p className="forecast-caption" data-testid="forecast-no-indexation">
-              {t('calculator.forecast.noIndexation')}
-            </p>
-          )}
 
           <div className="forecast-table-block" data-testid="forecast-cost-table">
             <div className="table-wrap forecast-table-scroll no-scrollbar" ref={costTableRef}>
@@ -248,6 +232,7 @@ export function ForecastSection() {
                 <thead>
                   <tr>
                     <th>{t('calculator.forecast.tableYear')}</th>
+                    <th>{t('calculator.forecast.tableAnnualInterest')}</th>
                     <th>{t('calculator.forecast.tableInterest')}</th>
                     {forecast.hasIndexation && (
                       <th>{t('calculator.forecast.tableIndexation')}</th>
@@ -255,12 +240,13 @@ export function ForecastSection() {
                   </tr>
                 </thead>
                 <tbody>
-                  {base.points.map((point) => (
-                    <tr key={point.year}>
-                      <th scope="row">{point.year}</th>
-                      <td>{formatCurrency(point.cumulativeInterest)}</td>
+                  {costRows.map((row) => (
+                    <tr key={row.year}>
+                      <th scope="row">{row.year}</th>
+                      <td>{formatCurrency(row.interest)}</td>
+                      <td>{formatCurrency(row.cumulativeInterest)}</td>
                       {forecast.hasIndexation && (
-                        <td>{formatCurrency(point.cumulativeIndexation)}</td>
+                        <td>{formatCurrency(row.cumulativeIndexation)}</td>
                       )}
                     </tr>
                   ))}

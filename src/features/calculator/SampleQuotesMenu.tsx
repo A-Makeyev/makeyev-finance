@@ -4,7 +4,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/ui/AppModal'
 import { formatCurrency } from '@/lib/format'
-import { SAMPLE_QUOTES, sampleQuoteTermYears, type SampleQuote } from '@/data/sampleQuotes'
+import {
+  SAMPLE_QUOTES,
+  sampleQuoteTermYears,
+  type SampleQuote,
+  type SampleQuoteBank,
+} from '@/data/sampleQuotes'
 import {
   REFERENCE_MIXES,
   referenceMixTermYears,
@@ -12,11 +17,52 @@ import {
 } from '@/data/referenceMixes'
 import { isMixDirty, useCalculatorStore, type SavedTrackInput } from '@/stores/calculatorStore'
 
-/** A mix waiting to be loaded, so both example lists share one confirm flow. */
+/** A mix waiting to be loaded, so every example shares one confirm flow. */
 interface PendingMix {
   tracks: SavedTrackInput[]
   termYears: number
 }
+
+/**
+ * Bank-name order for the dated quotes. The same sequence reads correctly in
+ * both locales (דיסקונט, לאומי, מזרחי / Discount, Leumi, Mizrahi).
+ */
+const BANK_ORDER: Record<SampleQuoteBank, number> = {
+  discount: 0,
+  leumi: 1,
+  mizrahi: 2,
+}
+
+const SORTED_QUOTES = [...SAMPLE_QUOTES].sort(
+  (left, right) => BANK_ORDER[left.bank] - BANK_ORDER[right.bank],
+)
+
+type ExampleEntry =
+  | { kind: 'quote'; id: string; trackCount: number; date: string; amount: number; quote: SampleQuote }
+  | { kind: 'mix'; id: string; trackCount: number; date: string; amount: number; mix: ReferenceMix }
+
+/**
+ * One list ordered by track count (ascending), quotes before mixes as the
+ * stable tie-break within a count. Same-count cards keep the bank order above.
+ */
+const EXAMPLE_CARDS: ExampleEntry[] = [
+  ...SORTED_QUOTES.map((quote) => ({
+    kind: 'quote' as const,
+    id: quote.id,
+    trackCount: quote.tracks.length,
+    date: quote.date,
+    amount: quote.loan,
+    quote,
+  })),
+  ...REFERENCE_MIXES.map((mix) => ({
+    kind: 'mix' as const,
+    id: mix.id,
+    trackCount: mix.tracks.length,
+    date: mix.date,
+    amount: mix.loan,
+    mix,
+  })),
+].sort((left, right) => left.trackCount - right.trackCount)
 
 /**
  * Load verified examples as UNSAVED work in the calculator: dated bank quotes
@@ -62,38 +108,25 @@ export function SampleQuotesMenu() {
         <summary>{t('calculator.sampleQuotes.heading')}</summary>
         <p className="sample-quotes-note">{t('calculator.sampleQuotes.note')}</p>
         <ul className="sample-quotes-list">
-          {SAMPLE_QUOTES.map((quote) => (
-            <li key={quote.id}>
+          {EXAMPLE_CARDS.map((entry) => (
+            <li key={`${entry.kind}-${entry.id}`}>
               <button
                 type="button"
                 className="sample-quote-button"
-                data-testid={`sample-quote-${quote.id}`}
-                onClick={() => select(quoteMix(quote))}
+                data-testid={
+                  entry.kind === 'quote'
+                    ? `sample-quote-${entry.id}`
+                    : `reference-mix-${entry.id}`
+                }
+                onClick={() =>
+                  select(entry.kind === 'quote' ? quoteMix(entry.quote) : referenceMix(entry.mix))
+                }
               >
-                <strong>{t(`calculator.sampleQuotes.banks.${quote.bank}`)}</strong>
-                <span className="sample-quote-date">{quote.date}</span>
-                <span className="sample-quote-amount">{formatCurrency(quote.loan)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </details>
-
-      <details className="sample-quotes" data-testid="reference-mixes">
-        <summary>{t('calculator.referenceMixes.heading')}</summary>
-        <p className="sample-quotes-note">{t('calculator.referenceMixes.note')}</p>
-        <ul className="sample-quotes-list">
-          {REFERENCE_MIXES.map((mix) => (
-            <li key={mix.id}>
-              <button
-                type="button"
-                className="sample-quote-button"
-                data-testid={`reference-mix-${mix.id}`}
-                onClick={() => select(referenceMix(mix))}
-              >
-                <strong>{t(`calculator.referenceMixes.mixes.${mix.id}`)}</strong>
-                <span className="sample-quote-date">{mix.date}</span>
-                <span className="sample-quote-amount">{formatCurrency(mix.loan)}</span>
+                <strong>
+                  {t('calculator.sampleQuotes.trackCount', { count: entry.trackCount })}
+                </strong>
+                <span className="sample-quote-date">{entry.date}</span>
+                <span className="sample-quote-amount">{formatCurrency(entry.amount)}</span>
               </button>
             </li>
           ))}

@@ -213,7 +213,7 @@ export function SavedComparisonsSection() {
                 )}
               </dl>
 
-              <div className="mt-auto flex flex-wrap justify-center gap-3 pt-6 lg:justify-start">
+              <div className="mt-auto flex flex-wrap justify-start gap-3 pt-6">
                 <button
                   type="button"
                   data-testid="saved-comparison-open"

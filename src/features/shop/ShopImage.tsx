@@ -10,7 +10,12 @@ import { useEffect, useRef, useState } from 'react'
  * keyframe produces). A cached image that finishes before hydration is picked
  * up by the ref check below rather than waiting for an onLoad that already ran.
  */
-export function ShopImage({ className, onLoad, ...props }: ImageProps) {
+export function ShopImage({
+  className,
+  onLoad,
+  withLoader = false,
+  ...props
+}: ImageProps & { withLoader?: boolean }) {
   const [loaded, setLoaded] = useState(false)
   const imageRef = useRef<HTMLImageElement>(null)
 
@@ -18,7 +23,7 @@ export function ShopImage({ className, onLoad, ...props }: ImageProps) {
     if (imageRef.current?.complete) setLoaded(true)
   }, [])
 
-  return (
+  const image = (
     <Image
       {...props}
       ref={imageRef}
@@ -28,5 +33,20 @@ export function ShopImage({ className, onLoad, ...props }: ImageProps) {
       }}
       className={`${className ?? ''} shop-img ${loaded ? 'shop-img-loaded' : 'shop-img-loading'}`}
     />
+  )
+
+  if (!withLoader) return image
+
+  return (
+    <span className="relative inline-block leading-none">
+      {image}
+      <span
+        aria-hidden="true"
+        data-loaded={loaded ? 'true' : undefined}
+        className={`shop-skeleton shop-card-skeleton pointer-events-none absolute inset-0 rounded-lg transition-opacity duration-200 motion-reduce:transition-none ${
+          loaded ? 'opacity-0' : 'opacity-100'
+        }`}
+      />
+    </span>
   )
 }

@@ -144,6 +144,7 @@ export function CartDrawer({
                         width={SHOP_IMAGE_WIDTH}
                         height={SHOP_IMAGE_HEIGHT}
                         sizes="80px"
+                        withLoader
                         className="shop-image-glass aspect-[4/5] w-20 rounded-lg object-contain"
                       />
                     </Link>

@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "dev:db": "node scripts/dev-mongo.mjs",
     "seed": "node --experimental-strip-types --no-warnings scripts/seed-dev.mjs",
+    "db:sync": "node --env-file-if-exists=.env scripts/db-sync.mjs",
     "shop:images:sweep": "node scripts/shop-image-sweep.mjs",
     "auth:doctor": "node --env-file-if-exists=.env scripts/auth-doctor.mjs",
     "mail:doctor": "node --env-file-if-exists=.env scripts/mail-doctor.mjs",

@@ -8,6 +8,7 @@ import {
   FaSearch,
 } from 'react-icons/fa'
 import { Link } from '@/router'
+import { AppSelect } from '@/components/ui/AppSelect'
 import { formatCurrency } from '@/lib/format'
 import { ShopImage } from '@/features/shop/ShopImage'
 import { findShopDesign } from '@/features/shop/product'
@@ -92,13 +93,10 @@ export function PurchaseHistory({ items }: { items: PurchaseHistoryItemView[] })
           <span className="mb-1 block font-medium">
             {t('shop.purchaseHistoryFilterLabel')}
           </span>
-          <select
+          <AppSelect
             value={status}
-            onChange={(event) =>
-              changeStatus(event.target.value as 'all' | ShopFulfillmentStatus)
-            }
-            className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
-            data-testid="profile-purchase-status"
+            onChange={(value) => changeStatus(value as 'all' | ShopFulfillmentStatus)}
+            testId="profile-purchase-status"
           >
             <option value="all">{t('shop.purchaseHistoryAllStatuses')}</option>
             {SHOP_FULFILLMENT_STATUSES.map((option) => (
@@ -106,7 +104,7 @@ export function PurchaseHistory({ items }: { items: PurchaseHistoryItemView[] })
                 {t(`shop.admin.statuses.${option}`)}
               </option>
             ))}
-          </select>
+          </AppSelect>
         </label>
       </div>
 

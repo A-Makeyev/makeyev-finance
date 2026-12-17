@@ -156,6 +156,8 @@ export function ScheduleSection() {
   // whenever the legend's box changes, and running the effect on every render
   // also catches the band appearing or a track label changing.
   const sectionRef = useRef<HTMLElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const asidesRef = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const section = sectionRef.current
     if (!section) return
@@ -172,6 +174,25 @@ export function ScheduleSection() {
     if (!legend) return
     const observer = new ResizeObserver(sync)
     observer.observe(legend)
+    return () => observer.disconnect()
+  })
+
+  // The combined table matches the payback asides column height, so the table
+  // never reads as a short strip beside a tall stack of payback cards.
+  useLayoutEffect(() => {
+    const content = contentRef.current
+    const asides = asidesRef.current
+    if (!content || !asides) {
+      content?.style.removeProperty('--schedule-asides-height')
+      return
+    }
+    const sync = () => {
+      const height = Math.round(asides.getBoundingClientRect().height)
+      if (height > 0) content.style.setProperty('--schedule-asides-height', `${height}px`)
+    }
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(asides)
     return () => observer.disconnect()
   })
 
@@ -249,7 +270,7 @@ export function ScheduleSection() {
         </div>
       )}
 
-      <div className={`schedule-content${vm.snapshot.isEmpty ? ' is-empty' : ''}`}>
+      <div ref={contentRef} className={`schedule-content${vm.snapshot.isEmpty ? ' is-empty' : ''}`}>
         {view === 'total' ? (
           hasTotalRows ? (
             /* The per-track view puts a track heading above each table. The
@@ -398,7 +419,7 @@ export function ScheduleSection() {
         )}
 
         {!vm.snapshot.isEmpty && (
-          <div className="schedule-asides">
+          <div ref={asidesRef} className="schedule-asides">
             {!donutInBand && costDonut}
             <p className="schedule-asides-title">{t('calculator.results.paybackPerTrackTitle')}</p>
             {vm.trackPaybacks.length === 0 && (

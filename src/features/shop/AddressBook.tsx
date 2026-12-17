@@ -174,63 +174,34 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
   )
 
   return (
-    <article
-      className="rounded-xl border border-line-soft bg-surface-raised p-4"
+        <article
+      className="flex h-full flex-col rounded-xl border border-line-soft bg-surface-raised p-4"
       data-testid={`profile-address-${address.id}`}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-ink">
-            {address.label}
-            {address.isDefault && (
-              <span className="ms-2 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-bold text-ink-muted">
-                {t('shop.addresses.defaultBadge')}
-              </span>
-            )}
+      <div className="min-w-0">
+        <p className="text-sm font-semibold text-ink">
+          {address.label}
+          {address.isDefault && (
+            <span className="ms-2 rounded-full bg-surface-soft px-2 py-0.5 text-[10px] font-bold text-ink-muted">
+              {t('shop.addresses.defaultBadge')}
+            </span>
+          )}
+        </p>
+        <div className="mt-2 space-y-0.5 text-xs text-ink-muted">
+          <p className="break-words">
+            <span className="font-medium text-ink">{t('shop.addresses.name')}:</span>{' '}
+            {address.fullName}
           </p>
-          <p className="mt-0.5 text-sm text-ink-muted">
-            {address.fullName}, {address.street}
+          <p className="break-words">
+            <span className="font-medium text-ink">{t('shop.addresses.address')}:</span>{' '}
+            {address.street}
             {address.apartment ? `, ${address.apartment}` : ''}, {address.city}{' '}
             <span dir="ltr">{address.postalCode}</span>
           </p>
-          <p className="mt-0.5 text-xs text-ink-muted" dir="ltr">
-            {address.phone}
+          <p className="break-words">
+            <span className="font-medium text-ink">{t('shop.addresses.phone')}:</span>{' '}
+            <span dir="ltr">{address.phone}</span>
           </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {!address.isDefault && (
-            <form action={defaultAction}>
-              <input type="hidden" name="id" value={address.id} />
-              <button
-                type="submit"
-                className={SECONDARY_BUTTON_CLASS}
-                data-testid={`profile-address-choose-${address.id}`}
-              >
-                {t('shop.addresses.choose')}
-              </button>
-            </form>
-          )}
-          <button
-            type="button"
-            onClick={() => setEditing((value) => !value)}
-            className={SECONDARY_BUTTON_CLASS}
-            data-testid={`profile-address-edit-${address.id}`}
-          >
-            {t('shop.addresses.edit')}
-          </button>
-          <ConfirmForm
-            action={deleteAction}
-            confirmTitle={t('shop.addresses.deleteConfirmTitle')}
-            confirmBody={t('shop.addresses.deleteConfirm')}
-            confirmLabel={t('shop.addresses.delete')}
-            cancelLabel={t('shop.addresses.cancel')}
-            buttonClassName={`${SECONDARY_BUTTON_CLASS} text-danger`}
-            buttonContent={t('shop.addresses.delete')}
-            buttonTestId={`profile-address-delete-${address.id}`}
-            dialogTestId={`profile-address-delete-dialog-${address.id}`}
-          >
-            <input type="hidden" name="id" value={address.id} />
-          </ConfirmForm>
         </div>
       </div>
 
@@ -247,6 +218,42 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
 
       <Message state={deleteState} />
       <Message state={defaultState} />
+
+      <div className="mt-auto flex flex-wrap justify-start gap-2 pt-3">
+        {!address.isDefault && (
+          <form action={defaultAction}>
+            <input type="hidden" name="id" value={address.id} />
+            <button
+              type="submit"
+              className={SECONDARY_BUTTON_CLASS}
+              data-testid={`profile-address-choose-${address.id}`}
+            >
+              {t('shop.addresses.choose')}
+            </button>
+          </form>
+        )}
+        <button
+          type="button"
+          onClick={() => setEditing((value) => !value)}
+          className={SECONDARY_BUTTON_CLASS}
+          data-testid={`profile-address-edit-${address.id}`}
+        >
+          {t('shop.addresses.edit')}
+        </button>
+        <ConfirmForm
+          action={deleteAction}
+          confirmTitle={t('shop.addresses.deleteConfirmTitle')}
+          confirmBody={t('shop.addresses.deleteConfirm')}
+          confirmLabel={t('shop.addresses.delete')}
+          cancelLabel={t('shop.addresses.cancel')}
+          buttonClassName={`${SECONDARY_BUTTON_CLASS} text-danger`}
+          buttonContent={t('shop.addresses.delete')}
+          buttonTestId={`profile-address-delete-${address.id}`}
+          dialogTestId={`profile-address-delete-dialog-${address.id}`}
+        >
+          <input type="hidden" name="id" value={address.id} />
+        </ConfirmForm>
+      </div>
     </article>
   )
 }

@@ -62,6 +62,7 @@ interface QuestionWishlistState {
   add(item: QuestionWishlistItem): void
   remove(id: string): void
   clear(): void
+  clearLastAction(): void
 }
 
 export const useQuestionWishlist = create<QuestionWishlistState>((set, get) => ({
@@ -86,6 +87,7 @@ export const useQuestionWishlist = create<QuestionWishlistState>((set, get) => (
     set({ items: [], lastAction: null })
     persist([])
   },
+  clearLastAction: () => set({ lastAction: null }),
 }))
 
 /**

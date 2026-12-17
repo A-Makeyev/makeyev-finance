@@ -15,7 +15,6 @@ test.describe('mortgage calculator - rate and CPI forecast', () => {
     await expect(forecast.costChart).toBeVisible()
 
     // The default mix has a 15-year five-year variable track: years 6 and 11.
-    await expect(forecast.resetCaption).toContainText('מועדי עדכון ריבית בשנים 6 ו-11')
     await expect(forecast.resetTable.locator('table')).toBeVisible()
 
     // Before the first reset every path is the same rate, so the same payment.
@@ -44,8 +43,10 @@ test.describe('mortgage calculator - rate and CPI forecast', () => {
     // The figures are visible without opening anything: there is no toggle.
     await expect(forecast.costTable.locator('table')).toBeVisible()
     await expect(forecast.costTable.locator('summary')).toHaveCount(0)
-    // The caption echoes whichever CPI assumption the calculator is using.
-    await expect(forecast.costCaption).toHaveText(/מדד קבוע של \d+(?:\.\d+)?% בשנה/)
+    // The lead echoes whichever CPI assumption the calculator is using.
+    await expect(forecast.cards.nth(1).locator('.forecast-card-lead')).toHaveText(
+      /מדד קבוע של \d+(?:\.\d+)?% בשנה/,
+    )
 
     // The default mix holds an indexed track, so both columns are present.
     await expect(forecast.costTable.locator('thead th')).toHaveCount(3)
@@ -148,7 +149,6 @@ test.describe('rate and CPI forecast in English (LTR)', () => {
     await forecast.scrollTo()
 
     await expect(forecast.heading).toHaveText('Rate and CPI forecast')
-    await expect(forecast.resetCaption).toHaveText('Rate resets in years 6 and 11')
     await expect(forecast.disclaimer).toContainText(
       'The forecast is an illustration only, not a forecast of rates or the CPI.',
     )
@@ -165,7 +165,7 @@ test.describe('rate and CPI forecast in English (LTR)', () => {
     // English wraps the second card's lead to two lines; the rows below it
     // still begin where the first card's rows do, chart to table.
     const [first, second] = await forecast.rowTops()
-    for (const row of ['title', 'lead', 'chart', 'caption', 'table'] as const) {
+    for (const row of ['title', 'lead', 'chart', 'table'] as const) {
       expect(first[row], `${row} rendered in the first card`).not.toBeNull()
       expect(second[row], `${row} rendered in the second card`).not.toBeNull()
       expect(Math.abs(first[row]! - second[row]!), `${row} top edges`).toBeLessThanOrEqual(1)

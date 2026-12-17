@@ -433,7 +433,6 @@ export class ForecastPanel {
   readonly costChart: Locator
   readonly resetPlot: Locator
   readonly costPlot: Locator
-  readonly resetCaption: Locator
   readonly costCaption: Locator
   readonly noResetNote: Locator
   readonly noIndexationNote: Locator
@@ -452,7 +451,6 @@ export class ForecastPanel {
     this.costChart = page.getByTestId('forecast-cost-chart')
     this.resetPlot = this.resetChart.locator('.forecast-plot')
     this.costPlot = this.costChart.locator('.forecast-plot')
-    this.resetCaption = page.getByTestId('forecast-reset-caption')
     this.costCaption = page.getByTestId('forecast-cost-caption')
     this.noResetNote = page.getByTestId('forecast-no-reset')
     this.noIndexationNote = page.getByTestId('forecast-no-indexation')

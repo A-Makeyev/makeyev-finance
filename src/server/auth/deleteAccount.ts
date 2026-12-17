@@ -27,6 +27,7 @@ export const ACCOUNT_OWNED_COLLECTIONS = [
   'saved_mixes',
   'saved_comparisons',
   'saved_refinances',
+  'refinance_documents',
 ] as const
 
 /**

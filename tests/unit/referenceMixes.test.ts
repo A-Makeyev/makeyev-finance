@@ -50,7 +50,9 @@ describe('published reference mixes', () => {
       mix.tracks.map((track, index) => [`${mix.id} track ${index + 1}`, track] as const),
     ),
   )('%s pays the published first payment', (_label, track) => {
-    expect(Math.abs(price(track).firstPayment - track.payment)).toBeLessThan(PAYMENT_TOLERANCE)
+    expect(Math.abs(price(track).firstPayment - track.payment)).toBeLessThan(
+      track.paymentTolerance ?? PAYMENT_TOLERANCE,
+    )
   })
 
   it.each(REFERENCE_MIXES.map((mix) => [mix.id, mix] as const))(
@@ -65,7 +67,9 @@ describe('published reference mixes', () => {
     '%s: the published mix payment is the sum of its tracks',
     (_id, mix) => {
       const total = mix.tracks.reduce((sum, track) => sum + price(track).firstPayment, 0)
-      expect(Math.abs(total - mix.firstPayment)).toBeLessThan(MIX_TOLERANCE)
+      expect(Math.abs(total - mix.firstPayment)).toBeLessThan(
+        mix.firstPaymentTolerance ?? MIX_TOLERANCE,
+      )
     },
   )
 
@@ -108,8 +112,26 @@ describe('published reference mixes', () => {
         'variableIndexed',
         'variableIndexed5y',
         'variableIndexed5y',
+        'variableIndexed5y',
       ].sort(),
     )
+  })
+
+  it('loads the 798k table as its three loans without the 60,000 grant', () => {
+    const mix = REFERENCE_MIXES.find((entry) => entry.id === 'mix-798k')
+    expect(mix).toBeDefined()
+    expect(mix!.loan).toBe(738_300)
+    expect(mix!.firstPayment).toBe(3_983.81)
+    expect(mix!.tracks.map((entry) => entry.type)).toEqual([
+      'prime',
+      'fixed',
+      'variableIndexed5y',
+    ])
+    expect(mix!.tracks.map((entry) => entry.amountText)).toEqual([
+      '239,490',
+      '295,320',
+      '203,490',
+    ])
   })
 
   it('treats the 850k eligibility track as CPI-linked', () => {

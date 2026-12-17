@@ -68,6 +68,13 @@ import { useCalculatorStore } from '@/stores/calculatorStore'
 import { TrackMixDonut } from '@/features/calculator/TrackMixDonut'
 import { useSavedMixes } from '@/features/mixes/api'
 import { useSavedRefinances, type SavedRefinance } from '@/features/refinances/api'
+import {
+  REVIEWABLE_TRACK_FIELDS,
+  applyReviewedFields,
+  parseExtractedField,
+  type ExtractedCandidate,
+  type ReviewableTrackField,
+} from './documentReview'
 
 /**
  * Keep-versus-refinance.
@@ -311,6 +318,28 @@ export function RefinancePage({
   const [loadedRefinance, setLoadedRefinance] = useState<LoadedRefinance | null>(null)
   const [pendingRemoveId, setPendingRemoveId] = useState<string | null>(null)
   const [unsavedOpen, setUnsavedOpen] = useState(false)
+  // Document import on the existing side: one private uploaded file per visit,
+  // plus the values the user copies from it and confirms before applying.
+  const [importDocument, setImportDocument] = useState<{
+    id: string
+    filename: string
+  } | null>(null)
+  const [documentUploading, setDocumentUploading] = useState(false)
+  const [documentError, setDocumentError] = useState<string | null>(null)
+  const [reviewRows, setReviewRows] = useState<
+    {
+      id: string
+      trackId: string
+      field: ReviewableTrackField
+      rawText: string
+      parsedValue: number | string
+    }[]
+  >([])
+  const [reviewTrackId, setReviewTrackId] = useState('')
+  const [reviewField, setReviewField] = useState<ReviewableTrackField>('currentBalance')
+  const [reviewValue, setReviewValue] = useState('')
+  const [reviewError, setReviewError] = useState<string | null>(null)
+  const [applyMessage, setApplyMessage] = useState<string | null>(null)
   // Bumped when the leave dialog's Save asks the page's one save control to
   // open, exactly how the calculator and compare dialogs hand off.
   const [saveRequest, setSaveRequest] = useState(0)
@@ -540,6 +569,109 @@ export function RefinancePage({
   function patchTrack(id: string, patch: Partial<ExistingMortgageTrack>) {
     setTracks((current) =>
       current.map((track) => (track.id === id ? { ...track, ...patch } : track)),
+    )
+  }
+
+  async function uploadDocument(file: File) {
+    setDocumentError(null)
+    setDocumentUploading(true)
+    try {
+      const data = new FormData()
+      data.append('file', file)
+      const response = await fetch('/api/refinances/documents', { method: 'POST', body: data })
+      if (!response.ok) {
+        const key =
+          response.status === 401
+            ? 'signIn'
+            : response.status === 409
+              ? 'capReached'
+              : response.status === 429
+                ? 'rateLimited'
+                : 'uploadError'
+        setDocumentError(t(`refinance.documentImport.${key}`))
+        return
+      }
+      const body = (await response.json()) as { document: { id: string; filename: string } }
+      setImportDocument({ id: body.document.id, filename: body.document.filename })
+      setReviewRows([])
+      setApplyMessage(null)
+      setReviewError(null)
+    } catch {
+      setDocumentError(t('refinance.documentImport.uploadError'))
+    } finally {
+      setDocumentUploading(false)
+    }
+  }
+
+  function removeDocument() {
+    if (!importDocument) return
+    const id = importDocument.id
+    setImportDocument(null)
+    setReviewRows([])
+    setDocumentError(null)
+    setReviewError(null)
+    setApplyMessage(null)
+    void fetch(`/api/refinances/documents/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).catch(() => {})
+  }
+
+  const reviewTargetTrackId = tracks.some((track) => track.id === reviewTrackId)
+    ? reviewTrackId
+    : (tracks[0]?.id ?? '')
+
+  function addReviewRow() {
+    if (!reviewTargetTrackId) return
+    if (
+      reviewRows.some(
+        (row) => row.trackId === reviewTargetTrackId && row.field === reviewField,
+      )
+    ) {
+      setReviewError(t('refinance.documentImport.duplicateField'))
+      return
+    }
+    const parsed = parseExtractedField(reviewField, reviewValue)
+    if (!parsed.ok) {
+      setReviewError(t(`refinance.documentImport.parseError.${parsed.reason}`))
+      return
+    }
+    setReviewRows((current) => [
+      ...current,
+      {
+        id: crypto.randomUUID(),
+        trackId: reviewTargetTrackId,
+        field: reviewField,
+        rawText: reviewValue,
+        parsedValue: parsed.value,
+      },
+    ])
+    setReviewValue('')
+    setReviewError(null)
+    setApplyMessage(null)
+  }
+
+  function applyReviewRows() {
+    if (!importDocument || reviewRows.length === 0) return
+    const accepted: ExtractedCandidate[] = reviewRows.map((row) => ({
+      documentId: importDocument.id,
+      trackId: row.trackId,
+      field: row.field,
+      rawText: row.rawText,
+      page: null,
+      confidence: null,
+    }))
+    const result = applyReviewedFields(tracks, accepted)
+    if (result.rejected.length > 0) {
+      setReviewError(t('refinance.documentImport.applyError'))
+      return
+    }
+    setTracks(result.tracks)
+    setReviewRows([])
+    setReviewError(null)
+    setApplyMessage(
+      result.changes.length === 0
+        ? t('refinance.documentImport.noChanges')
+        : t('refinance.documentImport.applied', { count: result.changes.length }),
     )
   }
 
@@ -1051,8 +1183,234 @@ export function RefinancePage({
             style={{ '--refinance-column-count': tracks.length } as CSSProperties}
           >
             <div className="refinance-column-heading">
-              <h2 className="text-lg font-semibold text-ink">{t('refinance.existingHeading')}</h2>
-              <p className="mt-1 text-sm text-ink-muted">{t('refinance.existingLead')}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold text-ink">{t('refinance.existingHeading')}</h2>
+                  <p className="mt-1 text-sm text-ink-muted">{t('refinance.existingLead')}</p>
+                </div>
+                {!sessionPending && !signedIn ? (
+                  <Link
+                    to="/login?next=/refinance"
+                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft"
+                  >
+                    {t('refinance.documentImport.uploadButton')}
+                  </Link>
+                ) : (
+                  !sessionPending && (
+                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-within:ring-2 focus-within:ring-ink">
+                      <input
+                        type="file"
+                        accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"
+                        disabled={documentUploading || sessionPending}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0]
+                          event.target.value = ''
+                          if (file) void uploadDocument(file)
+                        }}
+                        className="sr-only"
+                        data-testid="refinance-document-input"
+                      />
+                      {documentUploading
+                        ? t('refinance.documentImport.uploading')
+                        : t('refinance.documentImport.uploadButton')}
+                    </label>
+                  )
+                )}
+              </div>
+
+              {documentError && !importDocument && (
+                <p role="alert" className="mt-2 text-xs text-danger">
+                  {documentError}
+                </p>
+              )}
+
+              {importDocument && (
+                <div
+                  className="mt-4 rounded-xl border border-line-soft bg-surface-soft p-4"
+                  data-testid="refinance-document-import"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm text-ink" data-testid="refinance-document-name">
+                        {importDocument.filename}
+                      </p>
+                      <p className="mt-1 text-xs text-ink-muted">
+                        {t('refinance.documentImport.privacy')}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={removeDocument}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink"
+                      data-testid="refinance-document-remove"
+                    >
+                      <FaRegTrashAlt aria-hidden="true" />
+                      {t('refinance.documentImport.removeDocument')}
+                    </button>
+                  </div>
+                  {documentError && (
+                    <p role="alert" className="mt-2 text-xs text-danger">
+                      {documentError}
+                    </p>
+                  )}
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                    {tracks.length > 1 && (
+                      <label className="input-group">
+                        {t('refinance.documentImport.trackSelectLabel')}
+                        <FlipSelect
+                          value={reviewTargetTrackId}
+                          onChange={setReviewTrackId}
+                          testId="refinance-document-track"
+                        >
+                          {tracks.map((track, index) => (
+                            <option key={track.id} value={track.id}>
+                              {t('refinance.trackLabel', { index: index + 1 })}
+                            </option>
+                          ))}
+                        </FlipSelect>
+                      </label>
+                    )}
+                    <label className="input-group">
+                      {t('refinance.documentImport.fieldSelectLabel')}
+                      <FlipSelect
+                        value={reviewField}
+                        onChange={(value) => {
+                          setReviewField(value as ReviewableTrackField)
+                          setReviewError(null)
+                        }}
+                        testId="refinance-document-field"
+                      >
+                        {REVIEWABLE_TRACK_FIELDS.map((field) => (
+                          <option key={field} value={field}>
+                            {t(`refinance.documentImport.fields.${field}`)}
+                          </option>
+                        ))}
+                      </FlipSelect>
+                    </label>
+                    <label className="input-group">
+                      {t('refinance.documentImport.valueLabel')}
+                      <span className="input-wrap">
+                        <input
+                          inputMode="decimal"
+                          value={reviewValue}
+                          onChange={(event) => {
+                            setReviewValue(event.target.value)
+                            setReviewError(null)
+                          }}
+                          placeholder={t('refinance.documentImport.valuePlaceholder')}
+                          data-testid="refinance-document-value"
+                        />
+                      </span>
+                    </label>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={addReviewRow}
+                      disabled={reviewValue.trim() === '' || tracks.length === 0}
+                      className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                      data-testid="refinance-document-add"
+                    >
+                      <FaPlus aria-hidden="true" />
+                      {t('refinance.documentImport.addField')}
+                    </button>
+                    {reviewRows.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={applyReviewRows}
+                        className="inline-flex items-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-card transition-colors hover:bg-ink/90"
+                        data-testid="refinance-document-apply"
+                      >
+                        {t('refinance.documentImport.apply')}
+                      </button>
+                    )}
+                  </div>
+                  {reviewError && (
+                    <p role="alert" className="mt-2 text-xs text-danger">
+                      {reviewError}
+                    </p>
+                  )}
+                  {applyMessage && (
+                    <p role="status" className="mt-2 text-xs text-ink">
+                      {applyMessage}
+                    </p>
+                  )}
+                  {reviewRows.length > 0 && (
+                    <div className="mt-3">
+                      <p className="text-xs font-medium text-ink">
+                        {t('refinance.documentImport.reviewHeading')}
+                      </p>
+                      <ul className="mt-2 space-y-1">
+                        {reviewRows.map((row) => {
+                          const trackIndex = tracks.findIndex(
+                            (track) => track.id === row.trackId,
+                          )
+                          return (
+                            <li
+                              key={row.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line-soft bg-surface-card px-3 py-2 text-xs"
+                            >
+                              <span className="min-w-0 text-ink">
+                                {t('refinance.trackLabel', { index: trackIndex + 1 })}
+                                {' · '}
+                                {t(`refinance.documentImport.fields.${row.field}`)}
+                                {': '}
+                                <bdi>{String(row.parsedValue)}</bdi>
+                                <span className="ms-2 text-ink-muted">
+                                  {t('refinance.documentImport.rawValue', {
+                                    value: row.rawText,
+                                  })}
+                                </span>
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setReviewRows((current) =>
+                                    current.filter((item) => item.id !== row.id),
+                                  )
+                                }
+                                className="text-xs font-medium text-ink-muted hover:text-ink"
+                              >
+                                {t('refinance.documentImport.removeField')}
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                      <p className="mt-2 text-xs text-ink-muted">
+                        {t('refinance.documentImport.reviewHint')}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="input-group">
+                {t('refinance.resetHeading')}
+                <TextField
+                  testId="refinance-reset-step"
+                  value={resetStepText}
+                  onChange={setResetStepText}
+                  suffix={t('refinance.resetStepSuffix')}
+                />
+              </label>
+            </div>
+            <p
+              className="mt-3 text-xs leading-relaxed text-ink-muted xl:whitespace-nowrap"
+              data-testid="refinance-reset-hint"
+            >
+              {t('refinance.resetHint')}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+              {t('refinance.balloonHint')}
+            </p>
+            {sharedMissing.includes('resetStep:invalid') && (
+              <p role="alert" className="mt-2 text-xs text-danger">
+                {t('refinance.resetStepInvalid')}
+              </p>
+            )}
 
               {/* Load a saved mix into the proposal. The control sits with the
                   existing mortgage it reframes, and the mix only supplies the
@@ -1101,7 +1459,6 @@ export function RefinancePage({
                   )}
                 </div>
               )}
-            </div>
 
             <div className="refinance-track-list mt-4 flex flex-col gap-4">
               {tracks.map((track, index) => {
@@ -1117,7 +1474,7 @@ export function RefinancePage({
                     <legend className="px-2 text-sm font-semibold text-ink">
                       {t('refinance.trackLabel', { index: index + 1 })}
                     </legend>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 min-[1200px]:grid-cols-3">
                       <label className="input-group">
                         {t('refinance.typeLabel')}
                         <FlipSelect
@@ -1186,7 +1543,7 @@ export function RefinancePage({
                           suffix={t('refinance.monthsSuffix')}
                         />
                       </label>
-                      <label className="input-group sm:col-span-2">
+                                            <label className="input-group">
                         {t('refinance.methodLabel')}
                         <FlipSelect
                           value={track.method ?? ''}
@@ -1266,39 +1623,10 @@ export function RefinancePage({
                   {t('refinance.addTrack')}
                 </button>
               )}
+            
             </div>
 
-            <div className="refinance-column-footer">
-            {/* The keep-side assumption sits in this column's footer, opposite
-                the payoff fee in the proposed column, so both fields share the
-                desktop footer row and read as a pair. */}
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <label className="input-group">
-                {t('refinance.resetHeading')}
-                <TextField
-                  testId="refinance-reset-step"
-                  value={resetStepText}
-                  onChange={setResetStepText}
-                  suffix={t('refinance.resetStepSuffix')}
-                />
-              </label>
-            </div>
-            <p
-              className="mt-3 text-xs leading-relaxed text-ink-muted xl:whitespace-nowrap"
-              data-testid="refinance-reset-hint"
-            >
-              {t('refinance.resetHint')}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-muted">
-              {t('refinance.balloonHint')}
-            </p>
-            {sharedMissing.includes('resetStep:invalid') && (
-              <p role="alert" className="mt-2 text-xs text-danger">
-                {t('refinance.resetStepInvalid')}
-              </p>
-            )}
-            </div>
-          </section>
+                        </section>
 
           <section
             id="refinance-proposal-panel"
@@ -1334,7 +1662,7 @@ export function RefinancePage({
                     <legend className="px-2 text-sm font-semibold text-ink">
                       {t('refinance.trackLabel', { index: index + 1 })}
                     </legend>
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 min-[1200px]:grid-cols-3">
                       <label className="input-group">
                         {t('refinance.typeLabel')}
                         <FlipSelect
@@ -1402,7 +1730,7 @@ export function RefinancePage({
                           suffix={t('refinance.yearsSuffix')}
                         />
                       </label>
-                      <label className="input-group sm:col-span-2">
+                      <label className="input-group">
                         {t('refinance.methodLabel')}
                         <FlipSelect
                           value={track.method}
@@ -1478,8 +1806,14 @@ export function RefinancePage({
               )}
             </div>
 
-            <div className="refinance-column-footer">
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+            </section>
+        </div>
+
+        <section
+          className="mt-5 rounded-2xl border border-line-soft bg-surface-card p-5"
+          data-testid="refinance-fee-draws-card"
+        >
+<div className="grid gap-3 sm:grid-cols-2">
               <label className="input-group">
                 <span data-testid="refinance-fee-label">{t('refinance.feeLabel')}</span>
                 <MoneyInput
@@ -1671,9 +2005,7 @@ export function RefinancePage({
                 </p>
               )}
             </div>
-            </div>
-          </section>
-        </div>
+        </section>
 
         {showResults && existing ? (
           <section className="mt-6" data-testid="refinance-results">
@@ -1985,7 +2317,7 @@ export function RefinancePage({
                     <p className="mt-1 text-xs leading-relaxed text-ink-muted">
                       {t('refinance.metricsLead')}
                     </p>
-                    <table className="mt-2 w-full table-fixed break-words border-collapse text-sm">
+                    <table className="refinance-metrics-table mt-2 w-full table-fixed break-words border-collapse text-sm">
                       <thead>
                         <tr className="text-xs text-ink-muted">
                           <th scope="col" className="py-1 text-start font-semibold" />

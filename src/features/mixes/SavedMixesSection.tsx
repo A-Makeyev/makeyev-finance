@@ -101,8 +101,8 @@ export function SavedMixesSection() {
               {/* Scenario details sit first, the ring at the inline-end: in the
                   Hebrew layout that puts the ring on the LEFT, matching the
                   request, while the logical order still flips for LTR. */}
-              <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
+                <div className="flex min-w-0 flex-col gap-3">
                   {mix.tracks.length > 0 && (
                     <dl className="flex flex-wrap gap-x-7 gap-y-3">
                       <div className="flex flex-col">
@@ -191,10 +191,6 @@ export function SavedMixesSection() {
 
                 {mix.tracks.length > 0 && (
                   <div className="saved-mix-donut" data-testid="saved-mix-donut">
-                    {/* Term phrase sits centered directly above the ring. */}
-                    <span className="text-sm font-medium text-ink-muted" data-testid="saved-mix-term">
-                      {t('savedMixes.termFor', { count: Math.max(...mix.tracks.map((track) => Number(track.yearsText) || 0)) })}
-                    </span>
                     <TrackMixDonut
                       shares={summary.parts.map((part, index) => ({
                         trackId: `part-${index}`,
@@ -205,10 +201,14 @@ export function SavedMixesSection() {
                       showLegend={false}
                       className="saved-mix-donut-chart"
                     />
+                    {/* Term phrase sits centered directly below the ring. */}
+                    <span className="text-sm font-medium text-ink-muted" data-testid="saved-mix-term">
+                      {t('savedMixes.termFor', { count: Math.max(...mix.tracks.map((track) => Number(track.yearsText) || 0)) })}
+                    </span>
                   </div>
                 )}
               </div>
-              <div className="mt-auto flex flex-wrap justify-center gap-3 pt-8 lg:justify-start">
+              <div className="mt-auto flex flex-wrap justify-start gap-3 pt-8">
                 <button
                   type="button"
                   data-testid="saved-mix-load"

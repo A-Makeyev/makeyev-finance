@@ -637,7 +637,7 @@ export function CommentsSection({ slug }: { slug: string }) {
         <div
           aria-live="polite"
           data-testid="comment-toast"
-          className={`pointer-events-none fixed bottom-24 left-1/2 z-[1500] -translate-x-1/2 transition-opacity duration-300 ${toastVisible ? 'opacity-100' : 'opacity-0'
+          className={`pointer-events-none fixed bottom-24 left-1/2 z-[3000] -translate-x-1/2 transition-opacity duration-300 ${toastVisible ? 'opacity-100' : 'opacity-0'
             }`}
         >
           <div

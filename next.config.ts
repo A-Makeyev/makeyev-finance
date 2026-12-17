@@ -1,6 +1,10 @@
 import type { NextConfig } from 'next'
 import { parseSocialProviders } from './src/server/auth/config'
-import { securityHeaders } from './src/server/securityHeaders'
+import {
+  EMBEDDABLE_SOURCES,
+  embedHeaders,
+  securityHeaders,
+} from './src/server/securityHeaders'
 
 /**
  * Client-side env vars under their clean (non-prefixed) names.
@@ -55,7 +59,16 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   async headers() {
-    return [{ source: '/(.*)', headers: securityHeaders() }]
+    return [
+      // Default-deny framing everywhere. The public sources below add a CSP
+      // frame-ancestors allowlist, which supersedes X-Frame-Options in modern
+      // browsers while older browsers stay on DENY.
+      { source: '/(.*)', headers: securityHeaders() },
+      ...EMBEDDABLE_SOURCES.map((source) => ({
+        source,
+        headers: embedHeaders(),
+      })),
+    ]
   },
 }
 

@@ -237,6 +237,36 @@ function ReviewCard({
             testId="shop-review-photos"
             className="mt-2 flex flex-wrap gap-2"
             imageClassName="relative z-10 h-24 w-24 object-contain p-2 sm:h-28 sm:w-28"
+            aside={
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <ReviewAvatar review={review} />
+                  <p className="min-w-0 truncate font-semibold text-ink">{review.userName}</p>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                  <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
+                    <FaCheckCircle className="h-3 w-3" aria-hidden />
+                    {t('shop.reviews.verifiedBuyer')}
+                  </span>
+                  <span aria-hidden>·</span>
+                  <span>{dateFormatter.format(new Date(review.createdAt))}</span>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+                  <span className="sr-only">
+                    {t('shop.reviews.ratingValue', { rating: average })}
+                  </span>
+                </div>
+                {review.title && (
+                  <h4 className="mt-2 text-base font-semibold text-ink">{review.title}</h4>
+                )}
+                {review.body && (
+                  <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+                    {review.body}
+                  </p>
+                )}
+              </div>
+            }
           />
         </div>
       </div>
@@ -959,7 +989,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                   </div>
                 )}
               </div>
-              {/* Two equal cards per row at every width. A deleted or filtered
+              {/* One review per row at every width. A deleted or filtered
                   review fades before it leaves the grid. */}
               {filteredReviews.length === 0 ? (
                 <p className="text-sm text-ink-muted" data-testid="shop-reviews-filter-empty">
@@ -969,7 +999,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 <FadeList
                   items={pageReviews}
                   keyOf={(review) => review.id}
-                  className="grid auto-rows-fr grid-cols-2 gap-3 sm:gap-4"
+                  className="grid grid-cols-1 gap-4"
                   itemClassName="h-full min-w-0"
                   testId="shop-reviews-list"
                   render={(review) =>

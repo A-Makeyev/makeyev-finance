@@ -46,17 +46,13 @@ const SLICE_COLORS = [
 ]
 
 /**
- * Ink for the percentage printed inside each slice, one token per fill: the
- * three fills do not share a text color. White reads on the teal and purple
- * slices (4.9:1 and 5.0:1) but only 2.2:1 on the gold interest slice, which
- * takes near-black instead; dark mode brightens all three fills, so every
- * label flips to dark ink there. The ratios live next to the fills in
- * globals.css.
+ * Ink for the percentage printed inside each slice: white on every fill and
+ * in both themes, so every slice label looks the same.
  */
 const SLICE_LABEL_COLORS = [
   'var(--cost-donut-principal-ink, #ffffff)',
   'var(--cost-donut-indexation-ink, #ffffff)',
-  'var(--cost-donut-interest-ink, #14201e)',
+  'var(--cost-donut-interest-ink, #ffffff)',
 ]
 
 /**

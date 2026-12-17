@@ -742,6 +742,14 @@ export function ComparePage() {
     return [...lines, ...rateLine]
   }
 
+  /** Most status lines any card shows, so every card reserves the same height
+   *  and the donuts below sit on one line across cards. */
+  const maxStatusLines = results.reduce(
+    (max, result, index) =>
+      Math.max(max, statusLines(result, scenarios[index]?.approvalDateText ?? '').length),
+    0,
+  )
+
   /** The scenario editor block (tracks + term + label), shared by both layouts. */
   const renderScenarioEditor = (scenarioIndex: number) => {
     const scenario = scenarios[scenarioIndex]
@@ -1066,6 +1074,10 @@ export function ComparePage() {
     const label = scenario.label.trim() || t('compare.scenarioUntitle', { index: index + 1 })
     const hasFigures = !result.isEmpty && !result.error
     const isBestMix = bestMixIndexes.has(index)
+    const immediateCheaper = cashFlowComparisons.some(
+      (comparison) => comparison.scenarioIndex === index && comparison.breaksEvenImmediately,
+    )
+    const lines = statusLines(result, scenario.approvalDateText)
     return (
       <article
         key={scenario.id}
@@ -1077,6 +1089,11 @@ export function ComparePage() {
           {label}
           {isBestMix && (
             <span className="compare-best-mix-badge">{t('compare.bestMixBadge')}</span>
+          )}
+          {immediateCheaper && (
+            <span className="compare-best-mix-badge compare-cheaper-badge">
+              {t('compare.cashFlowImmediateBadge')}
+            </span>
           )}
         </h2>
         <dl className="compare-card-metrics">
@@ -1102,9 +1119,16 @@ export function ComparePage() {
           })}
         </dl>
         <div className="compare-status-list">
-          {statusLines(result, scenario.approvalDateText).map((line, lineIndex) => (
+          {lines.map((line, lineIndex) => (
             <StatusChip key={lineIndex} ok={line.ok} text={line.text} />
           ))}
+          {Array.from({ length: Math.max(0, maxStatusLines - lines.length) }).map(
+            (_, padIndex) => (
+              <span key={`pad-${padIndex}`} className="compare-status" aria-hidden="true">
+                &nbsp;
+              </span>
+            ),
+          )}
         </div>
         {/* One-click repair, only when the scenario is in an error state: the
             ⅔ variable cap is trimmed (calculator parity) and invalid terms or
@@ -1567,14 +1591,12 @@ export function ComparePage() {
                     value: comparison.netCashFlowDelta,
                   },
                 ]
-                const breakEven = comparison.breaksEvenImmediately
-                  ? t('compare.cashFlowBreakEvenImmediate')
-                  : comparison.breakEvenMonth !== null
-                    ? t('compare.cashFlowBreakEvenMonth', {
-                        month: comparison.breakEvenMonth,
-                        year: Math.ceil(comparison.breakEvenMonth / 12),
-                      })
-                    : t('compare.cashFlowBreakEvenNever')
+                const breakEven = comparison.breakEvenMonth !== null
+                  ? t('compare.cashFlowBreakEvenMonth', {
+                      month: comparison.breakEvenMonth,
+                      year: Math.ceil(comparison.breakEvenMonth / 12),
+                    })
+                  : t('compare.cashFlowBreakEvenNever')
                 return (
                   <article
                     key={comparison.candidateLabel}
@@ -1595,12 +1617,14 @@ export function ComparePage() {
                         </div>
                       ))}
                     </dl>
-                    <p
-                      className="compare-cashflow-break-even"
-                      data-testid={`compare-cashflow-break-even-${comparison.scenarioIndex + 1}`}
-                    >
-                      {breakEven}
-                    </p>
+                    {!comparison.breaksEvenImmediately && (
+                      <p
+                        className="compare-cashflow-break-even"
+                        data-testid={`compare-cashflow-break-even-${comparison.scenarioIndex + 1}`}
+                      >
+                        {breakEven}
+                      </p>
+                    )}
                   </article>
                 )
               })}

@@ -7,13 +7,9 @@ export class CalculatorLayoutPage {
     await this.page.getByTestId('sample-quotes').locator('summary').click()
   }
 
-  async openReferenceMixes() {
-    await this.page.getByTestId('reference-mixes').locator('summary').click()
-  }
-
-  /** Loads a published mix from the reference list (expects no unsaved edits). */
+  /** Loads a published mix from the example list (expects no unsaved edits). */
   async loadReferenceMix(id: string) {
-    await this.openReferenceMixes()
+    await this.openSamples()
     await this.page.getByTestId(`reference-mix-${id}`).click()
   }
 
@@ -63,14 +59,10 @@ export class CalculatorLayoutPage {
   }
 
   async expectAlignedSamples() {
-    await this.expectAlignedCards('sample-quotes', 6)
+    await this.expectAlignedCards('sample-quotes', 12)
   }
 
-  async expectAlignedReferenceMixes() {
-    await this.expectAlignedCards('reference-mixes', 5)
-  }
-
-  /** One shared card-grid check for both example lists (quotes and mixes). */
+  /** One shared card-grid check for the example list (quotes and mixes). */
   private async expectAlignedCards(listTestId: string, count: number) {
     const cards = this.page.getByTestId(listTestId).locator('.sample-quote-button')
     await expect(cards).toHaveCount(count)

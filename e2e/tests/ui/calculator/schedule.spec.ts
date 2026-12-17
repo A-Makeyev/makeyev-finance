@@ -174,11 +174,7 @@ test.describe('mortgage calculator - amortization schedule', () => {
   }) => {
     // The share used to live only in the hover callout. It now sits inside
     // every slice wide enough to hold it - flat on wide slices, rotated along
-    // the radius on thin ones - and the ink is picked PER SLICE: white reads
-    // on the teal and purple fills but only 2.2:1 on the gold interest slice,
-    // so that one takes near-black. This probe reads the rendered colors and
-    // measures contrast, so a palette or token change that kills legibility
-    // fails here.
+    // the radius on thin ones. Every slice label is white in both themes.
     //
     // A slice thinner than its label gets no label at all: the rotated white
     // digits used to spill onto the white page and the slice read as half a
@@ -211,6 +207,7 @@ test.describe('mortgage calculator - amortization schedule', () => {
           return {
             share: total > 0 ? Math.round((amounts[index] / total) * 100) : 0,
             label: text ? text.textContent : null,
+            labelFill: text ? getComputedStyle(text).fill : null,
             contrast: text
               ? Number(
                   contrast(getComputedStyle(path).fill, getComputedStyle(text).fill).toFixed(2),
@@ -222,7 +219,12 @@ test.describe('mortgage calculator - amortization schedule', () => {
     })()`
 
     type DonutShares = {
-      slices: { share: number; label: string | null; contrast: number | null }[]
+      slices: {
+        share: number
+        label: string | null
+        labelFill: string | null
+        contrast: number | null
+      }[]
     } | null
 
     const expectSharesInSlices = (donut: DonutShares, theme: string) => {
@@ -240,9 +242,8 @@ test.describe('mortgage calculator - amortization schedule', () => {
           continue
         }
         expect(slice.label, `${theme}: ${slice.share}% slice label`).toBe(`${slice.share}%`)
-        // AA for normal text: the number has to be readable on its own fill.
-        expect(slice.contrast, `${theme}: ${slice.share}% label contrast`).toBeGreaterThanOrEqual(
-          4.5,
+        expect(slice.labelFill, `${theme}: ${slice.share}% slice label is white`).toBe(
+          'rgb(255, 255, 255)',
         )
       }
       // The default mix carries a 2% indexation slice: the regression that
@@ -252,8 +253,7 @@ test.describe('mortgage calculator - amortization schedule', () => {
 
     expectSharesInSlices((await calc.page.evaluate(probe)) as DonutShares, 'light')
 
-    // Dark mode brightens all three fills, so every label has to flip to dark
-    // ink there - the theme white would be 2.6:1 on the teal slice.
+    // Labels stay white in dark mode too.
     await calc.page.evaluate(() => localStorage.setItem('site_theme', 'dark'))
     await calc.goto()
     await expect(calc.page.locator('html')).toHaveAttribute('data-theme', 'dark')

@@ -23,7 +23,18 @@ const STATUS_COLOURS: Record<ShopFulfillmentStatus, string> = {
 }
 
 /** A cool-to-warm ramp for the product donut. Always paired with a text row. */
-const PRODUCT_COLOURS = ['#0f766e', '#23aade', '#7c5cd6', '#e0a93a', '#e26d5c'] as const
+const PRODUCT_COLOURS = [
+  '#0f766e',
+  '#23aade',
+  '#7c5cd6',
+  '#e0a93a',
+  '#e26d5c',
+  '#2f9e6f',
+  '#b45309',
+  '#be185d',
+  '#4d7c0f',
+  '#0369a1',
+] as const
 
 function percent(numerator: number, denominator: number): string {
   if (denominator <= 0) return '-'
@@ -229,6 +240,29 @@ function ProductDonut({
                 )}
                 fill={slice.colour}
               />
+              {/* Share inside the ring, left out only for really small slices. */}
+              {total > 0 && Math.round(segment.fraction * 100) >= 5 && (
+                <text
+                  x={svgRound(
+                    DONUT_CENTER +
+                      ((DONUT_R_OUTER + DONUT_R_INNER) / 2) *
+                        Math.cos(midAngle(insetStart, insetEnd)),
+                  )}
+                  y={svgRound(
+                    DONUT_CENTER +
+                      ((DONUT_R_OUTER + DONUT_R_INNER) / 2) *
+                        Math.sin(midAngle(insetStart, insetEnd)),
+                  )}
+                  textAnchor="middle"
+                  dy="0.35em"
+                  fontSize="9"
+                  fontWeight="700"
+                  fill="#fff"
+                  pointerEvents="none"
+                >
+                  {Math.round(segment.fraction * 100)}%
+                </text>
+              )}
             </g>
           )
         })}

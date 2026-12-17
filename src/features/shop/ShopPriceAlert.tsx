@@ -247,7 +247,7 @@ export function ShopPriceAlert({
                 required
                 checked={consent}
                 onChange={(event) => setConsent(event.target.checked)}
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-ink"
+                className="mt-1 h-3.5 w-3.5 shrink-0 accent-ink"
                 data-testid="shop-price-alert-consent"
               />
               <span>{t('shop.priceAlert.consent')}</span>

@@ -1124,12 +1124,21 @@ export function RateScenarioChart({
   const { pointerY, trackPointer } = useTooltipPointer()
   useTooltipClamp(tooltipRef, plotRef, active !== null ? `${active}:${Math.round(pointerY)}` : null)
 
-  // A locale-aware list ("6 and 11" / "6 ו-11") so the years do not reverse
-  // visually in RTL.
-  const formatResetYears = (years: number[]): string =>
-    new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(
-      years.map(String),
+  // Compact reset-year ranges ("2-5, 8 and 11" / "2-5, 8 ו-11") so a track
+  // that resets every year never dumps a long list into the legend row.
+  const formatResetYears = (years: number[]): string => {
+    const ranges: string[] = []
+    let start = 0
+    while (start < years.length) {
+      let end = start
+      while (end + 1 < years.length && years[end + 1] === years[end] + 1) end += 1
+      ranges.push(start === end ? String(years[start]) : `${years[start]}-${years[end]}`)
+      start = end + 1
+    }
+    return new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(
+      ranges,
     )
+  }
 
   const paths = useMemo(
     () =>

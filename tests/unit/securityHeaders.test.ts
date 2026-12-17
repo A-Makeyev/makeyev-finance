@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { securityHeaders } from '@/server/securityHeaders'
+import {
+  EMBEDDABLE_SOURCES,
+  EMBED_ORIGINS,
+  embedHeaders,
+  securityHeaders,
+} from '@/server/securityHeaders'
 
 function values(env: Record<string, string | undefined>) {
   return Object.fromEntries(securityHeaders(env).map((header) => [header.key, header.value]))
+}
+
+function embedValues() {
+  return Object.fromEntries(embedHeaders().map((header) => [header.key, header.value]))
 }
 
 describe('security headers', () => {
@@ -21,7 +30,40 @@ describe('security headers', () => {
     )
   })
 
-  it('never sets a Content-Security-Policy in this pass', () => {
+  it('keeps the baseline free of Content-Security-Policy', () => {
     expect(values({ NODE_ENV: 'production' })['Content-Security-Policy']).toBeUndefined()
+  })
+})
+
+describe('embeddable pages framing policy', () => {
+  it('allows only the portfolio origin', () => {
+    expect(EMBED_ORIGINS).toEqual(['https://makeyev.onrender.com'])
+    expect(embedValues()).toEqual({
+      'Content-Security-Policy': `frame-ancestors 'self' ${EMBED_ORIGINS.join(' ')}`,
+    })
+  })
+
+  it('never marks a session, admin, shop or API route as embeddable', () => {
+    const forbidden = [
+      'login',
+      'profile',
+      'admin',
+      'advisor',
+      'client',
+      'shop',
+      'bag',
+      'wishlist',
+      'thank-you',
+      'api',
+    ]
+    for (const source of EMBEDDABLE_SOURCES) {
+      const segments = source.split('/').filter((part) => part !== '' && part !== 'en')
+      for (const privatePrefix of forbidden) {
+        expect(segments[0]).not.toBe(privatePrefix)
+      }
+    }
+    expect(EMBEDDABLE_SOURCES).toContain('/')
+    expect(EMBEDDABLE_SOURCES).toContain('/en')
+    expect(EMBEDDABLE_SOURCES).toContain('/calculators')
   })
 })

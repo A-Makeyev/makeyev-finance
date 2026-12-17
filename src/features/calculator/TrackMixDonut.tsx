@@ -26,6 +26,17 @@ const R_OUTER_RATIO = 150 / BASE_SIZE
 const R_INNER_RATIO = 92 / BASE_SIZE
 /** Angular gap between slices, in radians. */
 const GAP = 0.035
+/** Extra distinct colours for repeated track types, so no two slices match. */
+const EXTRA_SLICE_COLORS = [
+  '#2f9e6f',
+  '#b45309',
+  '#0f766e',
+  '#dc2626',
+  '#7c3aed',
+  '#be185d',
+  '#4d7c0f',
+  '#0369a1',
+]
 
 /**
  * The track-mix donut: one slice per configured track, sized by amount,
@@ -64,6 +75,22 @@ export function TrackMixDonut({
   const total = shares.reduce((sum, share) => sum + Math.max(0, share.amount), 0)
   const segments = donutSegments(shares.map((share) => share.amount))
   const activeShare = active !== null ? shares[active] : null
+  // Every slice must be a different colour, even when two tracks share a type
+  // (two fixed tracks, say). Keep the type colour when it is still free, then
+  // fall back to the next unused palette colour.
+  const sliceColors = (() => {
+    const used = new Set<string>()
+    const palette = [...Object.values(TRACK_TYPE_COLORS), ...EXTRA_SLICE_COLORS]
+    return shares.map((share) => {
+      const preferred = TRACK_TYPE_COLORS[share.type]
+      const color = !used.has(preferred)
+        ? preferred
+        : (palette.find((candidate) => !used.has(candidate)) ??
+          `hsl(${(used.size * 67) % 360} 60% 45%)`)
+      used.add(color)
+      return color
+    })
+  })()
 
   const center = size / 2
   const rOuter = size * R_OUTER_RATIO
@@ -148,11 +175,11 @@ export function TrackMixDonut({
               >
                 <path
                   d={arcPath(center, center, rOuter, rInner, insetStart, insetEnd)}
-                  fill={TRACK_TYPE_COLORS[share.type]}
+                  fill={sliceColors[index]}
                 />
                 {/* Small slices stay true to their size; omit labels that
                     cannot fit clearly inside the ring. */}
-                {percent >= 8 && (
+                {percent >= 5 && (
                   <text
                     // Rounded like every other chart coordinate: Math.cos/sin
                     // are not required to be correctly rounded, so Node and
@@ -214,11 +241,11 @@ export function TrackMixDonut({
 
       {showLegend && (
         <ul className="mix-legend">
-          {shares.map((share) => {
+          {shares.map((share, index) => {
             const percent = total > 0 ? Math.round((Math.max(0, share.amount) / total) * 100) : 0
             return (
               <li key={share.trackId} className="mix-legend-item">
-                <i className="chart-swatch" style={{ background: TRACK_TYPE_COLORS[share.type] }} />
+                <i className="chart-swatch" style={{ background: sliceColors[index] }} />
                 <div className="mix-legend-text">
                   <span className="mix-legend-name">{t(`calculator.trackTypes.${share.type}`)}</span>
                   <span className="mix-legend-amount">

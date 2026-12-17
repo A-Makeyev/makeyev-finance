@@ -20,10 +20,13 @@ import type { SavedTrackInput } from '@/stores/calculatorStore'
  * no indexation in month 1, so it matches an indexed track's first payment too;
  * `tests/unit/referenceMixes.test.ts` asserts both statements.
  *
- * One published table (798,300: 60,000 grant, 239,490 prime, 295,320 fixed,
- * 203,490 5+5 indexed) is deliberately absent: its 60,000 line is a grant that
- * pays no monthly amount, and the engine has no grant concept. Loading it would
- * invent a payment the published table does not charge.
+ * The 798,300 table (captured 00_49_39) is loaded as its three loans,
+ * 738,300 in total: the 60,000 line is a Ministry of Housing grant that pays no
+ * monthly amount and is not repaid, and the engine has no grant concept. Its
+ * printed first payment (3,983.81) is the sum of the three loan tracks, and the
+ * printed 5+5 track payment (893.15) sits 1.95 above what 203,490 at its
+ * printed 3.3% over 360 months prices to (891.20); the entry keeps the printed
+ * figure and widens only its own tolerance, documented at the entry.
  *
  * The source's margin column (מ-0.15 and similar) is not used: it does not
  * reconcile with the printed annual rate in every row, and the app stores the
@@ -32,6 +35,8 @@ import type { SavedTrackInput } from '@/stores/calculatorStore'
 export interface ReferenceMixTrack extends SavedTrackInput {
   /** The first-month payment this track pays in the published table. */
   payment: number
+  /** Optional per-track slack where a published row disagrees with its rate. */
+  paymentTolerance?: number
 }
 
 export interface ReferenceMix {
@@ -40,10 +45,12 @@ export interface ReferenceMix {
   date: string
   /** Source image under `examples/`. */
   image: string
-  /** Total loan the published table states, in shekels. */
+  /** Total loan the loaded tracks add up to, in shekels. */
   loan: number
   /** The published combined first-month payment. */
   firstPayment: number
+  /** Optional per-mix slack where a published total carries a row's drift. */
+  firstPaymentTolerance?: number
   tracks: ReferenceMixTrack[]
 }
 
@@ -150,6 +157,31 @@ export const REFERENCE_MIXES: ReferenceMix[] = [
       track('variable', 340_000, 360, 4.85, 1_794.16, 12),
       // משתנה צמודה כל שנה על בסיס אג"ח ממשלתי
       track('variableIndexed', 60_000, 360, 3.25, 261.13, 12),
+    ],
+  },
+  {
+    id: 'mix-798k',
+    date: '29/11/2026',
+    image:
+      '2026-11-29 00_49_39-תמהיל משכנתא מומלץ 1.5 מיליון ש_ח - בדקו החזר חודשי! - משכנתא גורו.jpg',
+    // 738,300 of loans: the published 798,300 total includes a 60,000 grant
+    // that is not loaded (not a repayment track).
+    loan: 738_300,
+    firstPayment: 3_983.81,
+    // The printed total carries the 5+5 track's 1.95 drift; see that track.
+    firstPaymentTolerance: 2.5,
+    tracks: [
+      // פריים דיור - דיור: ריבית בסיס 4.75% פחות 0.3% = 4.45% נומינלי.
+      track('prime', 239_490, 360, 4.45, 1_206.35),
+      // ריבית קבועה לא צמודה - דיור.
+      track('fixed', 295_320, 240, 4.6, 1_884.31),
+      // 5+5 צמוד מדד שפיצר (עוגן אג"ח) - דיור: נומינלית 3.3% (בסיס 0.58%
+      // + 2.72%). Printed payment is 893.15 while 203,490 at 3.3% over 360
+      // months prices to 891.20; kept as printed with a documented tolerance.
+      {
+        ...track('variableIndexed5y', 203_490, 360, 3.3, 893.15, 60),
+        paymentTolerance: 2.5,
+      },
     ],
   },
 ]

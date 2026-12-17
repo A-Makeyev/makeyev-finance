@@ -42,6 +42,14 @@ working when the deployed cluster cannot be reached. Run `npm run seed` once for
 the sample accounts; `npm run dev:app` skips the database step when you manage it
 yourself.
 
+`npm run db:sync` copies the shop catalogue (products, stock, discount codes and
+uploaded product images) from `MONGODB_URI` into `MONGODB_URI_LOCAL`. It never
+copies auth or personal collections (users, orders, addresses, reviews,
+comments) and refuses to write to anything but a loopback database. Atlas needs
+outbound 27017, so run it from a network that can reach it (a phone hotspot
+works) with the local MongoDB running. `--dry-run` reports without writing;
+`--prune` also removes local rows the real DB no longer has.
+
 ## Scripts
 
 | Script               | Purpose                                                        |
@@ -49,6 +57,7 @@ yourself.
 | `npm run dev`        | Local MongoDB if needed + Next dev server on :3000             |
 | `npm run dev:app`    | Only the Next dev server (bring your own database)             |
 | `npm run dev:db`     | Only the local MongoDB on 127.0.0.1:27017 (foreground)         |
+| `npm run db:sync`    | Copy shop catalogue from the real DB to the local DB (pull)    |
 | `npm run build`      | Production build (includes typecheck)                          |
 | `npm run start`      | Serve the production build                                     |
 | `npm run typecheck`  | `tsc --noEmit` for the app and the e2e sources                 |

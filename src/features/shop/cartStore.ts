@@ -200,6 +200,15 @@ export function useShopState(): ShopState {
   return snapshot
 }
 
+/** False until the saved bag has been read from localStorage on the client. */
+export function useShopHydrated(): boolean {
+  const snapshot = useSyncExternalStore(subscribe, () => hydrated, () => false)
+  useEffect(() => {
+    hydrateShopState()
+  }, [])
+  return snapshot
+}
+
 export function cartUnits(cart: readonly CartLine[]): number {
   return cart.reduce((total, line) => total + line.quantity, 0)
 }

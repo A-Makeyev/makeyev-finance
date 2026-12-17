@@ -43,11 +43,9 @@ for (const language of ['hebrew', 'english'] as const) {
       const layout = new CalculatorLayoutPage(calc.page)
       await layout.expectMarginDirection()
       await layout.openSamples()
-      await layout.openReferenceMixes()
       for (const width of [1440, 800, 360]) {
         await calc.page.setViewportSize({ width, height: 1000 })
         await layout.expectAlignedSamples()
-        await layout.expectAlignedReferenceMixes()
         await layout.expectNoPageOverflow()
         if (width === 1440) await layout.expectMethodLastInFirstRow()
         const path = testInfo.outputPath(`layout-${width}.png`)

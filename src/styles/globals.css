@@ -279,13 +279,11 @@ strong {
   --cost-donut-principal: #087f78;
   --cost-donut-indexation: #7b5cc4;
   --cost-donut-interest: #e0a63c;
-  /* Ink for the share printed inside each cost-donut slice. Tied to those
-     fills, not to the ink tokens (which flip the other way): white clears AA
-     on the teal (4.9:1) and purple (5.0:1) slices but is only 2.2:1 on the
-     gold one, so the interest slice takes near-black (7.7:1). */
+  /* Every share printed inside the cost-donut slices uses white ink, so the
+     labels read the same on all slices in both themes. */
   --cost-donut-principal-ink: #ffffff;
   --cost-donut-indexation-ink: #ffffff;
-  --cost-donut-interest-ink: #14201e;
+  --cost-donut-interest-ink: #ffffff;
   /* Comparison chart: one color per mix (up to MAX_TRACKS scenarios), picked to
      stay distinct and readable on the card surface in this theme. */
   --series-1: #0f766e;
@@ -842,7 +840,7 @@ img {
 }
 
 /* The saved-mix card renders the SAME donut as the calculator
-   (TrackMixDonut), centered with the term phrase above it, at a smaller size
+   (TrackMixDonut), centered with the term phrase below it, at a smaller size
    and without the legend (the card lists the tracks as text beside it).
    Scoped with two classes so it can shrink `.mix-donut svg`'s base width. */
 .saved-mix-donut {
@@ -877,7 +875,7 @@ img {
 }
 
 .mix-donut.saved-mix-donut-chart .donut-slice-label {
-  font-size: 12px;
+  font-size: 9.5px;
 }
 
 /* BUSY BUTTON SHEEN
@@ -5553,8 +5551,8 @@ html[dir='ltr'] .date-field {
   list-style: none;
   display: grid;
   /* Three across on desktop and two on smaller screens. Every quote keeps one
-     column, so no card is wider than its peers; six quotes fill both grids
-     evenly instead of stretching an odd last card. */
+     column, so no card is wider than its peers; the twelve examples fill both
+     grids evenly instead of stretching an odd last card. */
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-block-start: 10px;
@@ -6080,50 +6078,10 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 12px;
 }
 
-/* Shared desktop rows keep matching track legends level even when either
-   heading, validation message or saved-mix control takes more space. */
-@media (min-width: 1024px) {
-  .refinance-columns {
-    grid-template-rows: auto repeat(var(--refinance-track-count), auto) auto auto;
-  }
-
-  .refinance-column {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: 1 / span calc(var(--refinance-track-count) + 3);
-    min-width: 0;
-  }
-
-  .refinance-column-heading {
-    grid-row: 1;
-  }
-
-  /* The list spans only its own tracks. Spanning the full track count made the
-     shorter column's add control (grid-row below) land inside the list's span,
-     so grid auto-placement pushed it into an implicit second column: the tracks
-     shrank, the button moved to the far edge and the two columns stopped
-     matching. */
-  .refinance-track-list {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: 2 / span var(--refinance-column-count);
-    margin-top: 0;
-  }
-
-  .refinance-track-list > fieldset {
-    min-width: 0;
-  }
-
-  /* Each add-track control follows its own column's last track, so adding a
-     track on one side never drags the other side's button down. The footer
-     still shares the final row. */
-  .refinance-column-add {
-    grid-row: calc(var(--refinance-column-count) + 2);
-  }
-
-  .refinance-column-footer {
-    grid-row: calc(var(--refinance-track-count) + 3);
-  }
+/* Tracks stay fluid inside each column without letting a fieldset's default
+   minimum width push a column wider than its grid cell. */
+.refinance-track-list > fieldset {
+  min-width: 0;
 }
 
 /* The best-value proposal gets the same deep-teal ring as the compare page's
@@ -6132,6 +6090,13 @@ input[type='number']::-webkit-outer-spin-button {
 .refinance-result-card.is-best {
   border-color: var(--calc-teal-dark);
   box-shadow: 0 0 0 2px var(--calc-teal-dark);
+}
+
+/* The metrics table keeps its own row rules; remove the global header rule
+   from its row headers so only the two rows read cleanly. */
+.refinance-metrics-table th,
+.refinance-metrics-table td {
+  border-bottom: 0;
 }
 
 /* The refinance results enter like the calculator's results cards: a short
@@ -7321,6 +7286,10 @@ input[type='number']::-webkit-outer-spin-button {
     font-size: 20px;
   }
 
+  .schedule-chart-band .schedule-mix-donut .donut-slice-label {
+    font-size: 15px;
+  }
+
   .schedule-chart-band .schedule-mix-donut .donut-center-value,
   .schedule-chart-band .schedule-mix-donut text.donut-center-value[data-compact="true"] {
     font-size: 30px;
@@ -7371,7 +7340,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .donut-slice-label {
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
   fill: white;
   pointer-events: none;
@@ -7534,7 +7503,7 @@ input[type='number']::-webkit-outer-spin-button {
    as before the ring grew. The pair overrides these for its own ring width, so
    the two placements read at the same scale. */
 .cost-donut .donut-slice-label {
-  font-size: 10.9px;
+  font-size: 8.6px;
 }
 
 .cost-donut .donut-center-label {
@@ -7627,14 +7596,17 @@ input[type='number']::-webkit-outer-spin-button {
   font-size: 1.9rem;
 }
 
-/* The track-mix summary ("Prime · Fixed non-indexed · ...") belongs to the
-   title, so it shares that line: the summary wraps its own text when the row
-   is tight instead of dropping to a second line under the heading. */
+/* The track-mix summary ("Prime · Fixed non-indexed · ...") sits directly
+   under the title. */
+.schedule-section .section-heading h2 {
+  margin: 0 0 6px;
+}
+
 .schedule-section .section-heading {
-  justify-content: flex-start;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-start;
   flex-wrap: nowrap;
-  gap: 0 14px;
+  gap: 0;
 }
 
 /* ---------------------------------------------------------------------
@@ -9086,13 +9058,13 @@ input[type='number']::-webkit-outer-spin-button {
 @supports (grid-template-rows: subgrid) {
   @media (min-width: 1001px) {
     .forecast-grid {
-      grid-template-rows: repeat(5, auto);
+      grid-template-rows: repeat(4, auto);
       row-gap: 0;
     }
 
     .forecast-card {
       display: grid;
-      grid-row: span 5;
+      grid-row: span 4;
       grid-template-rows: subgrid;
     }
   }
@@ -9161,11 +9133,11 @@ input[type='number']::-webkit-outer-spin-button {
   flex: none;
 }
 
-/* The forecast chart sits in a half-width card on wide screens, so its
-   900-unit viewBox renders smaller than the schedule charts; the tick size
-   compensates there, while the full-width tablet layout keeps the base size. */
+/* The forecast charts use the same tick size as the schedule chart at every
+   breakpoint. Wide screens need a larger viewBox font because the two cards
+   share one row; full-width layouts copy the schedule chart values. */
 .forecast-chart .chart-tick {
-  font-size: 20px;
+  font-size: 17px;
 }
 
 .forecast-chart .chart-axis-title {
@@ -9174,7 +9146,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 @media (min-width: 1001px) {
   .forecast-chart .chart-tick {
-    font-size: 26px;
+    font-size: 28px;
   }
 
   .forecast-chart .chart-axis-title {
@@ -9188,12 +9160,13 @@ input[type='number']::-webkit-outer-spin-button {
   min-width: 0;
 }
 
-/* Rate-reset years: dashed vertical guides behind the lines. */
+/* Rate-reset years: faint vertical guides behind the lines, subtle enough to
+   read as a marker without competing with the payment paths. */
 .forecast-reset-line {
   stroke: var(--calc-teal);
-  stroke-width: 1.2;
-  stroke-dasharray: 4 5;
-  opacity: 0.55;
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  opacity: 0.28;
 }
 
 /* The year chosen OUTSIDE the chart (the prepayment date field): a solid guide
@@ -9242,6 +9215,10 @@ input[type='number']::-webkit-outer-spin-button {
   overflow-y: auto;
   overscroll-behavior: contain;
   background: transparent;
+  /* The row that ends at the scroll frame's bottom edge still carries its own
+     hairline; cover it so the table reads without a bottom rule at any scroll
+     position. */
+  box-shadow: inset 0 -1px 0 var(--calc-soft);
 }
 
 .forecast-table-scroll thead th {
@@ -9283,6 +9260,11 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom: 1px solid var(--calc-line);
 }
 
+.forecast-table tbody tr:last-child > th,
+.forecast-table tbody tr:last-child > td {
+  border-bottom: 0;
+}
+
 /* Reset years line up with the chart's vertical guides. */
 .forecast-table tr.is-reset th,
 .forecast-table tr.is-reset td {
@@ -9302,8 +9284,12 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @media (max-width: 650px) {
-  .forecast-chart .chart-tick {
-    font-size: 28px;
+  /* The aspect ratio ties the table to the narrow card width and leaves room
+     for only one or two rows, so phones get a fixed readable viewport that
+     still scrolls through every year. */
+  .forecast-table-scroll {
+    aspect-ratio: auto;
+    height: 320px;
   }
 
   .forecast-chart .chart-axis-title,
@@ -9333,12 +9319,8 @@ input[type='number']::-webkit-outer-spin-button {
 #schedule-summary {
   color: var(--calc-muted);
   font-size: 1rem;
-  /* The summary wraps its own text instead of being pushed onto a second
-     flex line under the heading. */
   min-width: 0;
-  /* Lifted off the baseline a touch, so the smaller line reads centred on the
-     heading rather than sitting low against it. */
-  translate: 0 -4px;
+  margin: 0 0 18px;
 }
 
 .table-wrap {
@@ -9374,6 +9356,12 @@ input[type='number']::-webkit-outer-spin-button {
      adds one more yearly row, enough extra visibility without letting the
      table dominate the panel. */
   max-height: 598px;
+  /* The combined table matches the payback asides column height instead
+     (set by ScheduleSection from the measured asides height). */
+}
+
+.schedule-content .schedule-total-table .table-wrap {
+  max-height: var(--schedule-asides-height, 598px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -9420,6 +9408,7 @@ input[type='number']::-webkit-outer-spin-button {
 .schedule-asides {
   display: flex;
   flex-direction: column;
+  align-self: start;
   gap: 12px;
   /* Nudged below the table's top edge, so the aside column does not sit
      flush against the corner of the panel. */
@@ -9649,6 +9638,12 @@ td {
 
 tbody tr:hover {
   background: var(--calc-soft);
+}
+
+/* No bottom rule under the last row of any table. */
+table tbody tr:last-child > th,
+table tbody tr:last-child > td {
+  border-bottom: 0;
 }
 
 .disclaimer {
@@ -9953,6 +9948,12 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 
+  /* The payback cards move below the table here, so their height must not cap
+     the table: use the normal 598px scroll viewport and show many rows. */
+  .schedule-content .schedule-total-table .table-wrap {
+    max-height: 598px;
+  }
+
   .schedule-asides {
     flex-direction: row;
     flex-wrap: wrap;
@@ -10022,7 +10023,7 @@ tbody tr:hover {
      the centre figure. The mix's compact-value rule is repeated here because
      it is more specific than a plain .donut-center-value override. */
   .schedule-donut-pair .donut-slice-label {
-    font-size: 8.5px;
+    font-size: 7px;
   }
 
   .schedule-donut-pair .donut-center-label {
@@ -10152,15 +10153,6 @@ tbody tr:hover {
     gap: 0;
   }
 
-  /* The schedule title keeps the mix summary on its line; the summary wraps
-     its own text rather than dropping below the heading. */
-  .schedule-section .section-heading {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    align-items: baseline;
-    gap: 0 10px;
-  }
-
   .starting-point {
     flex-direction: column;
     align-items: stretch;
@@ -10276,7 +10268,12 @@ tbody tr:hover {
   }
 
   /* The forecast chart keeps the same rule: the rotated side title is hidden
-     here, so its horizontal stand-in has to be shown. */
+     here, so its horizontal stand-in has to be shown. The tick copies the
+     schedule chart's ≤800px size. */
+  .forecast-chart .chart-tick {
+    font-size: 12px;
+  }
+
   .forecast-chart .chart-axis-title-above {
     display: block;
     font-size: 15px;
@@ -10530,13 +10527,17 @@ tbody tr:hover {
     font-size: 0.75rem;
   }
 
-  /* Charts: next step up for the SVG text (see the ≤800px block) - the
-     rendered size stays ~12px as the viewBox keeps shrinking. */
+    /* Charts: next step up for the SVG text (see the ≤800px block) -
+     the rendered size stays ~12px as the viewBox keeps shrinking. */
   .amort-chart .chart-tick {
     font-size: 24px;
   }
 
   .per-track-chart .chart-tick {
+    font-size: 24px;
+  }
+
+  .forecast-chart .chart-tick {
     font-size: 24px;
   }
 
@@ -10662,7 +10663,7 @@ tbody tr:hover {
   }
 
   .forecast-chart .chart-tick {
-    font-size: 36px;
+    font-size: 21px;
   }
 
   .forecast-chart .chart-axis-title,
@@ -10679,7 +10680,7 @@ tbody tr:hover {
   }
 
   .donut-slice-label {
-    font-size: 17px;
+    font-size: 12px;
   }
 
   /* Contact: the fixed 60px side margins waste a third of the screen on
@@ -10796,11 +10797,10 @@ tbody tr:hover {
   --cost-donut-principal: #12b3a5;
   --cost-donut-indexation: #a68ae0;
   --cost-donut-interest: #f0b95c;
-  /* All three fills brighten here, so white falls to 2.6:1 / 2.9:1 / 1.8:1 on
-     them and every in-slice label flips to dark ink (6.5:1, 6.5:1, 9.6:1). */
-  --cost-donut-principal-ink: #0d1f1c;
-  --cost-donut-indexation-ink: #171126;
-  --cost-donut-interest-ink: #241a06;
+  /* The in-slice labels stay white in dark mode too. */
+  --cost-donut-principal-ink: #ffffff;
+  --cost-donut-indexation-ink: #ffffff;
+  --cost-donut-interest-ink: #ffffff;
   /* Comparison chart series brighten a step so a thin line stays legible on the
      dark card surface. */
   --series-1: #2cd4c6;
@@ -12273,52 +12273,45 @@ html[dir='rtl'] .comment-text {
   padding-inline: 6px;
 }
 
-/* In the calculator, keep the market margin, grace months and grace type in
-   one line at every viewport width. The grace wrappers must stay transparent
-   to the parent grid so each control occupies its own grid column. */
+/* In the calculator below 1000px every field flows into the same two-column
+   grid, so no field sits alone on a full row: type/amount, years/rate,
+   method/margin, grace months/grace mode, and the optional reset select as
+   the last full-width row. The grace wrappers stay transparent to the parent
+   grid so each control occupies its own column. */
 @media (max-width: 1000px) {
-  .calculator-panel .mortgage-track {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .calculator-panel .mortgage-track .track-cell-type {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-amount {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
   .calculator-panel .mortgage-track .track-cell-method {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-years {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-rate {
-    grid-column: 2;
-    grid-row: 2;
+    grid-column: auto;
   }
 
   .calculator-panel .mortgage-track .track-extra-row,
   .calculator-panel .mortgage-track .track-extra-row:has(.track-cell-reset) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .calculator-panel .mortgage-track .track-extra-row:has(.track-cell-reset) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: contents;
   }
 
   .calculator-panel .mortgage-track .track-extra-row .track-grace,
   .calculator-panel .mortgage-track .track-extra-row .track-grace-body {
     display: contents;
+  }
+
+  .calculator-panel .mortgage-track .track-cell-reset {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Medium screens: fill every row. Tracks without a reset field have eight
+   fields, so four columns give two full rows. Tracks with the reset selector
+   have nine fields, so three columns give three full rows. */
+@media (min-width: 801px) and (max-width: 1000px) {
+  .calculator-panel .mortgage-track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .calculator-panel .mortgage-track:has(.track-cell-reset) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .calculator-panel .mortgage-track .track-cell-reset {
+    grid-column: auto;
   }
 }
 
@@ -12488,6 +12481,10 @@ html[dir='rtl'] .comment-text {
 
 .compare-result-card h2 {
   margin: 0 0 14px;
+  min-height: 2.4em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   font-size: 1.2rem;
   color: var(--calc-teal-dark);
 }
@@ -12534,6 +12531,11 @@ html[dir='rtl'] .comment-text {
   border-radius: 999px;
   padding: 2px 9px;
   vertical-align: middle;
+}
+
+.compare-cheaper-badge {
+  background: var(--calc-accent);
+  color: #fff;
 }
 
 /* Baseline-versus-candidate cash flow: one card per compared mix, under the
@@ -12984,6 +12986,10 @@ html[dir='rtl'] .comment-text {
   align-items: center;
   gap: 2px 6px;
   min-width: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--calc-line);
+  border-radius: 999px;
+  background: var(--calc-soft);
 }
 
 .compare-rate-mix-label {
@@ -13266,12 +13272,17 @@ html[dir='rtl'] .comment-text {
 .compare-card-metrics dt {
   color: var(--calc-muted);
   font-size: 0.92rem;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .compare-card-metrics dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
   text-align: end;
+  white-space: nowrap;
 }
 
 /* The תמהיל summary can hold three long type names. It is allowed to wrap to a
@@ -13429,10 +13440,15 @@ html[dir='rtl'] .comment-text {
     padding: 16px 14px;
   }
 
-  /* The metric label ("Total payments over 25 years") and its value finally
-     share a row instead of squeezing: wrap under the label when tight. */
+  /* Every metric label and value stay on one row in every card, so the
+     cards line up row for row. */
   .compare-card-metrics>div {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+  }
+
+  .compare-card-metrics dt {
+    font-size: 0.82rem;
+    min-width: 0;
   }
 
   /* The תמהיל summary wraps under its label on a phone; its reserved two-line
@@ -13710,83 +13726,9 @@ html[dir='rtl'] .comment-text {
   }
 }
 
-/* Compact track layout: two rows, with the term beside amortization and rate
-   beside market margin. Flatten the grace wrappers so both grace controls and
-   the optional reset selector take their assigned second-row cells. */
-@media (max-width: 1000px) {
-  .calculator-panel .mortgage-track {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-type {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-amount {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-method {
-    grid-column: 3;
-    grid-row: 1;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-years {
-    grid-column: 4;
-    grid-row: 1;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-rate {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .calculator-panel .mortgage-track .track-extra-row {
-    display: contents;
-  }
-
-  .calculator-panel .mortgage-track .track-extra-row .track-grace,
-  .calculator-panel .mortgage-track .track-extra-row .track-grace-body {
-    display: contents;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-margin {
-    grid-column: 2;
-    grid-row: 2;
-  }
-
-  .calculator-panel .mortgage-track .track-grace-months {
-    grid-column: 3;
-    grid-row: 2;
-  }
-
-  .calculator-panel .mortgage-track .track-grace-mode {
-    grid-column: 4;
-    grid-row: 2;
-  }
-
-  .calculator-panel .mortgage-track .track-cell-reset {
-    grid-column: 5;
-    grid-row: 2;
-  }
-
-  .calculator-panel .mortgage-track:has(.track-cell-reset) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-
-  .calculator-panel .mortgage-track:has(.track-cell-reset) .track-cell-years {
-    grid-column: 4 / 6;
-  }
-
-  .calculator-panel .mortgage-track:has(.track-cell-reset) .track-cell-grace-mode {
-    grid-column: 4;
-  }
-}
-
-/* On phones, use paired controls so values and select labels have room. */
+/* On phones, use paired controls so values and select labels have room. Every
+   field flows in source order, including the optional reset selector, so a
+   reset track keeps the same tidy pair layout as every other mix. */
 @media (max-width: 800px) {
   .calculator-panel .mortgage-track,
   .calculator-panel .mortgage-track:has(.track-cell-reset) {
@@ -13794,15 +13736,7 @@ html[dir='rtl'] .comment-text {
     gap: 12px;
   }
 
-  .calculator-panel .mortgage-track .track-cell-type,
-  .calculator-panel .mortgage-track .track-cell-amount,
-  .calculator-panel .mortgage-track .track-cell-years,
-  .calculator-panel .mortgage-track .track-cell-method,
-  .calculator-panel .mortgage-track .track-cell-rate,
-  .calculator-panel .mortgage-track .track-cell-margin,
-  .calculator-panel .mortgage-track .track-grace-months,
-  .calculator-panel .mortgage-track .track-grace-mode,
-  .calculator-panel .mortgage-track .track-cell-reset {
+  .calculator-panel .mortgage-track .input-group {
     grid-column: auto;
     grid-row: auto;
   }
@@ -13816,19 +13750,10 @@ html[dir='rtl'] .comment-text {
     display: contents;
   }
 
-  .calculator-panel .mortgage-track .track-cell-grace-mode {
-    grid-column: 2;
-    grid-row: 4;
-  }
-
-  .calculator-panel .mortgage-track:has(.track-cell-reset) .track-cell-reset {
-    grid-column: 2;
-    grid-row: 4;
-  }
-
-  .calculator-panel .mortgage-track:has(.track-cell-reset) .track-cell-grace-mode {
-    grid-column: 1;
-    grid-row: 4;
+  /* The optional reset selector is last in source order: give it the full row
+     instead of leaving the other half empty. */
+  .calculator-panel .mortgage-track .track-cell-reset {
+    grid-column: 1 / -1;
   }
 }
 

@@ -590,7 +590,7 @@ export function ShopProduct({
             aria-live="polite"
             role="status"
             data-testid={toast.tone === 'success' ? 'shop-added-toast' : 'shop-size-toast'}
-            className={`pointer-events-none fixed bottom-24 left-1/2 z-[1500] -translate-x-1/2 transition-opacity duration-300 ${
+            className={`pointer-events-none fixed bottom-24 left-1/2 z-[3000] -translate-x-1/2 transition-opacity duration-300 ${
               toastVisible ? 'opacity-100' : 'opacity-0'
             }`}
           >

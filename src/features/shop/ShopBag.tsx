@@ -31,6 +31,7 @@ import {
   removeFromCart,
   setCartQuantity,
   setDiscountCode,
+  useShopHydrated,
   useShopState,
 } from './cartStore'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -83,6 +84,7 @@ export function ShopBag({
   const canceled = params.get('canceled') === '1'
   const notify = params.get('notify')
   const state = useShopState()
+  const hydrated = useShopHydrated()
 
   useEffect(() => {
     if (notify === 'price_confirmed') rememberPriceAlertStatus('active')
@@ -239,7 +241,66 @@ export function ShopBag({
           </p>
         )}
 
-        {state.cart.length === 0 ? (
+        {!hydrated ? (
+          <div
+            className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start"
+            aria-hidden="true"
+            data-testid="shop-bag-skeleton"
+          >
+            <div className="order-1 min-w-0 lg:col-start-1 lg:row-start-1">
+              <div className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface-card px-4 sm:px-5">
+                {[0, 1, 2].map((row) => (
+                  <div key={row} className="flex items-center gap-3 py-4 sm:gap-4 sm:py-5">
+                    <span className="shop-skeleton aspect-[4/5] w-20 shrink-0 rounded-lg sm:w-24" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <span className="shop-skeleton block h-5 w-1/2 rounded-full" />
+                      <span className="shop-skeleton block h-4 w-24 rounded-full" />
+                      <span className="shop-skeleton block h-4 w-20 rounded-full" />
+                    </div>
+                    <div className="flex shrink-0 flex-col items-center gap-2">
+                      <span className="shop-skeleton h-4 w-4 rounded-full" />
+                      <span className="shop-skeleton block h-5 w-16 rounded-full" />
+                      <span className="shop-skeleton block h-8 w-24 rounded-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <aside className="order-2 grid gap-4 sm:grid-cols-2 lg:col-start-2 lg:row-start-1 lg:grid-cols-1 lg:items-start">
+              <div className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5">
+                <span className="shop-skeleton block h-7 w-24 rounded-full" />
+                <div className="mt-4 space-y-3">
+                  <span className="shop-skeleton block h-10 w-full rounded-full" />
+                  <div className="flex justify-between gap-3">
+                    <span className="shop-skeleton block h-5 w-20 rounded-full" />
+                    <span className="shop-skeleton block h-5 w-10 rounded-full" />
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="shop-skeleton block h-5 w-20 rounded-full" />
+                    <span className="shop-skeleton block h-5 w-24 rounded-full" />
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <span className="shop-skeleton block h-5 w-20 rounded-full" />
+                    <span className="shop-skeleton block h-5 w-16 rounded-full" />
+                  </div>
+                  <div className="flex justify-between gap-3 border-t border-line-soft pt-2">
+                    <span className="shop-skeleton block h-6 w-16 rounded-full" />
+                    <span className="shop-skeleton block h-6 w-24 rounded-full" />
+                  </div>
+                </div>
+              </div>
+              <div className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:col-span-2 sm:p-5 lg:col-span-1">
+                <div className="space-y-3">
+                  <span className="shop-skeleton block h-5 w-24 rounded-full" />
+                  <span className="shop-skeleton block h-10 w-full rounded-full" />
+                  <span className="shop-skeleton block h-10 w-full rounded-full" />
+                  <span className="shop-skeleton block h-10 w-full rounded-full" />
+                  <span className="shop-skeleton block h-12 w-full rounded-full" />
+                </div>
+              </div>
+            </aside>
+          </div>
+        ) : state.cart.length === 0 ? (
           <>
             <div
               className="mt-6 rounded-2xl border border-line-soft bg-surface-card px-6 py-12 text-center"
@@ -306,6 +367,7 @@ export function ShopBag({
                         width={SHOP_IMAGE_WIDTH}
                         height={SHOP_IMAGE_HEIGHT}
                         sizes="96px"
+                        withLoader
                         className="shop-image-glass aspect-[4/5] w-20 rounded-lg object-contain sm:w-24"
                       />
                     </Link>

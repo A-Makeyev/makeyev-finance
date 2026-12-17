@@ -30,6 +30,9 @@ export const MAX_REFINANCE_LABEL_LENGTH = 60
 /** Saves are a deliberate action, but the endpoint still gets its own budget. */
 export const REFINANCE_SAVE_RATE_LIMIT = { windowSeconds: 60, max: 20 } as const
 
+/** Uploads are larger and slower than saves, so they get a smaller budget. */
+export const REFINANCE_DOCUMENT_RATE_LIMIT = { windowSeconds: 600, max: 10 } as const
+
 const AMORTIZATION_METHODS = ['spitzer', 'equalPrincipal'] as const
 const FEE_MODES = ['cash', 'capitalized'] as const
 const MAX_MONEY = 1_000_000_000_000
