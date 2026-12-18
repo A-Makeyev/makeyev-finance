@@ -1552,6 +1552,7 @@ export const he = {
       noReviewsYet: 'אין דירוגים עדיין',
       recentSales: '{{count}} נמכרו ב-30 הימים האחרונים',
       totalSales: '{{count}} נמכרו בסך הכול',
+      hotProduct: 'מוצר חם',
       lineMaxHint: 'עד {{max}} יחידות מכל מידה בהזמנה.',
       gallery: {
         front: 'חזית',

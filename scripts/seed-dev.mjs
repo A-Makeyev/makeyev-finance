@@ -79,7 +79,7 @@ const uri =
     : localUri || deployedUri
 if (!uri) {
   console.error(
-    '[seed] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
+    '[DB] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
   )
   process.exit(1)
 }
@@ -92,12 +92,12 @@ try {
   dbName = ''
 }
 if (!dbName) {
-  console.error('[seed] MONGODB_URI must include a database name (e.g. .../dev).')
+  console.error('[DB] MONGODB_URI must include a database name (e.g. .../dev).')
   process.exit(1)
 }
 if (!/dev|test|local|e2e/i.test(dbName)) {
   console.error(
-    `[seed] Refusing to seed database "${dbName}": this script is for dev/sample data only.` +
+    `[DB] Refusing to seed database "${dbName}": this script is for dev/sample data only.` +
       ' Name the database dev (or test/local/e2e) to use it.',
   )
   process.exit(1)

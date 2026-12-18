@@ -6,9 +6,12 @@ import { connectFirstAvailable, mongoTargetLabel } from '@/server/auth/mongo'
 const DEPLOYED = 'mongodb://atlas.example:27017/prod'
 const LOCAL = 'mongodb://127.0.0.1:27017/dev'
 
+/** Shared so two stand-ins compare equal; the log only reads the db name. */
+const stubDb = () => ({ databaseName: 'test' })
+
 /** A client stand-in; connectFirstAvailable only passes it through. */
 function client(name: string) {
-  return { name } as unknown as MongoClient
+  return { name, db: stubDb } as unknown as MongoClient
 }
 
 afterEach(() => vi.restoreAllMocks())
@@ -68,6 +71,18 @@ describe('connectFirstAvailable', () => {
     expect(log.mock.calls[0][0]).toContain(`connected to ${new URL(DEPLOYED).host}`)
   })
 
+  it('logs the database the driver resolved, even when the URI omits it', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const uriWithoutDb = 'mongodb://atlas.example:27017'
+    const connect = vi.fn(
+      async () => ({ db: () => ({ databaseName: 'appdb' }) }) as unknown as MongoClient,
+    )
+
+    await connectFirstAvailable([uriWithoutDb], connect)
+
+    expect(log.mock.calls[0][0]).toContain('atlas.example:27017/appdb')
+  })
+
   it('falls back to the next target and says which one it used', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const connect = vi.fn(async (uri: string) => {
@@ -122,6 +137,10 @@ describe('mongoTargetLabel', () => {
     const label = mongoTargetLabel('mongodb://app:super-secret@atlas.example:27017/prod')
     expect(label).toBe('atlas.example:27017/prod')
     expect(label).not.toContain('super-secret')
+  })
+
+  it('uses the connected database name when the URI has no database path', () => {
+    expect(mongoTargetLabel('mongodb://atlas.example:27017', 'appdb')).toBe('atlas.example:27017/appdb')
   })
 
   it('degrades to a generic label instead of echoing a malformed URI', () => {

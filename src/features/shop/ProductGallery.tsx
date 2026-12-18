@@ -235,7 +235,6 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                   {design.name}
                 </Dialog.Title>
                 <p className="mt-0.5 text-sm text-white/70">
-                  {t(`shop.gallery.${slide}`)} ·{' '}
                   {t('shop.gallery.counter', {
                     current: index + 1,
                     total: slides.length,

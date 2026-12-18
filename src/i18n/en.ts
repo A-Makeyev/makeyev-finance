@@ -1571,6 +1571,7 @@ export const en: { translation: Translation } = {
       noReviewsYet: 'No ratings yet',
       recentSales: '{{count}} sold in the last 30 days',
       totalSales: '{{count}} sold in total',
+      hotProduct: 'Hot product',
       lineMaxHint: 'Up to {{max}} units per size per order.',
       gallery: {
         front: 'Front',

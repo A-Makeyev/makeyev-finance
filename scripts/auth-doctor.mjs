@@ -93,7 +93,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     env.NODE_ENV === 'production' ? deployedUri || localUri : localUri || deployedUri
   if (!uri) {
     console.error(
-      '[auth-doctor] MONGODB_URI is not set (MONGODB_URI_LOCAL also works). Run with: node --env-file=.env scripts/auth-doctor.mjs',
+      '[DB] MONGODB_URI is not set (MONGODB_URI_LOCAL also works). Run with: node --env-file=.env scripts/auth-doctor.mjs',
     )
     return 1
   }
@@ -106,12 +106,12 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
     // A raw driver stack here buries the one thing worth knowing: nothing is
     // listening. That is also the answer to most "why can't I sign in" reports.
     console.error(
-      `[auth-doctor] cannot reach the database at ${targetLabel(uri)}: ${
+      `[DB] cannot reach the database at ${targetLabel(uri)}: ${
         error instanceof Error ? error.message : String(error)
       }`,
     )
     console.error(
-      '[auth-doctor] start the local database with `npm run dev` (it starts it for you) or `npm run dev:db`, then run `npm run seed` for the sample accounts',
+      '[DB] start the local database with `npm run dev` (it starts it for you) or `npm run dev:db`, then run `npm run seed` for the sample accounts',
     )
     return 1
   }
@@ -126,7 +126,7 @@ export async function main(argv = process.argv.slice(2), env = process.env) {
       .find({}, { projection: { userId: 1, providerId: 1 } })
       .toArray()
 
-    console.log(`[auth-doctor] database "${db.databaseName}"`)
+    console.log(`[DB] database "${db.databaseName}"`)
     console.log(`[auth-doctor] users: ${users.length}, accounts: ${accounts.length}`)
     // Whether the app can send verification mail decides what a repeated
     // sign-up on an unverified address does: re-send the link, or refuse with

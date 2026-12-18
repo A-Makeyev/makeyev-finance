@@ -20,11 +20,17 @@ const globalForMongo = globalThis as unknown as {
 /**
  * The URI as it may appear in a log: host and database only. A Mongo URI can
  * carry a username and password, and those must never reach the console.
+ *
+ * `databaseName` is the name the driver resolved after connecting. It is passed
+ * in because a URI may omit the path (Atlas offers such strings), in which case
+ * the driver falls back to its default database and the URI alone does not say
+ * which one was actually opened.
  */
-export function mongoTargetLabel(uri: string): string {
+export function mongoTargetLabel(uri: string, databaseName?: string): string {
   try {
     const url = new URL(uri)
-    return `${url.host}${url.pathname === '' ? '' : url.pathname}`
+    const database = databaseName ?? url.pathname.replace(/^\//, '')
+    return database ? `${url.host}/${database}` : url.host
   } catch {
     return 'the configured Mongo URI'
   }
@@ -70,12 +76,15 @@ export async function connectFirstAvailable(
   for (const [index, uri] of uris.entries()) {
     try {
       const client = await connect(uri)
+      // Read the database name from the connected client, not the URI: the
+      // URI can omit the path and then the driver chooses a default database.
+      const label = mongoTargetLabel(uri, client.db().databaseName)
       if (index > 0) {
         // Which database a dev session landed in is worth stating out loud:
         // the two hold different users.
-        console.warn(`⚠️ [auth] Mongo connected to the fallback ${mongoTargetLabel(uri)}`)
+        console.warn(`⚠️ [DB] Mongo connected to the fallback ${label}`)
       } else {
-        console.log(`✓ [auth] Mongo connected to ${mongoTargetLabel(uri)}`)
+        console.log(`✓ [DB] Mongo connected to ${label}`)
       }
       return client
     } catch (error) {
@@ -83,26 +92,26 @@ export async function connectFirstAvailable(
       const next = uris[index + 1]
       if (next !== undefined) {
         console.warn(
-          `⚠️ [auth] Mongo target ${mongoTargetLabel(uri)} unreachable, trying ${mongoTargetLabel(next)}`,
+          `⚠️ [DB] Mongo target ${mongoTargetLabel(uri)} unreachable, trying ${mongoTargetLabel(next)}`,
         )
       }
     }
   }
 
   console.error(
-    `❌ [auth] Mongo: no target answered (${uris.map(mongoTargetLabel).join(', ')})`,
+    `❌ [DB] Mongo: no target answered (${uris.map((uri) => mongoTargetLabel(uri)).join(', ')})`,
   )
 
   throw lastError instanceof Error
     ? lastError
-    : new Error('[auth] no Mongo connection could be established')
+    : new Error('[DB] no Mongo connection could be established')
 }
 
 function createClientPromise(): Promise<MongoClient> {
   const uris = getMongoUris()
   if (uris.length === 0) {
     throw new Error(
-      '❌ [auth] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
+      '❌ [DB] MONGODB_URI is not set. Add MONGODB_URI (or MONGODB_URI_LOCAL for local dev) to .env (server-only; see docs/SECURITY.md).',
     )
   }
   return connectFirstAvailable(uris)

@@ -2,43 +2,34 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { MongoClient, ObjectId, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 import {
-  SYNC_COLLECTIONS,
   isLoopbackMongoUri,
   parseCollectionSelection,
-  syncCatalog,
+  syncDatabase,
   uriLabel,
 } from '../../scripts/db-sync.mjs'
 
 /**
- * The database sync is the one dev tool that reads production rows, so its two
- * safety rules are tested directly: only catalogue collections can be named,
- * and only loopback targets are accepted. The copy itself runs against real
- * Mongo databases in memory.
+ * The database sync is the one dev tool that reads production rows, so its
+ * safety rules are tested directly: only loopback targets are accepted, system
+ * collections are refused, and the mirror is exact only where it is asked to
+ * run. The copy itself runs against real Mongo databases in memory.
  */
 
 describe('parseCollectionSelection', () => {
-  it('defaults to the whole catalogue allowlist', () => {
-    expect(parseCollectionSelection(undefined).map((entry: { name: string }) => entry.name)).toEqual(
-      SYNC_COLLECTIONS.map((entry: { name: string }) => entry.name),
-    )
+  it('returns null for all collections when nothing is named', () => {
+    expect(parseCollectionSelection(undefined)).toBeNull()
+    expect(parseCollectionSelection('   ')).toBeNull()
   })
 
   it('takes a subset, trims names and ignores duplicates', () => {
-    expect(
-      parseCollectionSelection(' shop_products , shop_discount_codes,shop_products ').map(
-        (entry: { name: string }) => entry.name,
-      ),
-    ).toEqual(['shop_products', 'shop_discount_codes'])
+    expect(parseCollectionSelection(' shop_products , user,shop_products ')).toEqual([
+      'shop_products',
+      'user',
+    ])
   })
 
-  it('refuses auth and personal collections', () => {
-    for (const name of ['user', 'account', 'session', 'shop_orders', 'shop_addresses', 'shop_reviews']) {
-      expect(() => parseCollectionSelection(name)).toThrow(/never copied/)
-    }
-  })
-
-  it('refuses names outside the allowlist', () => {
-    expect(() => parseCollectionSelection('not_a_collection')).toThrow(/Allowed:/)
+  it('refuses system collections', () => {
+    expect(() => parseCollectionSelection('system.users')).toThrow(/system collection/i)
   })
 })
 
@@ -66,7 +57,7 @@ describe('target and label rules', () => {
   })
 })
 
-describe('syncCatalog against real Mongo databases', () => {
+describe('syncDatabase against real Mongo databases', () => {
   let mongo: MongoMemoryServer
   let client: MongoClient
   let counter = 0
@@ -93,6 +84,7 @@ describe('syncCatalog against real Mongo databases', () => {
     const sourceHb = new ObjectId()
     const localHa = new ObjectId()
     const localHc = new ObjectId()
+    const prodUserId = new ObjectId()
 
     await source.collection('shop_products').insertMany([
       { _id: sourceHa, slug: 'design-a', name: 'Design A', priceAgorot: 1000 },
@@ -100,47 +92,35 @@ describe('syncCatalog against real Mongo databases', () => {
     ])
     await source.collection('shop_inventory').insertOne({ _id: 'M' as never, available: 3 })
     await source.collection('shop_discount_codes').insertOne({ code: 'SAVE10', kind: 'percent', value: 10 })
-    // Must never be copied.
-    const prodUserId = new ObjectId()
     await source.collection('user').insertOne({ _id: prodUserId, email: 'real@example.test' })
+    await source.collection('shop_orders').insertOne({ _id: new ObjectId(), userId: prodUserId })
 
     await target.collection('shop_products').insertMany([
       { _id: localHa, slug: 'design-a', name: 'Design A old', priceAgorot: 500 },
       { _id: localHc, slug: 'design-c', name: 'Local only', priceAgorot: 3000 },
     ])
     await target.collection('shop_discount_codes').insertOne({ code: 'SAVE10', kind: 'percent', value: 5 })
-    await target.collection('user').insertOne({
-      _id: new ObjectId(),
-      email: 'admin@makeyev.local',
-    })
+    await target.collection('user').insertOne({ _id: new ObjectId(), email: 'admin@makeyev.local' })
 
-    return { source, target, ids: { sourceHb, localHa, localHc, prodUserId } }
+    return { source, target, ids: { sourceHa, sourceHb, localHa, localHc, prodUserId } }
   }
 
-  it('updates rows by business key, inserts new ones, and keeps local-only rows', async () => {
+  it('mirrors every collection, including auth and personal rows, and removes local-only rows', async () => {
     const { source, target, ids } = await seed()
     const lines: string[] = []
 
-    const results = await syncCatalog(source, target, { log: (line: string) => lines.push(line) })
+    const results = await syncDatabase(source, target, { log: (line: string) => lines.push(line) })
 
     const products = results.find((result: { collection: string }) => result.collection === 'shop_products')
-    expect(products).toMatchObject({ read: 2, inserted: 1, changed: 1, unchanged: 0 })
-    expect(lines.some((line) => line.includes('shop_products: 2 in source'))).toBe(true)
+    expect(products).toMatchObject({ read: 2, inserted: 2, changed: 0, unchanged: 0, deleted: 2 })
+    expect(lines.some((line) => line.includes('user: 1 in source'))).toBe(true)
 
     const targetProducts = await target.collection('shop_products').find({}).toArray()
-    expect(targetProducts).toHaveLength(3)
-
-    const designA = targetProducts.find((doc) => doc.slug === 'design-a')
-    expect(designA?._id.toString()).toBe(ids.localHa.toString())
-    expect(designA?.name).toBe('Design A')
-    expect(designA?.priceAgorot).toBe(1000)
-
-    const designB = targetProducts.find((doc) => doc.slug === 'design-b')
-    expect(designB?._id.toString()).toBe(ids.sourceHb.toString())
-    expect(designB?.priceAgorot).toBe(2000)
-
-    // Local-only row is untouched without --prune.
-    expect(targetProducts.some((doc) => doc._id.toString() === ids.localHc.toString())).toBe(true)
+    expect(targetProducts).toHaveLength(2)
+    expect(targetProducts.find((doc) => doc.slug === 'design-a')?._id.toString()).toBe(
+      ids.sourceHa.toString(),
+    )
+    expect(targetProducts.some((doc) => doc._id.toString() === ids.localHc.toString())).toBe(false)
 
     const code = await target.collection('shop_discount_codes').findOne({ code: 'SAVE10' })
     expect(code?.value).toBe(10)
@@ -148,77 +128,95 @@ describe('syncCatalog against real Mongo databases', () => {
       available: 3,
     })
 
-    // Auth rows are never copied or touched.
+    // Auth and personal rows are mirrored too, and local dev users are removed.
     const users = await target.collection('user').find({}).toArray()
     expect(users).toHaveLength(1)
-    expect(users[0]?.email).toBe('admin@makeyev.local')
-    expect(await target.collection('user').countDocuments({ _id: ids.prodUserId })).toBe(0)
+    expect(users[0]?._id.toString()).toBe(ids.prodUserId.toString())
+    expect(users[0]?.email).toBe('real@example.test')
+    expect(await target.collection('shop_orders').countDocuments()).toBe(1)
+  })
+
+  it('clears a collection when the source collection is empty', async () => {
+    const { source, target } = await freshDbs()
+    await source.createCollection('shop_wishlists')
+    await target.collection('shop_wishlists').insertOne({ _id: new ObjectId(), userId: 'x' })
+
+    const results = await syncDatabase(source, target, { log: () => {} })
+
+    const wishlists = results.find(
+      (result: { collection: string }) => result.collection === 'shop_wishlists',
+    )
+    expect(wishlists).toMatchObject({ read: 0, deleted: 1 })
+    expect(await target.collection('shop_wishlists').countDocuments()).toBe(0)
+  })
+
+  it('replaces a changed document with the same _id', async () => {
+    const { source, target } = await freshDbs()
+    const id = new ObjectId()
+    await source.collection('shop_products').insertOne({ _id: id, slug: 'a', name: 'New', priceAgorot: 900 })
+    await target.collection('shop_products').insertOne({ _id: id, slug: 'a', name: 'Old', priceAgorot: 100 })
+
+    const results = await syncDatabase(source, target, { log: () => {} })
+
+    expect(results[0]).toMatchObject({ read: 1, inserted: 0, changed: 1, unchanged: 0, deleted: 0 })
+    expect(await target.collection('shop_products').findOne({ _id: id })).toMatchObject({
+      name: 'New',
+      priceAgorot: 900,
+    })
   })
 
   it('is a no-op on a second run', async () => {
     const { source, target } = await seed()
-    await syncCatalog(source, target, { log: () => {} })
+    await syncDatabase(source, target, { log: () => {} })
 
-    const results = await syncCatalog(source, target, { log: () => {} })
+    const results = await syncDatabase(source, target, { log: () => {} })
 
-    const products = results.find((result: { collection: string }) => result.collection === 'shop_products')
-    expect(products).toMatchObject({ read: 2, inserted: 0, changed: 0, unchanged: 2 })
+    for (const result of results) {
+      expect(result).toMatchObject({ inserted: 0, changed: 0, deleted: 0 })
+    }
   })
 
-  it('removes local-only rows from synced collections with prune, and nothing else', async () => {
-    const { source, target, ids } = await seed()
-    await syncCatalog(source, target, { log: () => {} })
+  it('mirrors only the named collections when a subset is selected', async () => {
+    const { source, target } = await seed()
 
-    const results = await syncCatalog(source, target, { prune: true, log: () => {} })
+    await syncDatabase(source, target, { collections: ['shop_products'], log: () => {} })
 
-    const products = results.find((result: { collection: string }) => result.collection === 'shop_products')
-    expect(products?.deleted).toBe(1)
-    const remaining = await target.collection('shop_products').find({}).toArray()
-    expect(remaining.map((doc) => doc.slug).sort()).toEqual(['design-a', 'design-b'])
-    expect(remaining.some((doc) => doc._id.toString() === ids.localHc.toString())).toBe(false)
-
-    // A collection that is not synced is never pruned.
+    expect(await target.collection('shop_products').countDocuments()).toBe(2)
+    // Untouched collections keep their local rows.
     expect(await target.collection('user').countDocuments()).toBe(1)
+    expect((await target.collection('user').findOne({}))?.email).toBe('admin@makeyev.local')
+    expect(await target.collection('shop_orders').countDocuments()).toBe(0)
+  })
+
+  it('refuses a collection name that is not in the source database', async () => {
+    const { source, target } = await seed()
+
+    await expect(
+      syncDatabase(source, target, { collections: ['not_a_collection'], log: () => {} }),
+    ).rejects.toThrow(/not in the source database/)
   })
 
   it('reports without writing in dry-run mode', async () => {
     const { source, target } = await seed()
 
-    const results = await syncCatalog(source, target, { dryRun: true, log: () => {} })
+    const results = await syncDatabase(source, target, { dryRun: true, log: () => {} })
 
     const products = results.find((result: { collection: string }) => result.collection === 'shop_products')
-    expect(products).toMatchObject({ read: 2, inserted: 1, changed: 1 })
-    const unchangedTarget = await target.collection('shop_products').findOne({ slug: 'design-a' })
-    expect(unchangedTarget?.priceAgorot).toBe(500)
+    expect(products).toMatchObject({ read: 2, inserted: 2, changed: 0, unchanged: 0, deleted: 2 })
+    expect((await target.collection('shop_products').findOne({ slug: 'design-a' }))?.priceAgorot).toBe(500)
     expect(await target.collection('shop_products').countDocuments({ slug: 'design-b' })).toBe(0)
+    expect(await target.collection('shop_products').countDocuments({ slug: 'design-c' })).toBe(1)
     expect((await target.collection('shop_discount_codes').findOne({ code: 'SAVE10' }))?.value).toBe(5)
+    expect((await target.collection('user').findOne({}))?.email).toBe('admin@makeyev.local')
   })
 
-  it('replaces in place when the same _id now carries a different slug', async () => {
-    const { source, target } = await freshDbs()
-    const sharedId = new ObjectId()
-    await source.collection('shop_products').insertOne({ _id: sharedId, slug: 'renamed', name: 'New' })
-    await target.collection('shop_products').insertOne({ _id: sharedId, slug: 'old-slug', name: 'Old' })
+  it('keeps existing target indexes while mirroring rows', async () => {
+    const { source, target } = await seed()
+    await target.collection('shop_products').createIndex({ slug: 1 }, { unique: true })
 
-    const results = await syncCatalog(source, target, {
-      collections: parseCollectionSelection('shop_products'),
-      log: () => {},
-    })
+    await syncDatabase(source, target, { collections: ['shop_products'], log: () => {} })
 
-    expect(results[0]).toMatchObject({ read: 1, inserted: 0, changed: 1 })
-    const docs = await target.collection('shop_products').find({}).toArray()
-    expect(docs).toHaveLength(1)
-    expect(docs[0]).toMatchObject({ slug: 'renamed', name: 'New' })
-  })
-
-  it('never copies shop_orders or other personal collections even though they exist in the source', async () => {
-    const { source, target } = await freshDbs()
-    await source.collection('shop_orders').insertOne({ _id: new ObjectId(), userId: 'prod-user' })
-    await source.collection('article_comments').insertOne({ _id: new ObjectId(), email: 'a@b.test' })
-
-    await syncCatalog(source, target, { log: () => {} })
-
-    expect(await target.collection('shop_orders').countDocuments()).toBe(0)
-    expect(await target.collection('article_comments').countDocuments()).toBe(0)
+    const indexes = await target.collection('shop_products').indexes()
+    expect(indexes.some((index) => index.unique === true && index.key.slug === 1)).toBe(true)
   })
 })

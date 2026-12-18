@@ -41,18 +41,18 @@ const mongod = await MongoMemoryServer.create({
   instance: { port, dbName, dbPath },
 })
 
-console.log(`✓ [dev-mongo] mongod ready at ${mongod.getUri(dbName)}`)
-console.log(`[dev-mongo] data directory: ${dbPath}`)
+console.log(`✓ [DB] mongod ready at ${mongod.getUri(dbName)}`)
+console.log(`[DB] data directory: ${dbPath}`)
 console.log(
-  '[dev-mongo] set MONGODB_URI (or MONGODB_URI_LOCAL) to that URI in .env, then run `npm run seed`',
+  '[DB] set MONGODB_URI (or MONGODB_URI_LOCAL) to that URI in .env, then run `npm run seed`',
 )
-console.log('[dev-mongo] Ctrl+C to stop the database')
+console.log('[DB] Ctrl+C to stop the database')
 
 /** Stops mongod before exiting so the data files are flushed cleanly. */
 async function shutdown(signal) {
-  console.log(`\n[dev-mongo] ${signal} received, stopping mongod`)
+  console.log(`\n[DB] ${signal} received, stopping mongod`)
   await mongod.stop().catch((error) => {
-    console.error('[dev-mongo] failed to stop cleanly:', error)
+    console.error('[DB] failed to stop cleanly:', error)
   })
   process.exit(0)
 }

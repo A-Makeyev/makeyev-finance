@@ -262,8 +262,8 @@ export function useCalculatorViewModel() {
         taxText: row.reached ? formatCurrency(row.taxDisplay) : dash,
         isCurrent: row.isCurrent,
       })),        // The bottom line quotes the same exact tax as the 💡 line and the
-        // per-band rows (formatCurrency rounds to whole shekels).
-        totalText: formatCurrency(breakdown.estimate),
+      // per-band rows (formatCurrency rounds to whole shekels).
+      totalText: formatCurrency(breakdown.estimate),
     }
   })()
 
@@ -488,12 +488,12 @@ export function useCalculatorViewModel() {
             components={
               overAllowance
                 ? [
-                    <strong key="ma-payment" />,
-                    <strong key="ma-percent" />,
-                    <strong key="ma-income" />,
-                    ...(hasLiabilities ? [<strong key="ma-liabilities" />] : []),
-                    <strong key="ma-min-income" />,
-                  ]
+                  <strong key="ma-payment" />,
+                  <strong key="ma-percent" />,
+                  <strong key="ma-income" />,
+                  ...(hasLiabilities ? [<strong key="ma-liabilities" />] : []),
+                  <strong key="ma-min-income" />,
+                ]
                 : components
             }
           />,
@@ -849,8 +849,8 @@ export function useCalculatorViewModel() {
     // CPI part; otherwise the row is just the principal back.
     principalDeclineCaption: hasIndexation
       ? t('calculator.results.principalDeclineCaptionIndexed', {
-          indexation: formatCurrency(snapshot.totals.totalIndexation),
-        })
+        indexation: formatCurrency(snapshot.totals.totalIndexation),
+      })
       : t('calculator.results.principalDeclineCaption'),
     effectiveRate: formatRatePercent(effectiveAnnualRatePercent(snapshot.avgInterestRate)),
     avgPayback: formatRatio(snapshot.avgPaybackRatio),

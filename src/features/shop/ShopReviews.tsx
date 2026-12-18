@@ -13,7 +13,7 @@ import {
 } from 'react-icons/fa'
 import { Link, usePathname } from '@/router'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
-import { Fade, FadeList } from '@/components/ui/Fade'
+import { Fade } from '@/components/ui/Fade'
 import { initialsFor } from '@/lib/avatar'
 import {
   SHOP_REVIEW_MAX_BODY,
@@ -37,8 +37,8 @@ function formatCount(value: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(value)
 }
 
-/** Reviews per page in the product page's list. */
-const REVIEW_PAGE_SIZE = 6
+/** Reviews per page in the product page's list; pagination starts after five. */
+const REVIEW_PAGE_SIZE = 5
 
 /**
  * Five stars filled to the nearest half, so a 3.5 average shows a half star
@@ -136,16 +136,14 @@ function ReviewCard({
   const average = formatAverage(review.rating, i18n.language)
   return (
     <article
-      className={`${
-        own
-          ? 'shop-own-review rounded-xl border border-line-soft p-3 sm:p-4'
-          : 'rounded-xl border border-line-soft bg-surface-card p-3 sm:p-4'
-      } h-full ${review.authorDeleted ? 'opacity-60 saturate-50' : ''}`}
+      className={`rounded-xl border border-line-soft bg-surface-card p-3 sm:p-4 h-full ${
+        review.authorDeleted ? 'opacity-60 saturate-50' : ''
+      }`}
       data-testid={own ? 'shop-own-review' : 'shop-review'}
       data-deleted={review.authorDeleted ? 'true' : undefined}
     >
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="min-w-0 flex-1">
           <div className="-ms-1 flex min-w-0 items-center gap-2">
             <ReviewAvatar review={review} />
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -166,109 +164,110 @@ function ReviewCard({
               )}
             </div>
           </div>
-          {/* The owner's actions sit at the top of the card so edit and
-              delete are reachable without reading the whole review first. */}
-          {own && (onEdit || onDelete) && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {onEdit && (
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong px-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                  data-testid="shop-review-edit"
-                >
-                  <FaPen className="h-2.5 w-2.5" aria-hidden />
-                  {t('shop.reviews.editReview')}
-                </button>
-              )}
-              {onDelete && (
-                <button
-                  type="button"
-                  onClick={onDelete}
-                  disabled={pending}
-                  className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong px-2 text-xs font-semibold text-danger transition-colors hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                  data-testid="shop-review-delete"
-                >
-                  <FaTrashAlt className="h-2.5 w-2.5" aria-hidden />
-                  {t('shop.reviews.deleteReview')}
-                </button>
-              )}
-            </div>
-          )}
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+            <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
+              <FaCheckCircle className="h-3 w-3" aria-hidden />
+              {t('shop.reviews.verifiedBuyer')}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{dateFormatter.format(new Date(review.createdAt))}</span>
+            {review.editedAt && (
+              <>
+                <span aria-hidden>·</span>
+                <span>{t('shop.reviews.edited')}</span>
+              </>
+            )}
+          </div>
+          <div className="mt-1 flex items-center gap-2">
+            <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+            <span className="sr-only">
+              {t('shop.reviews.ratingValue', { rating: average })}
+            </span>
+          </div>
+          <div className="mt-1.5 min-w-0">
+            {review.title && (
+              <h4 className="text-base font-semibold text-ink">{review.title}</h4>
+            )}
+            {review.body ? (
+              <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-ink-muted">
+                {review.body}
+              </p>
+            ) : (
+              <p className="mt-1 text-[15px] italic text-ink-muted">
+                {t('shop.reviews.noText')}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-          <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
-            <FaCheckCircle className="h-3 w-3" aria-hidden />
-            {t('shop.reviews.verifiedBuyer')}
-          </span>
-          <span aria-hidden>·</span>
-          <span>{dateFormatter.format(new Date(review.createdAt))}</span>
-          {review.editedAt && (
-            <>
-              <span aria-hidden>·</span>
-              <span>{t('shop.reviews.edited')}</span>
-            </>
-          )}
-        </div>
-        <div className="mt-1.5 flex items-center gap-2">
-          <ShopStars value={review.rating} className="h-3.5 w-3.5" />
-          <span className="sr-only">
-            {t('shop.reviews.ratingValue', { rating: average })}
-          </span>
-        </div>
-
-        {/* The photos sit under the description, on the same product-style
-            tile surface the catalogue uses. */}
-        <div className="mt-2 min-w-0">
-          {review.title && (
-            <h4 className="mt-1 text-base font-semibold text-ink">{review.title}</h4>
-          )}
-          {review.body ? (
-            <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-ink-muted">
-              {review.body}
-            </p>
-          ) : (
-            <p className="mt-1.5 text-[15px] italic text-ink-muted">
-              {t('shop.reviews.noText')}
-            </p>
-          )}
-          <ReviewPhotos
-            photos={review.photos}
-            testId="shop-review-photos"
-            className="mt-2 flex flex-wrap gap-2"
-            imageClassName="relative z-10 h-24 w-24 object-contain p-2 sm:h-28 sm:w-28"
-            aside={
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <ReviewAvatar review={review} />
-                  <p className="min-w-0 truncate font-semibold text-ink">{review.userName}</p>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
-                  <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
-                    <FaCheckCircle className="h-3 w-3" aria-hidden />
-                    {t('shop.reviews.verifiedBuyer')}
-                  </span>
-                  <span aria-hidden>·</span>
-                  <span>{dateFormatter.format(new Date(review.createdAt))}</span>
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <ShopStars value={review.rating} className="h-3.5 w-3.5" />
-                  <span className="sr-only">
-                    {t('shop.reviews.ratingValue', { rating: average })}
-                  </span>
-                </div>
-                {review.title && (
-                  <h4 className="mt-2 text-base font-semibold text-ink">{review.title}</h4>
+        {/* Photos sit at the top against the edge; on the owner's card they
+            go under the edit/delete buttons instead of fighting them. */}
+        {((own && (onEdit || onDelete)) || review.photos.length > 0) && (
+          <div className="flex shrink-0 flex-col items-end gap-2">
+            {own && (onEdit || onDelete) && (
+              <div className="flex flex-wrap items-center justify-end gap-1.5">
+                {onEdit && (
+                  <button
+                    type="button"
+                    onClick={onEdit}
+                    className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong px-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    data-testid="shop-review-edit"
+                  >
+                    <FaPen className="h-2.5 w-2.5" aria-hidden />
+                    {t('shop.reviews.editReview')}
+                  </button>
                 )}
-                {review.body && (
-                  <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
-                    {review.body}
-                  </p>
+                {onDelete && (
+                  <button
+                    type="button"
+                    onClick={onDelete}
+                    disabled={pending}
+                    className="inline-flex h-6 items-center gap-1 rounded-full border border-line-strong px-2 text-xs font-semibold text-danger transition-colors hover:border-danger hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    data-testid="shop-review-delete"
+                  >
+                    <FaTrashAlt className="h-2.5 w-2.5" aria-hidden />
+                    {t('shop.reviews.deleteReview')}
+                  </button>
                 )}
               </div>
-            }
-          />
-        </div>
+            )}
+            <ReviewPhotos
+              photos={review.photos}
+              testId="shop-review-photos"
+              className="flex max-w-[11rem] flex-wrap items-center justify-end gap-2 sm:max-w-[13rem]"
+              imageClassName="relative z-10 h-20 w-20 object-contain p-2 sm:h-24 sm:w-24"
+              aside={
+                <div className="min-w-0">
+                  <div className="-ms-1.5 flex items-center gap-2">
+                    <ReviewAvatar review={review} />
+                    <p className="min-w-0 truncate font-semibold text-ink">{review.userName}</p>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                    <span className="inline-flex items-center gap-1 text-[var(--shop-accent)]">
+                      <FaCheckCircle className="h-3 w-3" aria-hidden />
+                      {t('shop.reviews.verifiedBuyer')}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span>{dateFormatter.format(new Date(review.createdAt))}</span>
+                  </div>
+                  <div className="mt-2 flex items-center gap-2">
+                    <ShopStars value={review.rating} className="h-3.5 w-3.5" />
+                    <span className="sr-only">
+                      {t('shop.reviews.ratingValue', { rating: average })}
+                    </span>
+                  </div>
+                  {review.title && (
+                    <h4 className="mt-2 text-base font-semibold text-ink">{review.title}</h4>
+                  )}
+                  {review.body && (
+                    <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-ink-muted">
+                      {review.body}
+                    </p>
+                  )}
+                </div>
+              }
+            />
+          </div>
+        )}
       </div>
     </article>
   )
@@ -528,57 +527,80 @@ function ReviewForm({
   )
 }
 
-/** Placeholder shown while the buyer reviews request is in flight. */
-function ShopReviewsSkeleton({ label }: { label: string }) {
+/** Placeholder shown while the buyer reviews request is in flight. It follows
+ * the loaded layout: rating summary and filters share the top row, and the
+ * review cards span the full width beneath them. */
+function ShopReviewsSkeleton({ label, count }: { label: string; count: number | null }) {
+  const cards =
+    count === null ? 3 : Math.min(Math.max(count, 0), REVIEW_PAGE_SIZE)
   return (
-    <div
-      className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,20rem)_1fr] lg:items-start lg:gap-10"
-      data-testid="shop-reviews-skeleton"
-      aria-busy="true"
-    >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
+    <div className="mt-4" data-testid="shop-reviews-skeleton" aria-busy="true">
+      <div className="grid grid-cols-2 items-stretch gap-4 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)]">
+        <div className="min-w-0 px-2 sm:px-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <div className="shop-skeleton h-4 w-24 rounded-full" />
+            <div className="shop-skeleton h-4 w-24 rounded-full" />
+          </div>
+          <div className="mt-3 space-y-1.5 sm:max-w-72 lg:max-w-none">
+            {[0, 1, 2, 3, 4].map((row) => (
+              <div key={row} className="flex items-center gap-2">
+                <div className="shop-skeleton h-3 w-10 shrink-0 rounded-full" />
+                <div className="shop-skeleton h-3 flex-1 rounded-sm" />
+                <div className="shop-skeleton h-3 w-8 shrink-0 rounded-full" />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="min-w-0 px-2 sm:px-3">
           <div className="shop-skeleton h-4 w-24 rounded-full" />
-          <div className="shop-skeleton h-4 w-10 rounded-full" />
-        </div>
-        <div className="shop-skeleton mt-2 h-3 w-20 rounded-full" />
-        <div className="mt-4 space-y-2.5 sm:max-w-72">
-          {[0, 1, 2, 3, 4].map((row) => (
-            <div key={row} className="flex items-center gap-2">
-              <div className="shop-skeleton h-3 w-10 shrink-0 rounded-full" />
-              <div className="shop-skeleton h-3 flex-1 rounded-sm" />
-              <div className="shop-skeleton h-3 w-8 shrink-0 rounded-full" />
-            </div>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-1.5">
-          {[0, 1, 2, 3].map((chip) => (
-            <div key={chip} className="shop-skeleton h-6 w-12 rounded-full" />
-          ))}
+          <div className="shop-skeleton mt-3 h-9 w-full max-w-sm rounded-lg" />
+          <div className="mt-2 flex flex-wrap items-center gap-2 py-1">
+            {[0, 1, 2, 3, 4, 5, 6].map((chip) => (
+              <div
+                key={chip}
+                className={`shop-skeleton h-8 rounded-full ${
+                  chip === 0 ? 'w-12' : chip === 6 ? 'w-24' : 'w-10'
+                }`}
+              />
+            ))}
+          </div>
         </div>
       </div>
-      <div className="min-w-0 space-y-4">
-        {[0, 1, 2].map((card) => (
+      <div className="mt-8 min-w-0 space-y-4">
+        <div className="mb-4 flex items-center justify-between px-2 sm:px-3">
+          <div className="shop-skeleton h-4 w-24 rounded-full" />
+          <div className="flex gap-2">
+            <div className="shop-skeleton h-8 w-20 rounded-full" />
+            <div className="shop-skeleton h-8 w-16 rounded-full" />
+          </div>
+        </div>
+        {Array.from({ length: cards }, (_, index) => index).map((card) => (
           <div
             key={card}
-            className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5"
+            className="rounded-xl border border-line-soft bg-surface-card p-3 sm:p-4"
           >
-            <div className="flex items-center gap-3">
-              <div className="shop-skeleton h-9 w-9 shrink-0 rounded-full" />
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="shop-skeleton h-3.5 w-28 rounded-full" />
-                <div className="shop-skeleton h-3 w-20 rounded-full" />
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <div className="shop-skeleton h-6 w-6 shrink-0 rounded-full" />
+                  <div className="shop-skeleton h-3.5 w-28 rounded-full" />
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <div className="shop-skeleton h-3 w-16 rounded-full" />
+                  <div className="shop-skeleton h-3 w-20 rounded-full" />
+                </div>
+                <div className="mt-1 flex gap-1">
+                  {[0, 1, 2, 3, 4].map((star) => (
+                    <div key={star} className="shop-skeleton h-3.5 w-3.5 rounded-sm" />
+                  ))}
+                </div>
+                <div className="mt-1.5 space-y-1.5">
+                  <div className="shop-skeleton h-4 w-1/2 rounded-full" />
+                  <div className="shop-skeleton h-3 w-full rounded-full" />
+                  <div className="shop-skeleton h-3 w-4/5 rounded-full" />
+                </div>
               </div>
-            </div>
-            <div className="mt-3 flex gap-1">
-              {[0, 1, 2, 3, 4].map((star) => (
-                <div key={star} className="shop-skeleton h-3 w-3 rounded-sm" />
-              ))}
-            </div>
-            <div className="mt-3 space-y-2">
-              <div className="shop-skeleton h-3.5 w-2/3 rounded-full" />
-              <div className="shop-skeleton h-3 w-full rounded-full" />
-              <div className="shop-skeleton h-3 w-4/5 rounded-full" />
+              <div className="shop-skeleton h-20 w-20 shrink-0 rounded-xl sm:h-24 sm:w-24" />
             </div>
           </div>
         ))}
@@ -634,8 +656,10 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
     currentPage * REVIEW_PAGE_SIZE,
   )
 
-  const filterButtonClass = (active: boolean) =>
-    `inline-flex h-6 items-center justify-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition-colors ${
+  const filterButtonClass = (active: boolean, star = false) =>
+    `inline-flex h-8 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border text-sm font-semibold transition-colors ${
+      star ? 'w-10 px-0' : 'px-3'
+    } ${
       active
         ? 'border-ink bg-ink text-surface-card'
         : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
@@ -753,7 +777,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
       )}
 
       {state.loading ? (
-        <ShopReviewsSkeleton label={t('shop.reviews.loading')} />
+        <ShopReviewsSkeleton label={t('shop.reviews.loading')} count={summary?.count ?? null} />
       ) : (
       /* The rating panel and the filter controls share one top row; the
           reviews themselves sit below at full width. The panel stays even with
@@ -840,7 +864,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                     }}
                     maxLength={80}
                     placeholder={t('shop.reviews.searchPlaceholder')}
-                    className="h-9 w-full rounded-lg border border-line-strong bg-surface-card px-3 pe-9 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    className="shop-reviews-search h-9 w-full rounded-lg border border-line-strong bg-surface-card px-3 pe-9 text-base text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                     data-testid="shop-reviews-search"
                   />
                   {search !== '' && (
@@ -860,43 +884,41 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 </div>
               </label>
               <div
-                className="mt-2 flex flex-col items-start gap-1.5"
+                className="mt-2 flex flex-wrap items-center gap-2 py-2"
                 role="group"
                 aria-label={t('shop.reviews.filterLabel')}
                 data-testid="shop-reviews-filters"
               >
-                <div className="flex flex-wrap items-center gap-2 py-1">
+                <button
+                  type="button"
+                  aria-pressed={!filterActive}
+                  onClick={() => {
+                    setRatingFilter(null)
+                    setPhotosOnly(false)
+                    setSearch('')
+                    setPage(1)
+                  }}
+                  className={filterButtonClass(!filterActive)}
+                  data-testid="shop-reviews-filter-all"
+                >
+                  {t('shop.reviews.filterAll')}
+                </button>
+                {[5, 4, 3, 2, 1].map((star) => (
                   <button
+                    key={star}
                     type="button"
-                    aria-pressed={!filterActive}
+                    aria-pressed={ratingFilter === star}
                     onClick={() => {
-                      setRatingFilter(null)
-                      setPhotosOnly(false)
-                      setSearch('')
+                      setRatingFilter(ratingFilter === star ? null : star)
                       setPage(1)
                     }}
-                    className={filterButtonClass(!filterActive)}
-                    data-testid="shop-reviews-filter-all"
+                    className={filterButtonClass(ratingFilter === star, true)}
+                    data-testid={`shop-reviews-filter-${star}`}
                   >
-                    {t('shop.reviews.filterAll')}
+                    <FaStar className="h-3 w-3 shrink-0 text-[var(--shop-star)]" aria-hidden />
+                    <span className="tabular-nums">{star}</span>
                   </button>
-                  {[5, 4, 3, 2, 1].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      aria-pressed={ratingFilter === star}
-                      onClick={() => {
-                        setRatingFilter(ratingFilter === star ? null : star)
-                        setPage(1)
-                      }}
-                      className={`${filterButtonClass(ratingFilter === star)} w-10 shrink-0 px-0`}
-                      data-testid={`shop-reviews-filter-${star}`}
-                    >
-                      <FaStar className="h-2.5 w-2.5 text-[var(--shop-star)]" aria-hidden />
-                      <span className="tabular-nums">{star}</span>
-                    </button>
-                  ))}
-                </div>
+                ))}
                 <button
                   type="button"
                   aria-pressed={photosOnly}
@@ -907,7 +929,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                   className={filterButtonClass(photosOnly)}
                   data-testid="shop-reviews-filter-photos"
                 >
-                  <FaImage className="h-3 w-3" aria-hidden />
+                  <FaImage className="h-3.5 w-3.5 shrink-0" aria-hidden />
                   {t('shop.reviews.filterPhotos')}
                 </button>
               </div>
@@ -955,18 +977,19 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
           <Fade show={allReviews.length > 0}>
             <>
               {/* Pagination lives at the top of the review column, so the cards
-                  start directly under it instead of below an empty summary. */}
-              <div
-                className="mb-4 flex flex-wrap items-center justify-between gap-2 px-2 sm:px-3"
-                data-testid="shop-reviews-pagination"
-              >
-                <p className="text-sm text-ink-muted" aria-live="polite">
-                  {t('shop.reviews.pagination', {
-                    page: currentPage,
-                    pages: totalPages,
-                  })}
-                </p>
-                {totalPages > 1 && (
+                  start directly under it instead of below an empty summary. It
+                  only appears once the reviews exceed one page. */}
+              {totalPages > 1 && (
+                <div
+                  className="mb-4 flex flex-wrap items-center justify-between gap-2 px-2 sm:px-3"
+                  data-testid="shop-reviews-pagination"
+                >
+                  <p className="text-sm text-ink-muted" aria-live="polite">
+                    {t('shop.reviews.pagination', {
+                      page: currentPage,
+                      pages: totalPages,
+                    })}
+                  </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
@@ -987,36 +1010,34 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                       {t('shop.reviews.nextPage')}
                     </button>
                   </div>
-                )}
-              </div>
-              {/* One review per row at every width. A deleted or filtered
-                  review fades before it leaves the grid. */}
+                </div>
+              )}
+              {/* One review per row at every width. The list renders plainly
+                  instead of fading rows in and out, so live search does not
+                  flash stale cards while the results narrow. */}
               {filteredReviews.length === 0 ? (
                 <p className="text-sm text-ink-muted" data-testid="shop-reviews-filter-empty">
                   {t('shop.reviews.filterEmpty')}
                 </p>
               ) : (
-                <FadeList
-                  items={pageReviews}
-                  keyOf={(review) => review.id}
-                  className="grid grid-cols-1 gap-4"
-                  itemClassName="h-full min-w-0"
-                  testId="shop-reviews-list"
-                  render={(review) =>
-                    review.id === own?.id ? (
-                      <ReviewCard
-                        review={review}
-                        dateFormatter={dateFormatter}
-                        own
-                        pending={deleting}
-                        onEdit={state.eligible ? () => setMode('edit') : undefined}
-                        onDelete={() => setDeleteOpen(true)}
-                      />
-                    ) : (
-                      <ReviewCard review={review} dateFormatter={dateFormatter} />
-                    )
-                  }
-                />
+                <ul className="grid grid-cols-1 gap-4" data-testid="shop-reviews-list">
+                  {pageReviews.map((review) => (
+                    <li key={review.id} className="h-full min-w-0">
+                      {review.id === own?.id ? (
+                        <ReviewCard
+                          review={review}
+                          dateFormatter={dateFormatter}
+                          own
+                          pending={deleting}
+                          onEdit={state.eligible ? () => setMode('edit') : undefined}
+                          onDelete={() => setDeleteOpen(true)}
+                        />
+                      ) : (
+                        <ReviewCard review={review} dateFormatter={dateFormatter} />
+                      )}
+                    </li>
+                  ))}
+                </ul>
               )}
             </>
           </Fade>

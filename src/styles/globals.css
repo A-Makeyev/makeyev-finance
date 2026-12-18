@@ -245,11 +245,9 @@ strong {
   --nav-glass-top: rgba(15, 15, 15, 0.1);
   --nav-glass-scrolled: rgba(240, 248, 255, 0.6);
   --nav-glass-filter: blur(10px) saturate(140%);
-  --nav-glass-sheen: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.05),
-    rgba(255, 255, 255, 0) 70%
-  );
+  --nav-glass-sheen: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0) 70%);
   --nav-glass-edge: inset 0 -1px 0 rgba(255, 255, 255, 0.25),
     0 8px 20px -10px rgba(0, 0, 0, 0.55);
 
@@ -672,14 +670,14 @@ img {
   min-block-size: 8rem;
 }
 
-.profile-library-panel > section > [role='status'],
-.profile-library-panel > section > p {
+.profile-library-panel>section>[role='status'],
+.profile-library-panel>section>p {
   min-block-size: 2.5rem;
   display: flex;
   align-items: center;
 }
 
-.profile-library-panel > section > ul > li {
+.profile-library-panel>section>ul>li {
   background: var(--surface-soft);
   border-color: var(--line-soft);
 }
@@ -2141,6 +2139,7 @@ img {
    no screen reader. (Higher specificity than the display: contents rule
    above, so order does not matter.) */
 @media (min-width: 1201px) {
+
   .indexes-group[data-marquee-clone],
   .markets-group[data-marquee-clone] {
     display: none;
@@ -5614,6 +5613,7 @@ html[dir='ltr'] .date-field {
 }
 
 @media (max-width: 480px) {
+
   /* A 7-digit amount, the date and "Mizrahi Tefahot" just fit a 360px card;
      trim the button's own padding and gaps so the bank name is not clipped. */
   .sample-quote-button {
@@ -6080,7 +6080,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 /* Tracks stay fluid inside each column without letting a fieldset's default
    minimum width push a column wider than its grid cell. */
-.refinance-track-list > fieldset {
+.refinance-track-list>fieldset {
   min-width: 0;
 }
 
@@ -7569,6 +7569,7 @@ input[type='number']::-webkit-outer-spin-button {
    The narrow pair makes both legends one line per row in the media query
    below. */
 @media (min-width: 1001px) {
+
   /* The cost legend takes the mix legend's own width, measured by
      ScheduleSection and exposed as --schedule-legend-width. Both blocks are
      then the same box centered in their column, so the two chip columns land
@@ -7947,6 +7948,7 @@ input[type='number']::-webkit-outer-spin-button {
     transform: translateY(-8px);
     opacity: 0;
   }
+
   to {
     transform: translateY(0);
     opacity: 1;
@@ -7958,6 +7960,7 @@ input[type='number']::-webkit-outer-spin-button {
     transform: translateY(0);
     opacity: 1;
   }
+
   to {
     transform: translateY(-8px);
     opacity: 0;
@@ -8179,6 +8182,7 @@ input[type='number']::-webkit-outer-spin-button {
     from {
       opacity: 0;
     }
+
     to {
       opacity: 1;
     }
@@ -8504,6 +8508,7 @@ input[type='number']::-webkit-outer-spin-button {
     opacity: 0;
     transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -8515,6 +8520,7 @@ input[type='number']::-webkit-outer-spin-button {
     opacity: 1;
     transform: translateY(0);
   }
+
   to {
     opacity: 0;
     transform: translateY(6px);
@@ -8908,6 +8914,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @media (max-width: 1100px) {
+
   /* At this width a half-width split card is too narrow: its amount field
      leaves the track name around 110px, and the name, the "repay first" badge
      and the per-₪1,000 line each break into their own sliver. The two cards
@@ -9260,8 +9267,8 @@ input[type='number']::-webkit-outer-spin-button {
   border-bottom: 1px solid var(--calc-line);
 }
 
-.forecast-table tbody tr:last-child > th,
-.forecast-table tbody tr:last-child > td {
+.forecast-table tbody tr:last-child>th,
+.forecast-table tbody tr:last-child>td {
   border-bottom: 0;
 }
 
@@ -9284,6 +9291,7 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 @media (max-width: 650px) {
+
   /* The aspect ratio ties the table to the narrow card width and leaves room
      for only one or two rows, so phones get a fixed readable viewport that
      still scrolls through every year. */
@@ -9293,7 +9301,7 @@ input[type='number']::-webkit-outer-spin-button {
   }
 
   .forecast-chart .chart-axis-title,
-  .forecast-chart .chart-axis-title-above {   
+  .forecast-chart .chart-axis-title-above {
     font-size: 24px;
   }
 
@@ -9641,8 +9649,8 @@ tbody tr:hover {
 }
 
 /* No bottom rule under the last row of any table. */
-table tbody tr:last-child > th,
-table tbody tr:last-child > td {
+table tbody tr:last-child>th,
+table tbody tr:last-child>td {
   border-bottom: 0;
 }
 
@@ -10527,7 +10535,7 @@ table tbody tr:last-child > td {
     font-size: 0.75rem;
   }
 
-    /* Charts: next step up for the SVG text (see the ≤800px block) -
+  /* Charts: next step up for the SVG text (see the ≤800px block) -
      the rendered size stays ~12px as the viewBox keeps shrinking. */
   .amort-chart .chart-tick {
     font-size: 24px;
@@ -11862,6 +11870,7 @@ html[dir='rtl'] .comment-text {
 }
 
 @media (max-width: 640px) {
+
   /* All four cost inputs share a row: each pair keeps its percent and ₪ amount
      side by side (the percent's floor drops so the ₪ figure still holds its
      digits in the narrow cell), with שמאי and שיפוצים paired on the row below. */
@@ -12232,7 +12241,7 @@ html[dir='rtl'] .comment-text {
   grid-column: auto;
 }
 
-.compare-shell .compare-track .track-cell-reset + .track-cell-method {
+.compare-shell .compare-track .track-cell-reset+.track-cell-method {
   grid-column: 1 / -1;
 }
 
@@ -12324,6 +12333,7 @@ html[dir='rtl'] .comment-text {
  * track field takes a row of its own.
  */
 @media (max-width: 480px) {
+
   .mortgage-track,
   .compare-shell .compare-track {
     grid-template-columns: minmax(0, 1fr);
@@ -12401,6 +12411,7 @@ html[dir='rtl'] .comment-text {
    sits 22px in from the inline end, so the button re-centres on it in both
    shells. Placed after the compare override so it wins at equal specificity. */
 @media (max-width: 480px) {
+
   .mortgage-track .remove-track,
   .compare-shell .compare-track .remove-track {
     inset-inline-end: calc(var(--track-pad-inline) + 15px);
@@ -12595,7 +12606,7 @@ html[dir='rtl'] .comment-text {
   margin: 0;
 }
 
-.compare-cashflow-metrics > div {
+.compare-cashflow-metrics>div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -12733,7 +12744,7 @@ html[dir='rtl'] .comment-text {
   color: var(--calc-muted);
 }
 
-.compare-trend-inline-legend > span {
+.compare-trend-inline-legend>span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -12747,11 +12758,9 @@ html[dir='rtl'] .comment-text {
 
 .compare-trend-swatch-interest {
   background-color: var(--calc-soft);
-  background-image: repeating-linear-gradient(
-    45deg,
-    var(--calc-ink) 0 1.5px,
-    transparent 1.5px 4.5px
-  );
+  background-image: repeating-linear-gradient(45deg,
+      var(--calc-ink) 0 1.5px,
+      transparent 1.5px 4.5px);
 }
 
 .compare-trend-swatch-indexation {
@@ -13217,6 +13226,7 @@ html[dir='rtl'] .comment-text {
 /* 360px phones cannot carry the wider gap in five columns without the table
    scrolling sideways; there the year column goes back to the snug gap. */
 @media (max-width: 374px) {
+
   .payments-table thead th:first-child,
   .payments-table tbody th {
     padding-inline-end: 6px;
@@ -13288,11 +13298,11 @@ html[dir='rtl'] .comment-text {
 /* The תמהיל summary can hold three long type names. It is allowed to wrap to a
    second line, and EVERY card reserves that second line, so a long mix never
    pushes one card's rows below its neighbours'. The full text stays visible. */
-.compare-card-metrics > div.compare-metric-mix {
+.compare-card-metrics>div.compare-metric-mix {
   min-height: 58px;
 }
 
-.compare-card-metrics > div.compare-metric-mix dd {
+.compare-card-metrics>div.compare-metric-mix dd {
   flex: 0 1 auto;
   min-width: 0;
   white-space: normal;
@@ -13676,6 +13686,7 @@ html[dir='rtl'] .comment-text {
 
 /* Keep compact cards readable based on their own width, not the viewport. */
 @container (max-width: 500px) {
+
   /* Type and amount take a full row in a narrow card: half of a ~430px track
      leaves the type select 148px of text room, while the English label
      "Variable indexed every 5 years" needs 176px and would be cut. */
@@ -13707,6 +13718,7 @@ html[dir='rtl'] .comment-text {
    ("ריבית בלבד" needs 61px) and the rate-reset select 84px against its 119px
    label. Give every control the full row once the card is this narrow. */
 @media (max-width: 480px) {
+
   .compare-shell .compare-track .compare-track-term-options,
   .compare-shell .compare-track .compare-track-term-options:has(.track-cell-reset) {
     grid-template-columns: minmax(0, 1fr);
@@ -13720,6 +13732,7 @@ html[dir='rtl'] .comment-text {
 }
 
 @media (min-width: 1001px) and (max-width: 1160px) {
+
   .compare-editors-grid,
   .compare-results-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13730,6 +13743,7 @@ html[dir='rtl'] .comment-text {
    field flows in source order, including the optional reset selector, so a
    reset track keeps the same tidy pair layout as every other mix. */
 @media (max-width: 800px) {
+
   .calculator-panel .mortgage-track,
   .calculator-panel .mortgage-track:has(.track-cell-reset) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -13759,7 +13773,9 @@ html[dir='rtl'] .comment-text {
 
 /* Calculator navigation shares the account popover's surface without moving
    the surrounding links when the disclosure opens. */
-nav#navbar .nav-calculators { position: relative; }
+nav#navbar .nav-calculators {
+  position: relative;
+}
 
 /* The whole label is the trigger now (a <button>), so it mirrors the
    `#nav-list a` type scale itself instead of inheriting it. The underline is
@@ -13776,6 +13792,7 @@ nav#navbar #nav-list .nav-calculators-trigger {
   white-space: nowrap;
   transition: all 0.5s;
 }
+
 nav#navbar #nav-list .nav-calculators-trigger::after {
   content: '';
   width: 0;
@@ -13785,13 +13802,44 @@ nav#navbar #nav-list .nav-calculators-trigger::after {
   transition: all 0.5s;
   background: var(--soft-white);
 }
-nav#navbar #nav-list .nav-calculators-trigger:hover::after { width: 100%; }
-nav#navbar.links-dark #nav-list .nav-calculators-trigger::after { background: var(--ink); }
-nav#navbar .nav-calculators-label { display: inline-flex; align-items: center; gap: 4px; }
-nav#navbar .nav-calculators-chevron { inline-size: 11px; position: relative; inset-block-start: 2px; transition: transform 150ms ease; }
-nav#navbar .nav-calculators-trigger[aria-expanded='true'] .nav-calculators-chevron { transform: rotate(180deg); }
-nav#navbar .nav-calculators-trigger:focus-visible { outline: 2px solid var(--soft-blue); outline-offset: 2px; border-radius: 6px; }
-nav#navbar .nav-calculators-menu { inset-inline-start: 0; inset-inline-end: auto; min-inline-size: 220px; }
+
+nav#navbar #nav-list .nav-calculators-trigger:hover::after {
+  width: 100%;
+}
+
+nav#navbar.links-dark #nav-list .nav-calculators-trigger::after {
+  background: var(--ink);
+}
+
+nav#navbar .nav-calculators-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+nav#navbar .nav-calculators-chevron {
+  inline-size: 11px;
+  position: relative;
+  inset-block-start: 2px;
+  transition: transform 150ms ease;
+}
+
+nav#navbar .nav-calculators-trigger[aria-expanded='true'] .nav-calculators-chevron {
+  transform: rotate(180deg);
+}
+
+nav#navbar .nav-calculators-trigger:focus-visible {
+  outline: 2px solid var(--soft-blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+nav#navbar .nav-calculators-menu {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  min-inline-size: 220px;
+}
+
 nav#navbar #nav-list .nav-calculators-menu a {
   display: flex;
   margin: 0;
@@ -13803,18 +13851,33 @@ nav#navbar #nav-list .nav-calculators-menu a {
   transform: none;
   transition: background-color 150ms ease;
 }
-nav#navbar #nav-list .nav-calculators-menu a::after { display: none; }
-nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: var(--surface-soft); font-weight: 600; }
+
+nav#navbar #nav-list .nav-calculators-menu a::after {
+  display: none;
+}
+
+nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
+  background: var(--surface-soft);
+  font-weight: 600;
+}
 
 /* Wide-screen type scale, matching the `#nav-list a` rules above. */
 @media screen and (max-width: 1600px) and (min-width: 1201px) {
-  nav#navbar #nav-list .nav-calculators-trigger { padding: 8px 4px; font-size: 18px; white-space: nowrap; }
+  nav#navbar #nav-list .nav-calculators-trigger {
+    padding: 8px 4px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
 }
+
 @media screen and (max-width: 1250px) and (min-width: 1201px) {
-  nav#navbar #nav-list .nav-calculators-trigger { font-size: 16px; }
+  nav#navbar #nav-list .nav-calculators-trigger {
+    font-size: 16px;
+  }
 }
 
 @media (max-width: 1200px) {
+
   /* Inside the hamburger sheet the submenu is an inline accordion: it opens
      in the sheet's flow and pushes the rows below it instead of floating a
      card over them. display (not opacity/visibility) keeps the closed rows
@@ -13822,7 +13885,10 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   /* The sheet centres each row as its own flex item, so this item must span
      the sheet too: sized by its own content, it widened the moment the
      accordion opened and the whole row jumped sideways. */
-  nav#navbar #nav-list .nav-calculators { align-self: stretch; }
+  nav#navbar #nav-list .nav-calculators {
+    align-self: stretch;
+  }
+
   nav#navbar #nav-list .nav-calculators-trigger {
     /* Centred at its label's width inside the stretched row: the hover
        underline stays under the words instead of spanning the whole sheet. */
@@ -13834,7 +13900,11 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     text-align: center;
     word-break: break-word;
   }
-  nav#navbar #nav-list .nav-calculators-trigger::after { background: var(--ink); }
+
+  nav#navbar #nav-list .nav-calculators-trigger::after {
+    background: var(--ink);
+  }
+
   /* A card inset in the sheet rather than bare lines on its surface: the
      tools read as one group, and the open row keeps a background of its own
      instead of letting the sheet show straight through it. */
@@ -13869,6 +13939,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     opacity: 0;
     visibility: visible;
   }
+
   /* The card's own box is what moves, so every part of it animates together
      (a bare max-height would leave the border and padding snapping in).
      200px clears the three rows with their padding at every text size the
@@ -13888,6 +13959,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
       border-width 320ms cubic-bezier(0.4, 0, 0.2, 1),
       opacity 200ms ease;
   }
+
   nav#navbar .nav-calculators-menu.open {
     max-height: 200px;
     margin-top: 10px;
@@ -13897,53 +13969,94 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
     border-width: 1px;
     opacity: 1;
   }
+
   nav#navbar #nav-list .nav-calculators-menu a {
     justify-content: center;
     font-size: 18px;
     padding: 12px 10px;
     border-radius: 9px;
   }
-  nav#navbar #nav-list .nav-calculators-menu a + a { margin-block-start: 2px; }
+
+  nav#navbar #nav-list .nav-calculators-menu a+a {
+    margin-block-start: 2px;
+  }
 }
+
 @media (max-width: 500px) {
-  nav#navbar #nav-list .nav-calculators-trigger { font-size: 20px; }
+  nav#navbar #nav-list .nav-calculators-trigger {
+    font-size: 20px;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
+
   nav#navbar .nav-calculators-chevron,
-  nav#navbar .nav-calculators-menu { transition: none; }
+  nav#navbar .nav-calculators-menu {
+    transition: none;
+  }
 }
 
 /* Shop drawer + viewer transitions. Radix keeps a closed dialog mounted until
    its exit animation ends, so both states can animate. The drawer enters from
    its own inline end, which flips with the page direction. */
 @keyframes shop-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes shop-overlay-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes shop-drawer-in-ltr {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
 }
 
 @keyframes shop-drawer-in-rtl {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
 }
 
 @keyframes shop-drawer-out-ltr {
-  from { transform: translateX(0); }
-  to { transform: translateX(100%); }
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
 }
 
 @keyframes shop-drawer-out-rtl {
-  from { transform: translateX(0); }
-  to { transform: translateX(-100%); }
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 .shop-overlay[data-state='open'] {
@@ -13971,6 +14084,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .shop-overlay,
   .shop-drawer-ltr,
   .shop-drawer-rtl {
@@ -14075,12 +14189,10 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
    rather than a static blank sheet. Reduced-motion users get the still fill. */
 .shop-skeleton {
   background-color: var(--shop-skeleton);
-  background-image: linear-gradient(
-    100deg,
-    transparent 20%,
-    var(--shop-skeleton-flash) 50%,
-    transparent 80%
-  );
+  background-image: linear-gradient(100deg,
+      transparent 20%,
+      var(--shop-skeleton-flash) 50%,
+      transparent 80%);
   /* The gradient tiles at twice the element width, and the animation travels
      exactly one tile, so the end frame is the start frame: the sweep loops with
      no restart flicker. A constant-speed linear pass reads as one continuous
@@ -14131,6 +14243,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 @keyframes shop-hero-pulse {
+
   0%,
   100% {
     transform: scale(0.9);
@@ -14160,6 +14273,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .shop-skeleton,
   .shop-hero-loader,
   .shop-reveal {
@@ -14248,14 +14362,13 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
 }
 
-/* The buyer's own review card uses the same surface as the product tile, so it
-   stands apart from the plain reviews without a separate palette. */
-.shop-scope .shop-own-review {
-  background: #dde7f1;
-}
-
-:root[data-theme='dark'] .shop-scope .shop-own-review {
-  background: var(--shop-card);
+/* The reviews search has its own clear button; hide the browser's built-in
+   one so only a single X appears, including in WebKit/Blink. */
+.shop-reviews-search::-webkit-search-cancel-button,
+.shop-reviews-search::-webkit-search-decoration {
+  display: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 /* In dark mode the tile is the same card surface as a bag line (user-requested),
@@ -14341,6 +14454,36 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
 
   .admin-product-card:hover {
     transform: none;
+  }
+}
+
+/* Smooth hover for review photos. Transform-only animation keeps it on the
+   compositor, and the slower easing avoids the abrupt jump of the utility
+   transition. */
+.shop-review-photo {
+  transition: border-color 280ms ease;
+}
+.shop-review-photo img {
+  transform: translateZ(0) scale(1);
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  backface-visibility: hidden;
+}
+@media (hover: hover) and (pointer: fine) {
+  .shop-review-photo:hover {
+    border-color: var(--line-strong, #94a3b8);
+  }
+  .shop-review-photo:hover img {
+    transform: translateZ(0) scale(1.045);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shop-review-photo,
+  .shop-review-photo img {
+    transition: none;
+  }
+  .shop-review-photo:hover img {
+    transform: translateZ(0) scale(1);
   }
 }
 
@@ -14450,14 +14593,13 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] { background: 
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    52% 62% at 52% 48%,
-    var(--shop-hero-shirt-glow),
-    transparent 72%
-  );
+  background: radial-gradient(52% 62% at 52% 48%,
+      var(--shop-hero-shirt-glow),
+      transparent 72%);
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .shop-hero-img,
   .shop-hero-content {
     transition: none;
@@ -14654,9 +14796,7 @@ nav#navbar:not(.navbar-scrolling):not(.menu-open) .nav-bar-controls .nav-shop-ac
 .admin-dock {
   position: fixed;
   inset-inline-start: 0;
-  inset-block-start: calc(
-    var(--indexes-height, 35px) + var(--markets-height, 35px) + 100px + 1rem
-  );
+  inset-block-start: calc(var(--indexes-height, 35px) + var(--markets-height, 35px) + 100px + 1rem);
   z-index: 40;
   display: grid;
   align-content: start;
