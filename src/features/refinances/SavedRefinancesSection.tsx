@@ -9,6 +9,8 @@ import { PendingContent } from '@/components/ui/PendingContent'
 import { useRouter } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import { formatRelativeTime } from '@/lib/relativeTime'
+import { TRACK_TYPE_COLORS } from '@/features/calculator/trackColors'
+import { TrackMixDonut } from '@/features/calculator/TrackMixDonut'
 import { useDeleteRefinance, useSavedRefinances, type SavedRefinance } from './api'
 
 /**
@@ -70,6 +72,30 @@ export function SavedRefinancesSection() {
           const totalBalance = balanceKnown
             ? balances.reduce((sum, balance) => sum + (balance ?? 0), 0)
             : null
+          // The ring shows the existing mortgage's balance split by track type.
+          // It only renders when every track has a known type and balance, so
+          // the slices and the centre total are both real figures.
+          const shares: Array<{
+            trackId: string
+            type: NonNullable<(typeof proposal.snapshot.existingTracks)[number]['type']>
+            amount: number
+          }> = []
+          let sharesValid = proposal.snapshot.existingTracks.length > 0
+          for (const [index, track] of proposal.snapshot.existingTracks.entries()) {
+            if (
+              track.type === null ||
+              track.currentBalance === null ||
+              track.currentBalance <= 0
+            ) {
+              sharesValid = false
+              break
+            }
+            shares.push({
+              trackId: track.id ?? `track-${index}`,
+              type: track.type,
+              amount: track.currentBalance,
+            })
+          }
           return (
             <li
               key={proposal.id}
@@ -97,37 +123,76 @@ export function SavedRefinancesSection() {
                 </p>
               </div>
 
-              <dl className="mt-4 flex flex-wrap gap-x-7 gap-y-3">
-                <div className="flex flex-col">
-                  <dt className="text-xs text-ink-muted">{t('savedRefinances.existingTracks')}</dt>
-                  <dd
-                    className="text-base font-semibold text-ink"
-                    data-testid="saved-refinance-existing-count"
-                  >
-                    {proposal.snapshot.existingTracks.length}
-                  </dd>
+              <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  {sharesValid && totalBalance !== null && totalBalance > 0 && (
+                    <ul className="flex flex-wrap gap-2" data-testid="saved-refinance-tracks">
+                      {shares.map((share) => {
+                        const percent = Math.round((share.amount / totalBalance) * 100)
+                        return (
+                          <li
+                            key={share.trackId}
+                            className="flex items-center gap-1.5 rounded-full border border-line-soft bg-surface-soft px-2.5 py-1 text-xs font-medium text-ink"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: TRACK_TYPE_COLORS[share.type] }}
+                            />
+                            {t(`calculator.trackTypes.${share.type}`)}
+                            <span className="text-ink-muted">
+                              {percent}% · {formatCurrency(share.amount)}
+                            </span>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  )}
+
+                  <dl className="flex flex-wrap gap-x-7 gap-y-3">
+                    <div className="flex flex-col">
+                      <dt className="text-xs text-ink-muted">{t('savedRefinances.existingTracks')}</dt>
+                      <dd
+                        className="text-base font-semibold text-ink"
+                        data-testid="saved-refinance-existing-count"
+                      >
+                        {proposal.snapshot.existingTracks.length}
+                      </dd>
+                    </div>
+                    <div className="flex flex-col">
+                      <dt className="text-xs text-ink-muted">{t('savedRefinances.proposals')}</dt>
+                      <dd
+                        className="text-base font-semibold text-ink"
+                        data-testid="saved-refinance-proposed-count"
+                      >
+                        {proposal.snapshot.proposals.length}
+                      </dd>
+                    </div>
+                    {totalBalance !== null && totalBalance > 0 && (
+                      <div className="flex flex-col">
+                        <dt className="text-xs text-ink-muted">{t('savedRefinances.balance')}</dt>
+                        <dd
+                          className="text-base font-semibold text-ink"
+                          data-testid="saved-refinance-balance"
+                        >
+                          {formatCurrency(totalBalance)}
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
                 </div>
-                <div className="flex flex-col">
-                  <dt className="text-xs text-ink-muted">{t('savedRefinances.proposals')}</dt>
-                  <dd
-                    className="text-base font-semibold text-ink"
-                    data-testid="saved-refinance-proposed-count"
-                  >
-                    {proposal.snapshot.proposals.length}
-                  </dd>
-                </div>
-                {totalBalance !== null && totalBalance > 0 && (
-                  <div className="flex flex-col">
-                    <dt className="text-xs text-ink-muted">{t('savedRefinances.balance')}</dt>
-                    <dd
-                      className="text-base font-semibold text-ink"
-                      data-testid="saved-refinance-balance"
-                    >
-                      {formatCurrency(totalBalance)}
-                    </dd>
+
+                {sharesValid && totalBalance !== null && totalBalance > 0 && (
+                  <div className="saved-mix-donut sm:me-4" data-testid="saved-refinance-donut">
+                    <TrackMixDonut
+                      shares={shares}
+                      size={176}
+                      showLegend={false}
+                      className="saved-mix-donut-chart"
+                    />
                   </div>
                 )}
-              </dl>
+              </div>
 
               <div className="mt-auto flex flex-wrap justify-start gap-3 pt-6">
                 <button

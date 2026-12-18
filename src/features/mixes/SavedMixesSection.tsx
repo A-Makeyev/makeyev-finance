@@ -101,7 +101,7 @@ export function SavedMixesSection() {
               {/* Scenario details sit first, the ring at the inline-end: in the
                   Hebrew layout that puts the ring on the LEFT, matching the
                   request, while the logical order still flips for LTR. */}
-              <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
+              <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
                 <div className="flex min-w-0 flex-col gap-3">
                   {mix.tracks.length > 0 && (
                     <dl className="flex flex-wrap gap-x-7 gap-y-3">
@@ -190,7 +190,7 @@ export function SavedMixesSection() {
                 </div>
 
                 {mix.tracks.length > 0 && (
-                  <div className="saved-mix-donut" data-testid="saved-mix-donut">
+                  <div className="saved-mix-donut sm:me-4" data-testid="saved-mix-donut">
                     <TrackMixDonut
                       shares={summary.parts.map((part, index) => ({
                         trackId: `part-${index}`,

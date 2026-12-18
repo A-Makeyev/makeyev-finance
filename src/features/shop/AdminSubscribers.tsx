@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
+import { PendingContent } from '@/components/ui/PendingContent'
 import { sendSubscribersEmailAction } from '@/server/shop/subscriberActions'
 import {
   EMPTY_SUBSCRIBER_ACTION_STATE,
@@ -23,8 +24,14 @@ const PRIMARY_BUTTON_CLASS =
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus()
   return (
-    <button type="submit" disabled={pending} className={PRIMARY_BUTTON_CLASS}>
-      {pending ? '...' : label}
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      aria-label={pending ? label : undefined}
+      className={`${PRIMARY_BUTTON_CLASS} relative`}
+    >
+      <PendingContent pending={pending}>{label}</PendingContent>
     </button>
   )
 }

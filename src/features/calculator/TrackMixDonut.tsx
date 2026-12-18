@@ -74,6 +74,8 @@ export function TrackMixDonut({
   useDonutTooltipClamp(tooltipRef, showTooltip && active !== null ? active : null)
   const total = shares.reduce((sum, share) => sum + Math.max(0, share.amount), 0)
   const segments = donutSegments(shares.map((share) => share.amount))
+  // A single slice fills the whole ring: no gap, so a 100% donut has no crack.
+  const gap = segments.filter((segment) => segment.fraction > 0).length > 1 ? GAP : 0
   const activeShare = active !== null ? shares[active] : null
   // Every slice must be a different colour, even when two tracks share a type
   // (two fixed tracks, say). Keep the type colour when it is still free, then
@@ -151,8 +153,8 @@ export function TrackMixDonut({
           )}
           {segments.map((segment, index) => {
             const share = shares[index]
-            const insetStart = segment.startAngle + (segment.fraction > 0 ? GAP / 2 : 0)
-            const insetEnd = segment.endAngle - (segment.fraction > 0 ? GAP / 2 : 0)
+            const insetStart = segment.startAngle + (segment.fraction > 0 ? gap / 2 : 0)
+            const insetEnd = segment.endAngle - (segment.fraction > 0 ? gap / 2 : 0)
             if (insetEnd <= insetStart) return null
             const mid = midAngle(insetStart, insetEnd)
             const labelRadius = (rOuter + rInner) / 2

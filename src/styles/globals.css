@@ -6078,6 +6078,25 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 12px;
 }
 
+/* On desktop the two columns share two rows: the top block (heading plus
+   its settings card) and the body (track list plus its add button). Subgrid
+   makes both track lists start on the same line even when one column's top
+   block is taller (saved-mix chips, an expanded document import), and keeps
+   the two outer cards the same height. The add button stays inside each
+   column's body, directly under its own track list. */
+@media (min-width: 1024px) {
+  .refinance-columns {
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+
+  .refinance-column {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+}
+
 /* Tracks stay fluid inside each column without letting a fieldset's default
    minimum width push a column wider than its grid cell. */
 .refinance-track-list>fieldset {

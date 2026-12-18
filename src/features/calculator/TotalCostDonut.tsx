@@ -120,6 +120,8 @@ export function TotalCostDonut({ principal, indexation, totalInterest }: TotalCo
     },
   ]
   const segments = donutSegments(slices.map((slice) => slice.value))
+  // A single slice fills the whole ring: no gap, so a 100% donut has no crack.
+  const gap = segments.filter((segment) => segment.fraction > 0).length > 1 ? GAP : 0
   const activeSlice = active !== null ? slices[active] : null
   const activeSegment = active !== null ? segments[active] : null
   const activeAngle = activeSegment
@@ -176,8 +178,8 @@ export function TotalCostDonut({ principal, indexation, totalInterest }: TotalCo
             <circle cx={CENTER} cy={CENTER} r={(R_OUTER + R_INNER) / 2} className="donut-empty" />
           )}
           {segments.map((segment, index) => {
-            const insetStart = segment.startAngle + (segment.fraction > 0 ? GAP / 2 : 0)
-            const insetEnd = segment.endAngle - (segment.fraction > 0 ? GAP / 2 : 0)
+            const insetStart = segment.startAngle + (segment.fraction > 0 ? gap / 2 : 0)
+            const insetEnd = segment.endAngle - (segment.fraction > 0 ? gap / 2 : 0)
             if (insetEnd <= insetStart) return null
             const slice = slices[index]
             const isActive = hovering && active === index

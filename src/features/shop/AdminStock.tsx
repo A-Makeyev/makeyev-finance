@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { AppSelect } from '@/components/ui/AppSelect'
+import { PendingContent } from '@/components/ui/PendingContent'
 import { restockSize } from '@/server/shop/adminActions'
 import {
   MAX_RESTOCK_QUANTITY,
@@ -129,10 +130,12 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
               type="button"
               onClick={add}
               disabled={pending}
-              className="h-11 w-32 shrink-0 rounded-lg border border-line-strong bg-surface-raised text-base font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
+              aria-busy={pending}
+              aria-label={pending ? t('shop.admin.stock.add') : undefined}
+              className="relative h-11 w-32 shrink-0 rounded-lg border border-line-strong bg-surface-raised text-base font-semibold text-ink transition-colors hover:bg-surface-soft disabled:opacity-50"
               data-testid="admin-stock-add"
             >
-              {pending ? '...' : t('shop.admin.stock.add')}
+              <PendingContent pending={pending}>{t('shop.admin.stock.add')}</PendingContent>
             </button>
           </div>
           {error !== '' && (

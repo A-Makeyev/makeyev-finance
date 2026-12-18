@@ -157,6 +157,8 @@ function ProductDonut({
   const [hovering, setHovering] = useState(false)
   const tooltipRef = useRef<HTMLDivElement | null>(null)
   const segments = donutSegments(slices.map((slice) => slice.value))
+  // A single slice fills the whole ring: no gap, so a 100% donut has no crack.
+  const gap = segments.filter((segment) => segment.fraction > 0).length > 1 ? DONUT_GAP : 0
   const showTooltip = useTooltipPresence(hovering && active !== null)
   useDonutTooltipClamp(tooltipRef, showTooltip && active !== null ? active : null)
 
@@ -213,8 +215,8 @@ function ProductDonut({
           />
         )}
         {segments.map((segment, index) => {
-          const insetStart = segment.startAngle + (segment.fraction > 0 ? DONUT_GAP / 2 : 0)
-          const insetEnd = segment.endAngle - (segment.fraction > 0 ? DONUT_GAP / 2 : 0)
+          const insetStart = segment.startAngle + (segment.fraction > 0 ? gap / 2 : 0)
+          const insetEnd = segment.endAngle - (segment.fraction > 0 ? gap / 2 : 0)
           if (insetEnd <= insetStart) return null
           const slice = slices[index]
           const isActive = hovering && active === index

@@ -215,59 +215,6 @@ export function ShopProduct({
               {design.name}
             </h1>
             <ShopRatingSummary summary={reviews.summary} />
-            {(hasSales || totalStock !== null) && (
-              <div
-                className="mt-3 flex flex-wrap items-center gap-2"
-                data-testid="shop-product-sales"
-              >
-                {recentSalesCount > 0 && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold shadow-sm ${
-                      isHotProduct
-                        ? 'border-[var(--shop-sale)] bg-[var(--shop-sale)] text-[var(--shop-page)]'
-                        : 'border-line-soft bg-surface-card text-ink'
-                    }`}
-                  >
-                    {isHotProduct && (
-                      <span
-                        role="img"
-                        aria-label={t('shop.hotProduct')}
-                        title={t('shop.hotProduct')}
-                        className="text-sm leading-none"
-                      >
-                        🔥
-                      </span>
-                    )}
-                    <span>{t('shop.recentSales', { count: recentSalesCount })}</span>
-                  </span>
-                )}
-                {salesCount > 0 && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-surface-card px-3 py-1 text-xs font-semibold text-ink shadow-sm">
-                    {t('shop.totalSales', { count: salesCount })}
-                  </span>
-                )}
-                {totalStock !== null && (
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line-soft bg-surface-card px-3 py-1 text-xs font-semibold text-ink shadow-sm"
-                    data-testid="shop-stock-status"
-                  >
-                    <span
-                      aria-hidden
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        totalStock > LOW_STOCK_THRESHOLD ? 'bg-soft-green' : 'bg-danger'
-                      }`}
-                    />
-                    {totalStock <= 0
-                      ? t('shop.soldOut')
-                      : totalStock <= LOW_STOCK_THRESHOLD
-                        ? totalStock === 1
-                          ? t('shop.lowStockCountOne')
-                          : t('shop.lowStockCount', { amount: totalStock })
-                        : t('shop.inStock')}
-                  </span>
-                )}
-              </div>
-            )}
             {/* Wishlist and share sit next to the title, where a buyer decides
                 to save or send the design before reading further. */}
             <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -312,6 +259,53 @@ export function ShopProduct({
               </button>
               <ShareButton design={design} />
             </div>
+            {/* Sales and stock are plain supporting text, not pill buttons:
+                they sit under the actions so they never compete with them. */}
+            {(hasSales || totalStock !== null) && (
+              <div
+                className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted"
+                data-testid="shop-product-sales"
+              >
+                {recentSalesCount > 0 && (
+                  <span className="inline-flex items-center gap-1">
+                    {isHotProduct && (
+                      <span
+                        role="img"
+                        aria-label={t('shop.hotProduct')}
+                        title={t('shop.hotProduct')}
+                        className="text-sm leading-none"
+                      >
+                        🔥
+                      </span>
+                    )}
+                    <span>{t('shop.recentSales', { count: recentSalesCount })}</span>
+                  </span>
+                )}
+                {salesCount > 0 && (
+                  <span>{t('shop.totalSales', { count: salesCount })}</span>
+                )}
+                {totalStock !== null && (
+                  <span
+                    className="inline-flex items-center gap-1.5"
+                    data-testid="shop-stock-status"
+                  >
+                    <span
+                      aria-hidden
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                        totalStock > LOW_STOCK_THRESHOLD ? 'bg-soft-green' : 'bg-danger'
+                      }`}
+                    />
+                    {totalStock <= 0
+                      ? t('shop.soldOut')
+                      : totalStock <= LOW_STOCK_THRESHOLD
+                        ? totalStock === 1
+                          ? t('shop.lowStockCountOne')
+                          : t('shop.lowStockCount', { amount: totalStock })
+                        : t('shop.inStock')}
+                  </span>
+                )}
+              </div>
+            )}
             <p className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span

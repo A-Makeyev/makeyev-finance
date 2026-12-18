@@ -1055,7 +1055,7 @@ export function ComparePage() {
   /** Pass/fail chip for one status line. */
   const StatusChip = ({ ok, text }: { ok: boolean | null; text: string }) => (
     <span className={`compare-status ${ok === true ? 'ok' : ok === false ? 'bad' : 'muted'}`}>
-      {ok === true ? '✔️' : ok === false ? '❌' : 'ℹ️'} {text}
+      {ok === true ? '✔️ ' : ok === false ? '❌' : 'ℹ️'} {text}
     </span>
   )
 

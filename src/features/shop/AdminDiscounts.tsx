@@ -8,6 +8,7 @@ import { formatCurrency } from '@/lib/format'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
+import { PendingContent } from '@/components/ui/PendingContent'
 import {
   SHOP_DISCOUNT_KINDS,
   type ShopDiscountKind,
@@ -34,8 +35,14 @@ const SECONDARY_BUTTON_CLASS =
 function SubmitButton({ label }: { label: string }) {
   const { pending } = useFormStatus()
   return (
-    <button type="submit" disabled={pending} className={PRIMARY_BUTTON_CLASS}>
-      {pending ? '...' : label}
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      aria-label={pending ? label : undefined}
+      className={`${PRIMARY_BUTTON_CLASS} relative`}
+    >
+      <PendingContent pending={pending}>{label}</PendingContent>
     </button>
   )
 }

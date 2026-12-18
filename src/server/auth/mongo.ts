@@ -63,9 +63,11 @@ async function connectOnce(uri: string): Promise<MongoClient> {
  * is rethrown so an unreachable database still surfaces as the Mongo error it
  * is. `connect` is injectable for tests.
  *
- * Every outcome is logged once, with an icon, because the dev terminal is where
- * "which database am I actually on" has to be answerable at a glance: the
- * deployed and local databases hold different users.
+ * A fallback or a total failure is logged once, with an icon, because the dev
+ * terminal is where "which database am I actually on" has to be answerable at
+ * a glance: the deployed and local databases hold different users. A normal
+ * first-target connection is not logged here: the dev runner already prints
+ * that line before Next starts, so logging it again only duplicates it.
  */
 export async function connectFirstAvailable(
   uris: string[],
@@ -83,8 +85,6 @@ export async function connectFirstAvailable(
         // Which database a dev session landed in is worth stating out loud:
         // the two hold different users.
         console.warn(`⚠️ [DB] Mongo connected to the fallback ${label}`)
-      } else {
-        console.log(`✓ [DB] Mongo connected to ${label}`)
       }
       return client
     } catch (error) {

@@ -1,9 +1,11 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { AppModal } from '@/components/ui/AppModal'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
+import { PendingContent } from '@/components/ui/PendingContent'
 import {
   deleteAddressAction,
   saveAddressAction,
@@ -21,7 +23,7 @@ const LABEL_CLASS = 'block text-xs font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SECONDARY_BUTTON_CLASS =
-  'inline-flex items-center justify-center rounded-lg border border-line-strong px-2.5 py-1 text-[11px] font-semibold text-ink transition-colors hover:bg-surface-soft'
+  'inline-flex items-center justify-center rounded-lg border border-line-strong px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft'
 const PRESET_LABELS: Record<string, string[]> = {
   home: ['בית', 'home'],
   work: ['עבודה', 'work'],
@@ -40,15 +42,22 @@ function displayLabel(label: string, t: (key: string) => string): string {
 function Submit({ label }: { label: string }) {
   const { pending } = useFormStatus()
   return (
-    <button type="submit" disabled={pending} className={PRIMARY_BUTTON_CLASS}>
-      {pending ? '...' : label}
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      aria-label={pending ? label : undefined}
+      className={`${PRIMARY_BUTTON_CLASS} relative`}
+    >
+      <PendingContent pending={pending}>{label}</PendingContent>
     </button>
   )
 }
 
-function Message({ state }: { state: AddressActionState }) {
+function Message({ state, errorsOnly = false }: { state: AddressActionState; errorsOnly?: boolean }) {
   const { t } = useTranslation()
   if (state.message === '') return null
+  if (errorsOnly && state.ok) return null
   const key = `shop.addresses.messages.${state.message}`
   const text = t(key)
   return (
@@ -153,21 +162,56 @@ function AddressFields({ address }: { address?: SavedAddressView }) {
 }
 
 function CreateAddress() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const [toast, setToast] = useState(false)
   const [state, action] = useActionState(saveAddressAction, EMPTY_ADDRESS_ACTION_STATE)
+
+  // Close the modal and show a toast once the server confirms the new address.
+  useEffect(() => {
+    if (!state.ok || state.message !== 'created') return
+    setOpen(false)
+    setToast(true)
+    const timer = window.setTimeout(() => setToast(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [state])
+
   return (
-    <details className="mt-4" data-testid="profile-address-create">
-      <summary className={`${PRIMARY_BUTTON_CLASS} cursor-pointer list-none`}>
+    <div className="mt-4" data-testid="profile-address-create">
+      <button type="button" className={PRIMARY_BUTTON_CLASS} onClick={() => setOpen(true)}>
         {t('shop.addresses.add')}
-      </summary>
-      <form action={action} className="mt-3 rounded-xl border border-line-soft bg-surface-card p-4">
-        <AddressFields />
-        <div className="mt-3">
-          <Submit label={t('shop.addresses.save')} />
+      </button>
+      <AppModal
+        open={open}
+        onOpenChange={setOpen}
+        dir={i18n.dir()}
+        testId="profile-address-create-modal"
+        contentClassName="max-w-[520px]"
+      >
+        <div className="p-6">
+          <h3 className="mb-4 pe-10 text-lg font-bold text-ink">{t('shop.addresses.add')}</h3>
+          <form action={action}>
+            <AddressFields />
+            <div className="mt-4 flex items-center gap-3">
+              <Submit label={t('shop.addresses.save')} />
+            </div>
+            <Message state={state} errorsOnly />
+          </form>
         </div>
-        <Message state={state} />
-      </form>
-    </details>
+      </AppModal>
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="profile-address-toast"
+          className="pointer-events-none fixed bottom-24 left-1/2 z-[3000] -translate-x-1/2"
+        >
+          <div className="flex items-center gap-2.5 whitespace-nowrap rounded-full bg-ink/90 px-5 py-2.5 text-sm font-semibold text-surface-card shadow-[0_4px_14px_0_rgba(15,15,15,0.35)] backdrop-blur-sm">
+            {t('shop.addresses.messages.created')}
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -188,36 +232,40 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
   )
 
   return (
-        <article
+    <article
       className="flex h-full flex-col rounded-xl border border-line-soft bg-surface-raised p-3"
       data-testid={`profile-address-${address.id}`}
     >
-      <div className="min-w-0">
-        <p className="text-[11px] font-semibold text-ink">
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 break-words text-base font-semibold text-ink">
           {displayLabel(address.label, t)}
-          {address.isDefault && (
-            <span className="ms-2 rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-bold text-ink-muted">
-              {t('shop.addresses.defaultBadge')}
-            </span>
-          )}
         </p>
-        <div className="mt-1.5 space-y-0.5 text-[10px] leading-[14px] text-ink-muted">
-          <p className="break-words">
-            <span className="font-medium text-ink">{t('shop.addresses.name')}:</span>{' '}
-            {address.fullName}
-          </p>
-          <p className="break-words">
-            <span className="font-medium text-ink">{t('shop.addresses.address')}:</span>{' '}
+        {address.isDefault && (
+          <span className="shrink-0 rounded-full bg-surface-soft px-2 py-0.5 text-xs font-bold text-ink-muted">
+            {t('shop.addresses.defaultBadge')}
+          </span>
+        )}
+      </div>
+      <dl className="mt-2 space-y-1 text-sm leading-5 text-ink-muted">
+        <div className="flex gap-1">
+          <dt className="shrink-0 font-medium text-ink">{t('shop.addresses.name')}:</dt>
+          <dd className="min-w-0 break-words">{address.fullName}</dd>
+        </div>
+        <div className="flex gap-1">
+          <dt className="shrink-0 font-medium text-ink">{t('shop.addresses.phone')}:</dt>
+          <dd className="min-w-0 break-words">
+            <span dir="ltr">{address.phone}</span>
+          </dd>
+        </div>
+        <div className="flex gap-1">
+          <dt className="shrink-0 font-medium text-ink">{t('shop.addresses.address')}:</dt>
+          <dd className="min-w-0 break-words">
             {address.street}
             {address.apartment ? `, ${address.apartment}` : ''}, {address.city}{' '}
             <span dir="ltr">{address.postalCode}</span>
-          </p>
-          <p className="break-words">
-            <span className="font-medium text-ink">{t('shop.addresses.phone')}:</span>{' '}
-            <span dir="ltr">{address.phone}</span>
-          </p>
+          </dd>
         </div>
-      </div>
+      </dl>
 
       {editing && (
         <form action={saveAction} className="mt-3 border-t border-line-soft pt-3">

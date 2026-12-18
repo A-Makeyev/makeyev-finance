@@ -60,27 +60,27 @@ describe('parseMongoUris', () => {
 })
 
 describe('connectFirstAvailable', () => {
-  it('returns the first target that answers', async () => {
+  it('returns the first target that answers without printing a second connection line', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {})
     const connect = vi.fn(async (uri: string) => client(uri))
     const result = await connectFirstAvailable([DEPLOYED, LOCAL], connect)
     expect(connect).toHaveBeenCalledTimes(1)
     expect(connect).toHaveBeenCalledWith(DEPLOYED)
     expect(result).toEqual(client(DEPLOYED))
-    expect(log).toHaveBeenCalledTimes(1)
-    expect(log.mock.calls[0][0]).toContain(`connected to ${new URL(DEPLOYED).host}`)
+    expect(log).not.toHaveBeenCalled()
   })
 
-  it('logs the database the driver resolved, even when the URI omits it', async () => {
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+  it('uses the database the driver resolved in the fallback warning when the URI omits it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const uriWithoutDb = 'mongodb://atlas.example:27017'
-    const connect = vi.fn(
-      async () => ({ db: () => ({ databaseName: 'appdb' }) }) as unknown as MongoClient,
-    )
+    const connect = vi.fn(async (uri: string) => {
+      if (uri === DEPLOYED) throw new Error('connect ECONNREFUSED')
+      return { db: () => ({ databaseName: 'appdb' }) } as unknown as MongoClient
+    })
 
-    await connectFirstAvailable([uriWithoutDb], connect)
+    await connectFirstAvailable([DEPLOYED, uriWithoutDb], connect)
 
-    expect(log.mock.calls[0][0]).toContain('atlas.example:27017/appdb')
+    expect(warn.mock.calls[1][0]).toContain('atlas.example:27017/appdb')
   })
 
   it('falls back to the next target and says which one it used', async () => {

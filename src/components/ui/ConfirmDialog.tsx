@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from './AppModal'
+import { PendingContent } from './PendingContent'
 
 export interface ConfirmDialogProps {
   open: boolean
@@ -55,10 +56,11 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={pending}
             aria-busy={pending}
-            className="rounded-[5px] bg-danger px-5 py-2 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            aria-label={pending ? confirmLabel : undefined}
+            className="relative rounded-[5px] bg-danger px-5 py-2 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             data-testid={`${testId}-confirm`}
           >
-            {pending ? '...' : confirmLabel}
+            <PendingContent pending={pending}>{confirmLabel}</PendingContent>
           </button>
           <button
             type="button"

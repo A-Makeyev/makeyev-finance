@@ -2,9 +2,10 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator'
+import { PendingContent } from '@/components/ui/PendingContent'
 import { SavedItemsMenu } from '@/components/ui/SavedItemsMenu'
 import { useTranslation } from 'react-i18next'
-import { FaPlus, FaRegTrashAlt } from 'react-icons/fa'
+import { FaPlus, FaRegTrashAlt, FaUpload } from 'react-icons/fa'
 import {
   MAX_REFINANCE_OFFERS,
   MAX_TRACKS,
@@ -333,6 +334,7 @@ export function RefinancePage({
   } | null>(null)
   const [documentUploading, setDocumentUploading] = useState(false)
   const [documentError, setDocumentError] = useState<string | null>(null)
+  const [loadingMixId, setLoadingMixId] = useState<string | null>(null)
   const [reviewRows, setReviewRows] = useState<
     {
       id: string
@@ -792,15 +794,22 @@ export function RefinancePage({
 
   function loadSavedMix(id: string) {
     const mix = mixes.find((item) => item.id === id)
-    if (!mix || !active) return
+    if (!mix || !active || loadingMixId) return
     const next = proposedTracksFromSavedMix(mix.tracks)
-    if (next.length > 0) {
+    if (next.length === 0) return
+    const proposalId = active.id
+    const currentDraws = active.draws
+    // Show the chip's spinner for a moment before the synchronous swap, so the
+    // click has visible feedback instead of changing the form in one frame.
+    setLoadingMixId(id)
+    window.setTimeout(() => {
       const trackIds = new Set(next.map((track) => track.id))
-      patchProposal(active.id, {
+      patchProposal(proposalId, {
         tracks: next,
-        draws: active.draws.filter((draw) => trackIds.has(draw.trackId)),
+        draws: currentDraws.filter((draw) => trackIds.has(draw.trackId)),
       })
-    }
+      setLoadingMixId(null)
+    }, 120)
   }
 
   /** Bind the saved plan to the page and drop a stale deep link. */
@@ -1189,40 +1198,98 @@ export function RefinancePage({
             className="refinance-column rounded-2xl border border-line-soft bg-surface-card p-5"
             style={{ '--refinance-column-count': tracks.length } as CSSProperties}
           >
-            <div className="refinance-column-heading">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-lg font-semibold text-ink">{t('refinance.existingHeading')}</h2>
+            <div className="refinance-column-top">
+              <div className="refinance-column-heading">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-semibold text-ink">{t('refinance.existingHeading')}</h2>
+                  </div>
                 </div>
-                {!sessionPending && !signedIn ? (
-                  <Link
-                    to="/login?next=/refinance"
-                    className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft"
-                  >
-                    {t('refinance.documentImport.uploadButton')}
-                  </Link>
-                ) : (
-                  !sessionPending && (
-                    <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-within:ring-2 focus-within:ring-ink">
-                      <input
-                        type="file"
-                        accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"
-                        disabled={documentUploading || sessionPending}
-                        onChange={(event) => {
-                          const file = event.target.files?.[0]
-                          event.target.value = ''
-                          if (file) void uploadDocument(file)
-                        }}
-                        className="sr-only"
-                        data-testid="refinance-document-input"
-                      />
-                      {documentUploading
-                        ? t('refinance.documentImport.uploading')
-                        : t('refinance.documentImport.uploadButton')}
-                    </label>
-                  )
-                )}
               </div>
+
+              <div className="mt-4 rounded-xl border border-line-soft bg-surface-soft p-4">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="input-group" htmlFor="refinance-reset-step">
+                    <span className="label-help-row">
+                      <span className="label-help-text">{t('refinance.resetHeading')}</span>
+                      <HelpTooltip
+                        label={t('refinance.help.resetHintAria')}
+                        content={t('refinance.resetHint')}
+                        testId="help-refinance-reset"
+                      />
+                    </span>
+                    <TextField
+                      id="refinance-reset-step"
+                      testId="refinance-reset-step"
+                      value={resetStepText}
+                      onChange={setResetStepText}
+                      suffix={t('refinance.resetStepSuffix')}
+                    />
+                  </label>
+                </div>
+                {sharedMissing.includes('resetStep:invalid') && (
+                  <p role="alert" className="mt-2 text-xs text-danger">
+                    {t('refinance.resetStepInvalid')}
+                  </p>
+                )}
+
+                <div className="mt-6" data-testid="refinance-document-upload">
+                  <div className="flex flex-col items-start gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-ink">
+                        <span className="label-help-row">
+                          <span>{t('refinance.documentImport.heading')}</span>
+                          <HelpTooltip
+                            label={t('refinance.help.documentHintAria')}
+                            content={t('refinance.documentImport.hint')}
+                            testId="help-refinance-document"
+                          />
+                        </span>
+                      </h3>
+                    </div>
+                    {sessionPending ? (
+                      <span
+                        aria-hidden="true"
+                        className="h-[38px] w-36 rounded-lg refinance-skeleton"
+                        data-testid="refinance-document-skeleton"
+                      />
+                    ) : !signedIn ? (
+                      <Link
+                        to="/login?next=/refinance"
+                        className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft"
+                      >
+                        <FaUpload aria-hidden="true" />
+                        {t('refinance.documentImport.uploadButton')}
+                      </Link>
+                    ) : (
+                      <label className="relative inline-flex w-fit shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-medium text-ink transition-colors hover:bg-surface-soft focus-within:ring-2 focus-within:ring-ink">
+                        <input
+                          type="file"
+                          accept=".pdf,application/pdf,image/png,image/jpeg,image/webp"
+                          disabled={documentUploading}
+                          aria-label={
+                            documentUploading
+                              ? t('refinance.documentImport.uploading')
+                              : undefined
+                          }
+                          onChange={(event) => {
+                            const file = event.target.files?.[0]
+                            event.target.value = ''
+                            if (file) void uploadDocument(file)
+                          }}
+                          className="sr-only"
+                          data-testid="refinance-document-input"
+                        />
+                        <PendingContent
+                          pending={documentUploading}
+                          spinnerTestId="refinance-document-uploading"
+                        >
+                          <FaUpload aria-hidden="true" />
+                          {t('refinance.documentImport.uploadButton')}
+                        </PendingContent>
+                      </label>
+                    )}
+                  </div>
 
               {documentError && !importDocument && (
                 <p role="alert" className="mt-2 text-xs text-danger">
@@ -1390,81 +1457,12 @@ export function RefinancePage({
                   )}
                 </div>
               )}
+                </div>
+              </div>
+
             </div>
 
-            <div className="mt-[23px] grid gap-3 sm:grid-cols-2">
-              <label className="input-group" htmlFor="refinance-reset-step">
-                <span className="label-help-row">
-                  <span className="label-help-text">{t('refinance.resetHeading')}</span>
-                  <HelpTooltip
-                    label={t('refinance.help.resetHintAria')}
-                    content={t('refinance.resetHint')}
-                    testId="help-refinance-reset"
-                  />
-                </span>
-                <TextField
-                  id="refinance-reset-step"
-                  testId="refinance-reset-step"
-                  value={resetStepText}
-                  onChange={setResetStepText}
-                  suffix={t('refinance.resetStepSuffix')}
-                />
-              </label>
-            </div>
-            {sharedMissing.includes('resetStep:invalid') && (
-              <p role="alert" className="mt-2 text-xs text-danger">
-                {t('refinance.resetStepInvalid')}
-              </p>
-            )}
-
-              {/* Load a saved mix into the proposal. The control sits with the
-                  existing mortgage it reframes, and the mix only supplies the
-                  proposal's proportions, rates, terms and methods; the
-                  principal still comes from these balances. Buttons keep every
-                  mix name visible, and nothing renders until a mix exists (or
-                  loading really failed). While the list loads, signed-in users
-                  get chip-shaped placeholders so the column does not jump when
-                  the real chips arrive. */}
-              {/* `sessionPending` is in here because the saved-mixes query only
-                  enables once the session is known: without it the area stays
-                  empty for the length of the session request, then the skeleton
-                  pops in, which reads as a second load. */}
-              {(sessionPending || (signedIn && savedMixes.isPending)) && (
-                <div
-                  className="mt-3 flex flex-wrap items-center gap-2"
-                  role="status"
-                  data-testid="refinance-mix-skeleton"
-                >
-                  <span aria-hidden="true" className="h-[30px] w-20 animate-pulse rounded-full bg-surface-soft motion-reduce:animate-none" />
-                  <span aria-hidden="true" className="h-[30px] w-28 animate-pulse rounded-full bg-surface-soft motion-reduce:animate-none" />
-                  <span aria-hidden="true" className="h-[30px] w-24 animate-pulse rounded-full bg-surface-soft motion-reduce:animate-none" />
-                  <span className="sr-only">{t('savedMixes.loading')}</span>
-                </div>
-              )}
-              {signedIn && !savedMixes.isPending && (savedMixes.isError || mixes.length > 0) && (
-                <div className="mt-3">
-                  {savedMixes.isError ? (
-                    <p role="alert" className="text-xs text-danger">
-                      {t('refinance.loadMixError')}
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-2">
-                      {mixes.map((mix) => (
-                        <button
-                          key={mix.id}
-                          type="button"
-                          data-testid={`refinance-load-mix-${mix.id}`}
-                          onClick={() => loadSavedMix(mix.id)}
-                          className="rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-surface-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                        >
-                          {mix.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
+            <div className="refinance-column-body">
             <div className="refinance-track-list mt-4 flex flex-col gap-4">
               {tracks.map((track, index) => {
                 const missing = sharedMissing.filter((key) =>
@@ -1638,6 +1636,7 @@ export function RefinancePage({
               )}
             
             </div>
+            </div>
 
                         </section>
 
@@ -1648,6 +1647,7 @@ export function RefinancePage({
             className="refinance-column rounded-2xl border border-line-soft bg-surface-card p-5"
             style={{ '--refinance-column-count': active.tracks.length } as CSSProperties}
           >
+            <div className="refinance-column-top">
             <div className="refinance-column-heading">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -1728,33 +1728,97 @@ export function RefinancePage({
                   </p>
                 )}
     
-                <div
-                  className="mt-6 rounded-xl border border-line-soft bg-surface-soft p-4"
-                  data-testid="refinance-draws"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-ink">
-                        <span className="label-help-row">
-                          <span>{t('refinance.drawsHeading')}</span>
-                          <HelpTooltip
-                            label={t('refinance.help.drawsHintAria')}
-                            content={t('refinance.drawsHint')}
-                            testId="help-refinance-draws"
-                          />
-                        </span>
-                      </h3>
+                <div className="mt-6" data-testid="refinance-draws">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="flex flex-col items-start gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-semibold text-ink">
+                          <span className="label-help-row">
+                            <span>{t('refinance.drawsHeading')}</span>
+                            <HelpTooltip
+                              label={t('refinance.help.drawsHintAria')}
+                              content={t('refinance.drawsHint')}
+                              testId="help-refinance-draws"
+                            />
+                          </span>
+                        </h3>
+                      </div>
+                      <button
+                        type="button"
+                        className="inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                        onClick={addDraw}
+                        disabled={active.tracks.length === 0}
+                        data-testid="refinance-add-draw"
+                      >
+                        <FaPlus aria-hidden="true" />
+                        {t('refinance.addDraw')}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
-                      onClick={addDraw}
-                      disabled={active.tracks.length === 0}
-                      data-testid="refinance-add-draw"
-                    >
-                      <FaPlus aria-hidden="true" />
-                      {t('refinance.addDraw')}
-                    </button>
+
+                    {/* Saved mixes supply the proposal's proportions, rates,
+                        terms and methods; the principal still comes from the
+                        existing balances. They share the row with the draw
+                        control because both shape the proposed side. */}
+                    {(sessionPending || (signedIn && savedMixes.isPending)) && (
+                      <div role="status" data-testid="refinance-mix-skeleton">
+                        <p className="text-sm font-semibold text-ink">
+                          <span className="label-help-row">
+                            <span>{t('refinance.loadMixHeading')}</span>
+                            <HelpTooltip
+                              label={t('refinance.help.loadMixHintAria')}
+                              content={t('refinance.loadMixHint')}
+                              testId="help-refinance-load-mix"
+                            />
+                          </span>
+                        </p>
+                        <div className="mt-2 flex flex-nowrap items-center gap-2 overflow-hidden">
+                          <span aria-hidden="true" className="refinance-skeleton h-[30px] w-16 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
+                          <span aria-hidden="true" className="refinance-skeleton h-[30px] w-24 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
+                        </div>
+                        <span className="sr-only">{t('savedMixes.loading')}</span>
+                      </div>
+                    )}
+                    {signedIn && !savedMixes.isPending && (savedMixes.isError || mixes.length > 0) && (
+                      <div>
+                        <p className="text-sm font-semibold text-ink">
+                          <span className="label-help-row">
+                            <span>{t('refinance.loadMixHeading')}</span>
+                            <HelpTooltip
+                              label={t('refinance.help.loadMixHintAria')}
+                              content={t('refinance.loadMixHint')}
+                              testId="help-refinance-load-mix"
+                            />
+                          </span>
+                        </p>
+                        {savedMixes.isError ? (
+                          <p role="alert" className="mt-2 text-xs text-danger">
+                            {t('refinance.loadMixError')}
+                          </p>
+                        ) : (
+                          <div className="mt-2 flex flex-wrap items-center gap-2">
+                            {mixes.map((mix) => (
+                              <button
+                                key={mix.id}
+                                type="button"
+                                data-testid={`refinance-load-mix-${mix.id}`}
+                                onClick={() => loadSavedMix(mix.id)}
+                                disabled={loadingMixId !== null}
+                                aria-busy={loadingMixId === mix.id}
+                                aria-label={loadingMixId === mix.id ? mix.label : undefined}
+                                className="relative inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-soft px-3 py-1 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-surface-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-wait disabled:opacity-70"
+                              >
+                                <PendingContent
+                                  pending={loadingMixId === mix.id}
+                                  spinnerTestId={`refinance-load-mix-spinner-${mix.id}`}
+                                >
+                                  {mix.label}
+                                </PendingContent>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
     
                   {active.draws.length > 0 && (
@@ -1867,8 +1931,11 @@ export function RefinancePage({
                     </p>
                   )}
                 </div>
+              </div>
+
             </div>
 
+            <div className="refinance-column-body">
             <div className="refinance-track-list mt-4 flex flex-col gap-4">
               {active.tracks.map((track, index) => {
                 const missing = (activeProjection?.missing ?? []).filter(
@@ -2040,6 +2107,7 @@ export function RefinancePage({
                   {t('refinance.addTrack')}
                 </button>
               )}
+            </div>
             </div>
 
             </section>
