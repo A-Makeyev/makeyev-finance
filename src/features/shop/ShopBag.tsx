@@ -13,7 +13,6 @@ import {
 import { Link, useSearchParams } from '@/router'
 import { formatCurrency, formatSignedCurrency } from '@/lib/format'
 import {
-  MAX_SHOP_QUANTITY,
   SHOP_IMAGE_HEIGHT,
   SHOP_IMAGE_WIDTH,
   sortShopDesigns,
@@ -443,7 +442,6 @@ export function ShopBag({
                         <button
                           type="button"
                           onClick={() => setCartQuantity(line.productId, line.size, line.quantity + 1)}
-                          disabled={line.quantity >= MAX_SHOP_QUANTITY}
                           className="p-2 text-ink-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                           aria-label={t('shop.increaseQuantity')}
                           data-testid="shop-bag-increase"

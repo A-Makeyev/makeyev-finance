@@ -39,7 +39,6 @@ describe('size guide', () => {
       for (const key of [
         'title',
         'caption',
-        'intro',
         'size',
         'chest',
         'length',

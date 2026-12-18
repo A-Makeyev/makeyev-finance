@@ -1,8 +1,6 @@
 import { normalizeShopDiscountCode } from './discount'
 import {
   MAX_CART_LINES,
-  MAX_CART_QUANTITY,
-  MAX_SHOP_QUANTITY,
   SHOP_SIZES,
   isShopDesign,
   isShopSize,
@@ -119,7 +117,6 @@ export function parseShopOrderRequest(
 
   const seen = new Set<string>()
   const items: ShopOrderLine[] = []
-  let units = 0
 
   for (const raw of rawItems) {
     if (typeof raw !== 'object' || raw === null) return null
@@ -132,9 +129,8 @@ export function parseShopOrderRequest(
     if (!isShopSize(size)) return null
     if (
       typeof quantity !== 'number' ||
-      !Number.isInteger(quantity) ||
-      quantity < 1 ||
-      quantity > MAX_SHOP_QUANTITY
+      !Number.isSafeInteger(quantity) ||
+      quantity < 1
     ) {
       return null
     }
@@ -142,11 +138,8 @@ export function parseShopOrderRequest(
     const key = `${productId}:${size}`
     if (seen.has(key)) return null
     seen.add(key)
-    units += quantity
     items.push({ productId, size, quantity })
   }
-
-  if (units > MAX_CART_QUANTITY) return null
 
   // A code with an impossible shape is a bad request rather than a silently
   // ignored discount, so the buyer is told to check what they typed.

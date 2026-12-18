@@ -4,8 +4,6 @@ import { useEffect, useSyncExternalStore } from 'react'
 import type { ShopCheckoutAddress, ShopCheckoutDetails } from './address'
 import { normalizeShopDiscountCode } from './discount'
 import {
-  MAX_CART_QUANTITY,
-  MAX_SHOP_QUANTITY,
   isShopSize,
   isShopSlugFormat,
   type ShopSize,
@@ -103,7 +101,6 @@ function sanitize(raw: unknown): ShopState {
   const record = raw as Record<string, unknown>
 
   const cart: CartLine[] = []
-  let units = 0
   if (Array.isArray(record.cart)) {
     for (const entry of record.cart) {
       if (typeof entry !== 'object' || entry === null) continue
@@ -111,13 +108,10 @@ function sanitize(raw: unknown): ShopState {
       if (!isShopSlugFormat(line.productId) || !isShopSize(line.size)) continue
       const quantity = line.quantity
       if (typeof quantity !== 'number' || !Number.isInteger(quantity)) continue
-      const capped = Math.min(MAX_SHOP_QUANTITY, Math.max(1, quantity))
-      if (units + capped > MAX_CART_QUANTITY) continue
       if (cart.some((item) => lineKey(item.productId, item.size) === lineKey(line.productId as string, line.size as ShopSize))) {
         continue
       }
-      units += capped
-      cart.push({ productId: line.productId, size: line.size, quantity: capped })
+      cart.push({ productId: line.productId, size: line.size, quantity: Math.max(1, quantity) })
     }
   }
 
@@ -213,45 +207,35 @@ export function cartUnits(cart: readonly CartLine[]): number {
   return cart.reduce((total, line) => total + line.quantity, 0)
 }
 
-/**
- * Why a line could not be added: the bag-wide cap, or this size's own cap.
- * "Sold out" is not on this list on purpose; stock is checked by the order
- * endpoint, while these two caps are the only local refusals.
- */
-export type CartAddFailure = 'cart_full' | 'line_full'
+/** "Sold out" is not on this list on purpose; stock is checked by the order endpoint. */
+export type CartAddFailure = 'invalid'
 
 export type CartAddResult = { ok: true } | { ok: false; reason: CartAddFailure }
 
-/** Adds a line, merging with an existing design/size and respecting both caps. */
+/** Adds a line, merging with an existing design/size. Quantity is limited by stock at checkout. */
 export function addToCart(line: CartLine): CartAddResult {
   if (!isShopSlugFormat(line.productId) || !isShopSize(line.size)) {
-    return { ok: false, reason: 'line_full' }
+    return { ok: false, reason: 'invalid' }
   }
   const key = lineKey(line.productId, line.size)
   const existing = state.cart.find((item) => lineKey(item.productId, item.size) === key)
-  const quantity = Math.max(1, Math.min(MAX_SHOP_QUANTITY, Math.trunc(line.quantity)))
+  const quantity = Number.isFinite(line.quantity)
+    ? Math.max(1, Math.trunc(line.quantity))
+    : 1
 
   if (existing) {
-    if (existing.quantity >= MAX_SHOP_QUANTITY) return { ok: false, reason: 'line_full' }
-    const room = Math.min(
-      MAX_SHOP_QUANTITY - existing.quantity,
-      MAX_CART_QUANTITY - cartUnits(state.cart),
-    )
-    if (room <= 0) return { ok: false, reason: 'cart_full' }
     setState({
       ...state,
       cart: state.cart.map((item) =>
-        item === existing ? { ...item, quantity: item.quantity + Math.min(room, quantity) } : item,
+        item === existing ? { ...item, quantity: item.quantity + quantity } : item,
       ),
     })
     return { ok: true }
   }
 
-  const room = MAX_CART_QUANTITY - cartUnits(state.cart)
-  if (room <= 0) return { ok: false, reason: 'cart_full' }
   setState({
     ...state,
-    cart: [...state.cart, { ...line, quantity: Math.min(quantity, room) }],
+    cart: [...state.cart, { ...line, quantity }],
   })
   return { ok: true }
 }
@@ -264,12 +248,10 @@ export function setCartQuantity(productId: string, size: ShopSize, quantity: num
   }
   const target = state.cart.find((item) => lineKey(item.productId, item.size) === key)
   if (!target) return
-  const otherUnits = cartUnits(state.cart) - target.quantity
-  const next = Math.min(MAX_SHOP_QUANTITY, Math.max(1, quantity), MAX_CART_QUANTITY - otherUnits)
   setState({
     ...state,
     cart: state.cart.map((item) =>
-      lineKey(item.productId, item.size) === key ? { ...item, quantity: next } : item,
+      lineKey(item.productId, item.size) === key ? { ...item, quantity } : item,
     ),
   })
 }

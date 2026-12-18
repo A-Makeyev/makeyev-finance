@@ -10,7 +10,6 @@ import {
   FaTrash,
   FaUndo,
 } from 'react-icons/fa'
-import { FiChevronDown } from 'react-icons/fi'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@/router'
@@ -388,10 +387,9 @@ function ProductFields({
         </label>
       </div>
 
-      {/* Stock is edited on an existing product only: the add form has no
-          product to attach it to. The counts themselves are shared by every
-          design (one blank shirt), which is why this panel has no product picker. */}
-      {mode === 'edit' && <AdminStock stock={stock} />}
+      {/* Stock is shared by every design (one blank shirt), so the same panel
+          appears in both the add and edit forms without a product picker. */}
+      <AdminStock stock={stock} />
 
       {/* Coupon assignment: the checkbox list is the product side of each
           coupon's scope. An all-products coupon is always on for every design,
@@ -421,25 +419,25 @@ function ProductFields({
           <ul className="mt-3 flex max-h-40 flex-wrap gap-2.5 overflow-y-auto">
             {coupons.map((coupon) => {
               const allProducts = coupon.productIds === null
-              const checked = couponCovers(coupon)
+              const checked = allProducts || couponCovers(coupon)
               return (
                 <li key={coupon.id}>
-                  {/* A coupon is a pill you toggle, not a row with a box at
-                      one end: the whole pill is the click target. */}
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line-soft bg-surface-card px-3 py-1.5 text-sm text-ink transition-colors hover:bg-surface-soft has-[:checked]:border-ink has-[:checked]:bg-surface-soft has-[:disabled]:cursor-default">
+                  {/* A coupon is a selectable pill, not a row with a box:
+                      the whole pill toggles, and the selected one is filled. */}
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line-strong bg-surface-card px-4 py-2 text-base text-ink transition-colors hover:bg-surface-soft has-[:checked]:border-ink has-[:checked]:bg-surface-soft has-[:checked]:ring-1 has-[:checked]:ring-ink has-[:checked]:font-semibold has-[:disabled]:cursor-default">
                     <input
                       type="checkbox"
                       name="couponIds"
                       value={coupon.id}
                       defaultChecked={checked}
                       disabled={allProducts}
-                      className="h-3.5 w-3.5 shrink-0 accent-[var(--admin-accent)]"
+                      className="sr-only"
                     />
                     <span className="font-mono" dir="ltr">
                       {coupon.code}
                     </span>
                     {allProducts && (
-                      <span className="text-xs text-ink-muted">
+                      <span className="text-xs text-current opacity-70">
                         {t('shop.admin.discounts.allProducts')}
                       </span>
                     )}
@@ -483,7 +481,7 @@ function ProductFields({
                         alt=""
                         fill
                         sizes="92px"
-                        className="object-contain p-1 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                        className="object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
                       />
                     </button>
                     <button
@@ -491,7 +489,7 @@ function ProductFields({
                       onClick={() => setPendingPhoto(photo)}
                       aria-label={t('shop.admin.products.removePhoto')}
                       title={t('shop.admin.products.removePhoto')}
-                      className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-danger text-surface-page shadow-sm transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-danger/75 text-surface-page shadow-sm transition-[transform,background-color] hover:scale-110 hover:bg-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                       data-testid={`admin-product-remove-photo-${photo}`}
                     >
                       <FaTrash className="h-2.5 w-2.5" aria-hidden />
@@ -520,7 +518,7 @@ function ProductFields({
                       fill
                       unoptimized
                       sizes="92px"
-                      className="object-contain p-1 transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                      className="object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
                     />
                   </button>
                 </div>
@@ -550,26 +548,32 @@ function ProductFields({
         }}
         testId="admin-product-photo-viewer"
         dir={i18n.dir()}
-        contentClassName="!max-w-[720px] p-4"
+        contentClassName="!max-h-[92vh] !max-w-[1080px] p-4"
         lockScroll
       >
         {viewerIndex !== null && viewerPhotos[viewerIndex] && (
-          <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-surface-soft">
+          <div className="relative mx-auto h-[78vh] max-h-[860px] w-full overflow-hidden rounded-xl bg-surface-soft">
             <ShopImage
               src={viewerPhotos[viewerIndex]}
               alt=""
               fill
               unoptimized={viewerPhotos[viewerIndex].startsWith('blob:')}
-              sizes="(max-width: 720px) 90vw, 680px"
+              sizes="(max-width: 1080px) 94vw, 1020px"
               className="object-contain p-3"
             />
+            <span className="pointer-events-none absolute top-3 start-3 z-20 text-sm font-semibold text-ink">
+              {t('shop.gallery.counter', {
+                current: viewerIndex + 1,
+                total: viewerPhotos.length,
+              })}
+            </span>
             {viewerPhotos.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={previousViewer}
                   aria-label={t('shop.gallery.previous')}
-                  className="absolute start-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  className="absolute start-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink transition-opacity hover:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   data-testid="admin-product-photo-previous"
                 >
                   <PreviousIcon className="h-4 w-4" aria-hidden />
@@ -578,17 +582,11 @@ function ProductFields({
                   type="button"
                   onClick={nextViewer}
                   aria-label={t('shop.gallery.next')}
-                  className="absolute end-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  className="absolute end-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink transition-opacity hover:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                   data-testid="admin-product-photo-next"
                 >
                   <NextIcon className="h-4 w-4" aria-hidden />
                 </button>
-                <span className="pointer-events-none absolute bottom-2 start-1/2 z-20 -translate-x-1/2 rounded-full bg-black/50 px-2 py-0.5 text-xs font-semibold text-white">
-                  {t('shop.gallery.counter', {
-                    current: viewerIndex + 1,
-                    total: viewerPhotos.length,
-                  })}
-                </span>
               </>
             )}
           </div>
@@ -613,63 +611,53 @@ function ProductFields({
 
 function CreateProduct({
   labels,
+  stock,
   themeOptions,
   coupons,
 }: {
   labels: { add: string; save: string }
+  stock: Record<ShopSize, number> | null
   themeOptions: readonly ShopTheme[]
   coupons: AdminCouponOption[]
 }) {
+  const { i18n } = useTranslation()
   const [state, action] = useActionState(createProductAction, EMPTY_PRODUCT_ACTION_STATE)
-  // A button opens the form, not the whole header row: a click on the empty
-  // space next to the title used to open it by accident.
   const [open, setOpen] = useState(false)
 
   return (
-    // The card appears only while the form is open. The wrapper animates its
-    // grid row from 0fr to 1fr, so opening and closing slide smoothly instead
-    // of popping. The form stays mounted (inert while closed) so a half-filled
-    // draft survives a toggle.
-    <section className="mt-6" data-testid="admin-product-create">
+    <section className="shrink-0" data-testid="admin-product-create">
       <button
         type="button"
-        onClick={() => setOpen((previous) => !previous)}
-        aria-expanded={open}
-        aria-controls="admin-product-create-panel"
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 text-lg font-semibold text-surface-page transition-opacity hover:opacity-90"
+        onClick={() => setOpen(true)}
+        className="inline-flex h-9 items-center justify-center rounded-lg bg-ink px-3 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90"
         data-testid="admin-product-create-toggle"
       >
         {labels.add}
-        <FiChevronDown
-          aria-hidden
-          className={`mt-0.5 h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
-        />
       </button>
-      <div
-        id="admin-product-create-panel"
-        aria-hidden={!open}
-        inert={!open}
-        className={`grid transition-all duration-300 ease-out motion-reduce:transition-none ${
-          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-        }`}
+      <AppModal
+        open={open}
+        onOpenChange={setOpen}
+        testId="admin-product-create-modal"
+        dir={i18n.dir()}
+        contentClassName="!max-h-[92vh] !max-w-[1080px] p-6"
+        lockScroll
       >
-        <div className="min-h-0 overflow-hidden">
-          <div className="mt-4 rounded-xl border border-line-soft bg-surface-card px-6 pb-4 pt-4">
-            <form action={action}>
-              <ProductFields
-                mode="create"
-                stock={null}
-                themeOptions={themeOptions}
-                coupons={coupons}
-              />
-              <div className="mt-4 flex items-center gap-3">
-                <SubmitButton label={labels.save} />
-              </div>
-              <Message state={state} />
-            </form>
-          </div>
+        <h2 className="pe-8 text-lg font-semibold text-ink">{labels.add}</h2>
+        <div className="mt-4">
+          <form action={action}>
+            <ProductFields
+              mode="create"
+              stock={stock}
+              themeOptions={themeOptions}
+              coupons={coupons}
+            />
+            <div className="mt-4 flex items-center gap-3">
+              <SubmitButton label={labels.save} />
+            </div>
+            <Message state={state} />
+          </form>
         </div>
-      </div>
+      </AppModal>
     </section>
   )
 }
@@ -1003,6 +991,7 @@ function EditProduct({
         testId={`admin-product-modal-${product.slug}`}
         dir={i18n.dir()}
         contentClassName="!max-h-[92vh] !max-w-[1080px] p-6"
+        lockScroll
       >
         <h2 className="pe-8 text-lg font-semibold text-ink">{labels.edit}</h2>
         <div className="mt-4">
@@ -1215,9 +1204,12 @@ export function AdminProducts({
 
   return (
     <AdminShell active="products">
-      <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-products-title">
-        {t('shop.admin.products.title')}
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-products-title">
+          {t('shop.admin.products.title')}
+        </h1>
+        <CreateProduct labels={labels} stock={stock} themeOptions={themeOptions} coupons={coupons} />
+      </div>
 
       <div className="mt-5">
         <AdminStatGrid
@@ -1256,14 +1248,12 @@ export function AdminProducts({
         />
       </div>
 
-      <CreateProduct labels={labels} themeOptions={themeOptions} coupons={coupons} />
-
       {/* The cards borrow the storefront's card surface, so the admin grid and
           the shop grid read as the same product card. */}
       <section className="shop-scope mt-8" data-testid="admin-product-list">
         {/* Both lists are buttons, always in view, with their counts in the
             labels: switching to the archive is a toggle, not a scroll hunt. */}
-        <div className="w-fit max-w-full">
+        <div className="w-full sm:w-fit sm:max-w-full">
         <div className="flex flex-wrap gap-2" data-testid="admin-products-tabs">
           {(
             [

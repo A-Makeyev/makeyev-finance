@@ -5,7 +5,6 @@ import {
   recordProductView,
   resetShopStateForTests,
 } from '@/features/shop/cartStore'
-import { MAX_CART_QUANTITY, MAX_SHOP_QUANTITY, SHOP_DESIGNS } from '@/features/shop/product'
 
 type StorageHandler = (event: { key: string | null; newValue: string | null }) => void
 
@@ -34,35 +33,21 @@ afterEach(() => {
   resetShopStateForTests()
 })
 
-describe('addToCart caps', () => {
-  it('reports line_full when the same size is already at the per-line cap', () => {
-    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 5 })).toEqual({ ok: true })
-    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 1 })).toEqual({
-      ok: false,
-      reason: 'line_full',
-    })
+describe('addToCart quantities', () => {
+  it('accepts quantities above the old per-line cap', () => {
+    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 6 })).toEqual({ ok: true })
+    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 250 })).toEqual({ ok: true })
   })
 
-  it('merges into an existing line up to the cap, then reports line_full', () => {
+  it('merges into an existing line without a cap', () => {
     expect(addToCart({ productId: 'bulls', size: 'M', quantity: 3 })).toEqual({ ok: true })
     expect(addToCart({ productId: 'bulls', size: 'M', quantity: 3 })).toEqual({ ok: true })
-    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 1 })).toEqual({
-      ok: false,
-      reason: 'line_full',
-    })
+    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 1 })).toEqual({ ok: true })
   })
 
-  it('reports cart_full once the bag holds the maximum units', () => {
-    const lines = MAX_CART_QUANTITY / MAX_SHOP_QUANTITY
-    for (const design of SHOP_DESIGNS.slice(0, lines)) {
-      expect(addToCart({ productId: design.slug, size: 'M', quantity: MAX_SHOP_QUANTITY })).toEqual({
-        ok: true,
-      })
-    }
-    expect(addToCart({ productId: 'bulls', size: 'S', quantity: 1 })).toEqual({
-      ok: false,
-      reason: 'cart_full',
-    })
+  it('accepts large totals across several lines', () => {
+    expect(addToCart({ productId: 'bulls', size: 'M', quantity: 150 })).toEqual({ ok: true })
+    expect(addToCart({ productId: 'bulls', size: 'S', quantity: 150 })).toEqual({ ok: true })
   })
 })
 

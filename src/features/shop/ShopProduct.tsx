@@ -18,8 +18,6 @@ import { Link } from '@/router'
 import { formatCurrency } from '@/lib/format'
 import {
   LOW_STOCK_THRESHOLD,
-  MAX_CART_QUANTITY,
-  MAX_SHOP_QUANTITY,
   SHOP_COLOUR_SWATCH,
   SHOP_SIZES,
   shopThemeName,
@@ -91,9 +89,8 @@ export function ShopProduct({
   const percentOff = design.percentOff ?? null
   const hasPricing = price !== null && shipping !== null
   const stockLeft = size && stock ? stock[size] : 0
-  // Without a stock snapshot the limit is the per-line cap, not "sold out".
-  const maxQuantity =
-    size && stock ? Math.max(1, Math.min(MAX_SHOP_QUANTITY, stockLeft)) : MAX_SHOP_QUANTITY
+  // Stock is the only quantity limit; without a stock snapshot there is no cap.
+  const maxQuantity = size && stock ? Math.max(1, stockLeft) : null
   const lineTotal =
     price !== null && shipping !== null
       ? shopOrderTotal([{ unitPrice: price, quantity }], shipping)
@@ -129,10 +126,11 @@ export function ShopProduct({
   function chooseSize(next: ShopSize) {
     setSize(next)
     setError(null)
-    if (stock && quantity > Math.min(MAX_SHOP_QUANTITY, stock[next])) setQuantity(1)
+    if (stock && quantity > Math.max(1, stock[next])) setQuantity(1)
   }
   function changeQuantity(next: number) {
-    setQuantity(Math.min(maxQuantity, Math.max(1, next)))
+    const limit = maxQuantity ?? Number.POSITIVE_INFINITY
+    setQuantity(Math.min(limit, Math.max(1, next)))
   }
   function addToBag() {
     if (!size) {
@@ -141,13 +139,7 @@ export function ShopProduct({
     }
     const result = addToCart({ productId: design.slug, size, quantity })
     if (!result.ok) {
-      // The caps are local, not stock: a full bag is not the same as a size
-      // selling out, so it gets its own message with the actual limit.
-      setError(
-        result.reason === 'cart_full'
-          ? t('shop.bagFull', { max: MAX_CART_QUANTITY })
-          : t('shop.lineMax', { max: MAX_SHOP_QUANTITY }),
-      )
+      setError(t('shop.addError'))
       return
     }
     setError(null)
@@ -163,11 +155,7 @@ export function ShopProduct({
     // instead of posting straight to PayPal without one.
     const result = addToCart({ productId: design.slug, size, quantity })
     if (!result.ok) {
-      setError(
-        result.reason === 'cart_full'
-          ? t('shop.bagFull', { max: MAX_CART_QUANTITY })
-          : t('shop.lineMax', { max: MAX_SHOP_QUANTITY }),
-      )
+      setError(t('shop.addError'))
       return
     }
     setError(null)
@@ -435,14 +423,9 @@ export function ShopProduct({
               </div>
               {hasPricing && (
                 <div>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                    <span className="block text-base font-medium text-ink">
-                      {t('shop.quantityLabel')}
-                    </span>
-                    <span className="text-xs text-ink-muted">
-                      {t('shop.lineMaxHint', { max: MAX_SHOP_QUANTITY })}
-                    </span>
-                  </div>
+                  <span className="block text-base font-medium text-ink">
+                    {t('shop.quantityLabel')}
+                  </span>
                   {/* Quantity, total and add-to-bag share one row and one
                       height, so the three controls read as a single action. */}
                   <div className="mt-2 flex flex-wrap items-stretch gap-2">
@@ -465,7 +448,7 @@ export function ShopProduct({
                       <button
                         type="button"
                         onClick={() => changeQuantity(quantity + 1)}
-                        disabled={quantity >= maxQuantity}
+                        disabled={maxQuantity !== null && quantity >= maxQuantity}
                         className="inline-flex h-full w-9 items-center justify-center rounded-e-xl text-ink-muted transition-colors hover:bg-surface-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
                         aria-label={t('shop.increaseQuantity')}
                       >

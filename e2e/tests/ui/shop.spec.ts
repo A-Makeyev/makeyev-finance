@@ -171,8 +171,9 @@ test('keeps the catalogue and product detail contained in both directions', asyn
         await expect(shop.heading).toHaveText('Bought the Dip')
         await expect(shop.price).toBeVisible()
         // The chart and the policy are the widest new content on the page.
-        await shop.toggleDetail(shop.sizeGuide)
+        await shop.openSizeGuide()
         await expect(shop.sizeGuideRow('XXL')).toBeVisible()
+        await shop.closeSizeGuide()
         await shop.toggleDetail(shop.detail('returns'))
         await expect(shop.detail('returns')).toBeVisible()
         await shop.expectLayout(locale === 'en' ? 'ltr' : 'rtl')
@@ -185,14 +186,15 @@ test('opens a real size chart, shipping estimate and returns policy', async ({ m
   const shop = new ShopPage(mockedPage)
   await shop.goto('/shop/products/bought-the-dip')
 
-  // Closed until asked, then opened with the keyboard like any native details.
+  // Closed until asked, then opened with the keyboard like any button.
   await expect(shop.sizeGuideRow('M')).not.toBeVisible()
-  await shop.toggleDetail(shop.sizeGuide)
+  await shop.openSizeGuide()
   await expect(shop.sizeGuideRow('M')).toBeVisible()
   await expect(shop.sizeGuideRow('M')).toContainText('51')
   await expect(shop.sizeGuideRow('M')).toContainText('ס״מ')
   await expect(shop.sizeGuideRow('XXL')).toContainText('66')
-  await expect(shop.sizeGuide).toContainText('גזרה רגילה')
+  await expect(shop.sizeGuideModal).toContainText('גזרה רגילה')
+  await shop.closeSizeGuide()
 
   await shop.toggleDetail(shop.detail('shipping'))
   await expect(shop.detail('shipping')).toContainText('3-7')
@@ -203,10 +205,10 @@ test('opens a real size chart, shipping estimate and returns policy', async ({ m
 
   // The English page carries its own copy and the same chart.
   await shop.goto('/en/shop/products/bought-the-dip')
-  await shop.toggleDetail(shop.sizeGuide)
+  await shop.openSizeGuide()
   await expect(shop.sizeGuideRow('M')).toContainText('51')
   await expect(shop.sizeGuideRow('M')).toContainText('cm')
-  await expect(shop.sizeGuide).toContainText('Chest width')
+  await expect(shop.sizeGuideModal).toContainText('Chest width')
 })
 
 test('saves a design to the wishlist and shows it on the wishlist page', async ({

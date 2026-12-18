@@ -15,7 +15,7 @@ import {
   markShopOrderRefunded,
   setShopOrderFulfillment,
 } from './repo'
-import { addStock } from './stock'
+import { addStock, removeStock } from './stock'
 import { notifyStockWatchers } from './stockNotify'
 import {
   hideShopReview,
@@ -224,6 +224,33 @@ export async function restockSize(formData: FormData): Promise<void> {
   await notifyStockWatchers(size).catch(() => {
     console.error('[shop] stock notification run failed')
   })
+
+  revalidateAdminViews()
+}
+
+/**
+ * Removes units from a size's stock (one by default). Admin-only and validated
+ * like every other action; stock can never go below zero.
+ */
+export async function removeStockUnit(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const size = formData.get('size')
+  if (!isShopSize(size)) throw new Error('[shop] invalid size')
+
+  const rawQuantity = formData.get('quantity')
+  const quantity = rawQuantity === null ? 1 : Number(rawQuantity)
+  if (
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > MAX_RESTOCK_QUANTITY
+  ) {
+    throw new Error('[shop] invalid restock quantity')
+  }
+
+  const available = await removeStock(size, quantity)
+  if (available === null) throw new Error('[shop] insufficient stock')
 
   revalidateAdminViews()
 }

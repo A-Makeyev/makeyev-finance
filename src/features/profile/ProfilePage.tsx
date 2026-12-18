@@ -546,7 +546,7 @@ export function ProfilePage({
             </button>
             {role === 'admin' && (
               <Link
-                to="/admin/orders"
+                to="/admin/products"
                 data-testid="profile-admin-orders"
                 className={SECONDARY_BUTTON_CLASS}
               >

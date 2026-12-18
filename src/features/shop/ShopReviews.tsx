@@ -68,7 +68,12 @@ export function ShopStars({
             />
           )
         }
-        return <FaRegStar key={star} className={`${className} text-ink-muted/40`} />
+        return (
+          <FaRegStar
+            key={star}
+            className={`${className} -translate-y-[1px] text-ink-muted/40`}
+          />
+        )
       })}
     </span>
   )
@@ -633,6 +638,10 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   const [photosOnly, setPhotosOnly] = useState(false)
   const [search, setSearch] = useState('')
   const summary = state.summary
+  const summaryRating =
+    summary && summary.count > 0
+      ? formatAverage(summary.average, i18n.language)
+      : formatCount(0, i18n.language)
   const own = state.ownReview
   const otherReviews = state.reviews.filter((review) => review.id !== own?.id)
   // The signed-in buyer's own review joins the list first, except while it is
@@ -791,7 +800,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                 <ShopStars value={summary?.average ?? 0} className="h-4 w-4" />
                 <span className="text-sm font-semibold text-ink">
                   {t('shop.reviews.ratingValue', {
-                    rating: formatAverage(summary?.average ?? 0, i18n.language),
+                    rating: summaryRating,
                   })}
                 </span>
               </div>

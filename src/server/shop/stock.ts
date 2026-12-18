@@ -215,6 +215,28 @@ export async function addStock(
   return updated ? updated.available : null
 }
 
+/**
+ * Removes units from a size's current stock. Returns the new count, or null
+ * when inventory is not configured or the size does not have enough units.
+ */
+export async function removeStock(
+  size: ShopSize,
+  quantity: number,
+  env: Record<string, string | undefined> = process.env,
+): Promise<number | null> {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_RESTOCK_QUANTITY) {
+    return null
+  }
+  if (!(await ensureSeeded(env))) return null
+  const db = await getDb()
+  const updated = await db.collection<InventoryDoc>(INVENTORY_COLLECTION).findOneAndUpdate(
+    { _id: size, available: { $gte: quantity } },
+    { $inc: { available: -quantity }, $set: { updatedAt: new Date() } },
+    { returnDocument: 'after' },
+  )
+  return updated ? updated.available : null
+}
+
 /** Returns held or failed stock. Never used for an order that was paid. */
 export async function releaseStock(size: ShopSize, quantity: number): Promise<void> {
   if (!Number.isInteger(quantity) || quantity <= 0) return

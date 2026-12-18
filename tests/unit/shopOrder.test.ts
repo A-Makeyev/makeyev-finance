@@ -6,12 +6,7 @@ import {
   soldOutSizes,
   stockBySize,
 } from '@/features/shop/order'
-import {
-  MAX_CART_LINES,
-  MAX_CART_QUANTITY,
-  MAX_SHOP_QUANTITY,
-  SHOP_DESIGNS,
-} from '@/features/shop/product'
+import { MAX_CART_LINES, SHOP_DESIGNS } from '@/features/shop/product'
 import { formatPayPalAmount, parseShopPricing } from '@/server/shop/config'
 
 describe('parseShopOrderRequest', () => {
@@ -57,26 +52,25 @@ describe('parseShopOrderRequest', () => {
     expect(parseShopOrderRequest({ ...valid, items: [{ ...line, size: '' }] })).toBeNull()
   })
 
-  it('refuses quantities outside one to the cap, including fractions and strings', () => {
-    for (const quantity of [0, -1, MAX_SHOP_QUANTITY + 1, 1.5, Number.NaN, '2']) {
+  it('refuses non-positive, fractional, non-number and unsafe quantities', () => {
+    for (const quantity of [0, -1, 1.5, Number.NaN, '2', Number.MAX_SAFE_INTEGER + 1]) {
       expect(
         parseShopOrderRequest({ ...valid, items: [{ ...line, quantity }] }),
         String(quantity),
       ).toBeNull()
     }
     expect(
-      parseShopOrderRequest({ ...valid, items: [{ ...line, quantity: MAX_SHOP_QUANTITY }] })
-        ?.items[0].quantity,
-    ).toBe(MAX_SHOP_QUANTITY)
+      parseShopOrderRequest({ ...valid, items: [{ ...line, quantity: 250 }] })?.items[0]
+        .quantity,
+    ).toBe(250)
   })
 
-  it('accepts the total unit cap and refuses a cart above it', () => {
+  it('accepts large total units per order and still refuses too many cart lines', () => {
     const items = Array.from({ length: MAX_CART_LINES }, (_, index) => ({
       productId: SHOP_DESIGNS[index].slug,
       size: 'M' as const,
-      quantity: MAX_SHOP_QUANTITY,
+      quantity: 250,
     }))
-    expect(MAX_CART_QUANTITY).toBe(100)
     expect(parseShopOrderRequest({ items, locale: 'he' })?.items).toHaveLength(MAX_CART_LINES)
     expect(
       parseShopOrderRequest({

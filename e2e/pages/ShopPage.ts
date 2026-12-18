@@ -68,6 +68,7 @@ export class ShopPage {
   readonly description: Locator
   readonly size: Locator
   readonly sizeGuide: Locator
+  readonly sizeGuideModal: Locator
   readonly addToBag: Locator
   readonly buyNow: Locator
   readonly unavailable: Locator
@@ -142,6 +143,7 @@ export class ShopPage {
     this.description = page.getByTestId('shop-description')
     this.size = page.getByTestId('shop-size-S')
     this.sizeGuide = page.getByTestId('shop-size-guide')
+    this.sizeGuideModal = page.getByTestId('shop-size-guide-modal')
     this.addToBag = page.getByTestId('shop-add-to-bag')
     this.buyNow = page.getByTestId('shop-buy-now')
     this.unavailable = page.getByTestId('shop-unavailable')
@@ -182,6 +184,17 @@ export class ShopPage {
   /** One row of the size chart, e.g. the `M` row with its chest and length. */
   sizeGuideRow(size: ShopSize): Locator {
     return this.page.getByTestId(`shop-size-guide-${size}`)
+  }
+
+  /** Opens the size guide modal with the keyboard, like any button. */
+  async openSizeGuide() {
+    await this.sizeGuide.focus()
+    await this.page.keyboard.press('Enter')
+  }
+
+  /** Closes the size guide modal with Escape. */
+  async closeSizeGuide() {
+    await this.page.keyboard.press('Escape')
   }
 
   /** A product-page details block: shipping, delivery, returns or care. */

@@ -22,6 +22,7 @@ import {
   releaseOrderHold,
   releaseQuantities,
   releaseStock,
+  removeStock,
   reserveQuantities,
   reserveStock,
 } from '@/server/shop/stock'
@@ -165,6 +166,20 @@ describe('restocking', () => {
 
   it('cannot add to a half-configured inventory', async () => {
     expect(await addStock('M', 5, { SHOP_STOCK_M: '4' })).toBeNull()
+  })
+
+  it('removes units from the current stock', async () => {
+    expect(await removeStock('M', 1, env)).toBe(1)
+    expect((await getStockSnapshot(env))?.M).toBe(1)
+  })
+
+  it('refuses to remove more than the size has and rejects invalid quantities', async () => {
+    expect(await removeStock('M', 3, env)).toBeNull()
+    expect(await removeStock('L', 1, env)).toBeNull()
+    for (const quantity of [0, -1, 1.5, 501]) {
+      expect(await removeStock('M', quantity, env), String(quantity)).toBeNull()
+    }
+    expect((await getStockSnapshot(env))?.M).toBe(2)
   })
 })
 

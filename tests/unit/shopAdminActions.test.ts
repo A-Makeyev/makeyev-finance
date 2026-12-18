@@ -7,7 +7,7 @@ const repo = vi.hoisted(() => ({
   markShopOrderRefunded: vi.fn(),
 }))
 const notify = vi.hoisted(() => ({ notifyShippedOrder: vi.fn() }))
-const stock = vi.hoisted(() => ({ addStock: vi.fn() }))
+const stock = vi.hoisted(() => ({ addStock: vi.fn(), removeStock: vi.fn() }))
 const stockNotify = vi.hoisted(() => ({ notifyStockWatchers: vi.fn() }))
 const paypal = vi.hoisted(() => ({ refundPayPalCapture: vi.fn() }))
 const config = vi.hoisted(() => ({ getPayPalConfig: vi.fn() }))
@@ -33,6 +33,7 @@ import {
   deleteShopReviewAction,
   hideShopReviewAction,
   refundShopOrder,
+  removeStockUnit,
   restockSize,
   unhideShopReviewAction,
   updateFulfillmentStatus,
@@ -318,6 +319,65 @@ describe('restockSize', () => {
     await expect(restockSize(form({ size: 'M', quantity: '5' }))).resolves.toBeUndefined()
     expect(stock.addStock).toHaveBeenCalledWith('M', 5)
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
+  })
+})
+
+describe('removeStockUnit', () => {
+  beforeEach(() => {
+    auth.requireAdminSession.mockReset()
+    stock.addStock.mockReset()
+    stock.removeStock.mockReset()
+    stockNotify.notifyStockWatchers.mockReset()
+    cache.revalidatePath.mockReset()
+    auth.requireAdminSession.mockResolvedValue({
+      ok: true,
+      session: { user: { email: 'admin@example.com' } },
+    })
+    stock.removeStock.mockResolvedValue(11)
+  })
+
+  it('refuses a non-admin caller', async () => {
+    auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'signed_out' })
+
+    await expect(removeStockUnit(form({ size: 'M' }))).rejects.toThrow('admin access required')
+    expect(stock.removeStock).not.toHaveBeenCalled()
+  })
+
+  it('rejects an unknown size', async () => {
+    await expect(removeStockUnit(form({ size: 'XXXL' }))).rejects.toThrow('invalid size')
+    expect(stock.removeStock).not.toHaveBeenCalled()
+  })
+
+  it('removes one unit and refreshes both admin pages', async () => {
+    await removeStockUnit(form({ size: 'M' }))
+
+    expect(stock.removeStock).toHaveBeenCalledWith('M', 1)
+    expect(stockNotify.notifyStockWatchers).not.toHaveBeenCalled()
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
+  })
+
+  it('removes a requested quantity', async () => {
+    await removeStockUnit(form({ size: 'M', quantity: '4' }))
+
+    expect(stock.removeStock).toHaveBeenCalledWith('M', 4)
+  })
+
+  it('rejects an invalid removal quantity', async () => {
+    for (const quantity of ['0', '1.5', '501', 'many']) {
+      await expect(
+        removeStockUnit(form({ size: 'M', quantity })),
+        quantity,
+      ).rejects.toThrow('invalid restock quantity')
+    }
+    expect(stock.removeStock).not.toHaveBeenCalled()
+  })
+
+  it('refuses when the size does not have enough stock', async () => {
+    stock.removeStock.mockResolvedValue(null)
+
+    await expect(removeStockUnit(form({ size: 'M' }))).rejects.toThrow('insufficient stock')
+    expect(cache.revalidatePath).not.toHaveBeenCalled()
   })
 })
 

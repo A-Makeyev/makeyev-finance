@@ -38,12 +38,8 @@ export const SHOP_SIZE_MEASUREMENTS: Record<ShopSize, { chest: number; length: n
 /** The production tolerance stated next to the chart, in centimetres. */
 export const SHOP_SIZE_TOLERANCE_CM = 2
 
-/** A single order line is capped so a mistyped quantity cannot become a huge charge. */
-export const MAX_SHOP_QUANTITY = 5
-
-/** The cart is capped so one request cannot reserve an unreasonable amount. */
+/** The cart keeps a line cap so one request stays bounded by the design count. */
 export const MAX_CART_LINES = 20
-export const MAX_CART_QUANTITY = 100
 
 /** A single admin restock is capped so a typo cannot invent a huge inventory. */
 export const MAX_RESTOCK_QUANTITY = 500
