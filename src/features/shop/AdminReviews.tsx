@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { FaStar, FaThumbsDown, FaThumbsUp } from 'react-icons/fa'
 import { Link, usePathname, useRouter } from '@/router'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { AdminShell, AdminStatGrid } from './AdminShell'
@@ -36,6 +37,8 @@ export function AdminReviews({
   status,
   productId,
   hasPhotos,
+  rating,
+  sort,
   query,
   page,
   total,
@@ -48,6 +51,8 @@ export function AdminReviews({
   status: ShopReviewStatus | null
   productId: string | null
   hasPhotos: boolean
+  rating: number | null
+  sort: 'likes' | 'dislikes' | null
   query: string
   page: number
   total: number
@@ -80,8 +85,8 @@ export function AdminReviews({
   routerRef.current = router
   const pathnameRef = useRef(pathname)
   pathnameRef.current = pathname
-  const filtersRef = useRef({ status, productId, hasPhotos })
-  filtersRef.current = { status, productId, hasPhotos }
+  const filtersRef = useRef({ status, productId, hasPhotos, rating, sort })
+  filtersRef.current = { status, productId, hasPhotos, rating, sort }
   const didMount = useRef(false)
 
   // The search applies while the admin types, without a submit button. Every
@@ -99,6 +104,8 @@ export function AdminReviews({
       if (latest.status !== null) params.set('status', latest.status)
       if (latest.productId !== null) params.set('product', latest.productId)
       if (latest.hasPhotos) params.set('photos', '1')
+      if (latest.rating !== null) params.set('rating', String(latest.rating))
+      if (latest.sort !== null) params.set('sort', latest.sort)
       const queryString = params.toString()
       routerRef.current.replace(
         queryString === ''
@@ -115,6 +122,8 @@ export function AdminReviews({
     if (status !== null) params.set('status', status)
     if (productId !== null) params.set('product', productId)
     if (hasPhotos) params.set('photos', '1')
+    if (rating !== null) params.set('rating', String(rating))
+    if (sort !== null) params.set('sort', sort)
     if (target > 1) params.set('page', String(target))
     const queryString = params.toString()
     return queryString === '' ? pathname : `${pathname}?${queryString}`
@@ -127,6 +136,26 @@ export function AdminReviews({
     if (next !== null) params.set('status', next)
     if (productId !== null) params.set('product', productId)
     if (hasPhotos) params.set('photos', '1')
+    if (rating !== null) params.set('rating', String(rating))
+    if (sort !== null) params.set('sort', sort)
+    const queryString = params.toString()
+    return queryString === '' ? pathname : `${pathname}?${queryString}`
+  }
+
+  /** A star-rating filter or sort link, keeping every other active filter. */
+  function filterHref(changes: {
+    rating?: number | null
+    sort?: 'likes' | 'dislikes' | null
+  }): string {
+    const params = new URLSearchParams()
+    if (query !== '') params.set('q', query)
+    if (status !== null) params.set('status', status)
+    if (productId !== null) params.set('product', productId)
+    if (hasPhotos) params.set('photos', '1')
+    const nextRating = changes.rating === undefined ? rating : changes.rating
+    const nextSort = changes.sort === undefined ? sort : changes.sort
+    if (nextRating !== null) params.set('rating', String(nextRating))
+    if (nextSort !== null) params.set('sort', nextSort)
     const queryString = params.toString()
     return queryString === '' ? pathname : `${pathname}?${queryString}`
   }
@@ -154,7 +183,6 @@ export function AdminReviews({
 
       <div className="mt-5" data-testid="admin-reviews-stats">
         <AdminStatGrid
-          compact
           stats={[
             {
               label: t('shop.admin.stats.publishedReviews'),
@@ -200,7 +228,7 @@ export function AdminReviews({
       </div>
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
-        <label className="min-w-0 flex-1 text-sm text-ink-muted sm:max-w-sm">
+        <label className="block w-full text-xs text-ink-muted sm:w-[calc(50%-0.375rem)] xl:w-[calc(33.333%-0.5rem)]">
           <span className="mb-1 block font-medium">
             {t('shop.admin.reviews.searchLabel')}
           </span>
@@ -211,7 +239,7 @@ export function AdminReviews({
             onChange={(event) => setQueryInput(event.target.value)}
             maxLength={MAX_ADMIN_REVIEW_QUERY_LENGTH}
             placeholder={t('shop.admin.reviews.searchPlaceholder')}
-            className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink placeholder:text-ink-muted"
+            className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
             data-testid="admin-reviews-search"
           />
         </label>
@@ -219,12 +247,82 @@ export function AdminReviews({
           <button
             type="button"
             onClick={() => setQueryInput('')}
-            className="pb-2.5 text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
+            className="pb-2 text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
             data-testid="admin-reviews-search-clear"
           >
             {t('shop.admin.reviews.clearSearch')}
           </button>
         )}
+      </div>
+
+      <div
+        className="mt-4 flex flex-wrap items-center gap-2"
+        data-testid="admin-reviews-rating-filters"
+      >
+        <Link
+          to={filterHref({ rating: null })}
+          aria-current={rating === null ? 'page' : undefined}
+          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+            rating === null
+              ? 'border-ink bg-ink text-surface-page'
+              : 'border-line-strong text-ink hover:bg-surface-soft'
+          }`}
+          data-testid="admin-reviews-rating-all"
+        >
+          {t('shop.admin.reviews.allRatings')}
+        </Link>
+        {[5, 4, 3, 2, 1].map((star) => {
+          const active = rating === star
+          return (
+            <Link
+              key={star}
+              to={filterHref({ rating: active ? null : star })}
+              aria-current={active ? 'page' : undefined}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? 'border-ink bg-ink text-surface-page'
+                  : 'border-line-strong text-ink hover:bg-surface-soft'
+              }`}
+              data-testid={`admin-reviews-rating-${star}`}
+            >
+              <FaStar className="h-3 w-3" aria-hidden />
+              {t('shop.admin.reviews.starOption', { count: star })}
+            </Link>
+          )
+        })}
+      </div>
+
+      <div
+        className="mt-2 flex flex-wrap items-center gap-2"
+        data-testid="admin-reviews-sort"
+      >
+        <span className="text-xs font-medium text-ink-muted">
+          {t('shop.admin.reviews.sortLabel')}:
+        </span>
+        {(
+          [
+            { key: null, label: t('shop.admin.reviews.sortNewest') },
+            { key: 'likes' as const, label: t('shop.admin.reviews.sortLikes') },
+            { key: 'dislikes' as const, label: t('shop.admin.reviews.sortDislikes') },
+          ]
+        ).map((option) => {
+          const active = sort === option.key
+          return (
+            <Link
+              key={option.key ?? 'newest'}
+              to={filterHref({ sort: option.key })}
+              aria-current={active ? 'page' : undefined}
+              className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                active
+                  ? 'border-ink bg-ink text-surface-page'
+                  : 'border-line-strong text-ink hover:bg-surface-soft'
+              }`}
+              data-testid={`admin-reviews-sort-${option.key ?? 'newest'}`}
+            >
+              {option.label}
+            </Link>
+          )
+        })}
       </div>
 
       <h2 className="mt-7 text-lg font-semibold text-ink">
@@ -245,7 +343,7 @@ export function AdminReviews({
         <FadeList
           items={reviews}
           keyOf={(review) => review.id}
-          className="mt-4 grid gap-3 min-[480px]:grid-cols-2"
+          className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
           testId="admin-reviews"
           itemClassName={(review) =>
             `flex h-full min-w-0 flex-col rounded-xl border border-line-soft p-4 ${
@@ -305,6 +403,23 @@ export function AdminReviews({
                 </span>
               </div>
 
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                <span
+                  className="inline-flex items-center gap-1.5 tabular-nums"
+                  data-testid="admin-review-likes"
+                >
+                  <FaThumbsUp className="h-3 w-3" aria-hidden />
+                  {review.likes} {t('shop.admin.reviews.likes')}
+                </span>
+                <span
+                  className="inline-flex items-center gap-1.5 tabular-nums"
+                  data-testid="admin-review-dislikes"
+                >
+                  <FaThumbsDown className="h-3 w-3" aria-hidden />
+                  {review.dislikes} {t('shop.admin.reviews.dislikes')}
+                </span>
+              </div>
+
               {review.title && (
                 <h3 className="mt-3 text-base font-semibold text-ink">{review.title}</h3>
               )}
@@ -327,22 +442,8 @@ export function AdminReviews({
 
               <div className="mt-auto flex flex-wrap items-end gap-3 pt-4">
                 {review.status === 'published' && (
-                  <form
-                    action={hideShopReviewAction}
-                    className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
-                  >
+                  <form action={hideShopReviewAction} className="inline-flex">
                     <input type="hidden" name="id" value={review.id} />
-                    <label className="min-w-0 flex-1 text-xs text-ink-muted">
-                      <span className="mb-1 block font-medium">
-                        {t('shop.admin.reviews.reason')}
-                      </span>
-                      <input
-                        type="text"
-                        name="reason"
-                        maxLength={200}
-                        className="w-full min-w-0 rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-sm text-ink"
-                      />
-                    </label>
                     <button type="submit" className={SECONDARY_BUTTON}>
                       {t('shop.admin.reviews.hide')}
                     </button>

@@ -221,7 +221,7 @@ export function ShopBag({
             <button
               type="button"
               onClick={() => setClearOpen(true)}
-              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-danger transition-colors duration-200 hover:border-danger/50 hover:bg-danger/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
+              className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-card px-4 py-2 text-sm font-semibold text-danger transition-colors duration-300 ease-out hover:border-[var(--danger-fill)] hover:bg-[var(--danger-fill)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-page"
               data-testid="shop-bag-clear"
             >
               <FaTrashAlt className="h-3.5 w-3.5" aria-hidden />
@@ -340,8 +340,14 @@ export function ShopBag({
           /* On wide screens the items and the summary/delivery rail share one
              row, so the total is visible without scrolling past the list. On
              phones the order stays items, then summary. */
-          <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-            <div className="order-1 min-w-0 lg:col-start-1 lg:row-start-1">
+          <div className="mt-7 flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+            {/* The main column stacks the items card and the suggestions under
+                it. `contents` on phones lets the aside sit between the two,
+                while on wide screens it is one independent column beside the
+                aside, so the aside's height never leaves a gap above the
+                suggestions. */}
+            <div className="contents min-w-0 lg:flex lg:flex-col lg:gap-6">
+            <div className="order-1 min-w-0">
             <ul className="divide-y divide-line-soft rounded-2xl border border-line-soft bg-surface-card px-4 sm:px-5">
               {state.cart.map((line) => {
                 const design = findDesign(line.productId)
@@ -400,7 +406,7 @@ export function ShopBag({
                             </span>
                           )}
                           {linePercentOff !== null && (
-                            <span className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-[11px] font-bold text-[var(--shop-page)]">
+                            <span className="rounded-full bg-[var(--shop-sale-fill)] px-2 py-0.5 text-[11px] font-bold text-white">
                               {t('shop.percentOff', { percent: linePercentOff })}
                             </span>
                           )}
@@ -456,9 +462,30 @@ export function ShopBag({
             </ul>
             </div>
 
+            {/* A cross-sell strip right under the items card. */}
+            {recommendationDesigns.length > 0 && (
+              <section
+                className="order-3"
+                data-testid="shop-bag-suggestions"
+              >
+                <h2 className="text-xl font-bold tracking-tight text-ink">
+                  {t('shop.bagSuggestions')}
+                </h2>
+                <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-4 lg:gap-x-6">
+                  {recommendationDesigns.map((design) => (
+                    <li key={design.slug}>
+                      <ProductCard design={design} unitPrice={unitPrice} align="center" />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            </div>
+
             {/* On phones the summary and delivery form come after the items and
-                before the suggestions; on wide screens the rail sits beside both. */}
-            <aside className="order-2 grid gap-4 sm:grid-cols-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:grid-cols-1 lg:items-start">
+                before the suggestions; on wide screens the rail sits beside the
+                entire main column. */}
+            <aside className="order-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 lg:items-start">
               <section
                 aria-labelledby="shop-bag-summary-title"
                 className="rounded-2xl border border-line-soft bg-surface-card p-4 sm:p-5"
@@ -472,32 +499,45 @@ export function ShopBag({
                   <DiscountCodeForm
                     code={state.discountCode}
                     disabled={pending}
+                    loading={previewState.status === 'loading'}
                     error={discountError}
                     onApply={setDiscountCode}
                     onRemove={() => setDiscountCode(null)}
                   />
                 </div>
 
-                <dl className="mt-4 space-y-2.5 text-base">
+                <dl className="mt-4 text-base" aria-busy={previewState.status === 'loading' || undefined}>
                   <div className="flex justify-between gap-3" data-testid="shop-bag-items">
                     <dt className="text-ink-muted">{t('shop.itemsLabel')}</dt>
                     <dd className="font-medium text-ink">{units}</dd>
                   </div>
-                  <div className="flex justify-between gap-3">
+                  <div className="mt-2.5 flex justify-between gap-3">
                     <dt className="text-ink-muted">{t('shop.subtotalLabel')}</dt>
                     <dd className="font-medium text-ink">
                       {subtotal === null ? t('shop.priceUnavailable') : formatCurrency(subtotal)}
                     </dd>
                   </div>
-                  {preview !== null && preview.discount > 0 && (
-                    <div className="flex justify-between gap-3" data-testid="shop-bag-discount">
-                      <dt className="text-ink-muted">{t('shop.discount.discountLabel')}</dt>
-                      <dd className="font-medium text-danger">
-                        {formatSignedCurrency(-preview.discount)}
-                      </dd>
+                  <div
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                      preview !== null && preview.discount > 0
+                        ? 'grid-rows-[1fr] opacity-100'
+                        : 'grid-rows-[0fr] opacity-0'
+                    }`}
+                    data-testid="shop-bag-discount"
+                    aria-hidden={preview === null || preview.discount <= 0 ? true : undefined}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="mt-2.5 flex justify-between gap-3">
+                        <dt className="text-ink-muted">{t('shop.discount.discountLabel')}</dt>
+                        <dd className="font-medium text-danger">
+                          {preview !== null && preview.discount > 0
+                            ? formatSignedCurrency(-preview.discount)
+                            : formatSignedCurrency(0)}
+                        </dd>
+                      </div>
                     </div>
-                  )}
-                  <div className="flex justify-between gap-3">
+                  </div>
+                  <div className="mt-2.5 flex justify-between gap-3">
                     <dt className="text-ink-muted">{t('shop.shippingLabel')}</dt>
                     <dd className="font-medium text-ink">
                       {shipping === null
@@ -507,9 +547,9 @@ export function ShopBag({
                           : formatCurrency(preview?.shipping ?? shipping)}
                     </dd>
                   </div>
-                  <div className="flex justify-between gap-3 border-t border-line-soft pt-2">
+                  <div className="mt-2.5 flex justify-between gap-3 border-t border-line-soft pt-2">
                     <dt className="text-lg font-semibold text-ink">{t('shop.totalLabel')}</dt>
-                    <dd className="text-lg font-bold text-ink" data-testid="shop-bag-total">
+                    <dd className="text-lg font-bold text-ink tabular-nums" data-testid="shop-bag-total">
                       {preview !== null
                         ? formatCurrency(preview.total)
                         : total === null
@@ -576,26 +616,6 @@ export function ShopBag({
                 />
               </div>
             </aside>
-
-            {/* A cross-sell strip after the checkout on phones, and under the
-                items in the main column on wide screens. */}
-            {recommendationDesigns.length > 0 && (
-              <section
-                className="order-3 lg:col-start-1 lg:row-start-2"
-                data-testid="shop-bag-suggestions"
-              >
-                <h2 className="text-xl font-bold tracking-tight text-ink">
-                  {t('shop.bagSuggestions')}
-                </h2>
-                <ul className="mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-4 sm:gap-x-4 lg:gap-x-6">
-                  {recommendationDesigns.map((design) => (
-                    <li key={design.slug}>
-                      <ProductCard design={design} unitPrice={unitPrice} align="center" />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
           </div>
         )}
 

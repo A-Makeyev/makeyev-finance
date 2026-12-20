@@ -57,7 +57,7 @@ export function ConfirmDialog({
             disabled={pending}
             aria-busy={pending}
             aria-label={pending ? confirmLabel : undefined}
-            className="relative rounded-[5px] bg-danger px-5 py-2 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="relative rounded-[5px] bg-[var(--danger-fill)] px-5 py-2 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
             data-testid={`${testId}-confirm`}
           >
             <PendingContent pending={pending}>{confirmLabel}</PendingContent>

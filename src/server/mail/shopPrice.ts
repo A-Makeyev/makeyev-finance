@@ -33,6 +33,12 @@ export interface PriceDropEmailParams extends PriceEmailBase {
   productUrl: string
 }
 
+export interface StockReturnEmailParams extends PriceEmailBase {
+  /** The size that came back into stock. */
+  size: string
+  shopUrl: string
+}
+
 export interface PriceEmailContent {
   subject: string
   html: string
@@ -220,6 +226,29 @@ export function buildPriceDropEmail(params: PriceDropEmailParams): PriceEmailCon
     design: headerSafe(params.designName),
     price: price(params.newPriceAgorot),
   })
+
+  return { subject, html: body.html, text: body.text }
+}
+
+export function buildStockReturnEmail(params: StockReturnEmailParams): PriceEmailContent {
+  const shop = params.locale === 'en' ? en.translation.shop : he.translation.shop
+  const copy = shop.email.stockReturn
+  const size = escapeHtml(params.size)
+  const introHtml = interpolate(escapeHtml(copy.intro), { size })
+  const introText = interpolate(copy.intro, { size: params.size })
+
+  const body = shell(
+    params,
+    { label: copy.shopLabel, url: params.shopUrl },
+    {
+      heading: copy.heading,
+      hint: copy.hint,
+      unsubscribeLabel: copy.unsubscribeLabel,
+      unsubscribeHint: copy.unsubscribeHint,
+    },
+    { html: introHtml, text: introText },
+  )
+  const subject = interpolate(copy.subject, { size: headerSafe(params.size) })
 
   return { subject, html: body.html, text: body.text }
 }

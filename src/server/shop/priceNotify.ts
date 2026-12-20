@@ -4,13 +4,16 @@ import { getStorefrontDesign } from './products'
 import { siteOrigin } from '@/config/siteUrl'
 import { canSendMail } from '../mail/config'
 import { sendMail, type MailTransport } from '../mail/client'
-import { buildPriceDropEmail } from '../mail/shopPrice'
+import { buildPriceDropEmail, buildStockReturnEmail } from '../mail/shopPrice'
 import { shopPath } from './origin'
 import {
   claimPriceDropRecipients,
+  claimStockReturnRecipients,
   markPriceAlertSent,
+  markStockAlertSent,
   releasePriceAlertClaim,
 } from './priceAlerts'
+import type { ShopSize } from '@/features/shop/product'
 
 /**
  * Sends the price-drop mail to every confirmed subscriber.
@@ -34,6 +37,8 @@ export interface PriceNotifyOptions {
   maxRecipients?: number
   /** The price before the drop; part of the event key. */
   previousPriceAgorot?: number
+  /** Test override for the stock-return event key. */
+  stockKey?: string
 }
 
 export interface PriceNotifySummary {
@@ -93,6 +98,62 @@ export async function notifyPriceWatchers(
           options.transport,
         )
         await markPriceAlertSent(subscriber._id, dropKey, now)
+        summary.sent += 1
+      } catch {
+        await releasePriceAlertClaim(subscriber._id, now)
+        summary.failed += 1
+      }
+    }
+  }
+
+  return summary
+}
+
+/**
+ * Tells every confirmed price-alert subscriber that a size came back into
+ * stock. Inventory is shared by every design, so one mail covers the shop and
+ * links to the storefront. The event key dedupes a retried send; a failed send
+ * is released for the next attempt. Mail is optional like every other alert.
+ */
+export async function notifyStockReturnWatchers(
+  size: ShopSize,
+  options: PriceNotifyOptions = {},
+): Promise<PriceNotifySummary> {
+  const summary: PriceNotifySummary = { claimed: 0, sent: 0, failed: 0 }
+  if (!canSendMail()) return summary
+
+  const now = options.now ?? Date.now()
+  const origin = (options.origin ?? siteOrigin()).replace(/\/+$/, '')
+  const stockKey = options.stockKey ?? `stock:${size}:${now}`
+  const batch = options.limit ?? 50
+  const maxRecipients = options.maxRecipients ?? 500
+  const tried: ObjectId[] = []
+
+  while (tried.length < maxRecipients) {
+    const claimed = await claimStockReturnRecipients(stockKey, now, batch, [...tried])
+    if (claimed.length === 0) break
+    summary.claimed += claimed.length
+
+    for (const subscriber of claimed) {
+      tried.push(subscriber._id)
+      const content = buildStockReturnEmail({
+        locale: subscriber.locale,
+        size,
+        shopUrl: `${origin}${shopPath(subscriber.locale, '/shop')}`,
+        unsubscribeUrl: `${origin}/api/shop/price-alerts/unsubscribe?token=${encodeURIComponent(subscriber.unsubscribeToken)}`,
+      })
+
+      try {
+        await sendMail(
+          {
+            to: subscriber.email,
+            subject: content.subject,
+            html: content.html,
+            text: content.text,
+          },
+          options.transport,
+        )
+        await markStockAlertSent(subscriber._id, stockKey, now)
         summary.sent += 1
       } catch {
         await releasePriceAlertClaim(subscriber._id, now)

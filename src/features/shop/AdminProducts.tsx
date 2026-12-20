@@ -216,6 +216,7 @@ function ProductFields({
                 onClick={() => {
                   setColour(option)
                   setColourHex(SHOP_COLOUR_SWATCH[option])
+                  onDirty?.()
                 }}
                 aria-pressed={colour === option}
                 aria-label={t(`shop.colours.${option}`)}
@@ -489,7 +490,7 @@ function ProductFields({
                       onClick={() => setPendingPhoto(photo)}
                       aria-label={t('shop.admin.products.removePhoto')}
                       title={t('shop.admin.products.removePhoto')}
-                      className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-danger/75 text-surface-page shadow-sm transition-[transform,background-color] hover:scale-110 hover:bg-danger focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#8c3434] text-[#f3c9c9] shadow-sm transition-[transform,background-color] hover:scale-110 hover:bg-[#9a3b3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                       data-testid={`admin-product-remove-photo-${photo}`}
                     >
                       <FaTrash className="h-2.5 w-2.5" aria-hidden />
@@ -548,48 +549,87 @@ function ProductFields({
         }}
         testId="admin-product-photo-viewer"
         dir={i18n.dir()}
-        contentClassName="!max-h-[92vh] !max-w-[1080px] p-4"
+        contentClassName="!h-[94vh] !max-h-[94vh] !w-[min(96vw,1240px)] !max-w-none flex flex-col !overflow-hidden !rounded-2xl !p-0"
         lockScroll
       >
         {viewerIndex !== null && viewerPhotos[viewerIndex] && (
-          <div className="relative mx-auto h-[78vh] max-h-[860px] w-full overflow-hidden rounded-xl bg-surface-soft">
-            <ShopImage
-              src={viewerPhotos[viewerIndex]}
-              alt=""
-              fill
-              unoptimized={viewerPhotos[viewerIndex].startsWith('blob:')}
-              sizes="(max-width: 1080px) 94vw, 1020px"
-              className="object-contain p-3"
-            />
-            <span className="pointer-events-none absolute top-3 start-3 z-20 text-sm font-semibold text-ink">
-              {t('shop.gallery.counter', {
-                current: viewerIndex + 1,
-                total: viewerPhotos.length,
-              })}
-            </span>
+          <>
+            <div className="flex items-center justify-between gap-4 border-b border-line-soft px-4 py-3 pe-14 sm:px-5">
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-semibold text-ink sm:text-lg">
+                  {t('shop.admin.products.photos')}
+                </h2>
+                <p className="mt-0.5 text-sm text-ink-muted">
+                  {t('shop.gallery.counter', {
+                    current: viewerIndex + 1,
+                    total: viewerPhotos.length,
+                  })}
+                </p>
+              </div>
+            </div>
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-surface-soft">
+              <ShopImage
+                src={viewerPhotos[viewerIndex]}
+                alt=""
+                fill
+                unoptimized={viewerPhotos[viewerIndex].startsWith('blob:')}
+                sizes="(max-width: 1240px) 94vw, 1200px"
+                className="object-contain p-4"
+              />
+              {viewerPhotos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={previousViewer}
+                    aria-label={t('shop.gallery.previous')}
+                    className="absolute start-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-ink shadow-sm backdrop-blur transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    data-testid="admin-product-photo-previous"
+                  >
+                    <PreviousIcon className="h-5 w-5" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={nextViewer}
+                    aria-label={t('shop.gallery.next')}
+                    className="absolute end-3 top-1/2 z-20 inline-flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-surface-card/90 text-ink shadow-sm backdrop-blur transition-opacity hover:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                    data-testid="admin-product-photo-next"
+                  >
+                    <NextIcon className="h-5 w-5" aria-hidden />
+                  </button>
+                </>
+              )}
+            </div>
             {viewerPhotos.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={previousViewer}
-                  aria-label={t('shop.gallery.previous')}
-                  className="absolute start-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink transition-opacity hover:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                  data-testid="admin-product-photo-previous"
-                >
-                  <PreviousIcon className="h-4 w-4" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={nextViewer}
-                  aria-label={t('shop.gallery.next')}
-                  className="absolute end-2 top-1/2 z-20 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center text-ink transition-opacity hover:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                  data-testid="admin-product-photo-next"
-                >
-                  <NextIcon className="h-4 w-4" aria-hidden />
-                </button>
-              </>
+              <div className="flex items-center justify-center gap-2 border-t border-line-soft px-4 py-3">
+                {viewerPhotos.map((photo, index) => (
+                  <button
+                    key={`${photo}-${index}`}
+                    type="button"
+                    onClick={() => setViewerIndex(index)}
+                    aria-label={t('shop.gallery.label', {
+                      current: index + 1,
+                      total: viewerPhotos.length,
+                    })}
+                    aria-pressed={index === viewerIndex}
+                    className={`relative h-16 w-14 overflow-hidden rounded-md border transition-opacity ${
+                      index === viewerIndex
+                        ? 'border-ink opacity-100'
+                        : 'border-line-soft opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <ShopImage
+                      src={photo}
+                      alt=""
+                      fill
+                      unoptimized={photo.startsWith('blob:')}
+                      sizes="56px"
+                      className="object-contain p-0.5"
+                    />
+                  </button>
+                ))}
+              </div>
             )}
-          </div>
+          </>
         )}
       </AppModal>
 
@@ -620,15 +660,55 @@ function CreateProduct({
   themeOptions: readonly ShopTheme[]
   coupons: AdminCouponOption[]
 }) {
-  const { i18n } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [state, action] = useActionState(createProductAction, EMPTY_PRODUCT_ACTION_STATE)
   const [open, setOpen] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const markDirty = useCallback(() => setDirty(true), [])
+
+  useEffect(() => {
+    if (state.ok) setDirty(false)
+  }, [state])
+
+  const openCreate = useCallback(() => {
+    setDirty(false)
+    setOpen(true)
+  }, [])
+
+  /** Closing a changed form asks first, exactly like the edit modal. */
+  const handleOpenChange = useCallback(
+    (next: boolean) => {
+      if (next) {
+        setOpen(true)
+        return
+      }
+      if (dirty) {
+        setConfirmOpen(true)
+        return
+      }
+      setOpen(false)
+    },
+    [dirty],
+  )
+
+  const leaveWithoutSaving = useCallback(() => {
+    setConfirmOpen(false)
+    setDirty(false)
+    setOpen(false)
+  }, [])
+
+  const saveFromConfirm = useCallback(() => {
+    setConfirmOpen(false)
+    formRef.current?.requestSubmit()
+  }, [])
 
   return (
     <section className="shrink-0" data-testid="admin-product-create">
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openCreate}
         className="inline-flex h-9 items-center justify-center rounded-lg bg-ink px-3 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90"
         data-testid="admin-product-create-toggle"
       >
@@ -636,7 +716,7 @@ function CreateProduct({
       </button>
       <AppModal
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={handleOpenChange}
         testId="admin-product-create-modal"
         dir={i18n.dir()}
         contentClassName="!max-h-[92vh] !max-w-[1080px] p-6"
@@ -644,18 +724,64 @@ function CreateProduct({
       >
         <h2 className="pe-8 text-lg font-semibold text-ink">{labels.add}</h2>
         <div className="mt-4">
-          <form action={action}>
+          <form ref={formRef} action={action} onChange={markDirty}>
             <ProductFields
               mode="create"
               stock={stock}
               themeOptions={themeOptions}
               coupons={coupons}
+              onDirty={markDirty}
             />
             <div className="mt-4 flex items-center gap-3">
               <SubmitButton label={labels.save} />
             </div>
             <Message state={state} />
           </form>
+        </div>
+      </AppModal>
+
+      <AppModal
+        open={confirmOpen}
+        onOpenChange={(next) => {
+          if (!next) setConfirmOpen(false)
+        }}
+        testId="admin-product-create-unsaved"
+        dir={i18n.dir()}
+        contentClassName="max-w-[420px] !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
+      >
+        <div className="p-6">
+          <h3 className="mb-4 text-[20px] font-bold leading-tight text-ink">
+            {t('shop.admin.products.unsavedTitle')}
+          </h3>
+          <p className="text-[15px] leading-relaxed text-ink">
+            {t('shop.admin.products.unsavedBody')}
+          </p>
+          <div className="mt-6 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={saveFromConfirm}
+              className="rounded-[5px] bg-ink px-5 py-2 text-[15px] font-semibold text-surface-page transition-opacity hover:opacity-90"
+              data-testid="admin-product-create-unsaved-save"
+            >
+              {t('shop.admin.products.unsavedSave')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(false)}
+              className="rounded-[5px] border border-line-strong px-5 py-2 text-[15px] font-medium text-ink-muted transition-colors hover:text-ink"
+              data-testid="admin-product-create-unsaved-stay"
+            >
+              {t('shop.admin.products.unsavedStay')}
+            </button>
+            <button
+              type="button"
+              onClick={leaveWithoutSaving}
+              className="rounded-[5px] border border-line-strong px-5 py-2 text-[15px] font-medium text-ink-muted transition-colors hover:text-ink"
+              data-testid="admin-product-create-unsaved-leave"
+            >
+              {t('shop.admin.products.unsavedLeave')}
+            </button>
+          </div>
         </div>
       </AppModal>
     </section>
@@ -1015,7 +1141,7 @@ function EditProduct({
         }}
         testId="admin-product-unsaved"
         dir={i18n.dir()}
-        contentClassName="max-w-[420px] !border-0 !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
+        contentClassName="max-w-[420px] !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
       >
         <div className="p-6">
           <h3 className="mb-4 text-[20px] font-bold leading-tight text-ink">
@@ -1253,7 +1379,7 @@ export function AdminProducts({
       <section className="shop-scope mt-8" data-testid="admin-product-list">
         {/* Both lists are buttons, always in view, with their counts in the
             labels: switching to the archive is a toggle, not a scroll hunt. */}
-        <div className="w-full sm:w-fit sm:max-w-full">
+        <div className="w-full">
         <div className="flex flex-wrap gap-2" data-testid="admin-products-tabs">
           {(
             [
@@ -1290,7 +1416,7 @@ export function AdminProducts({
             )
           })}
         </div>
-        <label className="mt-3 block w-full text-xs text-ink-muted">
+        <label className="mt-3 block w-full text-xs text-ink-muted sm:w-[calc(50%-0.375rem)] xl:w-[calc(33.333%-0.5rem)]">
           <span className="mb-1 block font-medium">
             {t('shop.admin.products.searchLabel')}
           </span>

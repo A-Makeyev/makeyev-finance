@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from 'react'
 import type {
   ShopRatingSummary,
   ShopReviewView,
+  ShopReviewVote,
   ShopReviewsPayload,
 } from './reviews'
+import { getReviewVoterId } from './reviewVoter'
 
 export interface ShopReviewsState {
   summary: ShopRatingSummary | null
@@ -16,6 +18,11 @@ export interface ShopReviewsState {
   loading: boolean
   error: boolean
   reload: () => void
+  /** Apply a successful vote response to the local review list. */
+  applyVote: (
+    reviewId: string,
+    vote: { likes: number; dislikes: number; viewerVote: ShopReviewVote | null },
+  ) => void
 }
 
 /**
@@ -41,13 +48,30 @@ export function useShopReviews(
     setReloadKey((key) => key + 1)
   }, [])
 
+  const applyVote = useCallback(
+    (
+      reviewId: string,
+      vote: { likes: number; dislikes: number; viewerVote: ShopReviewVote | null },
+    ) => {
+      setReviews((list) =>
+        list.map((review) => (review.id === reviewId ? { ...review, ...vote } : review)),
+      )
+      setOwnReview((current) =>
+        current && current.id === reviewId ? { ...current, ...vote } : current,
+      )
+    },
+    [],
+  )
+
   useEffect(() => {
     const controller = new AbortController()
     let active = true
     setLoading(true)
     setError(false)
 
-    fetch(`/api/shop/products/${encodeURIComponent(slug)}/reviews`, {
+    const voterId = getReviewVoterId()
+    const query = voterId ? `?voterId=${encodeURIComponent(voterId)}` : ''
+    fetch(`/api/shop/products/${encodeURIComponent(slug)}/reviews${query}`, {
       cache: 'no-store',
       signal: controller.signal,
     })
@@ -86,5 +110,6 @@ export function useShopReviews(
     loading,
     error,
     reload,
+    applyVote,
   }
 }

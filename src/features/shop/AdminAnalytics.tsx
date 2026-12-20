@@ -493,20 +493,19 @@ export function AdminAnalytics({
       tint: 'rgba(47, 158, 111, 0.14)',
     },
   ] as const
-  // One line per stage over the days of the window. Each line is scaled to its
-  // own peak so a low-volume stage stays readable, and every line carries the
-  // stage colour. Time runs the way the text runs: the first day sits on the
-  // right in Hebrew and on the left in English.
+  // One line per stage over the days of the window. All four lines share one
+  // scale (the highest single daily count across every stage), so a line's
+  // height matches its real size and lines never look equal when the numbers
+  // differ. Time runs the way the text runs: the first day sits on the right
+  // in Hebrew and on the left in English.
   const FUNNEL_HEIGHT = 220
   const FUNNEL_PAD = { top: 16, side: 8, bottom: 10 }
   const funnelRightToLeft = i18n.dir() === 'rtl'
   const funnelDays = summary.daily
-  const funnelPeaks = Object.fromEntries(
-    funnelSteps.map((step) => [
-      step.field,
-      Math.max(1, ...funnelDays.map((row) => row[step.field])),
-    ]),
-  ) as Record<(typeof funnelSteps)[number]['field'], number>
+  const funnelPeak = Math.max(
+    1,
+    ...funnelDays.flatMap((row) => funnelSteps.map((step) => row[step.field])),
+  )
   const funnelX = (index: number) => {
     const span = CHART_WIDTH - FUNNEL_PAD.side * 2
     const offset =
@@ -514,10 +513,10 @@ export function AdminAnalytics({
       (funnelDays.length <= 1 ? span / 2 : (index / (funnelDays.length - 1)) * span)
     return funnelRightToLeft ? CHART_WIDTH - offset : offset
   }
-  const funnelY = (value: number, peak: number) =>
+  const funnelY = (value: number) =>
     FUNNEL_HEIGHT -
     FUNNEL_PAD.bottom -
-    (Math.max(0, value) / peak) * (FUNNEL_HEIGHT - FUNNEL_PAD.top - FUNNEL_PAD.bottom)
+    (Math.max(0, value) / funnelPeak) * (FUNNEL_HEIGHT - FUNNEL_PAD.top - FUNNEL_PAD.bottom)
   const funnelArea = (series: Array<{ x: number; y: number }>): string => {
     if (series.length === 0) return ''
     const bottom = FUNNEL_HEIGHT - FUNNEL_PAD.bottom
@@ -526,10 +525,9 @@ export function AdminAnalytics({
     return `${linePath(series)} L${last.x},${bottom} L${first.x},${bottom} Z`
   }
   const funnelLines = funnelSteps.map((step) => {
-    const peak = funnelPeaks[step.field]
     const series = funnelDays.map((row, index) => ({
       x: funnelX(index),
-      y: funnelY(row[step.field], peak),
+      y: funnelY(row[step.field]),
       day: row.day,
       value: row[step.field],
     }))
@@ -539,25 +537,18 @@ export function AdminAnalytics({
     )
     return { ...step, series, path: linePath(series), area: funnelArea(series), best }
   })
-  // Side figures show each stage's total in its own colour. They sit outside
-  // the plot and are spaced apart so no two numbers overlap.
-  const funnelSideLabels = (() => {
-    const gapPercent = 9
-    const labels = funnelLines
-      .map((line) => ({
-        key: line.key,
-        value: line.value,
-        colour: line.colour,
-        top: (line.best.y / FUNNEL_HEIGHT) * 100,
-      }))
-      .sort((a, b) => a.top - b.top)
-    for (let index = 1; index < labels.length; index++) {
-      if (labels[index].top < labels[index - 1].top + gapPercent) {
-        labels[index].top = labels[index - 1].top + gapPercent
-      }
+  // Side figures show each stage's total in its own colour. Each one sits at
+  // the height where its own line meets the plot edge, so the line and its
+  // number touch with no extra leader line.
+  const funnelSideLabels = funnelLines.map((line) => {
+    const edge = line.series[0]
+    return {
+      key: line.key,
+      value: line.value,
+      colour: line.colour,
+      top: edge ? (edge.y / FUNNEL_HEIGHT) * 100 : 100,
     }
-    return labels
-  })()
+  })
   const daily = orderStats?.daily ?? []
   const dailyMax = Math.max(1, ...daily.map((row) => row.revenue))
   const points = revenuePoints(daily, dailyMax)
@@ -683,7 +674,7 @@ export function AdminAnalytics({
                 {/* Money on the axis, so the height of the line means a figure
                     and not only a shape. Numbers stay LTR in both languages. */}
                 <div
-                  className="flex shrink-0 flex-col justify-between py-1 text-[10px] tabular-nums text-ink-muted"
+                  className="flex shrink-0 flex-col justify-between py-1 text-xs tabular-nums text-ink-muted"
                   dir="ltr"
                   aria-hidden
                 >
@@ -763,7 +754,7 @@ export function AdminAnalytics({
                     return (
                       <span
                         key={point.row.day}
-                        className={`absolute -translate-x-1/2 -translate-y-full whitespace-nowrap text-[9px] font-semibold tabular-nums ${
+                        className={`absolute -translate-x-1/2 -translate-y-full whitespace-nowrap text-[11px] font-semibold tabular-nums ${
                           isPeak ? 'text-ink' : 'text-ink-muted'
                         }`}
                         style={{
@@ -926,8 +917,8 @@ export function AdminAnalytics({
           </span>
         </div>
         {/* One graph, four lines: a line per stage over the days of the window.
-            Each line is drawn against its own peak so every stage stays
-            readable. The side figures show the stage totals in stage colours. */}
+            All lines share one scale so heights match the numbers. The side
+            figures show the stage totals in stage colours. */}
         <div className="mt-4" data-testid="admin-analytics-funnel-shape">
           <div className="flex items-stretch gap-2">
             <div
@@ -1012,6 +1003,7 @@ export function AdminAnalytics({
                     ))}
                   </g>
                 ))}
+
               </svg>
             </div>
           </div>

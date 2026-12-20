@@ -1,8 +1,9 @@
 'use client'
 
-import { useActionState, useMemo, useState } from 'react'
+import { useActionState, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { FaTrash } from 'react-icons/fa'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { PendingContent } from '@/components/ui/PendingContent'
@@ -14,10 +15,11 @@ import {
   type SubscriberActionState,
 } from './subscriberForm'
 import type { PriceSubscriberSummary } from '@/server/shop/priceAlerts'
+import { ShopImage } from './ShopImage'
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted'
-const LABEL_CLASS = 'block text-xs font-medium text-ink-muted'
+const LABEL_CLASS = 'block text-sm font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 
@@ -90,6 +92,24 @@ export function AdminSubscribers({
   )
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'' | PriceSubscriberSummary['status']>('')
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const imageInputRef = useRef<HTMLInputElement>(null)
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    setImagePreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous)
+      return file ? URL.createObjectURL(file) : null
+    })
+  }
+
+  function removeImage() {
+    setImagePreview((previous) => {
+      if (previous) URL.revokeObjectURL(previous)
+      return null
+    })
+    if (imageInputRef.current) imageInputRef.current.value = ''
+  }
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return subscribers.filter(
@@ -105,15 +125,14 @@ export function AdminSubscribers({
 
   return (
     <AdminShell active="subscribers">
-      <header className="mt-6">
-        <h1 className="text-2xl font-bold text-ink" data-testid="admin-subscribers-title">
+      <div>
+        <h1 className="text-2xl font-bold text-ink sm:text-3xl" data-testid="admin-subscribers-title">
           {t('shop.admin.subscribers.title')}
         </h1>
-      </header>
+      </div>
 
-      <div className="mt-6">
+      <div className="mt-5">
         <AdminStatGrid
-          compact
           stats={[
             {
               label: t('shop.admin.subscribers.active'),
@@ -170,15 +189,46 @@ export function AdminSubscribers({
           <label className={LABEL_CLASS}>
             <span className="mb-1 block">{t('shop.admin.subscribers.image')}</span>
             <input
+              ref={imageInputRef}
               type="file"
               name="image"
               accept="image/png,image/jpeg"
+              onChange={handleImageChange}
               className="block max-w-full cursor-pointer text-base text-ink-muted file:me-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-surface-soft file:px-3 file:py-2 file:text-base file:font-medium file:text-ink"
               data-testid="admin-subscribers-image"
             />
             <span className="mt-1 block text-[11px] font-normal text-ink-muted">
               {t('shop.admin.subscribers.imageHint')}
             </span>
+            {imagePreview && (
+              <span
+                className="admin-photo-tile relative mt-2 block aspect-square w-[92px] overflow-hidden rounded-lg"
+                data-testid="admin-subscribers-image-preview"
+              >
+                <ShopImage
+                  src={imagePreview}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="92px"
+                  className="object-contain p-1"
+                />
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    removeImage()
+                  }}
+                  aria-label={t('shop.admin.subscribers.removeImage')}
+                  title={t('shop.admin.subscribers.removeImage')}
+                  className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#8c3434] text-[#f3c9c9] shadow-sm transition-[transform,background-color] hover:scale-110 hover:bg-[#9a3b3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  data-testid="admin-subscribers-image-remove"
+                >
+                  <FaTrash className="h-2.5 w-2.5" aria-hidden />
+                </button>
+              </span>
+            )}
           </label>
 
           <label className="flex items-start gap-2 text-sm text-ink-muted">
@@ -216,7 +266,7 @@ export function AdminSubscribers({
 
         {subscribers.length > 0 && (
           <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
-            <label className="min-w-0 text-sm text-ink-muted">
+            <label className="min-w-0 text-xs text-ink-muted">
               <span className="mb-1 block font-medium">
                 {t('shop.admin.subscribers.searchLabel')}
               </span>
@@ -225,11 +275,11 @@ export function AdminSubscribers({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('shop.admin.subscribers.searchPlaceholder')}
-                className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink placeholder:text-ink-muted"
+                className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
                 data-testid="admin-subscribers-search"
               />
             </label>
-            <label className="text-sm text-ink-muted">
+            <label className="text-xs text-ink-muted">
               <span className="mb-1 block font-medium">
                 {t('shop.admin.subscribers.status')}
               </span>
@@ -239,7 +289,7 @@ export function AdminSubscribers({
                   setStatus(value as '' | PriceSubscriberSummary['status'])
                 }
                 testId="admin-subscribers-status"
-                className="h-10 py-0 text-base"
+                className="h-9 py-0 text-sm"
               >
                 <option value="">{t('shop.admin.subscribers.allStatuses')}</option>
                 <option value="active">{t('shop.admin.subscribers.statuses.active')}</option>

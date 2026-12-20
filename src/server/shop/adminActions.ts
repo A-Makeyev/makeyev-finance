@@ -15,8 +15,9 @@ import {
   markShopOrderRefunded,
   setShopOrderFulfillment,
 } from './repo'
-import { addStock, removeStock } from './stock'
+import { addStock, getStockSnapshot, removeStock } from './stock'
 import { notifyStockWatchers } from './stockNotify'
+import { notifyStockReturnWatchers } from './priceNotify'
 import {
   hideShopReview,
   hideShopReviewsForOrder,
@@ -216,6 +217,8 @@ export async function restockSize(formData: FormData): Promise<void> {
     throw new Error('[shop] invalid restock quantity')
   }
 
+  const before = await getStockSnapshot().catch(() => null)
+  const previous = before?.[size] ?? 0
   const available = await addStock(size, quantity)
   if (available === null) throw new Error('[shop] inventory not configured')
 
@@ -224,6 +227,14 @@ export async function restockSize(formData: FormData): Promise<void> {
   await notifyStockWatchers(size).catch(() => {
     console.error('[shop] stock notification run failed')
   })
+
+  // A size that was sold out and is now available again also reaches the
+  // shop-wide price and stock alert subscribers.
+  if (previous <= 0 && available > 0) {
+    await notifyStockReturnWatchers(size).catch(() => {
+      console.error('[shop] stock-return alert run failed')
+    })
+  }
 
   revalidateAdminViews()
 }

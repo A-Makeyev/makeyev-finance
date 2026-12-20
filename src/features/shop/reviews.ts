@@ -57,6 +57,23 @@ export interface ShopReviewView {
   hidden: boolean
   /** The caller wrote this review. */
   mine: boolean
+  /** Readers who liked this review. */
+  likes: number
+  /** Readers who disliked this review. */
+  dislikes: number
+  /** The caller's vote on this review, when there is one. */
+  viewerVote: ShopReviewVote | null
+}
+
+export type ShopReviewVote = 'like' | 'dislike'
+
+/** Anonymous voter ids are random client ids, kept to a safe shape. */
+export const SHOP_REVIEW_VOTER_ID_PATTERN = /^[A-Za-z0-9-]{8,64}$/
+
+export function normalizeReviewVoterId(value: unknown): string | null {
+  return typeof value === 'string' && SHOP_REVIEW_VOTER_ID_PATTERN.test(value)
+    ? value
+    : null
 }
 
 export interface ShopReviewsPayload {

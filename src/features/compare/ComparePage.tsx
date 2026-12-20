@@ -1664,7 +1664,7 @@ export function ComparePage() {
         }}
         testId="unsaved-comparison-confirm"
         dir={i18n.dir()}
-        contentClassName="max-w-[440px] !border-0 !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
+        contentClassName="max-w-[440px] !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
       >
         <div className="p-6">
           <h3 className="mb-4 text-[20px] font-bold leading-tight text-ink">

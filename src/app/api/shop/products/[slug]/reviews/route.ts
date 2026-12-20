@@ -4,6 +4,7 @@ import { getServerSession } from '@/server/auth/session'
 import { consumeRateLimit } from '@/server/ratelimit'
 import { getStorefrontDesign } from '@/server/shop/products'
 import { createShopReview, getShopReviewPage } from '@/server/shop/reviews'
+import { normalizeReviewVoterId } from '@/features/shop/reviews'
 import { findReviewableShopOrder } from '@/server/shop/repo'
 import {
   SHOP_REVIEW_RATE_LIMIT,
@@ -40,8 +41,14 @@ export async function GET(
   if (!design) return json({ error: 'not_found' }, 404)
 
   const session = await getServerSession()
+  const anonId = normalizeReviewVoterId(_request.nextUrl.searchParams.get('voterId'))
+  // A signed-in reader is keyed by user id inside the repository; only an
+  // anonymous browser id needs to be passed as the extra voter key.
+  const anonKey = session || !anonId ? null : `anon:${anonId}`
   try {
-    const page = await getShopReviewPage(slug, session?.user.id ?? null)
+    const page = anonKey
+      ? await getShopReviewPage(slug, session?.user.id ?? null, anonKey)
+      : await getShopReviewPage(slug, session?.user.id ?? null)
     return json(page)
   } catch (error) {
     console.error(

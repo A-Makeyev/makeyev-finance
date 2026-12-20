@@ -23,7 +23,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { updateProductAction } from '@/server/shop/productActions'
 
-const SLUG = 'are-you-gonna-short-that'
+const SLUG = 'short-that'
 const PHOTO = `/merch/shirt-collection/${SLUG}-front.png`
 
 function form(fields: Record<string, string> = {}): FormData {

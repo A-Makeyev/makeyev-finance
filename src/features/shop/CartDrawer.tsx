@@ -70,7 +70,7 @@ export function CartDrawer({
       <Dialog.Portal>
         <Dialog.Overlay className="shop-overlay fixed inset-0 z-[1300] bg-black/50 backdrop-blur-sm" />
         <Dialog.Content
-          className={`shop-scope shop-cart shop-cart-drawer shop-drawer-${rtl ? 'rtl' : 'ltr'} fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col border-s border-line-soft bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue`}
+          className={`shop-scope shop-cart shop-cart-drawer shop-drawer-${rtl ? 'rtl' : 'ltr'} fixed inset-y-0 end-0 z-[1301] flex w-full max-w-md flex-col border-2 border-line-soft bg-surface-page shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-soft-blue`}
           data-testid="shop-bag-drawer"
         >
           <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
@@ -175,7 +175,7 @@ export function CartDrawer({
                               </span>
                             )}
                             {linePercentOff !== null && (
-                              <span className="rounded-full bg-[var(--shop-sale)] px-1.5 py-0.5 text-[11px] font-bold text-[var(--shop-page)]">
+                              <span className="rounded-full bg-[var(--shop-sale-fill)] px-1.5 py-0.5 text-[11px] font-bold text-white">
                                 {t('shop.percentOff', { percent: linePercentOff })}
                               </span>
                             )}

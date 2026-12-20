@@ -51,6 +51,8 @@ export class ShopPage {
   readonly bagEmpty: Locator
   readonly wishlistTitle: Locator
   readonly wishlistEmpty: Locator
+  readonly wishlistPriceAlert: Locator
+  readonly wishlistPriceAlertClose: Locator
   readonly product: Locator
   readonly breadcrumb: Locator
   readonly galleryMain: Locator
@@ -126,6 +128,8 @@ export class ShopPage {
     this.bagEmpty = page.getByTestId('shop-bag-empty')
     this.wishlistTitle = page.getByTestId('shop-wishlist-title')
     this.wishlistEmpty = page.getByTestId('shop-wishlist-empty')
+    this.wishlistPriceAlert = page.getByTestId('shop-wishlist-price-alert-modal')
+    this.wishlistPriceAlertClose = page.getByTestId('shop-wishlist-price-alert-modal-close')
     this.product = page.getByTestId('shop-product')
     this.breadcrumb = page.getByTestId('shop-breadcrumb-current')
     this.galleryMain = page.getByTestId('shop-gallery-main')

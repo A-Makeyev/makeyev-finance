@@ -9,6 +9,8 @@ import {
   FaRegStar,
   FaStar,
   FaStarHalfAlt,
+  FaThumbsDown,
+  FaThumbsUp,
   FaTrashAlt,
 } from 'react-icons/fa'
 import { Link, usePathname } from '@/router'
@@ -24,6 +26,7 @@ import {
   type ShopReviewView,
 } from './reviews'
 import type { ShopReviewsState } from './useShopReviews'
+import { getReviewVoterId } from './reviewVoter'
 import { ReviewPhotos } from './ReviewPhotos'
 
 function formatAverage(value: number, locale: string): string {
@@ -127,15 +130,19 @@ function ReviewCard({
   dateFormatter,
   own = false,
   pending = false,
+  voting = false,
   onEdit,
   onDelete,
+  onVote,
 }: {
   review: ShopReviewView
   dateFormatter: Intl.DateTimeFormat
   own?: boolean
   pending?: boolean
+  voting?: boolean
   onEdit?: () => void
   onDelete?: () => void
+  onVote?: (value: 'like' | 'dislike') => void
 }) {
   const { t, i18n } = useTranslation()
   const average = formatAverage(review.rating, i18n.language)
@@ -274,6 +281,42 @@ function ReviewCard({
           </div>
         )}
       </div>
+      {onVote && (
+        <div className="mt-3 flex items-center gap-2 border-t border-line-soft pt-3">
+          <button
+            type="button"
+            onClick={() => onVote('like')}
+            disabled={voting}
+            aria-pressed={review.viewerVote === 'like'}
+            aria-label={t('shop.reviews.like')}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:cursor-not-allowed disabled:opacity-50 ${
+              review.viewerVote === 'like'
+                ? 'border-ink bg-ink text-surface-card'
+                : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
+            }`}
+            data-testid="shop-review-like"
+          >
+            <FaThumbsUp className="h-3 w-3" aria-hidden />
+            <span className="tabular-nums">{formatCount(review.likes, i18n.language)}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onVote('dislike')}
+            disabled={voting}
+            aria-pressed={review.viewerVote === 'dislike'}
+            aria-label={t('shop.reviews.dislike')}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:cursor-not-allowed disabled:opacity-50 ${
+              review.viewerVote === 'dislike'
+                ? 'border-ink bg-ink text-surface-card'
+                : 'border-line-strong bg-surface-card text-ink hover:bg-surface-soft'
+            }`}
+            data-testid="shop-review-dislike"
+          >
+            <FaThumbsDown className="h-3 w-3" aria-hidden />
+            <span className="tabular-nums">{formatCount(review.dislikes, i18n.language)}</span>
+          </button>
+        </div>
+      )}
     </article>
   )
 }
@@ -636,6 +679,8 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
   // says. Changing a filter goes back to the first page.
   const [ratingFilter, setRatingFilter] = useState<number | null>(null)
   const [photosOnly, setPhotosOnly] = useState(false)
+  const [voteSort, setVoteSort] = useState<'none' | 'liked' | 'disliked'>('none')
+  const [votingId, setVotingId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const summary = state.summary
   const summaryRating =
@@ -657,7 +702,36 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
         review.title.toLowerCase().includes(needle) ||
         review.body.toLowerCase().includes(needle)),
   )
-  const filterActive = ratingFilter !== null || photosOnly || needle !== ''
+  if (voteSort === 'liked') {
+    filteredReviews.sort((a, b) => b.likes - a.likes || b.createdAt.localeCompare(a.createdAt))
+  } else if (voteSort === 'disliked') {
+    filteredReviews.sort((a, b) => b.dislikes - a.dislikes || b.createdAt.localeCompare(a.createdAt))
+  }
+  const filterActive =
+    ratingFilter !== null || photosOnly || voteSort !== 'none' || needle !== ''
+  async function castVote(review: ShopReviewView, value: 'like' | 'dislike') {
+    if (votingId !== null) return
+    setVotingId(review.id)
+    try {
+      const next = review.viewerVote === value ? null : value
+      const response = await fetch(`/api/shop/reviews/${encodeURIComponent(review.id)}/vote`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: next, voterId: getReviewVoterId() || undefined }),
+      })
+      if (!response.ok) return
+      const payload = (await response.json()) as {
+        likes: number
+        dislikes: number
+        viewerVote: 'like' | 'dislike' | null
+      }
+      state.applyVote(review.id, payload)
+    } catch {
+      // Voting is best-effort; the next click retries.
+    } finally {
+      setVotingId(null)
+    }
+  }
   const totalPages = Math.max(1, Math.ceil(filteredReviews.length / REVIEW_PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
   const pageReviews = filteredReviews.slice(
@@ -904,6 +978,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                   onClick={() => {
                     setRatingFilter(null)
                     setPhotosOnly(false)
+                    setVoteSort('none')
                     setSearch('')
                     setPage(1)
                   }}
@@ -925,7 +1000,7 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                     data-testid={`shop-reviews-filter-${star}`}
                   >
                     <FaStar className="h-3 w-3 shrink-0 text-[var(--shop-star)]" aria-hidden />
-                    <span className="tabular-nums">{star}</span>
+                    <span className="text-xs font-medium tabular-nums">{star}</span>
                   </button>
                 ))}
                 <button
@@ -938,8 +1013,41 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                   className={filterButtonClass(photosOnly)}
                   data-testid="shop-reviews-filter-photos"
                 >
-                  <FaImage className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                  <FaImage className="h-3.5 w-3.5 mx-1 shrink-0" aria-hidden />
                   {t('shop.reviews.filterPhotos')}
+                </button>
+              </div>
+              <div
+                className="flex flex-wrap items-center gap-2 pb-2"
+                role="group"
+                aria-label={t('shop.reviews.sortByVotes')}
+                data-testid="shop-reviews-vote-filters"
+              >
+                <button
+                  type="button"
+                  aria-pressed={voteSort === 'liked'}
+                  onClick={() => {
+                    setVoteSort((current) => (current === 'liked' ? 'none' : 'liked'))
+                    setPage(1)
+                  }}
+                  className={filterButtonClass(voteSort === 'liked')}
+                  data-testid="shop-reviews-filter-most-liked"
+                >
+                  <FaThumbsUp className="h-3.5 w-3.5 mx-1 mb-0.5 shrink-0" aria-hidden />
+                  {t('shop.reviews.filterMostLiked')}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={voteSort === 'disliked'}
+                  onClick={() => {
+                    setVoteSort((current) => (current === 'disliked' ? 'none' : 'disliked'))
+                    setPage(1)
+                  }}
+                  className={filterButtonClass(voteSort === 'disliked')}
+                  data-testid="shop-reviews-filter-most-disliked"
+                >
+                  <FaThumbsDown className="h-3.5 w-3.5 mx-1 mt-0.5 shrink-0" aria-hidden />
+                  {t('shop.reviews.filterMostDisliked')}
                 </button>
               </div>
             </div>
@@ -1038,11 +1146,18 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
                           dateFormatter={dateFormatter}
                           own
                           pending={deleting}
+                          voting={votingId === review.id}
                           onEdit={state.eligible ? () => setMode('edit') : undefined}
                           onDelete={() => setDeleteOpen(true)}
+                          onVote={(value) => void castVote(review, value)}
                         />
                       ) : (
-                        <ReviewCard review={review} dateFormatter={dateFormatter} />
+                        <ReviewCard
+                          review={review}
+                          dateFormatter={dateFormatter}
+                          voting={votingId === review.id}
+                          onVote={(value) => void castVote(review, value)}
+                        />
                       )}
                     </li>
                   ))}

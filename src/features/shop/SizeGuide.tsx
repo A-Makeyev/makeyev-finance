@@ -69,7 +69,7 @@ export function SizeGuide() {
               {SHOP_SIZES.map((size) => (
                 <tr
                   key={size}
-                  className="hover:bg-transparent"
+                  className="border-b border-line-soft last:border-b-0 hover:bg-transparent"
                   data-testid={`shop-size-guide-${size}`}
                 >
                   <th

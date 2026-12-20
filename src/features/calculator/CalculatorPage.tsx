@@ -911,7 +911,7 @@ export function CalculatorPage() {
         }}
         testId="unsaved-mix-confirm"
         dir={i18n.dir()}
-        contentClassName="max-w-[420px] !border-0 !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
+        contentClassName="max-w-[420px] !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
       >
         <div className="p-6">
           <h3 className="mb-4 text-[20px] font-bold leading-tight text-ink">
@@ -954,7 +954,7 @@ export function CalculatorPage() {
         onOpenChange={setResetConfirmOpen}
         testId="reset-confirm"
         dir={i18n.dir()}
-        contentClassName="max-w-[420px] !border-0 !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
+        contentClassName="max-w-[420px] !shadow-[0_12px_32px_rgba(15,15,15,0.30)]"
       >
         <div className="p-6 pb-6">
           <div className="mb-5">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
 import { PendingContent } from '@/components/ui/PendingContent'
@@ -37,6 +37,12 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
   } | null>(null)
   const [pending, startTransition] = useTransition()
 
+  // Keep the spinner visible for the whole pending window (action + refresh),
+  // so the button never sits disabled for a moment without a loader.
+  useEffect(() => {
+    if (!pending) setPendingAction(null)
+  }, [pending])
+
   function run(size: ShopSize, kind: StockAction, quantity: number) {
     if (stock === null) return
     if (kind === 'decrease' && stock[size] <= 0) return
@@ -57,8 +63,6 @@ export function AdminStock({ stock }: { stock: Record<ShopSize, number> | null }
         router.refresh()
       } catch {
         setError(t('shop.admin.stock.error'))
-      } finally {
-        setPendingAction(null)
       }
     })
   }

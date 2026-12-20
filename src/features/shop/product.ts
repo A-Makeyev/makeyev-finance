@@ -269,9 +269,9 @@ const gallery = (slug: string): ShopGallery => [
 
 export const SHOP_DESIGNS: readonly ShopDesign[] = [
   {
-    slug: 'are-you-gonna-short-that',
+    slug: 'short-that',
     name: 'Are You Gonna Short That',
-    gallery: gallery('are-you-gonna-short-that'),
+    gallery: gallery('short-that'),
     colour: 'charcoal',
     theme: 'bulls-bears',
   },
@@ -957,7 +957,7 @@ export function pickShopHeroPool(
   const rest = designs.filter((design) => design.slug !== lead.slug)
   for (let index = rest.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(random() * (index + 1))
-    ;[rest[index], rest[swap]] = [rest[swap], rest[index]]
+      ;[rest[index], rest[swap]] = [rest[swap], rest[index]]
   }
   return [lead, ...rest].slice(0, count)
 }

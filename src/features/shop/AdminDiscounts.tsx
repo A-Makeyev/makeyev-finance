@@ -26,7 +26,7 @@ import {
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted'
-const LABEL_CLASS = 'block text-xs font-medium text-ink-muted'
+const LABEL_CLASS = 'block text-sm font-medium text-ink-muted'
 const PRIMARY_BUTTON_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-surface-page transition-opacity hover:opacity-90 disabled:opacity-50'
 const SECONDARY_BUTTON_CLASS =
@@ -293,6 +293,29 @@ function DiscountCard({
     deleteDiscountAction,
     EMPTY_DISCOUNT_ACTION_STATE,
   )
+  const [copied, setCopied] = useState(false)
+
+  async function copyCode() {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(discount.code)
+      } else {
+        const area = document.createElement('textarea')
+        area.value = discount.code
+        area.setAttribute('readonly', '')
+        area.style.position = 'fixed'
+        area.style.opacity = '0'
+        document.body.appendChild(area)
+        area.select()
+        document.execCommand('copy')
+        document.body.removeChild(area)
+      }
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
+    } catch {
+      // Clipboard access can be blocked; the code stays selectable by hand.
+    }
+  }
   const dateFormatter = new Intl.DateTimeFormat(i18n.language.startsWith('en') ? 'en-GB' : 'he-IL', {
     dateStyle: 'medium',
     timeZone: 'Asia/Jerusalem',
@@ -310,41 +333,89 @@ function DiscountCard({
               .join(', '),
           })
 
+  const hasConditions =
+    (discount.minSubtotal !== null && discount.minSubtotal > 0) ||
+    discount.perUserLimit !== null
+
   return (
     <article
-      className={`flex h-full flex-col rounded-xl border border-line-soft bg-surface-card p-4 ${
+      className={`flex h-full flex-col rounded-xl border border-line-soft bg-surface-card p-3.5 ${
         discount.active ? '' : 'opacity-70'
       }`}
       data-testid={`admin-discount-${discount.code}`}
     >
       <div className="min-w-0">
-          <h3 className="font-mono text-base font-semibold text-ink">
-            <span dir="ltr">{discount.code}</span>
-          </h3>
-          <p className="mt-1 text-sm text-ink">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h3 className="inline-flex min-w-0">
+              <button
+                type="button"
+                onClick={copyCode}
+                title={t('shop.admin.discounts.copyCode')}
+                aria-label={t('shop.admin.discounts.copyCode')}
+                className="inline-flex cursor-pointer items-center rounded-lg border border-line-strong bg-surface-soft px-3 py-1 font-mono text-base font-bold tracking-wide text-ink shadow-sm transition-colors hover:bg-surface-page focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                data-testid={`admin-discount-copy-${discount.code}`}
+              >
+                <span dir="ltr">{discount.code}</span>
+              </button>
+            </h3>
+            {copied && (
+              <span
+                role="status"
+                className="rounded-full bg-soft-green/15 px-2 py-0.5 text-[11px] font-semibold text-soft-green"
+                data-testid={`admin-discount-copied-${discount.code}`}
+              >
+                {t('shop.admin.discounts.copied')}
+              </span>
+            )}
+          </div>
+          <span
+            className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${
+              discount.active
+                ? 'bg-soft-green/15 text-soft-green'
+                : 'bg-danger/10 text-danger'
+            }`}
+          >
+            {discount.active
+              ? t('shop.admin.discounts.active')
+              : t('shop.admin.discounts.paused')}
+          </span>
+        </div>
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 px-1.5">
+          <p className="text-sm font-semibold leading-snug text-ink">
             <ValueLabel discount={discount} />
           </p>
-          <p className="mt-1 flex flex-wrap gap-2 text-xs text-ink-muted">
-            <span>{t('shop.admin.discounts.usage', { count: discount.redeemedCount })}</span>
+          <p
+            className="inline-flex items-center rounded-full border border-line-strong bg-surface-soft px-2.5 py-1 text-xs font-semibold tabular-nums text-ink"
+            data-testid={`admin-discount-usage-${discount.code}`}
+          >
+            {t('shop.admin.discounts.usage', { count: discount.redeemedCount })}
             {discount.maxRedemptions !== null && (
-              <span>
-                {t('shop.admin.discounts.usageOfMax', { max: discount.maxRedemptions })}
-              </span>
-            )}
-            {discount.minSubtotal !== null && discount.minSubtotal > 0 && (
-              <span>
-                {t('shop.admin.discounts.minimumShort', {
-                  amount: formatCurrency(discount.minSubtotal),
-                })}
-              </span>
-            )}
-            {discount.perUserLimit !== null && (
-              <span>
-                {t('shop.admin.discounts.perUserShort', { count: discount.perUserLimit })}
-              </span>
+              <> {t('shop.admin.discounts.usageOfMax', { max: discount.maxRedemptions })}</>
             )}
           </p>
-          <p className="mt-1 text-xs text-ink-muted">
+        </div>
+        <div className="my-2 px-1 space-y-0.5 border-t border-line-soft pt-2 leading-tight">
+          {hasConditions && (
+            <p className="flex flex-wrap items-center gap-x-1 gap-y-0 !text-sm text-ink-muted">
+              {discount.minSubtotal !== null && discount.minSubtotal > 0 && (
+                <span>
+                  {t('shop.admin.discounts.minimumShort', {
+                    amount: formatCurrency(discount.minSubtotal),
+                  })}
+                </span>
+              )}
+              {discount.minSubtotal !== null &&
+                discount.minSubtotal > 0 &&
+                discount.perUserLimit !== null && <span aria-hidden>·</span>}
+              {discount.perUserLimit !== null && (
+                <span>
+                  {t('shop.admin.discounts.perUserShort', { count: discount.perUserLimit })}
+                </span>
+              )}
+            </p>
+          )}
+          <p className="!text-sm text-ink-muted">
             {discount.startsAt === '' && discount.endsAt === ''
               ? t('shop.admin.discounts.always')
               : t('shop.admin.discounts.dates', {
@@ -353,16 +424,12 @@ function DiscountCard({
                 })}
           </p>
           <p
-            className="mt-1 text-xs text-ink-muted"
+            className="!text-sm text-ink-muted"
             data-testid={`admin-discount-products-${discount.code}`}
           >
             {assignment}
           </p>
-          {!discount.active && (
-            <p className="mt-1 text-xs font-semibold text-danger">
-              {t('shop.admin.discounts.paused')}
-            </p>
-          )}
+        </div>
       </div>
 
       <div className="mt-auto grid grid-cols-2 gap-2 border-t border-line-soft pt-3">
@@ -462,55 +529,55 @@ export function AdminDiscounts({
 
       <CreateDiscount save={labels.save} products={products} />
 
-        <section className="mt-8" data-testid="admin-discount-list">
-          <h2 className="text-lg font-semibold text-ink">
-            {t('shop.admin.discounts.count', { count: filteredDiscounts.length })}
-          </h2>
-          {discounts.length > 0 && (
-            <label className="mt-3 block max-w-sm text-xs text-ink-muted">
-              <span className="sr-only">{t('shop.admin.discounts.searchLabel')}</span>
-              <div className="relative">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  maxLength={80}
-                  placeholder={t('shop.admin.discounts.searchPlaceholder')}
-                  className={`${INPUT_CLASS} pe-9`}
-                  data-testid="admin-discounts-search"
-                />
-                {search !== '' && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    aria-label={t('shop.admin.discounts.clearSearch')}
-                    className="absolute end-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-lg leading-none text-ink-muted hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                    data-testid="admin-discounts-search-clear"
-                  >
-                    ×
-                  </button>
-                )}
-              </div>
-            </label>
-          )}
-          {discounts.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted">{t('shop.admin.discounts.empty')}</p>
-          ) : filteredDiscounts.length === 0 ? (
-            <p className="mt-3 text-sm text-ink-muted" data-testid="admin-discounts-no-matches">
-              {t('shop.admin.discounts.noMatches')}
-            </p>
-          ) : (
-            <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredDiscounts.map((discount) => (
-                <DiscountCard
-                  key={discount.id}
-                  discount={discount}
-                  products={products}
-                  labels={labels}
-                />
-              ))}
+      <section className="mt-8" data-testid="admin-discount-list">
+        <h2 className="text-lg font-semibold text-ink">
+          {t('shop.admin.discounts.count', { count: filteredDiscounts.length })}
+        </h2>
+        {discounts.length > 0 && (
+          <label className="mt-3 block w-full text-xs text-ink-muted sm:w-[calc(50%-0.375rem)] xl:w-[calc(33.333%-0.5rem)]">
+            <span className="sr-only">{t('shop.admin.discounts.searchLabel')}</span>
+            <div className="relative">
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                maxLength={80}
+                placeholder={t('shop.admin.discounts.searchPlaceholder')}
+                className={`${INPUT_CLASS} pe-9`}
+                data-testid="admin-discounts-search"
+              />
+              {search !== '' && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label={t('shop.admin.discounts.clearSearch')}
+                  className="absolute end-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-lg leading-none text-ink-muted hover:bg-surface-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                  data-testid="admin-discounts-search-clear"
+                >
+                  ×
+                </button>
+              )}
             </div>
-          )}
+          </label>
+        )}
+        {discounts.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted">{t('shop.admin.discounts.empty')}</p>
+        ) : filteredDiscounts.length === 0 ? (
+          <p className="mt-3 text-sm text-ink-muted" data-testid="admin-discounts-no-matches">
+            {t('shop.admin.discounts.noMatches')}
+          </p>
+        ) : (
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredDiscounts.map((discount) => (
+              <DiscountCard
+                key={discount.id}
+                discount={discount}
+                products={products}
+                labels={labels}
+              />
+            ))}
+          </div>
+        )}
       </section>
     </AdminShell>
   )

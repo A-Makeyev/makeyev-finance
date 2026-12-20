@@ -108,7 +108,7 @@ export function AdminOrders({
         className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-end"
         data-testid="admin-orders-filter"
       >
-        <label className="min-w-0 text-sm text-ink-muted">
+        <label className="min-w-0 text-xs text-ink-muted">
           <span className="mb-1 block font-medium">{t('shop.admin.searchLabel')}</span>
           <input
             type="search"
@@ -117,18 +117,18 @@ export function AdminOrders({
             onChange={(event) => setQuery(event.target.value)}
             maxLength={MAX_ADMIN_ORDER_QUERY_LENGTH}
             placeholder={t('shop.admin.searchPlaceholder')}
-            className="h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink placeholder:text-ink-muted"
+            className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
             data-testid="admin-orders-search"
           />
         </label>
-        <label className="text-sm text-ink-muted">
+        <label className="text-xs text-ink-muted">
           <span className="mb-1 block font-medium">{t('shop.admin.statusFilter')}</span>
           <AppSelect
             name="status"
             value={status}
             onChange={setStatus}
             testId="admin-orders-status"
-            className="h-10 py-0 text-base sm:w-auto"
+            className="h-9 py-0 text-sm sm:w-auto"
           >
             <option value="">{t('shop.admin.allStatuses')}</option>
             {SHOP_FULFILLMENT_STATUSES.map((option) => (
@@ -138,7 +138,7 @@ export function AdminOrders({
             ))}
           </AppSelect>
         </label>
-        <div className="flex flex-wrap items-center gap-2 sm:pb-2.5">
+        <div className="flex flex-wrap items-center gap-2 sm:pb-2">
           {(query !== '' || status !== '') && (
             <button
               type="button"
@@ -172,7 +172,7 @@ export function AdminOrders({
               {page > 1 && (
                 <a
                   href={pageHref(page - 1)}
-                  className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft"
+                  className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
                   data-testid="admin-orders-previous"
                 >
                   {t('shop.admin.previousPage')}
@@ -185,7 +185,7 @@ export function AdminOrders({
                   <span
                     key={number}
                     aria-current="page"
-                    className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg bg-ink px-2 text-sm font-semibold tabular-nums text-surface-page"
+                    className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg bg-ink px-2 text-xs font-semibold tabular-nums text-surface-page"
                     data-testid={`admin-orders-page-${number}`}
                   >
                     {number}
@@ -194,7 +194,7 @@ export function AdminOrders({
                   <a
                     key={number}
                     href={pageHref(number)}
-                    className="inline-flex h-8 min-w-8 items-center justify-center rounded-lg border border-line-strong bg-surface-card px-2 text-sm font-semibold tabular-nums text-ink hover:bg-surface-soft"
+                    className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-line-strong bg-surface-card px-2 text-xs font-semibold tabular-nums text-ink hover:bg-surface-soft"
                     data-testid={`admin-orders-page-${number}`}
                   >
                     {number}
@@ -204,7 +204,7 @@ export function AdminOrders({
               {page < pages && (
                 <a
                   href={pageHref(page + 1)}
-                  className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft"
+                  className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
                   data-testid="admin-orders-next"
                 >
                   {t('shop.admin.nextPage')}
@@ -389,7 +389,7 @@ export function AdminOrders({
                         name="carrier"
                         defaultValue={order.carrier ?? ''}
                         maxLength={40}
-                        className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
+                        className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
                         data-testid="admin-order-carrier"
                       />
                     </div>
@@ -406,13 +406,13 @@ export function AdminOrders({
                         name="trackingNumber"
                         defaultValue={order.trackingNumber ?? ''}
                         maxLength={64}
-                        className="mt-1 h-10 w-full rounded-lg border border-line-strong bg-surface-card px-3 text-base text-ink"
+                        className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
                         data-testid="admin-order-tracking-input"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="inline-flex h-10 items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-4 text-base font-semibold text-ink hover:bg-surface-soft"
+                      className="inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-soft"
                       data-testid="admin-order-save"
                     >
                       {t('shop.admin.save')}

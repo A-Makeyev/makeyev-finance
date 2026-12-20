@@ -113,7 +113,6 @@ interface ShopCatalogueProps {
 export function ShopCatalogue({
   designs: catalogue,
   unitPrice,
-  stock = null,
   lockedTheme,
   heroDesigns,
 }: ShopCatalogueProps) {
@@ -571,7 +570,7 @@ export function ShopCatalogue({
                 className="mt-7 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6"
                 testId="shop-grid"
                 render={(design) => (
-                  <ProductCard design={design} unitPrice={unitPrice} stock={stock} />
+                  <ProductCard design={design} unitPrice={unitPrice} />
                 )}
               />
             {totalPages === 1 && (

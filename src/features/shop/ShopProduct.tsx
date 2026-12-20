@@ -351,7 +351,7 @@ export function ShopProduct({
                     </p>
                     {percentOff !== null && (
                       <span
-                        className="rounded-full bg-[var(--shop-sale)] px-2 py-0.5 text-xs font-bold text-[var(--shop-page)]"
+                        className="rounded-full bg-[var(--shop-sale-fill)] px-2 py-0.5 text-xs font-bold text-white"
                         data-testid="shop-percent-off"
                       >
                         {t('shop.percentOff', { percent: percentOff })}
@@ -609,7 +609,7 @@ export function ShopProduct({
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">
             {related.map((item) => (
               <li key={item.slug}>
-                <ProductCard design={item} unitPrice={unitPrice} stock={stock} />
+                <ProductCard design={item} unitPrice={unitPrice} />
               </li>
             ))}
           </ul>

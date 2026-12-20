@@ -42,6 +42,8 @@ export interface PriceSubscriberDoc {
   lastDropKey: string | null
   /** The admin message this address was last emailed. */
   lastBroadcastKey: string | null
+  /** The back-in-stock event this address was last emailed about. */
+  lastStockKey: string | null
 }
 
 export interface PriceSubscriptionInput {
@@ -132,6 +134,7 @@ export async function subscribeToPriceAlerts(
       notifyingAt: null,
       lastDropKey: null,
       lastBroadcastKey: null,
+      lastStockKey: null,
     },
     $setOnInsert: { createdAt: at, lastNotifiedAt: null },
   }
@@ -239,7 +242,7 @@ export async function unsubscribePriceAlertsByEmail(
   return doc.locale
 }
 
-type ClaimField = 'lastDropKey' | 'lastBroadcastKey'
+type ClaimField = 'lastDropKey' | 'lastBroadcastKey' | 'lastStockKey'
 
 /**
  * Claims up to `limit` confirmed subscribers that were not yet emailed about
@@ -309,6 +312,15 @@ export async function claimBroadcastRecipients(
   return claimSubscribers('lastBroadcastKey', broadcastKey, now, limit, excludeIds)
 }
 
+export async function claimStockReturnRecipients(
+  stockKey: string,
+  now: number = Date.now(),
+  limit: number = 50,
+  excludeIds: ObjectId[] = [],
+): Promise<WithId<PriceSubscriberDoc>[]> {
+  return claimSubscribers('lastStockKey', stockKey, now, limit, excludeIds)
+}
+
 async function markSent(
   field: ClaimField,
   id: WithId<PriceSubscriberDoc>['_id'],
@@ -346,6 +358,15 @@ export async function markBroadcastSent(
   now: number = Date.now(),
 ): Promise<void> {
   await markSent('lastBroadcastKey', id, broadcastKey, now)
+}
+
+/** Records a sent back-in-stock mail, so that event never mails this address again. */
+export async function markStockAlertSent(
+  id: WithId<PriceSubscriberDoc>['_id'],
+  stockKey: string,
+  now: number = Date.now(),
+): Promise<void> {
+  await markSent('lastStockKey', id, stockKey, now)
 }
 
 /** Gives a failed send back to the pool, still due for that same event. */

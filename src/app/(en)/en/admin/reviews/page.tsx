@@ -28,6 +28,8 @@ export default async function Page({
     status?: string | string[]
     product?: string | string[]
     photos?: string | string[]
+    rating?: string | string[]
+    sort?: string | string[]
     q?: string | string[]
     page?: string | string[]
   }>
@@ -55,6 +57,11 @@ export default async function Page({
   const productId = rawProduct && productNames[rawProduct] ? rawProduct : null
   const rawPhotos = Array.isArray(resolved.photos) ? resolved.photos[0] : resolved.photos
   const hasPhotos = rawPhotos === '1'
+  const rawRating = Array.isArray(resolved.rating) ? resolved.rating[0] : resolved.rating
+  const parsedRating = Number.parseInt(rawRating ?? '', 10)
+  const rating = parsedRating >= 1 && parsedRating <= 5 ? parsedRating : null
+  const rawSort = Array.isArray(resolved.sort) ? resolved.sort[0] : resolved.sort
+  const sort = rawSort === 'likes' || rawSort === 'dislikes' ? rawSort : null
   const rawQuery = Array.isArray(resolved.q) ? resolved.q[0] : resolved.q
   const query = (rawQuery ?? '').trim().slice(0, MAX_ADMIN_REVIEW_QUERY_LENGTH)
   // The design name is not stored on the review, so match it against the
@@ -79,6 +86,8 @@ export default async function Page({
     productId,
     page,
     hasPhotos,
+    rating,
+    sort: sort ?? undefined,
     query,
     queryProductIds,
   }).catch(
@@ -99,6 +108,8 @@ export default async function Page({
         status={status}
         productId={productId}
         hasPhotos={hasPhotos}
+        rating={rating}
+        sort={sort}
         query={query}
         page={result.page}
         total={result.total}

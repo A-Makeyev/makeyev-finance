@@ -11,7 +11,7 @@ const config: Config = {
     extend: {
       colors: {
         'soft-white': 'aliceblue',
-        'soft-red': 'rgb(210 60 60)',
+        'soft-red': 'rgb(170 56 56)',
         'soft-black': 'rgb(15 15 15)',
         'soft-blue': 'rgb(35 170 222)',
         'soft-green': 'rgb(35 185 55)',
@@ -59,7 +59,7 @@ const config: Config = {
         heebo: ['Heebo', 'sans-serif'],
       },
       boxShadow: {
-        red: '0.5px 1px 1px 0.5px rgb(210 60 60)',
+        red: '0.5px 1px 1px 0.5px rgb(170 56 56)',
         blue: '0.5px 1px 1px 0.5px rgb(35 170 222)',
         black: '0.5px 1px 1px 0.5px rgb(15 15 15)',
         white: '0.5px 1px 1px 0.5px aliceblue',

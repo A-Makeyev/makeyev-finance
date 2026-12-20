@@ -44,7 +44,7 @@ describe('notifyPriceWatchers', () => {
   })
 
   it('mails one subscriber with both prices and records the drop', async () => {
-    const summary = await notifyPriceWatchers('are-you-gonna-short-that', 6900, {
+    const summary = await notifyPriceWatchers('short-that', 6900, {
       origin: 'https://shop.test',
       now: 1_800_000_000_000,
       previousPriceAgorot: 8900,
@@ -58,16 +58,16 @@ describe('notifyPriceWatchers', () => {
     expect(message.text).toMatch(/89/)
     expect(message.text).toMatch(/69/)
     expect(message.text).toContain(
-      'https://shop.test/shop/products/are-you-gonna-short-that',
+      'https://shop.test/shop/products/short-that',
     )
     expect(message.text).toContain('/api/shop/price-alerts/unsubscribe?token=unsub-1')
     expect(alerts.markPriceAlertSent).toHaveBeenCalledWith(
       'sub-1',
-      'are-you-gonna-short-that:8900:6900',
+      'short-that:8900:6900',
       1_800_000_000_000,
     )
     expect(alerts.claimPriceDropRecipients).toHaveBeenCalledWith(
-      'are-you-gonna-short-that:8900:6900',
+      'short-that:8900:6900',
       1_800_000_000_000,
       50,
       [],
@@ -79,7 +79,7 @@ describe('notifyPriceWatchers', () => {
     alerts.claimPriceDropRecipients.mockResolvedValueOnce([subscriber({ locale: 'en' })])
     alerts.claimPriceDropRecipients.mockResolvedValueOnce([])
 
-    await notifyPriceWatchers('are-you-gonna-short-that', 6900, {
+    await notifyPriceWatchers('short-that', 6900, {
       origin: 'https://shop.test',
       previousPriceAgorot: 8900,
     })
@@ -87,11 +87,11 @@ describe('notifyPriceWatchers', () => {
     const message = mail.sendMail.mock.calls[0][0]
     expect(message.subject).toContain('The price of')
     expect(message.text).toContain('down from')
-    expect(message.text).toContain('https://shop.test/en/shop/products/are-you-gonna-short-that')
+    expect(message.text).toContain('https://shop.test/en/shop/products/short-that')
   })
 
   it('mails without a previous price only when the drop is known', async () => {
-    const summary = await notifyPriceWatchers('are-you-gonna-short-that', 6900)
+    const summary = await notifyPriceWatchers('short-that', 6900)
 
     expect(summary).toEqual({ claimed: 0, sent: 0, failed: 0 })
     expect(alerts.claimPriceDropRecipients).not.toHaveBeenCalled()
@@ -102,7 +102,7 @@ describe('notifyPriceWatchers', () => {
     mailConfig.canSendMail.mockReturnValue(false)
 
     expect(
-      await notifyPriceWatchers('are-you-gonna-short-that', 6900, {
+      await notifyPriceWatchers('short-that', 6900, {
         previousPriceAgorot: 8900,
       }),
     ).toEqual({ claimed: 0, sent: 0, failed: 0 })
@@ -112,7 +112,7 @@ describe('notifyPriceWatchers', () => {
 
   it('refuses a price that is not a positive amount', async () => {
     expect(
-      await notifyPriceWatchers('are-you-gonna-short-that', 0, { previousPriceAgorot: 8900 }),
+      await notifyPriceWatchers('short-that', 0, { previousPriceAgorot: 8900 }),
     ).toEqual({ claimed: 0, sent: 0, failed: 0 })
     expect(alerts.claimPriceDropRecipients).not.toHaveBeenCalled()
   })
@@ -132,7 +132,7 @@ describe('notifyPriceWatchers', () => {
     alerts.claimPriceDropRecipients.mockResolvedValueOnce([subscriber({ _id: 'b' })])
     alerts.claimPriceDropRecipients.mockResolvedValueOnce([])
 
-    const summary = await notifyPriceWatchers('are-you-gonna-short-that', 6900, {
+    const summary = await notifyPriceWatchers('short-that', 6900, {
       previousPriceAgorot: 8900,
       limit: 1,
     })
@@ -159,7 +159,7 @@ describe('notifyPriceWatchers', () => {
     mail.sendMail.mockRejectedValue(new Error('provider down'))
 
     expect(
-      await notifyPriceWatchers('are-you-gonna-short-that', 6900, {
+      await notifyPriceWatchers('short-that', 6900, {
         previousPriceAgorot: 8900,
       }),
     ).toEqual({ claimed: 1, sent: 0, failed: 1 })

@@ -1,7 +1,7 @@
 'use client'
 
 import * as Dialog from '@radix-ui/react-dialog'
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 
 export interface AppModalProps {
@@ -15,7 +15,7 @@ export interface AppModalProps {
   dir?: 'rtl' | 'ltr'
   /** Extra class names merged onto Dialog.Content. */
   contentClassName?: string
-  /** When true, the page behind the modal cannot scroll while it is open. */
+  /** Kept for callers: every modal now locks page scroll while open. */
   lockScroll?: boolean
 }
 
@@ -28,14 +28,10 @@ const TONE_BORDER = {
 } as const
 
 /**
- * Centered modal with blurred overlay - Radix Dialog provides the focus trap,
- * Escape-to-close and overlay-click-to-close that the legacy modals
- * hand-rolled (contact.js:319-360).
- *
- * Runs in `modal={false}` mode with a hand-rolled backdrop: Radix's modal mode
- * locks body scroll (react-remove-scroll) and we want the page to stay
- * scrollable behind the dialog. Outside clicks are ignored (the dialog only
- * closes via the close button, Escape or an explicit onOpenChange(false)).
+ * Centered modal with a blurred, bordered overlay. Radix Dialog runs in modal
+ * mode: it traps focus, locks page scroll while open (react-remove-scroll),
+ * closes on Escape and on a click outside the dialog (the overlay, or any
+ * point beyond the content), and announces the dialog to assistive tech.
  */
 export function AppModal({
   open,
@@ -45,30 +41,14 @@ export function AppModal({
   testId,
   dir = 'ltr',
   contentClassName,
-  lockScroll = false,
 }: AppModalProps) {
-  useEffect(() => {
-    if (!open || !lockScroll) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previous
-    }
-  }, [open, lockScroll])
-
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange} modal={false}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange} modal>
       <Dialog.Portal>
-        {/* Radix only renders Dialog.Overlay in modal mode, so we draw the
-            dimming layer ourselves. It does not intercept wheel/touch
-            scrolling, so the page behind stays scrollable. */}
-        {open && (
-          <div className="fixed inset-0 z-[2000] bg-[rgba(15,15,15,0.5)] backdrop-blur-[5px]" />
-        )}
+        <Dialog.Overlay className="fixed inset-0 z-[2000] bg-[rgba(15,15,15,0.55)] backdrop-blur-[6px] data-[state=open]:animate-[shop-overlay-in_200ms_ease-out_both] data-[state=closed]:animate-[shop-overlay-out_150ms_ease-in_both]" />
         <Dialog.Content
           data-testid={testId}
           dir={dir}
-          onInteractOutside={(event) => event.preventDefault()}
           className={cn(
             'fixed left-1/2 top-1/2 z-[2001] max-h-[85vh] w-[92vw] max-w-[500px] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overflow-x-hidden rounded-[5px] border-2 bg-surface-card shadow-[0_5px_5px_0_rgba(15,15,15,0.5)] data-[state=open]:animate-[app-modal-pop-in_300ms_cubic-bezier(0.34,1.3,0.64,1)_forwards] data-[state=closed]:animate-[app-modal-pop-out_150ms_ease-in_forwards]',
             TONE_BORDER[tone],

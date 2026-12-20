@@ -27,6 +27,9 @@ export type ShopReviewInput = z.infer<typeof shopReviewInputSchema>
 /** Writes are budgeted separately from comments and orders. */
 export const SHOP_REVIEW_RATE_LIMIT = { windowSeconds: 60, max: 10 } as const
 
+/** Review votes are lighter than writes but still capped per voter. */
+export const SHOP_REVIEW_VOTE_RATE_LIMIT = { windowSeconds: 60, max: 30 } as const
+
 /** Photo uploads get their own, tighter budget. */
 export const SHOP_REVIEW_PHOTO_RATE_LIMIT = { windowSeconds: 60, max: 12 } as const
 

@@ -150,12 +150,14 @@ function isPreviewReason(value: unknown): value is DiscountPreviewReason {
 export function DiscountCodeForm({
   code,
   disabled,
+  loading = false,
   error,
   onApply,
   onRemove,
 }: {
   code: string
   disabled: boolean
+  loading?: boolean
   error: string | null
   onApply: (code: string) => void
   onRemove: () => void
@@ -171,18 +173,30 @@ export function DiscountCodeForm({
 
   if (code) {
     return (
-      <div data-testid="shop-discount-applied">
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-soft bg-surface-soft px-3 py-2">
-          <p className="text-base text-ink">
-            <span className="text-ink-muted">{t('shop.discount.applied')} </span>
+      <div data-testid="shop-discount-applied" aria-busy={loading || undefined}>
+        <span className="block text-sm font-medium text-ink-muted">
+          {t('shop.discount.label')}
+        </span>
+        <div className="mt-1 flex min-h-[46px] flex-wrap items-center justify-between gap-2 rounded-lg border border-line-strong bg-surface-soft px-3 py-2.5">
+          <p className="flex items-center gap-2 text-base text-ink">
             <span dir="ltr" className="font-semibold">
               {code}
             </span>
+            {loading && (
+              <>
+                <span
+                  aria-hidden
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-line-strong border-t-ink"
+                />
+                <span className="sr-only">{t('shop.discount.checking')}</span>
+              </>
+            )}
           </p>
           <button
             type="button"
+            disabled={disabled}
             onClick={onRemove}
-            className="text-sm font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline"
+            className="text-sm font-semibold text-ink-muted underline-offset-4 hover:text-ink hover:underline disabled:opacity-60"
             data-testid="shop-discount-remove"
           >
             {t('shop.discount.remove')}

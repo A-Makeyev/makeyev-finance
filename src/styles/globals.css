@@ -113,7 +113,7 @@ strong {
 =========================================================================== */
 :root {
   --soft-white: aliceblue;
-  --soft-red: rgb(210, 60, 60);
+  --soft-red: rgb(170, 56, 56);
   --soft-black: rgb(15, 15, 15);
   --soft-blue: rgb(35, 170, 222);
   --soft-green: rgb(35, 185, 55);
@@ -211,8 +211,11 @@ strong {
   /* Comment-thread rail: deliberately lighter than --line-soft, which is a
      heavy dark grey in this theme. */
   --comment-line: rgba(15, 15, 15, 0.18);
-  --danger: #bb3a3a;
-  --danger-strong: #d32f2f;
+  --danger: #9a3b3b;
+  --danger-strong: #8a3030;
+  /* Solid red used behind white text on destructive hover and confirm
+     buttons. Kept dark and soft so it never turns into a bright red block. */
+  --danger-fill: #8c3434;
   /* "Careful, not wrong yet": the rate-validity chip's expiring state (a
      pre-approval rate about to lapse). Tuned per theme for contrast - text on
      the light calc panel here, on the dark panel below. */
@@ -442,6 +445,11 @@ html *::-webkit-scrollbar {
   opacity: 0;
   filter: blur(5px);
   transform: translateX(var(--reveal-from));
+  transition:
+    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 :root[dir='rtl'] .fade-in {
@@ -541,6 +549,41 @@ img {
   background-image:
     linear-gradient(var(--soft-black-background), var(--soft-black-background)),
     url(/images/main-cover.jpg);
+}
+
+/* The home hero renders its photo as a separate layer that trails the pointer
+   slowly through --hero-x and --hero-y, which the page sets from the pointer
+   position. */
+.home-hero {
+  background-image: none;
+  overflow: hidden;
+}
+
+.home-hero-media {
+  background-image: url(/images/main-cover.jpg);
+  background-size: cover;
+  background-position: center;
+  transform: translate3d(
+      calc(var(--hero-x, 0) * 22px),
+      calc(var(--hero-y, 0) * 16px),
+      0
+    )
+    scale(1.08);
+  transition: transform 2400ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-media {
+    transform: scale(1.04);
+    transition: none;
+  }
+
+  .fade-in {
+    filter: none;
+    transform: none;
+    transition: none;
+  }
 }
 
 .sub-header {
@@ -10783,8 +10826,9 @@ table tbody tr:last-child>td {
      not a hard outline. */
   --comment-line: rgba(233, 241, 239, 0.18);
   /* The legacy reds are too dark to read on a dark page. */
-  --danger: #ff9a9a;
-  --danger-strong: #ff8f8f;
+  --danger: #d08a8a;
+  --danger-strong: #c47a7a;
+  --danger-fill: #8c3434;
   /* Lighter amber for the dark calc panel (see the light value above). */
   --rate-warn: #e8b04b;
   /* The 0.5px legacy drop shadows were tuned for a light page. */
@@ -14142,7 +14186,8 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
   --shop-skeleton-flash: rgba(255, 255, 255, 0.85);
   --shop-line: rgba(15, 23, 42, 0.14);
   --shop-accent: #0f766e;
-  --shop-sale: #b42318;
+  --shop-sale: #9a332e;
+  --shop-sale-fill: #8c3434;
   --shop-star: #eab308;
   /* Outline around a colour swatch, so a black shirt's dot still reads on
      the tile. Flips with the theme (see the dark override below). */
@@ -14181,7 +14226,8 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
   --shop-skeleton-flash: rgba(255, 255, 255, 0.16);
   --shop-line: rgba(226, 232, 240, 0.22);
   --shop-accent: #5eead4;
-  --shop-sale: #fca5a5;
+  --shop-sale: #d08a8a;
+  --shop-sale-fill: #8c3434;
   --shop-star: #facc15;
   --shop-swatch-ring: rgba(226, 232, 240, 0.6);
 
@@ -14311,7 +14357,48 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
    so the hero reads as part of a coloured surface rather than a box on a flat
    field. The washes stay translucent enough that the page text keeps its AA
    contrast. Reduced-motion users get one still frame. */
-.shop-page {
+/* The home page's contact panel: deliberately dark in both themes, like the
+   hero and footer, so the white call-to-action pops. Overrides the shared
+   .action box with the wider 1200px container used by the rest of the page. */
+.home-action-panel {
+  position: relative;
+  width: min(1200px, calc(100% - 2rem));
+  margin: 0 auto 96px;
+  padding: 76px 24px;
+  border-radius: 28px;
+  overflow: hidden;
+  text-align: center;
+  background-image:
+    linear-gradient(
+      135deg,
+      rgba(7, 14, 22, 0.94) 0%,
+      rgba(13, 34, 60, 0.86) 55%,
+      rgba(11, 61, 79, 0.78) 100%
+    ),
+    url(/images/banner2.jpg);
+  background-position: center;
+  background-size: cover;
+  box-shadow: 0 32px 70px -40px rgba(7, 14, 22, 0.85);
+}
+
+.home-action-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 80% at 50% 0%, rgba(255, 255, 255, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .home-action-panel {
+    margin-bottom: 64px;
+    padding: 56px 16px;
+    border-radius: 22px;
+  }
+}
+
+.shop-page,
+.home-page {
   background-color: #edf2f8;
   background-image:
     radial-gradient(62% 46% at 14% 0%, rgba(64, 96, 168, 0.08), transparent 66%),
@@ -14322,7 +14409,8 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
   animation: shop-bg-drift 28s ease-in-out infinite alternate;
 }
 
-:root[data-theme='dark'] .shop-page {
+:root[data-theme='dark'] .shop-page,
+:root[data-theme='dark'] .home-page {
   background-color: #070e15;
   background-image:
     radial-gradient(78% 56% at 14% 0%, #1b2b40 0%, rgba(27, 43, 64, 0) 60%),
@@ -14367,7 +14455,8 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shop-page {
+  .shop-page,
+  .home-page {
     animation: none;
   }
 }

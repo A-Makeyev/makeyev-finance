@@ -89,11 +89,6 @@ export function ShopCheckoutForm({
       draft.city === address.city &&
       draft.postalCode === address.postalCode,
   )
-  const draftEmpty =
-    draft.fullName.trim() === '' &&
-    draft.street.trim() === '' &&
-    draft.city.trim() === '' &&
-    draft.postalCode.trim() === ''
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (!hasSaved) return null
     if (draftMatchesSaved) {
@@ -106,12 +101,11 @@ export function ShopCheckoutForm({
       )
       if (matching) return matching.id
     }
-    return draftEmpty ? (defaultSaved?.id ?? null) : null
+    // A saved address is always picked by default, so the manual form stays
+    // closed until the buyer explicitly asks for another address.
+    return defaultSaved?.id ?? null
   })
-  // With saved addresses the friendly default is the picker; the manual form
-  // opens only when the buyer asks for another address or already has a
-  // custom draft that does not match any saved one.
-  const [showManual, setShowManual] = useState(() => !hasSaved || (!draftEmpty && !draftMatchesSaved))
+  const [showManual, setShowManual] = useState(() => !hasSaved)
 
   function saveCurrentAddress() {
     if (!canSaveAddress || savingAddress) return
@@ -148,18 +142,18 @@ export function ShopCheckoutForm({
   }, [defaultEmail, draft.email])
 
   useEffect(() => {
-    // Prefill from the default saved address once, so a returning buyer does
-    // not retype their delivery details. Only when the draft is still empty.
+    // With saved addresses the default one is chosen for the buyer, so sync
+    // the draft to it even if an old custom draft was left in the browser.
     if (savedList.length === 0) return
-    const empty =
-      draft.fullName.trim() === '' &&
-      draft.street.trim() === '' &&
-      draft.city.trim() === '' &&
-      draft.postalCode.trim() === ''
-    if (!empty) return
     const chosen = savedList.find((address) => address.isDefault) ?? savedList[0]
-    applySavedAddress(chosen)
-    // Run only when the saved list arrives; the draft guard prevents clobbering edits.
+    const matches =
+      draft.fullName === chosen.fullName &&
+      draft.street === chosen.street &&
+      draft.city === chosen.city &&
+      draft.postalCode === chosen.postalCode
+    if (!matches) applySavedAddress(chosen)
+    // Run only when the saved list arrives; selecting another saved address
+    // or opening the manual form is handled by the picker itself.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [savedAddresses])
 

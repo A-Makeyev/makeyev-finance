@@ -25,6 +25,7 @@ import {
   softDeleteShopReview,
   unhideShopReview,
   updateShopReview,
+  voteShopReview,
 } from '@/server/shop/reviews'
 import { findReviewableShopOrder } from '@/server/shop/repo'
 
@@ -81,6 +82,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await database.db!.collection('shop_reviews').deleteMany({})
+  await database.db!.collection('shop_review_votes').deleteMany({})
   await database.db!.collection('shop_product_images').deleteMany({})
   await database.db!.collection('shop_orders').deleteMany({})
   await database.db!.collection('user').deleteMany({})
@@ -497,6 +499,96 @@ describe('review repository', () => {
     const clamped = await listAdminShopReviews(null, { page: 99, pageSize: 2 })
     expect(clamped.page).toBe(3)
     expect(clamped.reviews).toHaveLength(1)
+  })
+})
+
+describe('review likes and dislikes', () => {
+  async function seedReview(userId: string, name: string) {
+    const created = await createShopReview(
+      PRODUCT,
+      userId,
+      `order-${userId}`,
+      { name, image: null },
+      { rating: 5, title: 'Nice', body: 'Soft cotton', photos: [] },
+    )
+    if (!created.ok) throw new Error('review was not created')
+    return created.review.id
+  }
+
+  it('toggles one vote per reader and keeps the counts in sync', async () => {
+    const reviewId = await seedReview(USER, 'Dana')
+
+    const liked = await voteShopReview(reviewId, 'anon:reader-1', 'like')
+    expect(liked).toEqual({ ok: true, likes: 1, dislikes: 0, viewerVote: 'like' })
+
+    const switched = await voteShopReview(reviewId, 'anon:reader-1', 'dislike')
+    expect(switched).toEqual({ ok: true, likes: 0, dislikes: 1, viewerVote: 'dislike' })
+
+    const cleared = await voteShopReview(reviewId, 'anon:reader-1', null)
+    expect(cleared).toEqual({ ok: true, likes: 0, dislikes: 0, viewerVote: null })
+
+    // A second reader adds an independent vote.
+    await voteShopReview(reviewId, 'anon:reader-1', 'like')
+    const second = await voteShopReview(reviewId, 'user:reader-2', 'like')
+    expect(second).toEqual({ ok: true, likes: 2, dislikes: 0, viewerVote: 'like' })
+
+    const page = await getShopReviewPage(PRODUCT, null, 'anon:reader-1')
+    expect(page.reviews[0].likes).toBe(2)
+    expect(page.reviews[0].viewerVote).toBe('like')
+  })
+
+  it('filters and sorts the admin list by likes and dislikes', async () => {
+    const likedReview = await seedReview(USER, 'Dana')
+    const dislikedReview = await seedReview(OTHER_USER, 'Omer')
+    for (const voter of ['a', 'b', 'c']) {
+      await voteShopReview(likedReview, `anon:${voter}-voter`, 'like')
+    }
+    await voteShopReview(dislikedReview, 'anon:d-voter', 'dislike')
+    await voteShopReview(dislikedReview, 'anon:e-voter', 'dislike')
+
+    const withLikes = await listAdminShopReviews(null, { hasLikes: true })
+    expect(withLikes.reviews.map((review) => review.id)).toEqual([likedReview])
+    expect(withLikes.reviews[0].likes).toBe(3)
+
+    const withDislikes = await listAdminShopReviews(null, { hasDislikes: true })
+    expect(withDislikes.reviews.map((review) => review.id)).toEqual([dislikedReview])
+    expect(withDislikes.reviews[0].dislikes).toBe(2)
+
+    const sorted = await listAdminShopReviews(null, { sort: 'dislikes' })
+    expect(sorted.reviews[0].id).toBe(dislikedReview)
+  })
+
+  it('filters the admin list by exact star rating and ignores out-of-range values', async () => {
+    const fiveStar = await seedReview(USER, 'Dana')
+    const threeStar = await createShopReview(
+      PRODUCT,
+      OTHER_USER,
+      'order-other-3',
+      { name: 'Omer', image: null },
+      { rating: 3, title: 'Okay', body: 'Decent cotton', photos: [] },
+    )
+    if (!threeStar.ok) throw new Error('review was not created')
+
+    const onlyThree = await listAdminShopReviews(null, { rating: 3 })
+    expect(onlyThree.reviews.map((review) => review.id)).toEqual([threeStar.review.id])
+    expect(onlyThree.reviews[0].rating).toBe(3)
+
+    const onlyFive = await listAdminShopReviews(null, { rating: 5 })
+    expect(onlyFive.reviews.map((review) => review.id)).toEqual([fiveStar])
+
+    // An invalid star value does not hide the list.
+    const all = await listAdminShopReviews(null, { rating: 7 })
+    expect(all.total).toBe(2)
+  })
+
+  it('rejects a vote on a missing review and marks invalid ids', async () => {
+    expect(await voteShopReview('not-an-id', 'anon:reader-1', 'like')).toEqual({
+      ok: false,
+      reason: 'invalid',
+    })
+    expect(
+      await voteShopReview(new ObjectId().toHexString(), 'anon:reader-1', 'like'),
+    ).toEqual({ ok: false, reason: 'not_found' })
   })
 })
 

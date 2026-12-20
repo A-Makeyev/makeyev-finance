@@ -7,8 +7,13 @@ const repo = vi.hoisted(() => ({
   markShopOrderRefunded: vi.fn(),
 }))
 const notify = vi.hoisted(() => ({ notifyShippedOrder: vi.fn() }))
-const stock = vi.hoisted(() => ({ addStock: vi.fn(), removeStock: vi.fn() }))
+const stock = vi.hoisted(() => ({
+  addStock: vi.fn(),
+  removeStock: vi.fn(),
+  getStockSnapshot: vi.fn(),
+}))
 const stockNotify = vi.hoisted(() => ({ notifyStockWatchers: vi.fn() }))
+const priceNotify = vi.hoisted(() => ({ notifyStockReturnWatchers: vi.fn() }))
 const paypal = vi.hoisted(() => ({ refundPayPalCapture: vi.fn() }))
 const config = vi.hoisted(() => ({ getPayPalConfig: vi.fn() }))
 const cache = vi.hoisted(() => ({ revalidatePath: vi.fn() }))
@@ -24,6 +29,7 @@ vi.mock('@/server/shop/repo', () => repo)
 vi.mock('@/server/shop/notify', () => notify)
 vi.mock('@/server/shop/stock', () => stock)
 vi.mock('@/server/shop/stockNotify', () => stockNotify)
+vi.mock('@/server/shop/priceNotify', () => priceNotify)
 vi.mock('@/server/shop/paypal', () => paypal)
 vi.mock('@/server/shop/config', () => config)
 vi.mock('@/server/shop/reviews', () => reviewStore)
@@ -262,14 +268,18 @@ describe('restockSize', () => {
   beforeEach(() => {
     auth.requireAdminSession.mockReset()
     stock.addStock.mockReset()
+    stock.getStockSnapshot.mockReset()
     stockNotify.notifyStockWatchers.mockReset()
+    priceNotify.notifyStockReturnWatchers.mockReset()
     cache.revalidatePath.mockReset()
     auth.requireAdminSession.mockResolvedValue({
       ok: true,
       session: { user: { email: 'admin@example.com' } },
     })
+    stock.getStockSnapshot.mockResolvedValue({ S: 0, M: 0, L: 0, XL: 0, XXL: 0 })
     stock.addStock.mockResolvedValue(12)
     stockNotify.notifyStockWatchers.mockResolvedValue({ claimed: 0, sent: 0, failed: 0 })
+    priceNotify.notifyStockReturnWatchers.mockResolvedValue({ claimed: 0, sent: 0, failed: 0 })
   })
 
   it('refuses a non-admin caller', async () => {
@@ -299,8 +309,17 @@ describe('restockSize', () => {
 
     expect(stock.addStock).toHaveBeenCalledWith('M', 5)
     expect(stockNotify.notifyStockWatchers).toHaveBeenCalledWith('M')
+    expect(priceNotify.notifyStockReturnWatchers).toHaveBeenCalledWith('M')
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
     expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
+  })
+
+  it('does not send a stock-return alert when the size was already in stock', async () => {
+    stock.getStockSnapshot.mockResolvedValue({ S: 0, M: 4, L: 0, XL: 0, XXL: 0 })
+
+    await restockSize(form({ size: 'M', quantity: '5' }))
+
+    expect(priceNotify.notifyStockReturnWatchers).not.toHaveBeenCalled()
   })
 
   it('refuses when inventory has not been configured', async () => {

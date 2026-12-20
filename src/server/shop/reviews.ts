@@ -6,6 +6,7 @@ import {
   type ShopRatingSummary,
   type ShopReviewStatus,
   type ShopReviewView,
+  type ShopReviewVote,
   type ShopReviewsPayload,
 } from '@/features/shop/reviews'
 import { getDb } from '../auth/mongo'
@@ -23,6 +24,16 @@ import { findReviewableShopOrder } from './repo'
  */
 
 const COLLECTION = 'shop_reviews'
+const VOTES_COLLECTION = 'shop_review_votes'
+
+interface ShopReviewVoteDoc {
+  reviewId: string
+  /** `user:<id>` for signed-in readers, `anon:<id>` for guests. */
+  voterKey: string
+  value: 1 | -1
+  createdAt: Date
+  updatedAt: Date
+}
 
 export interface ShopReviewDoc {
   productId: string
@@ -43,6 +54,9 @@ export interface ShopReviewDoc {
   hiddenBy: string | null
   hiddenReason: string | null
   deletedAt: Date | null
+  /** Cached vote counts; the votes collection is the source of truth. */
+  likes?: number
+  dislikes?: number
 }
 
 export interface ShopReviewAdminItem {
@@ -60,6 +74,8 @@ export interface ShopReviewAdminItem {
   hiddenAt: string | null
   hiddenBy: string | null
   hiddenReason: string | null
+  likes: number
+  dislikes: number
 }
 
 let indexesEnsured: Promise<void> | null = null
@@ -75,7 +91,15 @@ function ensureIndexes(): Promise<void> {
           { key: { userId: 1, createdAt: -1 } },
           { key: { orderReferenceId: 1 } },
           { key: { status: 1, createdAt: -1 } },
-        ]),
+          { key: { likes: -1 } },
+          { key: { dislikes: -1 } },
+        ])
+        .then(() =>
+          db.collection<ShopReviewVoteDoc>(VOTES_COLLECTION).createIndexes([
+            { key: { reviewId: 1, voterKey: 1 }, unique: true },
+            { key: { reviewId: 1, value: 1 } },
+          ]),
+        )
       )
       .then(() => undefined)
       .catch((error: unknown) => {
@@ -91,6 +115,7 @@ function toView(
   viewerId: string,
   deletedAuthors: ReadonlySet<string>,
   includeHidden: boolean,
+  viewerVote: ShopReviewVote | null = null,
 ): ShopReviewView {
   const hidden = doc.status === 'hidden'
   return {
@@ -108,7 +133,25 @@ function toView(
     editedAt: doc.editedAt ? doc.editedAt.toISOString() : null,
     hidden,
     mine: doc.userId === viewerId,
+    likes: Math.max(0, Math.trunc(doc.likes ?? 0)),
+    dislikes: Math.max(0, Math.trunc(doc.dislikes ?? 0)),
+    viewerVote,
   }
+}
+
+/** One lookup for the caller's votes on a batch of reviews. */
+async function viewerVotesFor(
+  reviewIds: string[],
+  voterKey: string | null,
+): Promise<Map<string, ShopReviewVote>> {
+  const votes = new Map<string, ShopReviewVote>()
+  if (!voterKey || reviewIds.length === 0) return votes
+  const rows = await (await getDb())
+    .collection<ShopReviewVoteDoc>(VOTES_COLLECTION)
+    .find({ reviewId: { $in: reviewIds }, voterKey })
+    .toArray()
+  for (const row of rows) votes.set(row.reviewId, row.value === 1 ? 'like' : 'dislike')
+  return votes
 }
 
 /** The deleted-author ids for a batch of reviews, resolved in one lookup. */
@@ -165,6 +208,81 @@ export async function getShopReviewSummaries(
   return summaries
 }
 
+export type ShopReviewVoteResult =
+  | { ok: true; likes: number; dislikes: number; viewerVote: ShopReviewVote | null }
+  | { ok: false; reason: 'not_found' | 'invalid' }
+
+/**
+ * Records, changes or clears one reader's vote on a published review.
+ *
+ * One row per (review, voter) makes repeated clicks idempotent: sending the
+ * same vote again removes it, sending the other vote switches it. The review's
+ * cached counters are recomputed from the vote rows after every change, so an
+ * interrupted update self-heals on the next vote instead of drifting.
+ */
+export async function voteShopReview(
+  reviewId: string,
+  voterKey: string,
+  value: ShopReviewVote | null,
+  now: number = Date.now(),
+): Promise<ShopReviewVoteResult> {
+  if (!ObjectId.isValid(reviewId) || voterKey.length === 0) {
+    return { ok: false, reason: 'invalid' }
+  }
+  if (value !== null && value !== 'like' && value !== 'dislike') {
+    return { ok: false, reason: 'invalid' }
+  }
+  await ensureIndexes()
+  const db = await getDb()
+  const reviews = db.collection<ShopReviewDoc>(COLLECTION)
+  const doc = await reviews.findOne({ _id: new ObjectId(reviewId), status: 'published' })
+  if (!doc) return { ok: false, reason: 'not_found' }
+
+  const votes = db.collection<ShopReviewVoteDoc>(VOTES_COLLECTION)
+  const existing = await votes.findOne({ reviewId, voterKey })
+  const nextValue: 1 | -1 | null =
+    value === null || (existing && existing.value === (value === 'like' ? 1 : -1))
+      ? null
+      : value === 'like'
+        ? 1
+        : -1
+
+  const at = new Date(now)
+  if (nextValue === null) {
+    await votes.deleteOne({ reviewId, voterKey })
+  } else if (existing) {
+    await votes.updateOne(
+      { reviewId, voterKey },
+      { $set: { value: nextValue, updatedAt: at } },
+    )
+  } else {
+    try {
+      await votes.insertOne({ reviewId, voterKey, value: nextValue, createdAt: at, updatedAt: at })
+    } catch (error) {
+      if ((error as { code?: number }).code !== 11000) throw error
+      await votes.updateOne(
+        { reviewId, voterKey },
+        { $set: { value: nextValue, updatedAt: at } },
+      )
+    }
+  }
+
+  const [likes, dislikes] = await Promise.all([
+    votes.countDocuments({ reviewId, value: 1 }),
+    votes.countDocuments({ reviewId, value: -1 }),
+  ])
+  await reviews.updateOne(
+    { _id: doc._id },
+    { $set: { likes, dislikes, updatedAt: at } },
+  )
+  return {
+    ok: true,
+    likes,
+    dislikes,
+    viewerVote: nextValue === 1 ? 'like' : nextValue === -1 ? 'dislike' : null,
+  }
+}
+
 export async function getShopReviewSummary(productId: string): Promise<ShopRatingSummary> {
   return (await getShopReviewSummaries([productId])).get(productId) ?? {
     ...EMPTY_SHOP_RATING_SUMMARY,
@@ -175,6 +293,7 @@ export async function getShopReviewSummary(productId: string): Promise<ShopRatin
 export async function getShopReviewPage(
   productId: string,
   viewerId: string | null,
+  voterKey: string | null = viewerId ? `user:${viewerId}` : null,
 ): Promise<ShopReviewsPayload> {
   await ensureIndexes()
   const collection = (await getDb()).collection<ShopReviewDoc>(COLLECTION)
@@ -194,13 +313,28 @@ export async function getShopReviewPage(
   const authors = [...docs.map((doc) => doc.userId)]
   if (ownDoc) authors.push(ownDoc.userId)
   const deletedAuthors = await deletedAuthorIds(authors)
+  const reviewIds = docs.map((doc) => doc._id.toHexString())
+  if (ownDoc) reviewIds.push(ownDoc._id.toHexString())
+  const votes = await viewerVotesFor(reviewIds, voterKey)
 
   return {
     reviews: docs.map((doc) =>
-      toView(doc as WithId<ShopReviewDoc>, viewerId ?? '', deletedAuthors, false),
+      toView(
+        doc as WithId<ShopReviewDoc>,
+        viewerId ?? '',
+        deletedAuthors,
+        false,
+        votes.get(doc._id.toHexString()) ?? null,
+      ),
     ),
     ownReview: ownDoc
-      ? toView(ownDoc as WithId<ShopReviewDoc>, viewerId ?? '', deletedAuthors, true)
+      ? toView(
+          ownDoc as WithId<ShopReviewDoc>,
+          viewerId ?? '',
+          deletedAuthors,
+          true,
+          votes.get(ownDoc._id.toHexString()) ?? null,
+        )
       : null,
     summary,
     eligible: Boolean(order),
@@ -249,6 +383,8 @@ export async function createShopReview(
     hiddenBy: null,
     hiddenReason: null,
     deletedAt: null,
+    likes: 0,
+    dislikes: 0,
   }
 
   if (existing) {
@@ -487,6 +623,14 @@ export async function listAdminShopReviews(
     pageSize?: number
     /** Only reviews that carry at least one uploaded photo. */
     hasPhotos?: boolean
+    /** Only reviews with at least one like. */
+    hasLikes?: boolean
+    /** Only reviews with at least one dislike. */
+    hasDislikes?: boolean
+    /** Only reviews with this exact star rating (1-5). */
+    rating?: number | null
+    /** Ordering; newest first unless a vote sort is requested. */
+    sort?: 'newest' | 'likes' | 'dislikes'
     /** Matches the product name, buyer name, title or body, case-insensitively. */
     query?: string
     /** Designs whose name matched the query, resolved by the caller. */
@@ -503,6 +647,16 @@ export async function listAdminShopReviews(
   if (status) filter.status = status
   if (options.productId) filter.productId = options.productId
   if (options.hasPhotos) filter['photos.0'] = { $exists: true }
+  if (options.hasLikes) filter.likes = { $gt: 0 }
+  if (options.hasDislikes) filter.dislikes = { $gt: 0 }
+  if (
+    typeof options.rating === 'number' &&
+    Number.isInteger(options.rating) &&
+    options.rating >= 1 &&
+    options.rating <= 5
+  ) {
+    filter.rating = options.rating
+  }
   const query = (options.query ?? '').trim().slice(0, MAX_ADMIN_REVIEW_QUERY_LENGTH)
   if (query !== '') {
     const pattern = new RegExp(escapeRegex(query), 'i')
@@ -520,9 +674,15 @@ export async function listAdminShopReviews(
   const total = await collection.countDocuments(filter)
   const pages = Math.max(1, Math.ceil(total / pageSize))
   const resolvedPage = Math.min(page, pages)
+  const sortSpec: Record<string, -1> =
+    options.sort === 'likes'
+      ? { likes: -1, createdAt: -1 }
+      : options.sort === 'dislikes'
+        ? { dislikes: -1, createdAt: -1 }
+        : { createdAt: -1 }
   const docs = await collection
     .find(filter)
-    .sort({ createdAt: -1 })
+    .sort(sortSpec)
     .skip((resolvedPage - 1) * pageSize)
     .limit(pageSize)
     .toArray()
@@ -541,6 +701,8 @@ export async function listAdminShopReviews(
     hiddenAt: doc.hiddenAt ? doc.hiddenAt.toISOString() : null,
     hiddenBy: doc.hiddenBy,
     hiddenReason: doc.hiddenReason,
+    likes: Math.max(0, Math.trunc(doc.likes ?? 0)),
+    dislikes: Math.max(0, Math.trunc(doc.dislikes ?? 0)),
   }))
   return { reviews, total, page: resolvedPage, pageSize }
 }
