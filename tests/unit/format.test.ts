@@ -47,9 +47,10 @@ describe('parseAmountText', () => {
 })
 
 describe('number formatting parity with legacy', () => {
-  it('uses he-IL ILS with no decimals for display', () => {
-    expect(formatCurrency(1_000_000)).toContain('1,000,000')
-    expect(formatCurrency(0)).toMatch(/0/)
+  it('puts the sign before the number and the symbol after it in both directions', () => {
+    expect(formatCurrency(1_000_000)).toBe('\u20661,000,000 ₪\u2069')
+    expect(formatCurrency(0)).toBe('\u20660 ₪\u2069')
+    expect(formatCurrency(-10_915)).toBe('\u2066-10,915 ₪\u2069')
   })
 
   it('degrades non-finite values to ₪0 instead of "NaN ₪" / "∞ ₪"', () => {
@@ -61,9 +62,8 @@ describe('number formatting parity with legacy', () => {
   it('keeps a delta sign at the start of an LTR-isolated amount', () => {
     // Without the isolate, an RTL line puts the sign at the visual end, so
     // -184,322 ₪ reads as 184,322 ₪-.
-    const amount = formatCurrency(184_322).replace(/[\u200e\u200f]/g, '')
-    expect(formatSignedCurrency(-184_322)).toBe(`\u2066-${amount}\u2069`)
-    expect(formatSignedCurrency(184_322)).toBe(`\u2066+${amount}\u2069`)
+    expect(formatSignedCurrency(-184_322)).toBe('\u2066-184,322 ₪\u2069')
+    expect(formatSignedCurrency(184_322)).toBe('\u2066+184,322 ₪\u2069')
     expect(formatSignedCurrency(0)).toBe(formatCurrency(0))
     expect(formatSignedCurrency(NaN)).toBe(formatCurrency(0))
   })

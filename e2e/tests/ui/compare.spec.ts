@@ -654,7 +654,7 @@ test.describe('mortgage comparison - /compare', () => {
       const svg = root.querySelector('svg')
       return {
         negativeTicks: [...svg.querySelectorAll('text.compare-trend-tick')].some((node) =>
-          (node.textContent || '').trim().startsWith('-₪'),
+          (node.textContent || '').replace(/[\u2066\u2069]/g, '').trim().startsWith('-'),
         ),
         indexationBars: svg.querySelectorAll('rect.compare-trend-bar-indexation').length,
         hasNaN: svg.innerHTML.includes('NaN'),

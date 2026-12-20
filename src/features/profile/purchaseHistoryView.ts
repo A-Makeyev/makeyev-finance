@@ -9,6 +9,8 @@ export interface PurchaseHistoryItemView {
   fulfillmentStatus: ShopFulfillmentStatus
   productId: string
   name: string
+  /** First photo from the live catalogue, or null when it is unavailable. */
+  image: string | null
   size: string
   quantity: number
   unitPrice: number
@@ -20,6 +22,7 @@ export interface PurchaseHistoryItemView {
  */
 export function toPurchaseHistoryItems(
   orders: readonly WithId<ShopOrderDoc>[],
+  productImages: Readonly<Record<string, string>> = {},
 ): PurchaseHistoryItemView[] {
   return orders.flatMap((order) =>
     order.items.map((item) => ({
@@ -28,6 +31,7 @@ export function toPurchaseHistoryItems(
       fulfillmentStatus: order.fulfillmentStatus ?? 'unfulfilled',
       productId: item.productId,
       name: item.name ?? item.productId,
+      image: productImages[item.productId] ?? null,
       size: item.size,
       quantity: item.quantity,
       unitPrice: item.unitPrice,

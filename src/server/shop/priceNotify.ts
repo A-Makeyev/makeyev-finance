@@ -1,5 +1,4 @@
 import type { ObjectId } from 'mongodb'
-import { findShopDesign } from '@/features/shop/product'
 import { getStorefrontDesign } from './products'
 import { siteOrigin } from '@/config/siteUrl'
 import { canSendMail } from '../mail/config'
@@ -56,8 +55,7 @@ export async function notifyPriceWatchers(
   if (!canSendMail()) return summary
   if (!Number.isInteger(newPriceAgorot) || newPriceAgorot <= 0) return summary
 
-  const design =
-    findShopDesign(productId) ?? (await getStorefrontDesign(productId))
+  const design = await getStorefrontDesign(productId)
   if (!design) return summary
 
   const now = options.now ?? Date.now()

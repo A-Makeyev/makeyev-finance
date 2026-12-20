@@ -87,7 +87,7 @@ test.describe('mortgage calculator - amortization schedule', () => {
       const svg = document.querySelector('[data-testid="amortization-chart"] svg')
       return {
         negativeTicks: [...svg.querySelectorAll('text.chart-tick')].some((node) =>
-          (node.textContent || '').trim().startsWith('-₪'),
+          (node.textContent || '').replace(/[\u2066\u2069]/g, '').trim().startsWith('-'),
         ),
         zeroLine: svg.querySelectorAll('.chart-zero-line').length,
         indexationBars: svg.querySelectorAll('rect.chart-bar-indexation').length,
@@ -410,8 +410,8 @@ test.describe('mortgage calculator - amortization schedule', () => {
     expect(costSide.value.height).toBeCloseTo(mix.value.height, 0)
 
     // The centre figure can be full size because the mix total is compact:
-    // ₪1M rather than ₪1,000,000, with the exact amounts in the legend.
-    expect(mix.valueText).toMatch(/^₪[\d.]+M$/)
+    // 1M ₪ rather than 1,000,000 ₪, with the exact amounts in the legend.
+    expect(mix.valueText).toMatch(/^\u2066[\d.]+M ₪\u2069$/)
     expect(mix.value.width).toBeLessThan(mix.svgWidth * 0.5)
 
     // Both legends share one typographic scale: same size, weight and color

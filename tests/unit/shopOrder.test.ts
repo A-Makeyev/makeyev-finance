@@ -6,16 +6,20 @@ import {
   soldOutSizes,
   stockBySize,
 } from '@/features/shop/order'
-import { MAX_CART_LINES, SHOP_DESIGNS } from '@/features/shop/product'
+import { MAX_CART_LINES } from '@/features/shop/product'
 import { formatPayPalAmount, parseShopPricing } from '@/server/shop/config'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
+
+const knownDesign = (slug: string) => SHOP_DESIGNS.some((design) => design.slug === slug)
+const parseOrder = (body: unknown) => parseShopOrderRequest(body, knownDesign)
 
 describe('parseShopOrderRequest', () => {
   const line = { productId: 'stonks-only-go-up', size: 'M', quantity: 2 }
   const valid = { items: [line], locale: 'he' }
 
   it('accepts a valid cart and falls back to the Hebrew return page', () => {
-    expect(parseShopOrderRequest(valid)).toEqual({ ...valid, discountCode: null })
-    expect(parseShopOrderRequest({ ...valid, locale: 'fr' })).toEqual({
+    expect(parseOrder(valid)).toEqual({ ...valid, discountCode: null })
+    expect(parseOrder({ ...valid, locale: 'fr' })).toEqual({
       ...valid,
       locale: 'he',
       discountCode: null,
@@ -28,7 +32,7 @@ describe('parseShopOrderRequest', () => {
       { productId: 'bought-the-dip', size: 'L', quantity: 1 },
       { productId: 'stonks-only-go-up', size: 'XL', quantity: 1 },
     ]
-    expect(parseShopOrderRequest({ items, locale: 'en' })).toEqual({
+    expect(parseOrder({ items, locale: 'en' })).toEqual({
       items,
       locale: 'en',
       discountCode: null,
@@ -36,31 +40,31 @@ describe('parseShopOrderRequest', () => {
   })
 
   it('normalizes a discount code and refuses an impossible one', () => {
-    expect(parseShopOrderRequest({ ...valid, discountCode: ' stonks-10 ' })?.discountCode).toBe(
+    expect(parseOrder({ ...valid, discountCode: ' stonks-10 ' })?.discountCode).toBe(
       'STONKS-10',
     )
     for (const discountCode of ['A', 'NOT VALID', 'STONKS_10', 10, {}]) {
-      expect(parseShopOrderRequest({ ...valid, discountCode }), String(discountCode)).toBeNull()
+      expect(parseOrder({ ...valid, discountCode }), String(discountCode)).toBeNull()
     }
   })
 
   it('refuses unknown designs and sizes instead of guessing', () => {
     expect(
-      parseShopOrderRequest({ ...valid, items: [{ ...line, productId: 'other-shirt' }] }),
+      parseOrder({ ...valid, items: [{ ...line, productId: 'other-shirt' }] }),
     ).toBeNull()
-    expect(parseShopOrderRequest({ ...valid, items: [{ ...line, size: 'XXXL' }] })).toBeNull()
-    expect(parseShopOrderRequest({ ...valid, items: [{ ...line, size: '' }] })).toBeNull()
+    expect(parseOrder({ ...valid, items: [{ ...line, size: 'XXXL' }] })).toBeNull()
+    expect(parseOrder({ ...valid, items: [{ ...line, size: '' }] })).toBeNull()
   })
 
   it('refuses non-positive, fractional, non-number and unsafe quantities', () => {
     for (const quantity of [0, -1, 1.5, Number.NaN, '2', Number.MAX_SAFE_INTEGER + 1]) {
       expect(
-        parseShopOrderRequest({ ...valid, items: [{ ...line, quantity }] }),
+        parseOrder({ ...valid, items: [{ ...line, quantity }] }),
         String(quantity),
       ).toBeNull()
     }
     expect(
-      parseShopOrderRequest({ ...valid, items: [{ ...line, quantity: 250 }] })?.items[0]
+      parseOrder({ ...valid, items: [{ ...line, quantity: 250 }] })?.items[0]
         .quantity,
     ).toBe(250)
   })
@@ -71,9 +75,9 @@ describe('parseShopOrderRequest', () => {
       size: 'M' as const,
       quantity: 250,
     }))
-    expect(parseShopOrderRequest({ items, locale: 'he' })?.items).toHaveLength(MAX_CART_LINES)
+    expect(parseOrder({ items, locale: 'he' })?.items).toHaveLength(MAX_CART_LINES)
     expect(
-      parseShopOrderRequest({
+      parseOrder({
         items: [
           ...items,
           { productId: SHOP_DESIGNS[MAX_CART_LINES].slug, size: 'L' as const, quantity: 1 },
@@ -84,10 +88,10 @@ describe('parseShopOrderRequest', () => {
   })
 
   it('refuses duplicate design/size lines and empty or oversized carts', () => {
-    expect(parseShopOrderRequest({ ...valid, items: [line, line] })).toBeNull()
-    expect(parseShopOrderRequest({ items: [], locale: 'he' })).toBeNull()
+    expect(parseOrder({ ...valid, items: [line, line] })).toBeNull()
+    expect(parseOrder({ items: [], locale: 'he' })).toBeNull()
     expect(
-      parseShopOrderRequest({
+      parseOrder({
         items: SHOP_DESIGNS.slice(0, MAX_CART_LINES + 1).map((design) => ({
           productId: design.slug,
           size: 'M' as const,
@@ -99,7 +103,7 @@ describe('parseShopOrderRequest', () => {
 
   it('refuses non-object bodies', () => {
     for (const body of [null, undefined, 'order', 42, []]) {
-      expect(parseShopOrderRequest(body)).toBeNull()
+      expect(parseOrder(body)).toBeNull()
     }
   })
 })

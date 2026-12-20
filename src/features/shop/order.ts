@@ -2,7 +2,6 @@ import { normalizeShopDiscountCode } from './discount'
 import {
   MAX_CART_LINES,
   SHOP_SIZES,
-  isShopDesign,
   isShopSize,
   type ShopSize,
 } from './product'
@@ -106,7 +105,7 @@ export function soldOutSizes(
  */
 export function parseShopOrderRequest(
   body: unknown,
-  isKnownDesign: (slug: string) => boolean = isShopDesign,
+  isKnownDesign: (slug: string) => boolean,
 ): ShopOrderRequest | null {
   if (typeof body !== 'object' || body === null) return null
   const record = body as Record<string, unknown>

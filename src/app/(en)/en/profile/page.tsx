@@ -7,6 +7,7 @@ import { accountHasPassword } from '@/server/auth/accounts'
 import { toRole } from '@/server/auth/roles'
 import { listShopAddresses } from '@/server/shop/addresses'
 import { listBuyerPaidShopOrders } from '@/server/shop/repo'
+import { getAdminProductDocs } from '@/server/shop/products'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { toPurchaseHistoryItems } from '@/features/profile/purchaseHistoryView'
 import { en } from '@/i18n/en'
@@ -39,7 +40,13 @@ export default async function Page({
   const hasPassword = await accountHasPassword()
   const docs = await listShopAddresses(session.user.id).catch(() => [])
   const orderDocs = await listBuyerPaidShopOrders(session.user.id).catch(() => [])
-  const purchaseItems = toPurchaseHistoryItems(orderDocs)
+  const productDocs = await getAdminProductDocs().catch(() => [])
+  const productImages = Object.fromEntries(
+    productDocs
+      .filter((product) => product.gallery.length > 0)
+      .map((product) => [product.slug, product.gallery[0]]),
+  )
+  const purchaseItems = toPurchaseHistoryItems(orderDocs, productImages)
   const addresses: SavedAddressView[] = docs.map((address) => ({
     id: address._id.toHexString(),
     label: address.label,

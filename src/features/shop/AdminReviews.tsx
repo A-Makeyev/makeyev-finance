@@ -18,7 +18,6 @@ import {
   type ShopReviewStatus,
 } from './reviews'
 import type { ShopReviewAdminItem } from '@/server/shop/reviews'
-import { findShopDesign } from './product'
 import { ShopImage } from './ShopImage'
 import { ShopStars } from './ShopReviews'
 import { ReviewPhotos } from './ReviewPhotos'
@@ -378,9 +377,7 @@ export function AdminReviews({
                   )}
                   <div className="min-w-0">
                     <p className="font-semibold text-ink">
-                      {productNames[review.productId] ||
-                        findShopDesign(review.productId)?.name ||
-                        review.productId}
+                      {productNames[review.productId] || review.productId}
                     </p>
                     <p className="mt-1 text-sm text-ink-muted">
                       {t('shop.admin.reviews.buyer')}: {review.userName}

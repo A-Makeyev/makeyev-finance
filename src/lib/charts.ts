@@ -21,56 +21,62 @@ export function svgRound(value: number): number {
   return Math.round(value * 1000) / 1000
 }
 
+/** One chart-axis money label: sign before the digits, ₪ after them, all in
+ * an LTR isolate so RTL charts cannot flip the sign to the far end. */
+function axisShekel(text: string): string {
+  return `\u2066${text} ₪\u2069`
+}
+
 /**
- * Short ₪ label for chart axes: ₪1.5M / ₪250K / ₪750 - never full digits.
+ * Short ₪ label for chart axes: 1.5M ₪ / 250K ₪ / 750 ₪ - never full digits.
  * A negative tick (the composition chart below zero) keeps its sign in front
- * of the currency symbol.
+ * of the number.
  */
 export function formatAxisShekel(
   value: number,
   opts?: { compact?: boolean },
 ): string {
-  if (!Number.isFinite(value) || value === 0) return '₪0'
+  if (!Number.isFinite(value) || value === 0) return axisShekel('0')
   const sign = value < 0 ? '-' : ''
   const magnitude = Math.abs(value)
   if (magnitude >= 1_000_000) {
     const millions = magnitude / 1_000_000
     if (opts?.compact) {
       // Whole millions only: the donut centre shows the total in a small
-      // hole, and "₪1M" / "₪2M" already conveys the magnitude there (the
+      // hole, and "1M ₪" / "2M ₪" already conveys the magnitude there (the
       // exact figure is in the legend below). Round, so 1.96M does not
-      // print as "₪1.96M".
-      return `${sign}₪${Math.round(millions)}M`
+      // print as "1.96M ₪".
+      return axisShekel(`${sign}${Math.round(millions)}M`)
     }
     const text = Number.isInteger(millions) ? String(millions) : millions.toFixed(1)
-    return `${sign}₪${text}M`
+    return axisShekel(`${sign}${text}M`)
   }
-  if (magnitude >= 1_000) return `${sign}₪${Math.round(magnitude / 1_000)}K`
-  return `${sign}₪${Math.round(magnitude)}`
+  if (magnitude >= 1_000) return axisShekel(`${sign}${Math.round(magnitude / 1_000)}K`)
+  return axisShekel(`${sign}${Math.round(magnitude)}`)
 }
 
 /**
  * Detailed axis label for a ZOOMED axis: keeps one decimal on the K scale
- * (₪7.6K / ₪8K / ₪8.4K). The default `formatAxisShekel` rounds every value in
- * a 7.6K-8.4K window to "₪8K", which makes a payment-reset chart unreadable.
+ * (7.6K ₪ / 8K ₪ / 8.4K ₪). The default `formatAxisShekel` rounds every value in
+ * a 7.6K-8.4K window to "8K ₪", which makes a payment-reset chart unreadable.
  */
 export function formatAxisShekelDetailed(value: number): string {
-  if (!Number.isFinite(value) || value === 0) return '₪0'
+  if (!Number.isFinite(value) || value === 0) return axisShekel('0')
   const sign = value < 0 ? '-' : ''
   const magnitude = Math.abs(value)
-  // Trim trailing zeros so a round tick still reads "₪8K", not "₪8.0K",
-  // while a 2.5-step tick keeps its half: "₪2.5K" / "₪7.5K". Without the
-  // half, formatAxisShekel rounds 2,500 to "₪3K" and 7,500 to "₪8K", which
+  // Trim trailing zeros so a round tick still reads "8K ₪", not "8.0K ₪",
+  // while a 2.5-step tick keeps its half: "2.5K ₪" / "7.5K ₪". Without the
+  // half, formatAxisShekel rounds 2,500 to "3K ₪" and 7,500 to "8K ₪", which
   // misstates the gridline by ₪500.
   if (magnitude >= 1_000_000) {
     const millions = (magnitude / 1_000_000).toFixed(2).replace(/\.?0+$/, '')
-    return `${sign}₪${millions}M`
+    return axisShekel(`${sign}${millions}M`)
   }
   if (magnitude >= 1_000) {
     const thousands = (magnitude / 1_000).toFixed(1).replace(/\.?0+$/, '')
-    return `${sign}₪${thousands}K`
+    return axisShekel(`${sign}${thousands}K`)
   }
-  return `${sign}₪${Math.round(magnitude)}`
+  return axisShekel(`${sign}${Math.round(magnitude)}`)
 }
 
 /**

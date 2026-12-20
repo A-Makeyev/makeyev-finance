@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { shopDesignDescription } from '@/i18n/shopCopy'
-import { SHOP_DESIGNS } from '@/features/shop/product'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 describe('per-design product copy', () => {
   it('has a non-empty description for every design in both languages', () => {

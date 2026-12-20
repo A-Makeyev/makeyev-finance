@@ -37,70 +37,72 @@ describe('svgRound', () => {
   })
 })
 
+const money = (text: string) => `\u2066${text} ₪\u2069`
+
 describe('formatAxisShekel', () => {
   it('abbreviates millions, thousands and plain shekels', () => {
-    expect(formatAxisShekel(1_500_000)).toBe('₪1.5M')
-    expect(formatAxisShekel(1_000_000)).toBe('₪1M')
-    expect(formatAxisShekel(250_000)).toBe('₪250K')
-    expect(formatAxisShekel(750)).toBe('₪750')
-    expect(formatAxisShekel(0)).toBe('₪0')
+    expect(formatAxisShekel(1_500_000)).toBe(money('1.5M'))
+    expect(formatAxisShekel(1_000_000)).toBe(money('1M'))
+    expect(formatAxisShekel(250_000)).toBe(money('250K'))
+    expect(formatAxisShekel(750)).toBe(money('750'))
+    expect(formatAxisShekel(0)).toBe(money('0'))
   })
 
   it('rounds thousands away from sub-1000 noise', () => {
-    expect(formatAxisShekel(333_333)).toBe('₪333K')
+    expect(formatAxisShekel(333_333)).toBe(money('333K'))
   })
 
   it('keeps the sign of a negative tick (a composition below zero)', () => {
-    expect(formatAxisShekel(-7_500)).toBe('-₪8K')
-    expect(formatAxisShekel(-300)).toBe('-₪300')
-    expect(formatAxisShekel(-1_500_000)).toBe('-₪1.5M')
+    expect(formatAxisShekel(-7_500)).toBe(money('-8K'))
+    expect(formatAxisShekel(-300)).toBe(money('-300'))
+    expect(formatAxisShekel(-1_500_000)).toBe(money('-1.5M'))
   })
 
   it('compact mode rounds to whole millions for the donut centre', () => {
-    expect(formatAxisShekel(1_000_000, { compact: true })).toBe('₪1M')
-    expect(formatAxisShekel(1_960_000, { compact: true })).toBe('₪2M')
-    expect(formatAxisShekel(2_400_000, { compact: true })).toBe('₪2M')
+    expect(formatAxisShekel(1_000_000, { compact: true })).toBe(money('1M'))
+    expect(formatAxisShekel(1_960_000, { compact: true })).toBe(money('2M'))
+    expect(formatAxisShekel(2_400_000, { compact: true })).toBe(money('2M'))
     // Below a million it is already short, so it keeps the normal form.
-    expect(formatAxisShekel(250_000, { compact: true })).toBe('₪250K')
+    expect(formatAxisShekel(250_000, { compact: true })).toBe(money('250K'))
   })
 })
 
 describe('formatAxisShekelDetailed', () => {
   it('keeps one decimal on the K scale for a zoomed axis', () => {
-    expect(formatAxisShekelDetailed(7_600)).toBe('₪7.6K')
-    expect(formatAxisShekelDetailed(7_800)).toBe('₪7.8K')
-    expect(formatAxisShekelDetailed(8_000)).toBe('₪8K')
-    expect(formatAxisShekelDetailed(8_400)).toBe('₪8.4K')
+    expect(formatAxisShekelDetailed(7_600)).toBe(money('7.6K'))
+    expect(formatAxisShekelDetailed(7_800)).toBe(money('7.8K'))
+    expect(formatAxisShekelDetailed(8_000)).toBe(money('8K'))
+    expect(formatAxisShekelDetailed(8_400)).toBe(money('8.4K'))
   })
 
   it('keeps a 2.5-step gridline honest instead of rounding it away', () => {
-    // The bug this guards: formatAxisShekel rounds 2,500 to "₪3K" and 7,500
-    // to "₪8K", so a 2.5-step axis printed values the gridlines never had.
-    expect(formatAxisShekelDetailed(2_500)).toBe('₪2.5K')
-    expect(formatAxisShekelDetailed(7_500)).toBe('₪7.5K')
-    expect(formatAxisShekelDetailed(8_200)).toBe('₪8.2K')
+    // The bug this guards: formatAxisShekel rounds 2,500 to "3K ₪" and 7,500
+    // to "8K ₪", so a 2.5-step axis printed values the gridlines never had.
+    expect(formatAxisShekelDetailed(2_500)).toBe(money('2.5K'))
+    expect(formatAxisShekelDetailed(7_500)).toBe(money('7.5K'))
+    expect(formatAxisShekelDetailed(8_200)).toBe(money('8.2K'))
     expect(niceTicks(8_993).map(formatAxisShekelDetailed)).toEqual([
-      '₪0',
-      '₪2.5K',
-      '₪5K',
-      '₪7.5K',
-      '₪9K',
+      money('0'),
+      money('2.5K'),
+      money('5K'),
+      money('7.5K'),
+      money('9K'),
     ])
   })
 
   it('keeps two decimals on the M scale and trims trailing zeros', () => {
-    expect(formatAxisShekelDetailed(1_250_000)).toBe('₪1.25M')
-    expect(formatAxisShekelDetailed(1_400_000)).toBe('₪1.4M')
-    expect(formatAxisShekelDetailed(2_000_000)).toBe('₪2M')
-    expect(formatAxisShekelDetailed(750)).toBe('₪750')
-    expect(formatAxisShekelDetailed(0)).toBe('₪0')
-    expect(formatAxisShekelDetailed(Number.NaN)).toBe('₪0')
+    expect(formatAxisShekelDetailed(1_250_000)).toBe(money('1.25M'))
+    expect(formatAxisShekelDetailed(1_400_000)).toBe(money('1.4M'))
+    expect(formatAxisShekelDetailed(2_000_000)).toBe(money('2M'))
+    expect(formatAxisShekelDetailed(750)).toBe(money('750'))
+    expect(formatAxisShekelDetailed(0)).toBe(money('0'))
+    expect(formatAxisShekelDetailed(Number.NaN)).toBe(money('0'))
   })
 
   it('keeps the sign of a negative detailed tick', () => {
-    expect(formatAxisShekelDetailed(-7_600)).toBe('-₪7.6K')
-    expect(formatAxisShekelDetailed(-1_250_000)).toBe('-₪1.25M')
-    expect(formatAxisShekelDetailed(-400)).toBe('-₪400')
+    expect(formatAxisShekelDetailed(-7_600)).toBe(money('-7.6K'))
+    expect(formatAxisShekelDetailed(-1_250_000)).toBe(money('-1.25M'))
+    expect(formatAxisShekelDetailed(-400)).toBe(money('-400'))
   })
 
   it('does not repeat a label across a typical payment band', () => {

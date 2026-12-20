@@ -11,7 +11,6 @@ import { Link } from '@/router'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { formatCurrency } from '@/lib/format'
 import { ShopImage } from '@/features/shop/ShopImage'
-import { findShopDesign } from '@/features/shop/product'
 import {
   SHOP_FULFILLMENT_STATUSES,
   type ShopFulfillmentStatus,
@@ -118,8 +117,7 @@ export function PurchaseHistory({ items }: { items: PurchaseHistoryItemView[] })
         <>
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4">
             {pageItems.map((item, index) => {
-              const design = findShopDesign(item.productId)
-              const image = design?.gallery[0]
+              const image = item.image
               return (
                 <li
                   key={`${item.orderReference}-${item.productId}-${item.size}-${index}`}

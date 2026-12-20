@@ -8,7 +8,12 @@ import {
   FALLBACK_MARKET_RATE_PERCENT,
   type AverageRateKind,
 } from '@/lib/averageRates'
-import { formatAmountWithCaret, formatCurrency, formatRatePercent } from '@/lib/format'
+import {
+  formatAmountWithCaret,
+  formatCurrency,
+  formatRatePercent,
+  formatSignedCurrency,
+} from '@/lib/format'
 import { MAX_YEARS } from '@/lib/amortization'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { PrepaymentPenaltyFacts } from '@/components/education/PrepaymentPenaltyFacts'
@@ -1168,7 +1173,7 @@ export function PrepaymentSection() {
                         })}
                       </dt>
                       <dd data-testid="prepayment-discount-amount">
-                        -{formatCurrency(discountShown)}
+                        {formatSignedCurrency(-discountShown)}
                       </dd>
                     </div>
                     <div className="prepayment-discount-row">

@@ -3,7 +3,6 @@ import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import {
   MAX_SHOP_THEME_LENGTH,
-  SHOP_DESIGNS,
   SHOP_THEMES,
   filterShopDesigns,
   isBuiltInShopTheme,
@@ -11,6 +10,7 @@ import {
   shopThemeName,
   shopThemeOptions,
 } from '@/features/shop/product'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 describe('theme landing pages', () => {
   it('gives every theme real copy in both languages', () => {

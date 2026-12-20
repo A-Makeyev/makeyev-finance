@@ -3,6 +3,8 @@
 import { useActionState, useCallback, useEffect, useRef, useState } from 'react'
 import {
   FaArchive,
+  FaArrowDown,
+  FaArrowUp,
   FaCalendarAlt,
   FaChevronLeft,
   FaChevronRight,
@@ -40,7 +42,10 @@ import type { ShopRatingSummary } from './reviews'
 import { ShopStars } from './ShopReviews'
 import {
   EMPTY_PRODUCT_ACTION_STATE,
+  productMatchesAdminSearch,
+  sortAdminProductsByCreated,
   type AdminCouponOption,
+  type AdminProductDateSort,
   type AdminProductView,
   type ProductActionState,
 } from './adminProduct'
@@ -62,7 +67,7 @@ const EDIT_BUTTON_CLASS =
   'inline-flex w-full items-center justify-center rounded-lg bg-ink px-2.5 py-1.5 text-xs font-semibold text-surface-page transition-opacity hover:opacity-90'
 /** Six per page: two rows of the three-column grid, three of the two-column one. */
 
-const ADMIN_PAGE_SIZE = 6
+const ADMIN_PAGE_SIZE = 12
 
 /**
  * The label keeps its space while the request is in flight and the spinner is
@@ -469,11 +474,11 @@ function ProductFields({
               ) : (
                 <li key={photo} className="w-[92px]">
                   <input type="hidden" name="currentPhoto" value={photo} />
-                  <div className="admin-photo-tile relative aspect-square overflow-hidden rounded-lg">
+                  <div className="admin-photo-tile group relative aspect-square overflow-hidden rounded-lg">
                     <button
                       type="button"
                       onClick={() => openViewer(visiblePhotos, visiblePhotos.indexOf(photo))}
-                      className="group relative block h-full w-full overflow-hidden"
+                      className="relative block h-full w-full overflow-hidden"
                       aria-label={t('shop.gallery.openModal')}
                       data-testid={`admin-product-view-photo-${photo}`}
                     >
@@ -482,7 +487,7 @@ function ProductFields({
                         alt=""
                         fill
                         sizes="92px"
-                        className="object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                        className="object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                       />
                     </button>
                     <button
@@ -490,10 +495,10 @@ function ProductFields({
                       onClick={() => setPendingPhoto(photo)}
                       aria-label={t('shop.admin.products.removePhoto')}
                       title={t('shop.admin.products.removePhoto')}
-                      className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#8c3434] text-[#f3c9c9] shadow-sm transition-[transform,background-color] hover:scale-110 hover:bg-[#9a3b3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="absolute end-1 top-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#8c3434] text-white shadow-sm transition-[transform,background-color] duration-500 ease-out hover:scale-[1.03] hover:bg-[#9a3b3b] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink motion-reduce:transition-none motion-reduce:hover:scale-100"
                       data-testid={`admin-product-remove-photo-${photo}`}
                     >
-                      <FaTrash className="h-2.5 w-2.5" aria-hidden />
+                      <FaTrash className="h-2.5 w-2.5 text-white" aria-hidden />
                     </button>
                   </div>
                 </li>
@@ -505,11 +510,11 @@ function ProductFields({
           <ul className="mb-3 flex flex-wrap gap-3" data-testid="admin-product-new-photo-previews">
             {newPhotoPreviews.map((photo, index) => (
               <li key={photo} className="w-[92px]">
-                <div className="admin-photo-tile relative aspect-square overflow-hidden rounded-lg">
+                <div className="admin-photo-tile group relative aspect-square overflow-hidden rounded-lg">
                   <button
                     type="button"
                     onClick={() => openViewer(newPhotoPreviews, index)}
-                    className="group relative block h-full w-full overflow-hidden"
+                    className="relative block h-full w-full overflow-hidden"
                     aria-label={t('shop.gallery.openModal')}
                     data-testid={`admin-product-new-photo-${index}`}
                   >
@@ -519,7 +524,7 @@ function ProductFields({
                       fill
                       unoptimized
                       sizes="92px"
-                      className="object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none"
+                      className="object-contain p-1 transition-transform duration-500 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                     />
                   </button>
                 </div>
@@ -876,6 +881,14 @@ function EditProduct({
     EMPTY_PRODUCT_ACTION_STATE,
   )
   const onSale = product.compareAtPrice !== null
+  const createdTime = product.createdAt ? Date.parse(product.createdAt) : Number.NaN
+  const createdDateLabel = Number.isFinite(createdTime)
+    ? new Intl.DateTimeFormat(i18n.language, {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      }).format(new Date(createdTime))
+    : null
 
   const markDirty = useCallback(() => setDirty(true), [])
 
@@ -1045,7 +1058,7 @@ function EditProduct({
             target per row, in the order an admin usually needs them, instead
             of an oversized edit button plus two links along the bottom. */}
         <div
-          className="flex w-[6.25rem] shrink-0 flex-col gap-1.5"
+          className="flex w-[7.5rem] shrink-0 flex-col gap-1.5"
           data-testid={`admin-product-actions-${product.slug}`}
         >
           <button
@@ -1106,6 +1119,17 @@ function EditProduct({
             <input type="hidden" name="slug" value={product.slug} />
             <input type="hidden" name="deleted" value="true" />
           </ConfirmForm>
+          {createdDateLabel && (
+            <p
+              className="mt-1 flex items-center justify-center gap-1 whitespace-nowrap text-xs font-medium leading-tight text-ink-muted"
+              data-testid={`admin-product-created-${product.slug}`}
+            >
+              <span>{t('shop.admin.products.createdLabel')}</span>
+              <span className="tabular-nums" dir="ltr">
+                {createdDateLabel}
+              </span>
+            </p>
+          )}
           <Message state={archiveState} />
           <Message state={trashState} />
         </div>
@@ -1262,6 +1286,7 @@ export function AdminProducts({
 }) {
   const { t, i18n } = useTranslation()
   const [query, setQuery] = useState('')
+  const [dateSort, setDateSort] = useState<AdminProductDateSort>('newest')
   const [tab, setTab] = useState<'active' | 'archived' | 'trash'>('active')
   const [page, setPage] = useState(1)
   const labels = {
@@ -1296,11 +1321,7 @@ export function AdminProducts({
           minimumFractionDigits: 1,
           maximumFractionDigits: 1,
         }).format(averageRating)
-  const needle = query.trim().toLocaleLowerCase()
-  const matches = (product: AdminProductView) =>
-    needle === '' ||
-    product.name.toLocaleLowerCase().includes(needle) ||
-    product.slug.toLocaleLowerCase().includes(needle)
+  const matches = (product: AdminProductView) => productMatchesAdminSearch(product, query)
   const visibleActive = active.filter(matches)
   const visibleArchived = archived.filter(matches)
   const visibleTrashed = trashed.filter(matches)
@@ -1308,9 +1329,10 @@ export function AdminProducts({
   // the top of the section instead of a second grid far below the active ones.
   const shown =
     tab === 'active' ? visibleActive : tab === 'archived' ? visibleArchived : visibleTrashed
-  const totalPages = Math.max(1, Math.ceil(shown.length / ADMIN_PAGE_SIZE))
+  const ordered = sortAdminProductsByCreated(shown, dateSort)
+  const totalPages = Math.max(1, Math.ceil(ordered.length / ADMIN_PAGE_SIZE))
   const currentPage = Math.min(page, totalPages)
-  const pageItems = shown.slice(
+  const pageItems = ordered.slice(
     (currentPage - 1) * ADMIN_PAGE_SIZE,
     currentPage * ADMIN_PAGE_SIZE,
   )
@@ -1416,26 +1438,46 @@ export function AdminProducts({
             )
           })}
         </div>
-        <label className="mt-3 block w-full text-xs text-ink-muted sm:w-[calc(50%-0.375rem)] xl:w-[calc(33.333%-0.5rem)]">
-          <span className="mb-1 block font-medium">
-            {t('shop.admin.products.searchLabel')}
-          </span>
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value)
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <label className="block w-full text-xs text-ink-muted sm:w-[calc(50%-0.375rem)] xl:w-[calc(33.333%-0.5rem)]">
+            <span className="mb-1 block font-medium">
+              {t('shop.admin.products.searchLabel')}
+            </span>
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value)
+                setPage(1)
+              }}
+              maxLength={80}
+              placeholder={t('shop.admin.products.searchPlaceholder')}
+              className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
+              data-testid="admin-products-search"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              setDateSort((current) => (current === 'newest' ? 'oldest' : 'newest'))
               setPage(1)
             }}
-            maxLength={80}
-            placeholder={t('shop.admin.products.searchPlaceholder')}
-            className="w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink placeholder:text-ink-muted"
-            data-testid="admin-products-search"
-          />
-        </label>
+            className="inline-flex items-center gap-2 rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft"
+            data-testid="admin-products-date-sort"
+          >
+            {dateSort === 'newest' ? (
+              <FaArrowDown className="h-3 w-3" aria-hidden />
+            ) : (
+              <FaArrowUp className="h-3 w-3" aria-hidden />
+            )}
+            {dateSort === 'newest'
+              ? t('shop.admin.products.sortNewest')
+              : t('shop.admin.products.sortOldest')}
+          </button>
+        </div>
         </div>
 
-        {shown.length === 0 ? (
+        {ordered.length === 0 ? (
           <p className="mt-3 text-sm text-ink-muted" data-testid="admin-products-no-matches">
             {t('shop.admin.products.noMatches')}
           </p>

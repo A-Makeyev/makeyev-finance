@@ -14,7 +14,6 @@ import {
   SHOP_FULFILLMENT_STATUSES,
   type ShopFulfillmentStatus,
 } from './fulfillment'
-import { findShopDesign } from './product'
 
 /**
  * The admin fulfilment list. Every row is one PAID order; changing a status
@@ -301,7 +300,6 @@ export function AdminOrders({
                             <span key={`${item.productId}:${item.size}`} className="block">
                               {item.name ||
                                 productNames[item.productId] ||
-                                findShopDesign(item.productId)?.name ||
                                 item.productId}{' '}
                               <span dir="ltr" className="text-ink-muted">
                                 {item.size} × {item.quantity}

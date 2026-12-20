@@ -22,10 +22,10 @@
 
 import {
   LOW_STOCK_THRESHOLD,
-  SHOP_DESIGNS,
   SHOP_SIZES,
   type ShopSize,
 } from '@/features/shop/product'
+import { SHOP_SEED_DESIGNS } from './seedDesigns'
 
 // Kept re-exported here because the catalogue record is where callers expect
 // the commercial fields; the constant itself lives with the client-safe shop
@@ -78,10 +78,10 @@ function skuFor(slug: string): string {
 
 /**
  * The catalogue, in the same curated order as the shop grid. Derived from
- * SHOP_DESIGNS so a new design cannot appear on the grid without a product
- * record, and a removed one cannot linger here.
+ * SHOP_SEED_DESIGNS so the seed catalogue has a record for every design;
+ * the live storefront reads products from the database.
  */
-export const SHOP_PRODUCTS: readonly ShopProductRecord[] = SHOP_DESIGNS.map((design) => ({
+export const SHOP_PRODUCTS: readonly ShopProductRecord[] = SHOP_SEED_DESIGNS.map((design) => ({
   sku: skuFor(design.slug),
   slug: design.slug,
   status: 'active',

@@ -68,6 +68,7 @@ export default async function Page() {
       active: product.active,
       gallery: [...product.gallery],
       createdAt: product.createdAt instanceof Date ? product.createdAt.toISOString() : null,
+      position: product.position,
       description: { ...product.description },
       price:
         typeof product.priceAgorot === 'number' ? ilsFromAgorot(product.priceAgorot) : null,

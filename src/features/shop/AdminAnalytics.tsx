@@ -11,7 +11,6 @@ import { arcPath, donutSegments, midAngle, svgRound } from '@/lib/charts'
 import { useDonutTooltipClamp } from '@/hooks/useDonutTooltipClamp'
 import { useTooltipPresence } from '@/hooks/useTooltipPresence'
 import { SHOP_FULFILLMENT_STATUSES, type ShopFulfillmentStatus } from './fulfillment'
-import { findShopDesign } from './product'
 
 const RANGES = [7, 30, 90] as const
 
@@ -405,7 +404,7 @@ export function AdminAnalytics({
         t('shop.admin.analytics.addToBag'),
       ],
       ...summary.topDesigns.map((row) => [
-        productNames[row.productId] ?? findShopDesign(row.productId)?.name ?? row.productId,
+        productNames[row.productId] ?? row.productId,
         row.views,
         row.addToBag,
       ]),
@@ -561,7 +560,7 @@ export function AdminAnalytics({
     colour: STATUS_COLOURS[status],
   }))
   const designName = (productId: string) =>
-    productNames[productId] ?? findShopDesign(productId)?.name ?? productId
+    productNames[productId] ?? productId
   const productSlices: DonutSlice[] = summary.topDesigns.map((row, index) => ({
     key: row.productId,
     label: designName(row.productId),

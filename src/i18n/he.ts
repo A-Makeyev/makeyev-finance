@@ -1608,6 +1608,24 @@ export const he = {
         'bagholder': {
           description: 'פורטרט של המשקיע שקנה בשיא.',
         },
+        'cj': {
+          description: 'המשפט "Ah shit, here we go again" מודפס על חולצת כביסה כחולה.',
+        },
+        'cramer': {
+          description: 'האזהרה "Don\'t talk about my stock" מודפסת באותיות מודגשות על חולצה כחולה.',
+        },
+        'dead-cat': {
+          description: 'חתול מת עם כנפי מלאך והילה, הקפיצה הקלאסית של שוק דובי.',
+        },
+        'pelosi-cramer': {
+          description: 'Inverse Cramer +40.3% ו-Pelosi Tracker -0.3%, שני העוקבים זה לצד זה.',
+        },
+        'pump-it': {
+          description: 'השאלה "He sold? Pump it" מודפסת באותיות מודגשות על חולצה כחולה.',
+        },
+        'soxl-bag': {
+          description: 'SOXL Bag Holder מודפס על החזה, למי שמחזיק בקרן ממונפת לטווח ארוך.',
+        },
       },
       viewProduct: 'לצפייה במוצר',
       viewProductNamed: 'מעבר לעיצוב {{design}}',
@@ -2095,6 +2113,9 @@ export const he = {
           photosHint: '1 עד {{max}} תמונות. PNG, JPEG או WebP, עד 8MB כל אחת.',
           searchLabel: 'חיפוש מוצרים',
           searchPlaceholder: 'שם או מזהה',
+          sortNewest: 'החדשים קודם',
+          sortOldest: 'הישנים קודם',
+          createdLabel: 'נוצר ב',
           noMatches: 'אין מוצרים שמתאימים לחיפוש.',
           heroBadge: 'בחזית החנות',
           soldCount: '{{count}} נמכרו',

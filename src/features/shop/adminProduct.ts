@@ -31,6 +31,8 @@ export interface AdminProductView {
   gallery: string[]
   /** ISO creation time, so the admin can show the automatic "new" badge. */
   createdAt: string | null
+  /** Curated position, used as the tie-break when creation times match. */
+  position: number
   description: { he: string; en: string }
   /** Per-product base price in ILS, or null when the env price applies. */
   price: number | null
@@ -70,4 +72,41 @@ export function slugifyProductName(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 72)
   return slug.length >= 2 ? slug : `design-${Date.now().toString(36)}`
+}
+
+/** True when a product matches the admin list's name or slug search. */
+export function productMatchesAdminSearch(
+  product: Pick<AdminProductView, 'name' | 'slug'>,
+  query: string,
+): boolean {
+  const needle = query.trim().toLocaleLowerCase()
+  if (needle === '') return true
+  return (
+    product.name.toLocaleLowerCase().includes(needle) ||
+    product.slug.toLocaleLowerCase().includes(needle)
+  )
+}
+
+export type AdminProductDateSort = 'newest' | 'oldest'
+
+/** Sorts products by creation date, then by catalogue position when dates match. */
+export function sortAdminProductsByCreated<
+  T extends Pick<AdminProductView, 'createdAt' | 'position'>,
+>(products: readonly T[], order: AdminProductDateSort): T[] {
+  return products
+    .map((product, index) => {
+      const time = product.createdAt ? Date.parse(product.createdAt) : Number.NaN
+      return { product, index, time: Number.isFinite(time) ? time : null }
+    })
+    .sort((a, b) => {
+      if (a.time !== null && b.time !== null && a.time !== b.time) {
+        return order === 'newest' ? b.time - a.time : a.time - b.time
+      }
+      if (a.time === null && b.time !== null) return 1
+      if (a.time !== null && b.time === null) return -1
+      return order === 'newest'
+        ? b.product.position - a.product.position || a.index - b.index
+        : a.product.position - b.product.position || a.index - b.index
+    })
+    .map((entry) => entry.product)
 }

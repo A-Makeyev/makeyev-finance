@@ -1627,6 +1627,24 @@ export const en: { translation: Translation } = {
         'bagholder': {
           description: 'A portrait of the investor who bought the top.',
         },
+        'cj': {
+          description: 'The line "Ah shit, here we go again" printed on a washed navy shirt.',
+        },
+        'cramer': {
+          description: "The warning 'Don't talk about my stock' printed in bold on a washed navy shirt.",
+        },
+        'dead-cat': {
+          description: 'A dead cat with angel wings and a halo, the classic dead cat bounce.',
+        },
+        'pelosi-cramer': {
+          description: 'Inverse Cramer +40.3% and Pelosi Tracker -0.3%, the two trade trackers side by side.',
+        },
+        'pump-it': {
+          description: 'The question "He sold? Pump it" printed in bold on a washed navy shirt.',
+        },
+        'soxl-bag': {
+          description: 'SOXL Bag Holder printed on the chest, for long-term leveraged fund holders.',
+        },
       },
       viewProduct: 'View product',
       viewProductNamed: 'View {{design}}',
@@ -2118,6 +2136,9 @@ export const en: { translation: Translation } = {
           photosHint: '1 to {{max}} photos. PNG, JPEG or WebP, up to 8MB each.',
           searchLabel: 'Search products',
           searchPlaceholder: 'Name or slug',
+          sortNewest: 'Newest first',
+          sortOldest: 'Oldest first',
+          createdLabel: 'Created',
           noMatches: 'No products match that search.',
           heroBadge: 'Shop hero',
           soldCount: '{{count}} sold',

@@ -19,6 +19,7 @@ import { isMixDirty, useCalculatorStore, type SavedTrackInput } from '@/stores/c
 
 /** A mix waiting to be loaded, so every example shares one confirm flow. */
 interface PendingMix {
+  id: string
   tracks: SavedTrackInput[]
   termYears: number
 }
@@ -75,9 +76,15 @@ const EXAMPLE_CARDS: ExampleEntry[] = [
 export function SampleQuotesMenu() {
   const { t, i18n } = useTranslation()
   const [pending, setPending] = useState<PendingMix | null>(null)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  // A preset or a saved mix replaces the sample, so its highlight must drop.
+  const activePreset = useCalculatorStore((s) => s.activePreset)
+  const loadedMixId = useCalculatorStore((s) => s.loadedMixId)
+  const sampleActive = activePreset === null && loadedMixId === null
 
   function load(mix: PendingMix) {
     useCalculatorStore.getState().loadSavedMix(mix.tracks, mix.termYears)
+    setActiveId(mix.id)
     // A sample is new unsaved work, not a saved-mix deep link.
     const url = new URL(window.location.href)
     url.searchParams.delete('mix')
@@ -95,11 +102,11 @@ export function SampleQuotesMenu() {
   }
 
   function quoteMix(quote: SampleQuote): PendingMix {
-    return { tracks: quote.tracks, termYears: sampleQuoteTermYears(quote) }
+    return { id: `quote-${quote.id}`, tracks: quote.tracks, termYears: sampleQuoteTermYears(quote) }
   }
 
   function referenceMix(mix: ReferenceMix): PendingMix {
-    return { tracks: mix.tracks, termYears: referenceMixTermYears(mix) }
+    return { id: `mix-${mix.id}`, tracks: mix.tracks, termYears: referenceMixTermYears(mix) }
   }
 
   return (
@@ -108,11 +115,15 @@ export function SampleQuotesMenu() {
         <summary>{t('calculator.sampleQuotes.heading')}</summary>
         <p className="sample-quotes-note">{t('calculator.sampleQuotes.note')}</p>
         <ul className="sample-quotes-list">
-          {EXAMPLE_CARDS.map((entry) => (
-            <li key={`${entry.kind}-${entry.id}`}>
+          {EXAMPLE_CARDS.map((entry) => {
+            const entryKey = `${entry.kind}-${entry.id}`
+            const active = sampleActive && activeId === entryKey
+            return (
+            <li key={entryKey}>
               <button
                 type="button"
-                className="sample-quote-button"
+                className={active ? 'sample-quote-button active' : 'sample-quote-button'}
+                aria-pressed={active}
                 data-testid={
                   entry.kind === 'quote'
                     ? `sample-quote-${entry.id}`
@@ -129,7 +140,8 @@ export function SampleQuotesMenu() {
                 <span className="sample-quote-amount">{formatCurrency(entry.amount)}</span>
               </button>
             </li>
-          ))}
+            )
+          })}
         </ul>
       </details>
 

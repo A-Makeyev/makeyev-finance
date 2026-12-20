@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MongoClient, MongoServerError, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
-import { SHOP_DESIGNS, SHOP_HERO_SLUG, pickShopHero } from '@/features/shop/product'
+import { SHOP_HERO_SLUG, pickShopHero } from '@/features/shop/product'
 import { deleteShopImage, saveShopImage, getShopImage } from '@/server/shop/images'
 
 const database = vi.hoisted(() => ({ db: null as Db | null }))
@@ -17,6 +17,7 @@ import {
   setProductActive,
   updateProduct,
 } from '@/server/shop/products'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 let mongo: MongoMemoryServer
 let client: MongoClient
@@ -60,6 +61,29 @@ describe('product catalogue', () => {
     )
   })
 
+  it('adds new seed products to an existing database without touching old rows', async () => {
+    const seededAt = new Date('2026-01-01T00:00:00Z')
+    const first = SHOP_DESIGNS[0]
+    await database.db!.collection(SHOP_PRODUCTS_COLLECTION).insertOne({
+      slug: first.slug,
+      name: 'Admin custom name',
+      colour: first.colour,
+      theme: first.theme,
+      featured: false,
+      gallery: [...first.gallery],
+      description: { he: 'ישן', en: 'Old' },
+      active: true,
+      position: 0,
+      createdAt: seededAt,
+      updatedAt: seededAt,
+    })
+
+    const designs = await getStorefrontDesigns()
+    expect(designs.find((item) => item.slug === 'cj')?.name).toBe('Ah Shit, Here We Go Again')
+    expect((await getProductDoc(first.slug))?.name).toBe('Admin custom name')
+    expect((await getProductDoc('cj'))?.position).toBe(75)
+  })
+
   it('moves the old seed featured flag to the new hero', async () => {
     const seededAt = new Date('2026-01-01T00:00:00Z')
     await database.db!.collection(SHOP_PRODUCTS_COLLECTION).insertMany(
@@ -85,6 +109,35 @@ describe('product catalogue', () => {
     expect(pickShopHero(designs)?.slug).toBe(SHOP_HERO_SLUG)
     expect((await getProductDoc('stonks-only-go-up'))?.featured).toBe(false)
     expect((await getProductDoc(SHOP_HERO_SLUG))?.featured).toBe(true)
+  })
+
+  it('migrates the legacy short-that slug and its old gallery paths', async () => {
+    const seededAt = new Date('2026-01-01T00:00:00Z')
+    await database.db!.collection(SHOP_PRODUCTS_COLLECTION).insertOne({
+      slug: 'are-you-gonna-short-that',
+      name: 'Are You Gonna Short That',
+      colour: 'charcoal',
+      theme: 'bulls-bears',
+      featured: false,
+      gallery: [
+        '/merch/shirt-collection/are-you-gonna-short-that-back.png',
+        '/merch/shirt-collection/are-you-gonna-short-that-front.png',
+      ],
+      description: { he: '', en: '' },
+      active: true,
+      position: 0,
+      createdAt: seededAt,
+      updatedAt: seededAt,
+    })
+
+    const designs = await getStorefrontDesigns()
+    const shortThat = designs.find((design) => design.slug === 'short-that')
+    expect(shortThat?.gallery).toEqual([
+      '/merch/shirt-collection/short-that-back.png',
+      '/merch/shirt-collection/short-that-front.png',
+    ])
+    expect(await getProductDoc('are-you-gonna-short-that')).toBeNull()
+    expect((await getProductDoc('short-that'))?.slug).toBe('short-that')
   })
 
   it('creates an active design at the end of the catalogue', async () => {

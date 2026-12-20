@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { siteOrigin } from '@/config/siteUrl'
 import {
-  SHOP_DESIGNS,
   SHOP_THEMES,
-  findShopDesign,
 } from '@/features/shop/product'
 import {
   shopBreadcrumbJsonLd,
@@ -13,16 +11,17 @@ import {
 } from '@/features/shop/structuredData'
 import sitemap from '@/app/sitemap'
 import robots from '@/app/robots'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 // The sitemap reads the live catalogue; this suite tests its static shape, so
 // it should not wait on a database connection.
 vi.mock('@/server/shop/products', async () => {
-  const { SHOP_DESIGNS: designs } = await import('@/features/shop/product')
+  const { SHOP_SEED_DESIGNS: designs } = await import('@/server/shop/seedDesigns')
   return { getStorefrontDesigns: async () => designs }
 })
 
 const origin = 'https://shop.example'
-const design = findShopDesign('stonks-only-go-up')!
+const design = SHOP_DESIGNS.find((item) => item.slug === 'stonks-only-go-up')!
 const offer = { price: 129, currency: 'ILS' as const, inStock: true }
 
 afterEach(() => {

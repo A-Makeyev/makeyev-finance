@@ -144,6 +144,9 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
               height={SHOP_IMAGE_HEIGHT}
               sizes="(max-width: 640px) 100vw, 60vw"
               loading="eager"
+              preload
+              withLoader
+              wrapperClassName="relative block w-full"
               className="h-[68vh] max-h-[560px] min-h-[300px] w-full object-contain sm:h-[72vh] sm:max-h-[660px] lg:aspect-[3/4] lg:h-auto lg:max-h-none"
               data-testid="shop-gallery-image"
             />
@@ -268,6 +271,8 @@ export function ProductGallery({ design }: { design: ShopDesign }) {
                 height={SHOP_IMAGE_HEIGHT}
                 sizes="(max-width: 640px) 94vw, 1200px"
                 draggable={false}
+                withLoader
+                wrapperClassName="relative flex max-h-full max-w-full items-center justify-center"
                 className="max-h-full max-w-full select-none object-contain"
                 data-testid="shop-gallery-viewer-image"
               />

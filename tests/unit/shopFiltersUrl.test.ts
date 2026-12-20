@@ -8,10 +8,10 @@ import {
 } from '@/features/shop/filters'
 import {
   SHOP_COLOURS,
-  SHOP_DESIGNS,
   shopThemeOptions,
   sortShopDesigns,
 } from '@/features/shop/product'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 describe('catalogue URL filters', () => {
   it('reads a full filter set with or without the leading question mark', () => {

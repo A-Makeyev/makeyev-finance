@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
-  SHOP_DESIGNS,
   SHOP_HERO_SLUG,
   pickPopularShopHero,
   pickShopHero,
   pickShopHeroPool,
   type ShopDesign,
 } from '@/features/shop/product'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 function design(slug: string, featured = false): ShopDesign {
   return {

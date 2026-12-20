@@ -125,7 +125,7 @@ async function seedShopCatalogue(db) {
   let catalogue
   try {
     catalogue = await Promise.all([
-      import('../src/features/shop/product.ts'),
+      import('../src/server/shop/seedDesigns.ts'),
       import('../src/i18n/he.ts'),
       import('../src/i18n/en.ts'),
     ])
@@ -137,7 +137,7 @@ async function seedShopCatalogue(db) {
     return
   }
 
-  const [{ SHOP_DESIGNS }, { he }, { en }] = catalogue
+  const [{ SHOP_SEED_DESIGNS: SHOP_DESIGNS }, { he }, { en }] = catalogue
   const now = new Date()
   const docs = SHOP_DESIGNS.map((design, position) => ({
     slug: design.slug,

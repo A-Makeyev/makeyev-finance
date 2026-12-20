@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SHOP_DESIGNS, SHOP_SIZES } from '@/features/shop/product'
+import { SHOP_SIZES } from '@/features/shop/product'
 import {
   DEMO_SHIPPING,
   DEMO_STOCK_BY_SIZE,
@@ -11,6 +11,7 @@ import {
   findShopProduct,
 } from '@/server/shop/catalog'
 import { getShopPricing } from '@/server/shop/config'
+import { SHOP_SEED_DESIGNS as SHOP_DESIGNS } from '@/server/shop/seedDesigns'
 
 describe('product catalogue', () => {
   it('has exactly one record for every design, with a unique sku', () => {

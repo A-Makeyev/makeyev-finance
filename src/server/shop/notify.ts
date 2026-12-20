@@ -3,7 +3,7 @@ import { sendMail } from '../mail/client'
 import { canSendMail } from '../mail/config'
 import { buildReceiptEmail } from '../mail/shopReceipt'
 import { buildShippedEmail } from '../mail/shopOrder'
-import { findShopDesign } from '@/features/shop/product'
+import { getProductDoc } from './products'
 import {
   findShopOrderByReference,
   markShopOrderReceiptNotified,
@@ -46,11 +46,13 @@ export async function notifyShippedOrder(
   const content = buildShippedEmail({
     locale: order.locale === 'en' ? 'en' : 'he',
     referenceId: order.referenceId,
-    items: order.items.map((item) => ({
-      name: item.name ?? findShopDesign(item.productId)?.name ?? item.productId,
-      size: item.size,
-      quantity: item.quantity,
-    })),
+    items: await Promise.all(
+      order.items.map(async (item) => ({
+        name: item.name ?? (await getProductDoc(item.productId))?.name ?? item.productId,
+        size: item.size,
+        quantity: item.quantity,
+      })),
+    ),
     carrier: order.carrier ?? null,
     trackingNumber: order.trackingNumber ?? null,
   })
@@ -92,12 +94,14 @@ export async function notifyPaidOrder(
   const content = buildReceiptEmail({
     locale: order.locale === 'en' ? 'en' : 'he',
     referenceId: order.referenceId,
-    items: order.items.map((item) => ({
-      name: item.name ?? findShopDesign(item.productId)?.name ?? item.productId,
-      size: item.size,
-      quantity: item.quantity,
-      unitPrice: item.unitPrice,
-    })),
+    items: await Promise.all(
+      order.items.map(async (item) => ({
+        name: item.name ?? (await getProductDoc(item.productId))?.name ?? item.productId,
+        size: item.size,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+      })),
+    ),
     shipping: order.shipping,
     discount: order.discount?.amount ?? 0,
     discountCode: order.discount?.code ?? null,

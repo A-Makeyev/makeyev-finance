@@ -14,8 +14,9 @@ export function ShopImage({
   className,
   onLoad,
   withLoader = false,
+  wrapperClassName = 'relative inline-block leading-none',
   ...props
-}: ImageProps & { withLoader?: boolean }) {
+}: ImageProps & { withLoader?: boolean; wrapperClassName?: string }) {
   const [loaded, setLoaded] = useState(false)
   const imageRef = useRef<HTMLImageElement>(null)
 
@@ -38,7 +39,7 @@ export function ShopImage({
   if (!withLoader) return image
 
   return (
-    <span className="relative inline-block leading-none">
+    <span className={wrapperClassName}>
       {image}
       <span
         aria-hidden="true"

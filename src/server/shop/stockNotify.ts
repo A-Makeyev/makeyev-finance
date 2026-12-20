@@ -1,4 +1,3 @@
-import { findShopDesign } from '@/features/shop/product'
 import { getStorefrontDesign } from './products'
 import { siteOrigin } from '@/config/siteUrl'
 import { canSendMail } from '../mail/config'
@@ -51,8 +50,7 @@ export async function notifyStockWatchers(
   summary.claimed = claimed.length
 
   for (const watcher of claimed) {
-    const design =
-      findShopDesign(watcher.productId) ?? (await getStorefrontDesign(watcher.productId))
+    const design = await getStorefrontDesign(watcher.productId)
     if (!design) {
       await retireStockNotification(watcher._id, now)
       continue

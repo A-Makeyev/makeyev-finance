@@ -1,6 +1,4 @@
-const currencyFormatter = new Intl.NumberFormat('he-IL', {
-  style: 'currency',
-  currency: 'ILS',
+const currencyFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 })
 
@@ -25,28 +23,31 @@ export function isFeeAboveNorm(kind: FeeKind, percentText: string): boolean {
 }
 
 /**
- * ₪ currency formatting, identical to the legacy calculator. Guards against
- * NaN/Infinity so a bad value can never render literal "NaN ₪" / "∞ ₪" -
- * it degrades to ₪0, matching the defensive style used in amortization.ts.
+ * Shekel display in one fixed visual order in both locales: sign before the
+ * digits and the currency symbol after them ("-10,915 ₪"). The whole amount is
+ * wrapped in an LTR isolate so an RTL line cannot move the minus to the far
+ * end or push the symbol in front of the number.
+ *
+ * Guards against NaN/Infinity so a bad value can never render literal
+ * "NaN ₪" / "∞ ₪" - it degrades to 0, matching amortization.ts.
  */
 export function formatCurrency(value: number): string {
-  return currencyFormatter.format(Number.isFinite(value) ? value : 0)
+  const safe = Number.isFinite(value) ? value : 0
+  const amount = currencyFormatter.format(Math.abs(safe))
+  const sign = safe < 0 && amount !== '0' ? '-' : ''
+  return `\u2066${sign}${amount} ₪\u2069`
 }
 
 /**
- * Signed currency for a delta, kept readable in a right-to-left line.
- *
- * The Intl currency formatter carries its own directional marks, which place a
- * leading minus at the visual END of an RTL line ("-184,322 ₪" reads as
- * "184,322 ₪-"). The amount is stripped of those marks and wrapped in an
- * explicit left-to-right isolate, so the sign stays at the start of the number
- * in both directions. A plus sign gets the same treatment.
+ * Signed currency for a delta. The sign stays before the number and the
+ * currency symbol after it, inside the same LTR isolate as formatCurrency, so
+ * an RTL line cannot flip "-184,322 ₪" into "184,322 ₪-".
  */
 export function formatSignedCurrency(value: number): string {
   if (!Number.isFinite(value) || value === 0) return formatCurrency(0)
-  const sign = value > 0 ? '+' : '-'
-  const amount = formatCurrency(Math.abs(value)).replace(/[\u200e\u200f]/g, '')
-  return `\u2066${sign}${amount}\u2069`
+  const amount = currencyFormatter.format(Math.abs(value))
+  if (amount === '0') return formatCurrency(0)
+  return `\u2066${value > 0 ? '+' : '-'}${amount} ₪\u2069`
 }
 
 /**

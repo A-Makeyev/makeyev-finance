@@ -2,7 +2,6 @@ import { cache } from 'react'
 import type { Collection } from 'mongodb'
 import { getDb } from '../auth/mongo'
 import {
-  SHOP_DESIGNS,
   SHOP_HERO_SLUG,
   isShopColour,
   isShopTheme,
@@ -20,6 +19,7 @@ import { resolveShopPrice } from '@/features/shop/pricing'
 import { getShopPricing } from './config'
 import { getShopReviewSummaries } from './reviews'
 import { getShopSoldUnitsByProduct } from './repo'
+import { SHOP_SEED_DESIGNS } from './seedDesigns'
 
 /**
  * The live product catalogue.
@@ -79,7 +79,7 @@ function seedDescription(slug: string): { he: string; en: string } {
 
 function seedDocs(): ShopProductDoc[] {
   const now = new Date()
-  return SHOP_DESIGNS.map((design, index) => ({
+  return SHOP_SEED_DESIGNS.map((design, index) => ({
     slug: design.slug,
     name: design.name,
     colour: design.colour,
@@ -177,6 +177,42 @@ async function seedIfEmpty(): Promise<void> {
   }
 }
 
+/**
+ * Adds seed products that were introduced after the database was first seeded.
+ * Only runs when the collection already holds a known seed row, so a legacy
+ * rename-only row is left to its own migration, and never touches edited rows.
+ */
+async function addMissingSeedProducts(
+  collection: Collection<ShopProductDoc>,
+): Promise<void> {
+  const seed = seedDocs()
+  const existing = await collection
+    .find({}, { projection: { slug: 1 } })
+    .toArray()
+  const existingSlugs = new Set(existing.map((doc) => doc.slug))
+  if (!seed.some((doc) => existingSlugs.has(doc.slug))) return
+  const missing = seed.filter((doc) => !existingSlugs.has(doc.slug))
+  for (const doc of missing) {
+    try {
+      // Same write path as the admin create action, so a synced seed product
+      // has the normal schema, position, timestamps and active state.
+      await createProduct({
+        slug: doc.slug,
+        name: doc.name,
+        colour: doc.colour,
+        theme: doc.theme,
+        badge: doc.badge ?? null,
+        gallery: [...doc.gallery],
+        description: doc.description ?? { he: '', en: '' },
+      })
+    } catch (error) {
+      // A concurrent read may already have inserted this slug; only rethrow
+      // when the row is still missing.
+      if (!(await collection.findOne({ slug: doc.slug }))) throw error
+    }
+  }
+}
+
 /** The first seed promoted this design; later seeds moved the hero flag. */
 const LEGACY_FEATURED_SLUG = 'stonks-only-go-up'
 
@@ -200,6 +236,57 @@ async function migrateLegacyHero(
   // The caller already has these documents; keep its view in sync.
   hero.featured = true
   legacy.featured = false
+}
+
+/**
+ * The "Are You Gonna Short That" design was renamed from
+ * `are-you-gonna-short-that` to `short-that` together with its photo files.
+ * Existing databases still hold the old slug and gallery URLs, which makes
+ * the product page 404 and its images fail to load. Move the row to the new
+ * slug (or retire the old row when the new one already exists) and rewrite
+ * any gallery URL still pointing at the old filenames.
+ */
+const LEGACY_SHORT_THAT_SLUG = 'are-you-gonna-short-that'
+const SHORT_THAT_SLUG = 'short-that'
+
+function currentShortThatGallery(src: string): string {
+  return src.replace(
+    `/merch/shirt-collection/${LEGACY_SHORT_THAT_SLUG}-`,
+    `/merch/shirt-collection/${SHORT_THAT_SLUG}-`,
+  )
+}
+
+async function migrateLegacyShortThat(
+  collection: Collection<ShopProductDoc>,
+  docs: ShopProductDoc[],
+): Promise<void> {
+  for (const doc of docs) {
+    if (!Array.isArray(doc.gallery)) continue
+    const gallery = doc.gallery.map(currentShortThatGallery)
+    if (gallery.every((src, index) => src === doc.gallery[index])) continue
+    await collection.updateOne({ slug: doc.slug }, { $set: { gallery } })
+    doc.gallery = gallery
+  }
+
+  const legacy = docs.find((doc) => doc.slug === LEGACY_SHORT_THAT_SLUG)
+  if (!legacy) return
+  const existing = docs.find((doc) => doc.slug === SHORT_THAT_SLUG)
+  if (existing) {
+    await collection.updateOne(
+      { slug: LEGACY_SHORT_THAT_SLUG },
+      { $set: { active: false, updatedAt: new Date() } },
+    )
+    legacy.active = false
+    return
+  }
+  const seed = seedDocs().find((doc) => doc.slug === SHORT_THAT_SLUG)
+  const update: Partial<ShopProductDoc> = {
+    slug: SHORT_THAT_SLUG,
+    gallery: seed?.gallery ?? legacy.gallery.map(currentShortThatGallery),
+  }
+  await collection.updateOne({ slug: LEGACY_SHORT_THAT_SLUG }, { $set: update })
+  legacy.slug = SHORT_THAT_SLUG
+  legacy.gallery = update.gallery ?? legacy.gallery
 }
 
 /**
@@ -243,6 +330,7 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
     await ensureIndexes()
     await seedIfEmpty()
     const collection = (await getDb()).collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+    await addMissingSeedProducts(collection).catch(() => undefined)
     // `deletedAt: null` matches both a stored null and a row from before the
     // trash existed, so old rows stay visible and trashed ones stay hidden.
     const docs = await collection
@@ -252,6 +340,7 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
     // A failed write must not hide the catalogue; the picker has its own
     // fallback and the migration will retry on the next read.
     await migrateLegacyHero(collection, docs).catch(() => undefined)
+    await migrateLegacyShortThat(collection, docs).catch(() => undefined)
     await migrateSeedDescriptions(collection, docs).catch(() => undefined)
     // An empty list is a real answer: an admin can archive every design. It
     // must not fall back to the static seed or archived products reappear.
@@ -290,7 +379,7 @@ async function loadStorefrontDesigns(): Promise<readonly ShopDesign[]> {
       }
     })
   } catch {
-    return SHOP_DESIGNS
+    return SHOP_SEED_DESIGNS
   }
 }
 
@@ -306,12 +395,13 @@ export async function getStorefrontDesign(slug: string): Promise<ShopDesign | nu
 export async function getAdminProductDocs(): Promise<ShopProductDoc[]> {
   await ensureIndexes()
   await seedIfEmpty()
+  const collection = (await getDb()).collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+  await addMissingSeedProducts(collection).catch(() => undefined)
   // Trash older than the retention window is removed on the first admin read,
   // so the purge needs no scheduler. Photo bytes are left to the image route;
   // removing a row only unpublishes the design.
   await purgeDeletedProducts().catch(() => 0)
-  return (await getDb())
-    .collection<ShopProductDoc>(SHOP_PRODUCTS_COLLECTION)
+  return collection
     .find({})
     .sort({ active: -1, deletedAt: 1, position: 1, name: 1 })
     .toArray()

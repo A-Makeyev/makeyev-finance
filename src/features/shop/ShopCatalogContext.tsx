@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, type ReactNode } from 'react'
-import { SHOP_DESIGNS, type ShopDesign } from './product'
+import type { ShopDesign } from './product'
 import { setShopPricing } from './pricingStore'
 
 /**
@@ -13,7 +13,7 @@ import { setShopPricing } from './pricingStore'
  * small module store the navbar drawer reads. It is display-only: the order
  * endpoint prices every cart again.
  */
-const ShopCatalogContext = createContext<readonly ShopDesign[]>(SHOP_DESIGNS)
+const ShopCatalogContext = createContext<readonly ShopDesign[]>([])
 
 export function ShopCatalogProvider({
   designs,

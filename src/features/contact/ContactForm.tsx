@@ -46,14 +46,14 @@ function buildCalculatorSnapshot(t: TFunction): string | null {
   // The row label (wishlist.emailSnapshotTitle) heads this block in the
   // email table, so the text itself starts with the amounts.
   const lines = [
-    `${t('calculator.startingAmountLabel')}: ₪${loanText || '0'}`,
+    `${t('calculator.startingAmountLabel')}: ${loanText || '0'} ₪`,
     `${t('calculator.termLabel')}: ${store.termYears} ${t('calculator.track.yearsSuffix')}`,
     `${t('calculator.purposeLabel')}: ${t(purposeKey)}`,
     t('calculator.track.typeLabel'),
   ]
   entered.forEach((track) => {
     const parts = [
-      `₪${track.amountText.trim()}`,
+      `${track.amountText.trim()} ₪`,
       track.rateText.trim() !== '' ? `${track.rateText.trim()}%` : '',
       t(
         track.method === 'spitzer'
