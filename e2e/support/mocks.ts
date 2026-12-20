@@ -17,13 +17,6 @@ const CORS_HEADERS = {
   'access-control-allow-methods': 'GET,POST,OPTIONS',
 }
 
-function preflight(route: Route): Promise<void> | undefined {
-  if (route.request().method() === 'OPTIONS') {
-    return route.fulfill({ status: 204, headers: CORS_HEADERS, body: '' })
-  }
-  return undefined
-}
-
 function fulfillCors(
   route: Route,
   body: { status: number; contentType: string; bodyText: string },
@@ -86,14 +79,29 @@ export async function installExternalMocks(
 ): Promise<void> {
   const { boiKeyRate = 4.5, cpi = DEFAULT_CPI, onRequest } = options
 
-  await page.route(/boi\.org\.il/, (route) => {
-    const pf = preflight(route)
-    if (pf) return pf
-    if (boiKeyRate === null) return route.abort()
-    return fulfillCors(route, {
+  await page.route('**/api/rates/prime', (route) => {
+    const body =
+      boiKeyRate === null
+        ? {
+            status: 'unavailable',
+            keyRate: null,
+            primeRate: null,
+            asOf: null,
+            nextDecisionDate: null,
+            fetchedAt: null,
+          }
+        : {
+            status: 'ok',
+            keyRate: boiKeyRate,
+            primeRate: Math.round((boiKeyRate + 1.5) * 100) / 100,
+            asOf: '2026-11-23',
+            nextDecisionDate: '2027-01-04',
+            fetchedAt: '2026-11-23T16:00:00.000Z',
+          }
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      bodyText: JSON.stringify({ currentInterest: boiKeyRate }),
+      body: JSON.stringify(body),
     })
   })
 

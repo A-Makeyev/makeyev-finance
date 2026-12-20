@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { TYPICAL_PRIME_MARGIN_PERCENT, suggestPrimeMargin } from '@/lib/marketMargin'
+import {
+  isTypicalPrimeMarginSuggested,
+  TYPICAL_PRIME_MARGIN_PERCENT,
+  suggestPrimeMargin,
+} from '@/lib/marketMargin'
 
 describe('suggestPrimeMargin', () => {
   it('shows the spread when a prime track is priced away from prime', () => {
@@ -27,5 +31,19 @@ describe('suggestPrimeMargin', () => {
     expect(suggestPrimeMargin('prime', 'abc', 4.75)).toBe('-0.70')
     expect(suggestPrimeMargin('prime', '0', 4.75)).toBe('-0.70')
     expect(suggestPrimeMargin('prime', '200', 4.75)).toBe('-0.70')
+  })
+})
+
+describe('isTypicalPrimeMarginSuggested', () => {
+  it('is true only when the placeholder is the dated typical margin', () => {
+    expect(isTypicalPrimeMarginSuggested('prime', '', 4.75)).toBe(true)
+    expect(isTypicalPrimeMarginSuggested('prime', '4.75', 4.75)).toBe(true)
+    expect(isTypicalPrimeMarginSuggested('prime', '4.05', 4.75)).toBe(false)
+    expect(isTypicalPrimeMarginSuggested('prime', '4.05', null)).toBe(true)
+  })
+
+  it('is false for non-prime tracks', () => {
+    expect(isTypicalPrimeMarginSuggested('fixed', '', 4.75)).toBe(false)
+    expect(isTypicalPrimeMarginSuggested('variable', '', 4.75)).toBe(false)
   })
 })

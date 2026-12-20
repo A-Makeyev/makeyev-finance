@@ -503,7 +503,7 @@ export class ForecastPanel {
   /** The base path's cumulative interest (and indexation, when present). */
   async costTotals(year: number): Promise<{ interest: number; indexation: number }> {
     const amounts = await this.rowAmounts(this.costTable, year)
-    return { interest: amounts[0] ?? 0, indexation: amounts[1] ?? 0 }
+    return { interest: amounts[1] ?? 0, indexation: amounts[2] ?? 0 }
   }
 
   /**

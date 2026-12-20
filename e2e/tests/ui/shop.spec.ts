@@ -103,8 +103,8 @@ test('searches the catalogue by design name and clears with Escape', async ({ mo
   await shop.goto('/shop')
 
   await shop.search.fill('bag')
-  await expect(shop.card).toHaveCount(4)
-  await expect(shop.filterCount).toHaveText(/^מציג 4 מתוך \d+ עיצובים$/)
+  await expect(shop.card).toHaveCount(5)
+  await expect(shop.filterCount).toHaveText(/^מציג 5 מתוך \d+ עיצובים$/)
   await expect(shop.cardByDesign('we-are-bagholders')).toBeVisible()
   await expect(shop.cardByDesign('stonks-only-go-up')).toHaveCount(0)
 
@@ -152,6 +152,9 @@ test('keeps the site navigation readable on the light shop pages', async ({ mock
 test('keeps the catalogue and product detail contained in both directions', async ({
   mockedPage,
 }) => {
+  // 24 full page loads (3 widths x 2 locales x 2 themes x 2 pages) exceed the
+  // standard 45s budget on CI runners, so this broad layout pass gets more room.
+  test.slow()
   for (const width of [360, 768, 1440]) {
     for (const locale of ['he', 'en']) {
       for (const theme of ['light', 'dark']) {
@@ -250,6 +253,20 @@ test('opens an empty bag drawer and an empty bag page', async ({ mockedPage }) =
   await shop.goto('/shop/bag')
   await expect(shop.bagTitle).toHaveText('העגלה שלכם')
   await expect(shop.bagEmpty).toBeVisible()
+})
+
+test('shows an added design inside the side cart drawer', async ({ mockedPage }) => {
+  const shop = new ShopPage(mockedPage)
+  await shop.goto('/shop/products/bought-the-dip')
+
+  await shop.size.click()
+  await shop.addToBag.click()
+  await expect(shop.bagCount).toHaveText('1')
+
+  await shop.openBag()
+  await expect(shop.bagDrawer).toBeVisible()
+  await expect(shop.bagLine).toHaveCount(1)
+  await expect(shop.bagLine).toContainText('Bought the Dip')
 })
 
 test('requires a delivery address before starting PayPal', async ({ mockedPage }) => {

@@ -1,25 +1,19 @@
-import { PRIME_MARGIN } from '@/lib/amortization'
-import { env } from '@/config/env'
-
-export interface BoiInterestResponse {
-  currentInterest?: number | string
-}
+import type { PrimeRateSnapshot } from '@/lib/primeRate'
 
 /**
- * Fetches the Bank of Israel key rate and returns the prime lending rate
- * (key rate + 1.5% margin, rounded to 2 decimals) - identical math to legacy
- * calculator.js:432-440. Returns null when unavailable; callers must treat
- * that as "no live rate" (silent degradation, never blocks the calculator).
+ * Client access to the verified prime-rate anchor.
+ *
+ * The browser reads the normalized snapshot from our own rate route; the
+ * upstream Bank of Israel API is fetched and cached on the server.
  */
-export async function fetchPrimeRatePercent(signal?: AbortSignal): Promise<number | null> {
-  try {
-    const response = await fetch(env.BOI_INTEREST_URL, { signal })
-    const data = (await response.json()) as BoiInterestResponse
-    const keyRate = Number(data?.currentInterest)
-    if (!Number.isFinite(keyRate) || keyRate <= 0) return null
-    return Math.round((keyRate + PRIME_MARGIN) * 100) / 100
-  } catch {
-    // Legacy behaviour: `.catch(() => {})` - silent failure.
-    return null
+export const PRIME_RATE_URL = '/api/rates/prime'
+
+export async function fetchPrimeRateSnapshot(
+  signal?: AbortSignal,
+): Promise<PrimeRateSnapshot> {
+  const response = await fetch(PRIME_RATE_URL, { signal })
+  if (!response.ok) {
+    throw new Error(`Prime rate request failed: ${response.status}`)
   }
+  return (await response.json()) as PrimeRateSnapshot
 }

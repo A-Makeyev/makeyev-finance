@@ -55,6 +55,12 @@ export class ComparePage {
     this.cashFlowBreakEven = page.getByTestId('compare-cashflow-break-even-2')
   }
 
+  cheaperBadge(index: number): Locator {
+    return this.page
+      .getByTestId(`compare-result-card-${index}`)
+      .locator('.compare-cheaper-badge')
+  }
+
   async removeSavedComparison(id: string) {
     await this.page.getByTestId(`save-comparison-remove-${id}`).click()
   }

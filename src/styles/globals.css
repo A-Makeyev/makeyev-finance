@@ -7355,10 +7355,6 @@ input[type='number']::-webkit-outer-spin-button {
     font-size: 20px;
   }
 
-  .schedule-chart-band .schedule-mix-donut .donut-slice-label {
-    font-size: 15px;
-  }
-
   .schedule-chart-band .schedule-mix-donut .donut-center-value,
   .schedule-chart-band .schedule-mix-donut text.donut-center-value[data-compact="true"] {
     font-size: 30px;
@@ -7572,7 +7568,7 @@ input[type='number']::-webkit-outer-spin-button {
    as before the ring grew. The pair overrides these for its own ring width, so
    the two placements read at the same scale. */
 .cost-donut .donut-slice-label {
-  font-size: 8.6px;
+  font-size: 10.9px;
 }
 
 .cost-donut .donut-center-label {
@@ -14370,7 +14366,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
 .home-action-panel {
   position: relative;
   width: min(1200px, calc(100% - 2rem));
-  margin: 0 auto 96px;
+  margin: 0 auto;
   padding: 76px 24px;
   border-radius: 28px;
   overflow: hidden;
@@ -14396,11 +14392,21 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
   pointer-events: none;
 }
 
+/* The bottom spacing lives on .home-page as padding so the page background
+   covers it; a bottom margin on the last child collapsed through the parent
+   and exposed the body colour as a dark band above the footer. */
+.home-page {
+  padding-bottom: 96px;
+}
+
 @media (max-width: 640px) {
   .home-action-panel {
-    margin-bottom: 64px;
     padding: 56px 16px;
     border-radius: 22px;
+  }
+
+  .home-page {
+    padding-bottom: 64px;
   }
 }
 

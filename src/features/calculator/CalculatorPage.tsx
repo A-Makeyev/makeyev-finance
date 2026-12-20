@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { setNavigationBlockGuard, useNavigate } from '@/router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { fetchPrimeRatePercent } from '@/services/boi'
+import { fetchPrimeRateSnapshot } from '@/services/boi'
 import { isMixDirty, useCalculatorStore } from '@/stores/calculatorStore'
 import { authClient } from '@/lib/auth-client'
 import { SaveMixButton } from '@/features/mixes/SaveMixButton'
@@ -284,15 +284,22 @@ export function CalculatorPage() {
 
   const vm = useCalculatorViewModel()
 
-  // Live Bank of Israel prime rate - silent failure preserved (legacy .catch(() => {})).
+  // Verified Bank of Israel prime anchor. Failures leave the calculator on its
+  // existing fallback; a stale rate is still applied but marked as stale.
   const primeQuery = useQuery({
     queryKey: ['boi', 'prime'],
-    queryFn: ({ signal }) => fetchPrimeRatePercent(signal),
+    queryFn: ({ signal }) => fetchPrimeRateSnapshot(signal),
     retry: false,
     staleTime: 15 * 60 * 1000,
   })
   useEffect(() => {
-    if (primeQuery.data) store.applyPrimeRate(primeQuery.data)
+    const snapshot = primeQuery.data
+    if (!snapshot) return
+    store.applyPrimeRate(snapshot.primeRate, {
+      status: snapshot.status,
+      asOf: snapshot.asOf,
+      nextDecisionDate: snapshot.nextDecisionDate,
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primeQuery.data])
 

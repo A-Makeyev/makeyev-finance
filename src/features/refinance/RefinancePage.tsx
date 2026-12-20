@@ -1138,12 +1138,12 @@ export function RefinancePage({
 
             {/* One save for the whole plan, at the row's side. */}
             <div className="ms-auto flex flex-wrap items-center gap-2">
-              {signedIn && (
+              {(sessionPending || signedIn) && (
                 <SavedItemsMenu
                   items={savedRefinances.data?.refinances ?? []}
                   count={savedRefinances.data?.refinances.length ?? 0}
                   max={savedRefinances.data?.max ?? 4}
-                  isPending={savedRefinances.isPending}
+                  isPending={sessionPending || savedRefinances.isPending}
                   isError={savedRefinances.isError}
                   triggerLabel={t('savedRefinances.myPlansLink')}
                   triggerClassName="compare-save-button"
@@ -1284,8 +1284,10 @@ export function RefinancePage({
                           pending={documentUploading}
                           spinnerTestId="refinance-document-uploading"
                         >
-                          <FaUpload aria-hidden="true" />
-                          {t('refinance.documentImport.uploadButton')}
+                          <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                            <FaUpload aria-hidden="true" />
+                            {t('refinance.documentImport.uploadButton')}
+                          </span>
                         </PendingContent>
                       </label>
                     )}
@@ -1598,13 +1600,15 @@ export function RefinancePage({
                         </label>
                       )}
                     </div>
-                    {missing.length > 0 && (
-                      <p className="mt-2 text-xs text-danger" role="status">
-                        {t('refinance.missingLine', {
-                          fields: missing.map(missingFieldLabel).join(', '),
-                        })}
-                      </p>
-                    )}
+                    <div className="min-h-[24px] pt-2">
+                      {missing.length > 0 && (
+                        <p className="text-xs text-danger" role="status">
+                          {t('refinance.missingLine', {
+                            fields: missing.map(missingFieldLabel).join(', '),
+                          })}
+                        </p>
+                      )}
+                    </div>
                     {tracks.length > 1 && (
                       <button
                         type="button"
@@ -1729,7 +1733,7 @@ export function RefinancePage({
                 )}
     
                 <div className="mt-6" data-testid="refinance-draws">
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3 sm:grid-cols-2">
                     <div className="flex flex-col items-start gap-2">
                       <div className="min-w-0">
                         <h3 className="text-sm font-semibold text-ink">
@@ -1760,9 +1764,9 @@ export function RefinancePage({
                         existing balances. They share the row with the draw
                         control because both shape the proposed side. */}
                     {(sessionPending || (signedIn && savedMixes.isPending)) && (
-                      <div role="status" data-testid="refinance-mix-skeleton">
-                        <p className="text-sm font-semibold text-ink">
-                          <span className="label-help-row">
+                      <div role="status" data-testid="refinance-mix-skeleton" className="sm:ps-4 w-full">
+                        <p className="text-sm font-semibold text-ink pe-2" style={{ width: '100%' }}>
+                                                      <span className="label-help-row" style={{ marginLeft: '8px' }}>
                             <span>{t('refinance.loadMixHeading')}</span>
                             <HelpTooltip
                               label={t('refinance.help.loadMixHintAria')}
@@ -1772,16 +1776,15 @@ export function RefinancePage({
                           </span>
                         </p>
                         <div className="mt-2 flex flex-nowrap items-center gap-2 overflow-hidden">
-                          <span aria-hidden="true" className="refinance-skeleton h-[30px] w-16 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
                           <span aria-hidden="true" className="refinance-skeleton h-[30px] w-24 shrink-0 animate-pulse rounded-full motion-reduce:animate-none" />
                         </div>
                         <span className="sr-only">{t('savedMixes.loading')}</span>
                       </div>
                     )}
                     {signedIn && !savedMixes.isPending && (savedMixes.isError || mixes.length > 0) && (
-                      <div>
-                        <p className="text-sm font-semibold text-ink">
-                          <span className="label-help-row">
+                      <div className="sm:ps-4 w-full">
+                        <p className="text-sm font-semibold text-ink pe-2" style={{ width: '100%' }}>
+                                                      <span className="label-help-row" style={{ marginLeft: '8px' }}>
                             <span>{t('refinance.loadMixHeading')}</span>
                             <HelpTooltip
                               label={t('refinance.help.loadMixHintAria')}
@@ -1820,7 +1823,7 @@ export function RefinancePage({
                       </div>
                     )}
                   </div>
-    
+
                   {active.draws.length > 0 && (
                     <div className="mt-4 space-y-3">
                       {active.draws.map((draw, drawIndex) => {
@@ -2055,21 +2058,23 @@ export function RefinancePage({
                         </FlipSelect>
                       </label>
                     </div>
-                    {amount > 0 && (
-                      <p
-                        className="mt-2 text-xs text-ink-muted"
-                        data-testid={`refinance-proposed-amount-${index + 1}`}
-                      >
-                        {t('refinance.proposedAmount')}: {formatCurrency(amount)}
-                      </p>
-                    )}
-                    {missing.length > 0 && (
-                      <p className="mt-2 text-xs text-danger" role="status">
-                        {t('refinance.missingLine', {
-                          fields: missing.map(missingFieldLabel).join(', '),
-                        })}
-                      </p>
-                    )}
+                    <div className="min-h-[24px] pt-2">
+                      {amount > 0 && (
+                        <p
+                          className="text-xs text-ink-muted"
+                          data-testid={`refinance-proposed-amount-${index + 1}`}
+                        >
+                          {t('refinance.proposedAmount')}: {formatCurrency(amount)}
+                        </p>
+                      )}
+                      {missing.length > 0 && (
+                        <p className="text-xs text-danger" role="status">
+                          {t('refinance.missingLine', {
+                            fields: missing.map(missingFieldLabel).join(', '),
+                          })}
+                        </p>
+                      )}
+                    </div>
                     {active.tracks.length > 1 && (
                       <button
                         type="button"

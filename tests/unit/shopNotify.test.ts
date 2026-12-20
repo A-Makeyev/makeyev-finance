@@ -8,10 +8,12 @@ const repo = vi.hoisted(() => ({
 }))
 const mail = vi.hoisted(() => ({ sendMail: vi.fn() }))
 const mailConfig = vi.hoisted(() => ({ canSendMail: vi.fn() }))
+const products = vi.hoisted(() => ({ getProductDoc: vi.fn() }))
 
 vi.mock('@/server/shop/repo', () => repo)
 vi.mock('@/server/mail/client', () => mail)
 vi.mock('@/server/mail/config', () => mailConfig)
+vi.mock('@/server/shop/products', () => products)
 
 import { notifyPaidOrder, notifyShippedOrder } from '@/server/shop/notify'
 import { buildShippedEmail } from '@/server/mail/shopOrder'
@@ -51,11 +53,17 @@ describe('notifyShippedOrder', () => {
     repo.markShopOrderReceiptNotified.mockReset()
     mail.sendMail.mockReset()
     mailConfig.canSendMail.mockReset()
+    products.getProductDoc.mockReset()
     repo.findShopOrderByReference.mockResolvedValue(order())
     repo.markShopOrderShippedNotified.mockResolvedValue(true)
     repo.markShopOrderReceiptNotified.mockResolvedValue(true)
     mail.sendMail.mockResolvedValue(undefined)
     mailConfig.canSendMail.mockReturnValue(true)
+    products.getProductDoc.mockImplementation(async (slug: string) => {
+      if (slug === 'stonks-only-go-up') return { name: 'Stonks Only Go Up' }
+      if (slug === 'bought-the-dip') return { name: 'Bought the Dip' }
+      return null
+    })
   })
 
   it('sends one localized mail and records it', async () => {
@@ -134,10 +142,16 @@ describe('notifyPaidOrder', () => {
     repo.markShopOrderReceiptNotified.mockReset()
     mail.sendMail.mockReset()
     mailConfig.canSendMail.mockReset()
+    products.getProductDoc.mockReset()
     repo.findShopOrderByReference.mockResolvedValue(order())
     repo.markShopOrderReceiptNotified.mockResolvedValue(true)
     mail.sendMail.mockResolvedValue(undefined)
     mailConfig.canSendMail.mockReturnValue(true)
+    products.getProductDoc.mockImplementation(async (slug: string) => {
+      if (slug === 'stonks-only-go-up') return { name: 'Stonks Only Go Up' }
+      if (slug === 'bought-the-dip') return { name: 'Bought the Dip' }
+      return null
+    })
   })
 
   it('sends one receipt for a paid order and records it', async () => {

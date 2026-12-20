@@ -172,6 +172,11 @@ test.describe('mortgage calculator - amortization schedule', () => {
   test('the cost donut prints each slice share inside the slice when it fits, readable in both themes', async ({
     calc,
   }) => {
+    // Pin the CPI feed off so the calculator uses its fixed 2% fallback. That
+    // keeps the thin indexation slice deterministic instead of racing the live
+    // CBS fetch (3.5% gives a labelled 6% slice; 2% gives an unlabelled 3% one).
+    await calc.page.route(/api\.cbs\.gov\.il[^?]*\?id=120010/, (route) => route.abort())
+    await calc.goto()
     // The share used to live only in the hover callout. It now sits inside
     // every slice wide enough to hold it - flat on wide slices, rotated along
     // the radius on thin ones. Every slice label is white in both themes.

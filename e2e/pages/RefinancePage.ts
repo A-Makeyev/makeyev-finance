@@ -193,7 +193,10 @@ export class RefinancePage {
     await this.page.getByTestId('refinance-track-1').locator('xpath=ancestor::section').getByRole('button', { name: /^(הוסף מסלול|Add track)$/ }).click()
   }
   async removeExisting(index: number) {
-    await this.page.getByTestId(`refinance-track-${index}`).getByRole('button').click()
+    await this.page
+      .getByTestId(`refinance-track-${index}`)
+      .getByRole('button', { name: /^(הסר מסלול|Remove track)$/ })
+      .click()
   }
   existingBalance(index: number) { return this.page.getByTestId(`refinance-balance-${index}`) }
   async expectAlignedTracks() {
@@ -201,10 +204,25 @@ export class RefinancePage {
     // load; measuring before it settles compared a loading column against a
     // loaded one and read as track misalignment.
     await expect(this.page.getByTestId('refinance-mix-skeleton')).toHaveCount(0)
-    for (const index of [1, 2]) {
-      const existing = await this.page.getByTestId(`refinance-track-${index}`).boundingBox()
-      const proposed = await this.page.getByTestId(`refinance-proposed-track-${index}`).boundingBox()
-      expect(Math.abs(existing!.y - proposed!.y)).toBeLessThanOrEqual(1)
+    // Read both columns in one synchronous evaluate: page scroll is smooth, so
+    // two separate boundingBox calls can sample different scroll positions
+    // while the add-track click is still scrolling and report a false offset.
+    const trackTops = await this.page.evaluate(() =>
+      [1, 2].map((index) => {
+        const existing = document.querySelector(`[data-testid="refinance-track-${index}"]`)
+        const proposed = document.querySelector(
+          `[data-testid="refinance-proposed-track-${index}"]`,
+        )
+        return {
+          existing: existing?.getBoundingClientRect().y ?? null,
+          proposed: proposed?.getBoundingClientRect().y ?? null,
+        }
+      }),
+    )
+    for (const { existing, proposed } of trackTops) {
+      expect(existing).not.toBeNull()
+      expect(proposed).not.toBeNull()
+      expect(Math.abs(existing! - proposed!)).toBeLessThanOrEqual(1)
     }
     await expect(this.page.getByTestId('refinance-load-mix-empty')).toHaveCount(0)
   }
@@ -306,7 +324,10 @@ export class RefinancePage {
   proposedShare(index: number) { return this.page.getByTestId(`refinance-proposed-share-${index}`) }
   proposedAmount(index: number) { return this.page.getByTestId(`refinance-proposed-amount-${index}`) }
   async removeProposed(index: number) {
-    await this.page.getByTestId(`refinance-proposed-track-${index}`).getByRole('button').click()
+    await this.page
+      .getByTestId(`refinance-proposed-track-${index}`)
+      .getByRole('button', { name: /^(הסר מסלול|Remove track)$/ })
+      .click()
   }
   async expectLayout(direction: string) {
     expect(await this.page.evaluate(() => document.documentElement.dir)).toBe(direction)

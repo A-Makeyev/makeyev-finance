@@ -27,6 +27,7 @@ export class ShopPage {
   readonly bagButton: Locator
   readonly bagCount: Locator
   readonly bagDrawer: Locator
+  readonly bagLine: Locator
   readonly bagClose: Locator
   readonly bagCheckout: Locator
   readonly bagTotal: Locator
@@ -105,6 +106,7 @@ export class ShopPage {
     this.bagCount = page.getByTestId('shop-bag-count')
     this.bagDrawer = page.getByTestId('shop-bag-drawer')
     this.bagClose = page.getByTestId('shop-bag-close')
+    this.bagLine = page.getByTestId('shop-bag-line')
     this.bagCheckout = page.getByTestId('shop-bag-checkout')
     this.bagTotal = page.getByTestId('shop-bag-total')
     this.bagDiscount = page.getByTestId('shop-bag-discount')

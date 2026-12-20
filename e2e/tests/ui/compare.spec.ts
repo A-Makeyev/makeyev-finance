@@ -107,6 +107,10 @@ test.describe('mortgage comparison - /compare', () => {
   }) => {
     await page.goto('/compare')
     await expect(page.getByTestId('compare-shell')).toBeVisible()
+    // Wait for the first two scenarios to mount before clicking duplicate, so
+    // the click never lands before hydration attaches the handler.
+    await expect(page.getByTestId('compare-scenario-editor-1')).toBeVisible()
+    await expect(page.getByTestId('compare-scenario-editor-2')).toBeVisible()
     // Baseline: the default 15-year mix. Candidate: the same mix over 30 years.
     await page.getByTestId('compare-duplicate-1').click()
     await expect(page.getByTestId('compare-scenario-editor-3')).toBeVisible()
@@ -131,7 +135,10 @@ test.describe('mortgage comparison - /compare', () => {
     // A signed amount keeps its sign at the start of an LTR-isolated run, so an
     // RTL line cannot flip "-184,322 ₪" into "184,322 ₪-".
     await expect(compare.cashFlowBalance).toHaveText(/^\u2066-/)
-    await expect(compare.cashFlowBreakEven).toContainText('החודש הראשון')
+    // Immediate break-even is shown as a badge on the result card instead of
+    // repeating the break-even line under the cash-flow metrics.
+    await expect(compare.cheaperBadge(2)).toContainText('החודש הראשון')
+    await expect(compare.cashFlowBreakEven).toHaveCount(0)
     await expect(compare.cashFlowSection).toContainText('יתרת הקרן מוצגת בנפרד')
   })
 

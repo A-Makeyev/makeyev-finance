@@ -254,7 +254,9 @@ export function SaveRefinanceButton({
 
   if (sessionPending) {
     return iconOnly ? (
-      <span aria-hidden="true" className="compare-icon-button invisible" />
+      <span aria-hidden="true" className="compare-icon-button">
+        <FaSave aria-hidden="true" />
+      </span>
     ) : (
       <span aria-hidden="true" className="compare-save-placeholder">
         {t('savedRefinances.signIn')}

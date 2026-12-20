@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FaCalculator, FaChevronDown, FaExchangeAlt, FaSyncAlt } from 'react-icons/fa'
+import { FaCalculator, FaChevronDown, FaClipboardCheck, FaExchangeAlt, FaLayerGroup, FaSyncAlt } from 'react-icons/fa'
 import { Link, usePathname } from '@/router'
 import { HOVER_CLOSE_DELAY_MS } from '@/lib/timings'
 import { requestRefinanceSeed } from '@/features/refinance/pendingSeed'
@@ -10,7 +10,9 @@ import { requestRefinanceSeed } from '@/features/refinance/pendingSeed'
 const ITEMS = [
   { to: '/calculators', key: 'nav.calculators', id: 'calculator', Icon: FaCalculator },
   { to: '/compare', key: 'compare.openFromCalculator', id: 'compare', Icon: FaExchangeAlt },
+  { to: '/combined', key: 'combined.openLink', id: 'combined', Icon: FaLayerGroup },
   { to: '/refinance', key: 'refinance.openLink', id: 'refinance', Icon: FaSyncAlt },
+  { to: '/eligibility', key: 'eligibility.openLink', id: 'eligibility', Icon: FaClipboardCheck },
 ] as const
 
 /**

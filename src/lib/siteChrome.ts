@@ -37,6 +37,7 @@ export function navStartsSolid(pathname: string): boolean {
   return (
     pathname === '/profile' ||
     pathname === '/refinance' ||
+    pathname === '/combined' ||
     pathname === '/shop' ||
     pathname.startsWith('/shop/') ||
     pathname === '/admin' ||

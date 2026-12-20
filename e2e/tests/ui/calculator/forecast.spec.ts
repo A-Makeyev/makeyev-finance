@@ -48,8 +48,9 @@ test.describe('mortgage calculator - rate and CPI forecast', () => {
       /מדד קבוע של \d+(?:\.\d+)?% בשנה/,
     )
 
-    // The default mix holds an indexed track, so both columns are present.
-    await expect(forecast.costTable.locator('thead th')).toHaveCount(3)
+    // Year, annual interest, cumulative interest and cumulative indexation.
+    await expect(forecast.costTable.locator('thead th')).toHaveCount(4)
+    await expect(forecast.costTable.locator('thead')).toContainText('ריבית שנתית')
     await expect(forecast.costTable.locator('thead')).toContainText('הצמדה מצטברת')
 
     const first = await forecast.costTotals(1)

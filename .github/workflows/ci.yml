@@ -59,6 +59,12 @@ jobs:
           - 27017:27017
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/makeyev_e2e
+      # Throwaway "configured" PayPal values so the bag checkout button renders
+      # enabled; the browser spec intercepts /api/shop/orders, so no PayPal
+      # call or credential ever leaves the runner. Never real credentials.
+      PAYPAL_CLIENT_ID: ci_only_not_a_real_paypal_client_id
+      PAYPAL_CLIENT_SECRET: ci_only_not_a_real_paypal_secret
+      PAYPAL_ENV: sandbox
     permissions:
       contents: write
       pages: write

@@ -40,7 +40,11 @@ describe('notifyPriceWatchers', () => {
     alerts.claimPriceDropRecipients.mockResolvedValue([])
     alerts.claimPriceDropRecipients.mockResolvedValueOnce([subscriber()])
     alerts.claimPriceDropRecipients.mockResolvedValueOnce([])
-    products.getStorefrontDesign.mockResolvedValue(null)
+    products.getStorefrontDesign.mockImplementation(async (slug: string) =>
+      slug === 'short-that'
+        ? { slug: 'short-that', name: 'Are You Gonna Short That' }
+        : null,
+    )
   })
 
   it('mails one subscriber with both prices and records the drop', async () => {

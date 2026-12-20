@@ -21,6 +21,10 @@ describe('navStartsSolid', () => {
     expect(navStartsSolid('/profile')).toBe(true)
   })
 
+  it('starts solid on the combined-loan page, whose first screen is the page surface', () => {
+    expect(navStartsSolid('/combined')).toBe(true)
+  })
+
   it('starts solid across the shop, whose first screen is the page surface', () => {
     for (const pathname of [
       '/shop',

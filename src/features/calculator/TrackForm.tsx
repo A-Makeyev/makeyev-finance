@@ -8,7 +8,16 @@ import {
   type AmortizationMethod,
   type TrackType,
 } from '@/lib/amortization'
-import { suggestPrimeMargin } from '@/lib/marketMargin'
+import {
+  isTypicalPrimeMarginSuggested,
+  suggestPrimeMargin,
+  TYPICAL_PRIME_MARGIN_AS_OF,
+  TYPICAL_PRIME_MARGIN_PERCENT,
+  TYPICAL_PRIME_MARGIN_SOURCE_URL,
+} from '@/lib/marketMargin'
+import { PRIME_RATE_SOURCE_PAGE } from '@/lib/primeRate'
+import { formatRatePercent } from '@/lib/format'
+import { formatDateOnly } from '@/lib/rateValidity'
 import { useCalculatorStore, type TrackState } from '@/stores/calculatorStore'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { FlipSelect } from '@/components/ui/FlipSelect'
@@ -22,7 +31,7 @@ import { TrackGraceFields } from './TrackGraceFields'
  * from the verbatim calculators.css port.
  */
 export function TrackForm({ track, index }: { track: TrackState; index: number }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const flagged = useCalculatorStore((s) => s.flaggedTrackIds.includes(track.id))
   const rebalanced = useCalculatorStore((s) => s.rebalancedTrackIds.includes(track.id))
   const updateTrackAmount = useCalculatorStore((s) => s.updateTrackAmount)
@@ -33,6 +42,8 @@ export function TrackForm({ track, index }: { track: TrackState; index: number }
   const commitTrackRateBlur = useCalculatorStore((s) => s.commitTrackRateBlur)
   const updateTrackMargin = useCalculatorStore((s) => s.updateTrackMargin)
   const primeRate = useCalculatorStore((s) => s.primeRate)
+  const primeRateStatus = useCalculatorStore((s) => s.primeRateStatus)
+  const primeRateAsOf = useCalculatorStore((s) => s.primeRateAsOf)
   const changeTrackType = useCalculatorStore((s) => s.changeTrackType)
   const changeTrackResetMonths = useCalculatorStore((s) => s.changeTrackResetMonths)
   const changeTrackGraceMonths = useCalculatorStore((s) => s.changeTrackGraceMonths)
@@ -48,6 +59,10 @@ export function TrackForm({ track, index }: { track: TrackState; index: number }
    * does not hold, so they get no suggestion.
    */
   const primeMarginSuggestion = suggestPrimeMargin(track.type, track.rateText, primeRate)
+  const showTypicalPrimeMarginNote =
+    track.type === 'prime' &&
+    (track.marginText ?? '').trim() === '' &&
+    isTypicalPrimeMarginSuggested(track.type, track.rateText, primeRate)
 
   return (
     <fieldset
@@ -254,6 +269,60 @@ export function TrackForm({ track, index }: { track: TrackState; index: number }
           </label>
         )}
       </div>
+
+      {track.type === 'prime' && primeRateStatus && (
+        <p
+          className="mt-3 text-xs leading-relaxed text-ink-muted"
+          data-testid={`prime-rate-status-${index + 1}`}
+          data-status={primeRateStatus}
+        >
+          {primeRateStatus === 'unavailable' || primeRate === null ? (
+            t('calculator.track.primeUnavailable')
+          ) : (
+            <>
+              {t(
+                primeRateStatus === 'stale'
+                  ? 'calculator.track.primeStale'
+                  : 'calculator.track.primeSource',
+                {
+                  rate: formatRatePercent(primeRate),
+                  date: primeRateAsOf
+                    ? formatDateOnly(primeRateAsOf, i18n.language)
+                    : t('calculator.track.primeDateUnknown'),
+                },
+              )}{' '}
+              <a
+                href={PRIME_RATE_SOURCE_PAGE}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-ink"
+              >
+                {t('calculator.track.primeSourceLink')}
+              </a>
+            </>
+          )}
+        </p>
+      )}
+
+      {showTypicalPrimeMarginNote && (
+        <p
+          className="mt-1 text-xs leading-relaxed text-ink-muted"
+          data-testid={`prime-margin-note-${index + 1}`}
+        >
+          {t('calculator.track.primeMarginTypical', {
+            margin: TYPICAL_PRIME_MARGIN_PERCENT.toFixed(2),
+            date: formatDateOnly(TYPICAL_PRIME_MARGIN_AS_OF, i18n.language),
+          })}{' '}
+          <a
+            href={TYPICAL_PRIME_MARGIN_SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-2 hover:text-ink"
+          >
+            {t('calculator.track.primeSourceLink')}
+          </a>
+        </p>
+      )}
 
     </fieldset>
   )
