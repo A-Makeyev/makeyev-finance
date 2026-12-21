@@ -16,7 +16,7 @@ export default function GlobalNotFound() {
         <InlineScript script={PRE_PAINT_THEME_SCRIPT} />
       </head>
       <body>
-        <main className="flex min-h-screen items-center justify-center bg-surface-page px-5 py-16">
+        <main className="page-enter flex min-h-screen items-center justify-center bg-surface-page px-5 py-16">
           <div className="w-full max-w-md text-center">
             <p className="text-[11px] font-bold uppercase tracking-[0.35em] text-ink-muted">404</p>
             <h1 className="mt-4 text-4xl font-bold tracking-tight text-ink">הדף לא נמצא</h1>

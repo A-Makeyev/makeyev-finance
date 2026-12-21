@@ -68,7 +68,7 @@ export function ShopWishlist({
   }, [alertShown, hydrated, saved.length])
 
   return (
-    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <div className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <div className="mt-8">
           <Link
@@ -159,6 +159,6 @@ export function ShopWishlist({
           }
         />
       </AppModal>
-    </main>
+    </div>
   )
 }

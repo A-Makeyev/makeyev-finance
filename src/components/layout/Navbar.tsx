@@ -607,6 +607,7 @@ export function Navbar({
             id={item.id}
             data-testid={`nav-link-${item.id}`}
             className="nav-link remove-highlight"
+            aria-current="page"
             href="javascript:void(0);"
             onClick={backToHeader}
           >

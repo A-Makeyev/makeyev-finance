@@ -50,7 +50,7 @@ export function CombinedPage() {
   }
 
   return (
-    <main
+    <div
       className="below-chrome min-h-screen bg-surface-page px-4 pb-20"
       dir={i18n.dir()}
       data-testid="combined-page"
@@ -295,7 +295,7 @@ export function CombinedPage() {
           )}
         </div>
       </div>
-    </main>
+    </div>
   )
 }
 

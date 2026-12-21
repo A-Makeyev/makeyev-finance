@@ -59,7 +59,7 @@ export class WebAppPage {
     this.calculatorsMenu = page.getByTestId('nav-calculators-menu')
   }
 
-  toolLink(tool: 'calculator' | 'compare' | 'refinance'): Locator {
+  toolLink(tool: 'calculator' | 'compare' | 'combined' | 'refinance' | 'eligibility'): Locator {
     return this.page.getByTestId(`nav-tool-${tool}`)
   }
 

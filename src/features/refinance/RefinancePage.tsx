@@ -978,7 +978,7 @@ export function RefinancePage({
 
   if (loadingSavedPlan) {
     return (
-      <main className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
+      <div className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
         <div className="refinance-shell mx-auto w-full max-w-[1160px]">
           {pageHeader}
           <div
@@ -1021,7 +1021,7 @@ export function RefinancePage({
             </div>
           </div>
         </div>
-      </main>
+      </div>
     )
   }
 
@@ -1045,7 +1045,7 @@ export function RefinancePage({
 
   return (
     <>
-    <main className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
+    <div className="below-chrome min-h-screen bg-surface-page px-4 pb-20">
       <div className="refinance-shell mx-auto w-full max-w-[1160px]">
         {pageHeader}
 
@@ -2503,7 +2503,7 @@ export function RefinancePage({
 
         <p className="mt-6 text-xs leading-relaxed text-ink-muted">{t('refinance.disclaimer')}</p>
       </div>
-    </main>
+    </div>
 
     <AppModal
       open={unsavedOpen}

@@ -38,6 +38,65 @@ for (const locale of ['he', 'en']) {
   })
 }
 
+test('small-screen accordion shows every tool row, including eligibility', async ({ mockedPage }) => {
+  await mockedPage.setViewportSize({ width: 1024, height: 900 })
+  const app = new WebAppPage(mockedPage)
+  await app.goto('/')
+  await app.openMobileNavigation()
+  await app.calculatorsToggle.hover()
+  await expect(app.calculatorsMenu).toBeVisible()
+  // The card animates open over 320ms; wait for the last row to land inside
+  // its clipped box rather than sitting below the fold.
+  await expect.poll(async () => {
+    const menu = await app.calculatorsMenu.boundingBox()
+    const eligibility = await app.toolLink('eligibility').boundingBox()
+    if (!menu || !eligibility) return false
+    return eligibility.y + eligibility.height <= menu.y + menu.height + 1
+  }).toBe(true)
+  await expect(app.toolLink('eligibility')).toBeVisible()
+})
+
+test('selected page is highlighted in the nav, and active tool routes light the calculators trigger', async ({ mockedPage }) => {
+  const app = new WebAppPage(mockedPage)
+  await app.goto('/articles')
+  const active = mockedPage.getByTestId('nav-link-articles')
+  await expect(active).toHaveAttribute('aria-current', 'page')
+  const inactive = mockedPage.getByTestId('nav-link-services')
+  await expect(inactive).not.toHaveAttribute('aria-current', 'page')
+  // Selected looks the same as hovered: same accent text and full underline.
+  const read = (testId: string) =>
+    mockedPage.getByTestId(testId).evaluate((el) => {
+      const after = getComputedStyle(el, '::after')
+      const box = getComputedStyle(el)
+      const contentWidth =
+        el.getBoundingClientRect().width -
+        parseFloat(box.paddingLeft) -
+        parseFloat(box.paddingRight)
+      return {
+        color: box.color,
+        background: after.backgroundColor,
+        underlineRatio: parseFloat(after.width) / contentWidth,
+      }
+    })
+  const activeStyle = await read('nav-link-articles')
+  expect(activeStyle.underlineRatio).toBeCloseTo(1, 1)
+  await inactive.hover()
+  await expect.poll(async () => {
+    const hovered = await read('nav-link-services')
+    return (
+      hovered.color === activeStyle.color &&
+      hovered.background === activeStyle.background &&
+      Math.abs(hovered.underlineRatio - activeStyle.underlineRatio) < 0.02
+    )
+  }).toBe(true)
+
+  await app.goto('/eligibility')
+  await expect(app.calculatorsToggle).toHaveAttribute('data-active', 'true')
+  await app.calculatorsToggle.click()
+  await expect(app.toolLink('eligibility')).toHaveAttribute('aria-current', 'page')
+  await expect(app.toolLink('eligibility')).toHaveCSS('color', 'rgb(35, 170, 222)')
+})
+
 test.describe('touch calculator navigation', () => {
   test.use({ hasTouch: true })
   for (const width of [360, 768]) {

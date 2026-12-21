@@ -9,6 +9,7 @@ import {
 import { SITE } from '@/config/siteConfig'
 import { siteOrigin } from '@/config/siteUrl'
 import { en } from '@/i18n/en'
+import { PageVT } from '@/components/layout/PageVT'
 import '@/styles/globals.css'
 
 /**
@@ -51,7 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <InlineScript script={PRE_PAINT_THEME_SCRIPT} />
         <InlineScript script={PRE_PAINT_DIRECTION_SCRIPT} />
       </head>
-      <body>{children}</body>
+      <body><PageVT>{children}</PageVT></body>
     </html>
   )
 }

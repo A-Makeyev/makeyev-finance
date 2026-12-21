@@ -467,7 +467,7 @@ export function ProfilePage({
 
   return (
     // Neutral theme surfaces keep the saved work visually prominent.
-    <main className="below-chrome profile-page min-h-screen px-4 pb-20 pt-28" dir={i18n.dir()}>
+    <div className="below-chrome profile-page min-h-screen px-4 pb-20 pt-28" dir={i18n.dir()}>
       {justVerified && <Confetti />}
       <div className="mx-auto w-full max-w-6xl" data-testid="profile-page">
         {/* Identity + account actions share one card; no page title and no
@@ -910,6 +910,6 @@ export function ProfilePage({
           </form>
         )}
       </AppModal>
-    </main>
+    </div>
   )
 }

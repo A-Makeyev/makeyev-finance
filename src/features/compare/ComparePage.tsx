@@ -1185,7 +1185,7 @@ export function ComparePage() {
         <ScrollCue />
       </section>
 
-      <main className="compare-shell" data-testid="compare-shell">
+      <div className="compare-shell" data-testid="compare-shell">
         {/* Shared inputs: purpose, the ONE loan, property and buyer, entered
             once and priced into every scenario (the columns vary the mix, not
             the amount borrowed). The way back to the calculator the comparison
@@ -1655,7 +1655,7 @@ export function ComparePage() {
         </section>
 
         <p className="compare-disclaimer">{t('compare.disclaimer')}</p>
-      </main>
+      </div>
 
       <AppModal
         open={unsavedOpen}

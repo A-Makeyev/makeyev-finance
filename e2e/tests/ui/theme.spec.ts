@@ -190,7 +190,7 @@ test.describe('theme toggle', () => {
       page.evaluate(`(() => {
         const nav = document.getElementById('navbar')
         const cs = getComputedStyle(nav)
-        const link = getComputedStyle(document.querySelector('#nav-list a'))
+        const link = getComputedStyle(document.querySelector('#nav-list a:not([aria-current="page"])'))
         // The logo is swapped by CSS on data-theme, never by JS, so read the
         // VISIBLE one: both variants are always in the DOM.
         const logos = [...document.querySelectorAll('[data-testid^="logo-"]')]

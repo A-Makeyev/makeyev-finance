@@ -14,7 +14,7 @@ export function NotFoundPage() {
   const Arrow = rtl ? FaArrowLeft : FaArrowRight
 
   return (
-    <main className="below-chrome flex min-h-[70vh] items-center justify-center bg-surface-page px-4 py-20">
+    <div className="below-chrome flex min-h-[70vh] items-center justify-center bg-surface-page px-4 py-20">
       <div className="w-full max-w-lg text-center">
         <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-ink-muted">404</p>
         <div
@@ -47,6 +47,6 @@ export function NotFoundPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

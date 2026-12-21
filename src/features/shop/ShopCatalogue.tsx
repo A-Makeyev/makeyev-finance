@@ -259,7 +259,7 @@ export function ShopCatalogue({
     t(`shop.themes.${theme}`, { defaultValue: shopThemeName(theme) })
 
   return (
-    <main className="shop-page below-chrome shop-scope relative min-h-screen bg-surface-page pb-24">
+    <div className="shop-page below-chrome shop-scope relative min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         {lockedTheme ? (
           <section className="mt-8 max-w-2xl" data-testid="shop-theme-intro">
@@ -644,6 +644,6 @@ export function ShopCatalogue({
           <ShopCatalogueSkeleton overlay />
         </div>
       )}
-    </main>
+    </div>
   )
 }

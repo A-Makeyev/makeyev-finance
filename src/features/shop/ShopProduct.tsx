@@ -163,7 +163,7 @@ export function ShopProduct({
     window.location.assign(locale === 'en' ? '/en/shop/bag' : '/shop/bag')
   }
   return (
-    <main className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <div className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
         <div className="mt-5">
           <Link
@@ -615,6 +615,6 @@ export function ShopProduct({
           </ul>
         </section>
       </div>
-    </main>
+    </div>
   )
 }

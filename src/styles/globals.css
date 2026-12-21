@@ -573,6 +573,63 @@ img {
   will-change: transform;
 }
 
+/* Route entrance fallback for browsers without View Transitions: page
+   content fades in softly. Opacity only, so fixed elements inside the page
+   keep their containing block and the initial position never shifts. */
+.page-enter {
+  animation: page-enter 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Cross-fade route changes with the browser's View Transitions API. The old
+   page leaves quickly while the new one settles in, so there is never a blank
+   frame between pages. The snapshot pseudo-elements are composited outside
+   the layout, keeping fixed elements inside the page anchored. PageVT in the
+   locale root layouts is persistent across navigations, which is what lets
+   React start the view transition on route changes. */
+@supports (view-transition-name: none) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page-content-out) {
+  animation: page-content-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(.page-content-in) {
+  animation: page-content-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-content-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-hero-media {
     transform: scale(1.04);
@@ -583,6 +640,17 @@ img {
     filter: none;
     transform: none;
     transition: none;
+  }
+
+  .page-enter {
+    animation: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
 
@@ -2663,7 +2731,30 @@ nav#navbar:not(.navbar-scrolling) .logo-dark {
   display: block;
 }
 
+/* Logo hover: a gentle scale-up with a soft blue glow, matching the nav
+   links' --soft-blue hover accent. Transform/filter only, so the display
+   swap between logo variants and the scroll transition stay untouched. */
+nav#navbar #logo-image img {
+  transform-origin: center;
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
 
+nav#navbar #logo-image:hover img,
+nav#navbar #logo-image:focus-visible img {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 10px rgba(35, 170, 222, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav#navbar #logo-image img {
+    transition: filter 0.35s ease;
+  }
+
+  nav#navbar #logo-image:hover img,
+  nav#navbar #logo-image:focus-visible img {
+    transform: none;
+  }
+}
 
 .logo-image {
   content: url(/images/Logo.png);
@@ -13900,6 +13991,20 @@ nav#navbar .nav-calculators-trigger:focus-visible {
   border-radius: 6px;
 }
 
+/* Selected page in the main nav: the same look as hovering it. The text
+   takes the --soft-blue hover accent and the underline stays at full width,
+   using whatever ink the slab gives the hover line. Covers the plain links
+   and the calculators trigger (active on any of its tool routes). */
+nav#navbar #nav-list a[aria-current='page'],
+nav#navbar #nav-list .nav-calculators-trigger[data-active='true'] {
+  color: var(--soft-blue);
+}
+
+nav#navbar #nav-list a[aria-current='page']::after,
+nav#navbar #nav-list .nav-calculators-trigger[data-active='true']::after {
+  width: 100%;
+}
+
 nav#navbar .nav-calculators-menu {
   inset-inline-start: 0;
   inset-inline-end: auto;
@@ -13922,9 +14027,16 @@ nav#navbar #nav-list .nav-calculators-menu a::after {
   display: none;
 }
 
+/* Selected tool row: the accent tint and --soft-blue text distinguish it
+   from a merely hovered row, which keeps the neutral surface hover. */
 nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
-  background: var(--surface-soft);
+  background: rgba(35, 170, 222, 0.12);
+  color: var(--soft-blue);
   font-weight: 600;
+}
+
+nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] svg {
+  color: var(--soft-blue);
 }
 
 /* Wide-screen type scale, matching the `#nav-list a` rules above. */
@@ -14008,9 +14120,9 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
 
   /* The card's own box is what moves, so every part of it animates together
      (a bare max-height would leave the border and padding snapping in).
-     200px clears the three rows with their padding at every text size the
-     sheet renders; the box stops at its content height before the eased
-     maximum is reached.
+     320px clears all five rows (calculator, compare, combined, refinance,
+     eligibility) with their padding at every text size the sheet renders; the
+     box stops at its content height before the eased maximum is reached.
      Declared for the OPEN state too: the shared .nav-account-menu.open rule
      would otherwise restore the popover's opacity/transform transition and
      the height would snap open. */
@@ -14027,7 +14139,7 @@ nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
   }
 
   nav#navbar .nav-calculators-menu.open {
-    max-height: 200px;
+    max-height: 320px;
     margin-top: 10px;
     margin-bottom: 4px;
     padding-top: 6px;

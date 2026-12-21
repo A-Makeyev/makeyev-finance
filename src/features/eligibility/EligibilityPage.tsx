@@ -95,7 +95,7 @@ export function EligibilityPage() {
   const couple = route === 'couple'
 
   return (
-    <main
+    <div
       className="below-chrome min-h-screen bg-surface-page px-4 pb-20"
       dir={i18n.dir()}
       data-testid="eligibility-page"
@@ -401,6 +401,6 @@ export function EligibilityPage() {
           </dl>
         </section>
       </div>
-    </main>
+    </div>
   )
 }

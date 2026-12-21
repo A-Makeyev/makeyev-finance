@@ -189,7 +189,7 @@ export function ShopCatalogueSkeleton({
   }
 
   return (
-    <main
+    <div
       className="shop-page below-chrome shop-scope min-h-screen bg-surface-page pb-24"
       aria-busy="true"
     >
@@ -197,6 +197,6 @@ export function ShopCatalogueSkeleton({
       <p className="sr-only" role="status">
         {t('shop.loading')}
       </p>
-    </main>
+    </div>
   )
 }

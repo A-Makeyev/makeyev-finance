@@ -197,7 +197,7 @@ export function ShopBag({
   }
 
   return (
-    <main className="shop-page shop-cart below-chrome shop-scope min-h-screen bg-surface-page pb-24">
+    <div className="shop-page shop-cart below-chrome shop-scope min-h-screen bg-surface-page pb-24">
       <div className="mx-auto w-full max-w-[1140px] px-4 sm:px-6">
         <div className="mt-8">
           <Link
@@ -633,6 +633,6 @@ export function ShopBag({
         }}
         testId="shop-bag-clear-dialog"
       />
-    </main>
+    </div>
   )
 }

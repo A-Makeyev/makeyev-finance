@@ -338,7 +338,7 @@ export function CalculatorPage() {
         <ScrollCue />
       </section>
 
-      <main className="calculator-shell">
+      <div className="calculator-shell">
         <section className="calculator-panel" aria-label={t('nav.calculators')}>
           <div
             className="panel-heading scroll-mt-28"
@@ -909,7 +909,7 @@ export function CalculatorPage() {
             payments are the formula's own input). It follows the forecast
             section, which reads the same mix's resets and indexation. */}
         <PrepaymentSection />
-      </main>
+      </div>
 
       <AppModal
         open={unsavedOpen}

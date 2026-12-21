@@ -81,7 +81,11 @@ export function SiteChrome({ children }: { children: ReactNode }) {
         onMenuChange={setMenuOpen}
       />
       <OfflineBanner />
-      <main>{children}</main>
+      {/* The one <main> landmark for the page: feature views render plain
+          wrappers inside it. The layout's PageVT wrapper cross-fades a route
+          change when the browser supports View Transitions; the class is the
+          opacity-only fallback for browsers without them. */}
+      <main className="page-enter">{children}</main>
       {!hideFooter && <Footer />}
     </>
   )

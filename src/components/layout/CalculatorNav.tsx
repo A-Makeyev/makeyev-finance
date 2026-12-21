@@ -25,6 +25,7 @@ export function CalculatorNav({ onNavigate }: { onNavigate: () => void }) {
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const toolsActive = ITEMS.some((item) => item.to === pathname)
   const root = useRef<HTMLLIElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -98,6 +99,7 @@ export function CalculatorNav({ onNavigate }: { onNavigate: () => void }) {
         data-testid="nav-calculators-toggle"
         className="nav-link remove-highlight nav-calculators-trigger"
         aria-expanded={open} aria-controls="nav-calculators-menu"
+        data-active={toolsActive ? 'true' : undefined}
         onPointerEnter={event => {
           cancelClose()
           if (event.pointerType !== 'mouse' || pinned.current) return

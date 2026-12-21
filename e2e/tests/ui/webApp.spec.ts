@@ -168,6 +168,50 @@ test.describe('web app: navigation + chrome parity', () => {
     await expect(app.page).toHaveURL(/\/$/)
   })
 
+  test('route changes cross-fade with view transitions and skip motion for reduced motion', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __routeViewTransitions?: number }
+      w.__routeViewTransitions = 0
+      const original = document.startViewTransition?.bind(document)
+      if (original) {
+        document.startViewTransition = ((...args: Parameters<typeof original>) => {
+          w.__routeViewTransitions = (w.__routeViewTransitions ?? 0) + 1
+          return original(...args)
+        }) as typeof document.startViewTransition
+      }
+    })
+    const app = new WebAppPage(page)
+    await app.goto('/')
+    const entry = page.locator('main.page-enter')
+    // Page views use divs inside the shell, so the document keeps one main landmark.
+    await expect(page.locator('main')).toHaveCount(1)
+    await page.getByTestId('nav-link-services').click()
+    await expect(app.page).toHaveURL(/\/services$/)
+    await expect(page.locator('main')).toHaveCount(1)
+
+    const supportsViewTransitions = await page.evaluate(() =>
+      typeof document.startViewTransition === 'function',
+    )
+    if (supportsViewTransitions) {
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () => (window as unknown as { __routeViewTransitions?: number }).__routeViewTransitions ?? 0,
+            ),
+        )
+        .toBeGreaterThan(0)
+    } else {
+      await expect(entry).toHaveCSS('animation-name', 'page-enter')
+    }
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await app.goto('/articles')
+    await expect(entry).toHaveCSS('animation-name', 'none')
+  })
+
   test('articles cross-links and back-links work', async ({ page }) => {
     const app = new WebAppPage(page)
     await app.goto('/articles')
@@ -652,7 +696,7 @@ test.describe('web app: navigation + chrome parity', () => {
     // transparent bar would be unreadable.
     const colours = (await page.evaluate(`(() => {
       const avatar = document.querySelector('[data-testid="nav-avatar"]')
-      const link = document.querySelector('#nav-list a.nav-link')
+      const link = document.querySelector('#nav-list a.nav-link:not([aria-current="page"])')
       return { avatar: getComputedStyle(avatar).color, link: getComputedStyle(link).color }
     })()`)) as { avatar: string; link: string }
     expect(colours.avatar).toBe(colours.link)
