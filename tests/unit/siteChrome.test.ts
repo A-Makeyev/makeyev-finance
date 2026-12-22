@@ -2,15 +2,34 @@ import { describe, expect, it } from 'vitest'
 import { navStartsSolid, shouldHideFooter } from '@/lib/siteChrome'
 
 describe('shouldHideFooter', () => {
-  it('hides the footer on the sign-in and profile surfaces', () => {
-    expect(shouldHideFooter('/login')).toBe(true)
-    expect(shouldHideFooter('/profile')).toBe(true)
+  it('hides the footer on the sign-in, profile and workspace surfaces', () => {
+    for (const pathname of [
+      '/login',
+      '/profile',
+      '/client',
+      '/advisor',
+      '/admin',
+      '/admin/products',
+    ]) {
+      expect(shouldHideFooter(pathname), pathname).toBe(true)
+    }
   })
 
-  it('keeps the footer everywhere else', () => {
+  it('keeps the footer on public, shop and lookalike routes', () => {
     // Spot checks for the pages around them, including ones whose names start
     // with the same prefix (a startsWith bug would show here).
-    for (const pathname of ['/', '/calculators', '/services', '/articles', '/logins', '/profiles']) {
+    for (const pathname of [
+      '/',
+      '/calculators',
+      '/services',
+      '/articles',
+      '/shop',
+      '/shop/bag',
+      '/logins',
+      '/profiles',
+      '/shopping',
+      '/administrator',
+    ]) {
       expect(shouldHideFooter(pathname), pathname).toBe(false)
     }
   })
@@ -23,6 +42,12 @@ describe('navStartsSolid', () => {
 
   it('starts solid on the combined-loan page, whose first screen is the page surface', () => {
     expect(navStartsSolid('/combined')).toBe(true)
+  })
+
+  it('starts solid across the client and professional workspaces', () => {
+    for (const pathname of ['/client', '/profile', '/advisor', '/admin', '/admin/orders']) {
+      expect(navStartsSolid(pathname), pathname).toBe(true)
+    }
   })
 
   it('starts solid across the shop, whose first screen is the page surface', () => {

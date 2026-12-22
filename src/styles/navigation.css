@@ -1,0 +1,2068 @@
+/* ---------------------------------------------------------------------------
+   navigation.css - Legacy navigation.css: navbar, market/index strips and compact strip marquee.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* ===========================================================================
+   navigation.css (verbatim)
+=========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   STACKING BANDS (fixed chrome wins over page content)
+
+   The site's fixed chrome and the page shells each used to claim their own
+   z-index (strips 98/99, navbar 99, page shells 1000), so the shells painted
+   OVER the strips and navbar as content scrolled under them. The bands below
+   are ordered so chrome always sits on top, and no page shell competes with it:
+
+     60   confetti (transient, decorative)
+     100  offline banner
+     1090 markets strip
+     1100 indexes strip
+     1110 nav#navbar (above both strips)
+     1120 nav logo
+     1121 hamburger / account control (above the sliding menu sheet)
+     1122 account dropdown
+     1200 tooltips / portaled menus (above chrome)
+     9999 modals
+
+   Page shells (.calculator-shell, .compare-shell) carry NO z-index now - only
+   position: relative, which they keep as the anchor for their absolute
+   children (chart tooltips, help tooltips). Without a z-index they no longer
+   create a stacking context, so their tooltip children are pulled into the
+   1200 band to stay above the nav.
+--------------------------------------------------------------------------- */
+.indexes {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-evenly;
+  background-color: var(--soft-black);
+  position: fixed;
+  height: 35px;
+  padding: 5px;
+  z-index: 1100;
+  right: 0;
+  left: 0;
+  top: 0;
+  /* Pinned like the Markets strip below: a flex row places its first item
+     at the inline START, which flips with the document direction (only the
+     calculator route is RTL), so the anchors' visual order changed between
+     pages. Pinning the container makes the placement identical everywhere:
+     commercial leftmost, then residential, then CPI rightmost - the Hebrew
+     reading order צרכן -> מגורים -> בניין on every page. The anchors keep
+     their own dir (set in the component), so their text layout is untouched;
+     this only pins WHERE each anchor sits. */
+  direction: ltr;
+}
+
+.indexes a {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--soft-white) !important;
+  transition: all 0.25s ease;
+  cursor: pointer;
+}
+
+/* Leading non-breaking space: the labels sit next to the empty .line-break
+   span (or a colored value span), and a plain space there collapses to zero
+   width, gluing text together. Not selectable, so it never pollutes copied
+   text. */
+.indexes .index-join {
+  user-select: text;
+}
+
+.indexes .index-join::before {
+  /* CSS hex escape (not \u) for a non-breaking space. */
+  content: '\00a0';
+  user-select: none;
+}
+
+/* Marquee scaffolding for both top strips. Above 1200px the wrappers
+   dissolve, so the anchors/rows remain direct flex items of .indexes and
+   .markets exactly as before. The compact tier (see the marquee block far
+   below) turns them into a sliding one-line track with a duplicated group. */
+.indexes-track,
+.indexes-group,
+.markets-track,
+.markets-group {
+  display: contents;
+}
+
+/* The components render the loop copies from the first paint (see the marquee
+   tier hooks), because the CSS animation below starts before hydration and
+   must animate a full MARQUEE_COPIES track. Above the compact tier there is
+   nothing to morph into them, so hide the extras: no layout box, no focus,
+   no screen reader. (Higher specificity than the display: contents rule
+   above, so order does not matter.) */
+@media (min-width: 1201px) {
+
+  .indexes-group[data-marquee-clone],
+  .markets-group[data-marquee-clone] {
+    display: none;
+  }
+}
+
+/* One loading entry of the Indexes strip: the REAL localized name plus a
+   shimmering value bar, inside a flex box so it lands in the same space the
+   real anchor will take (the strip itself is a space-evenly flex row). Like
+   the Markets rows, the name is always text (never a bar): only the values
+   shimmer, so the strip reads as content the moment it paints. The value bar
+   styling is shared with the Markets skeleton above. */
+.indexes-skeleton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  /* Same type scale as the loaded anchors (see .indexes a): the skeleton
+     name must not reflow the line when the payload swaps in. */
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--soft-white);
+}
+
+.indexes-skeleton-value {
+  width: 5ch;
+}
+
+/* ===========================================================================
+   Markets tracker (new subsystem - market data via our own server API).
+   Deliberately mirrors the .indexes strip: same fixed position, same type
+   scale, same dark background tokens, stacked directly below it (Indexes
+   height is 35px at full width, 55/75/84px under the media queries below,
+   so each block re-pins the Markets strip to match).
+
+   Layout: five rows (ticker / price / signed change), no heading, no
+   links. Movement colors follow the international ticker convention
+   (user-requested): up green, down red, flat blue. The literal palette is
+   shared with the CBS Indexes strip above, which keeps the Israeli mapping
+   (up red, down green).
+=========================================================================== */
+.markets {
+  display: flex;
+  /* Wrap like the Indexes strip: rows flow onto extra lines on narrow
+     screens instead of clipping. The bar grows downward; each breakpoint
+     below re-pins the strip's top and the navbar clears the extra height. */
+  flex-wrap: wrap;
+  align-items: center;
+  /* Spread the rows the way the Indexes strip above spreads its entries
+     (space-evenly, edge to edge) instead of clustering them in the middle;
+     the column gap stays as the minimum separation so a full wrapped line
+     can never touch. */
+  justify-content: space-evenly;
+  column-gap: 20px;
+  row-gap: 4px;
+  background-color: var(--soft-black);
+  position: fixed;
+  min-height: 35px;
+  /* Bottom padding is the strip's own breathing room: the frosted navbar
+     slab starts exactly at the strip's bottom edge, so without it the row
+     text kisses the nav. Counts toward --markets-height (offsetHeight), so
+     widening it pushes the navbar down with it. */
+  padding: 5px 10px 13px;
+  z-index: 1090;
+  right: 0;
+  left: 0;
+  scrollbar-width: none;
+  /* Strip text is data display, not content to copy-select; dragging
+     across the bar (e.g. while selecting page text) should not grab it. */
+  user-select: none;
+  -webkit-user-select: none;
+  /* Sits directly below the 35px Indexes strip (media queries re-pin). */
+  top: 35px;
+  direction: ltr;
+}
+
+.markets::-webkit-scrollbar {
+  display: none;
+}
+
+/* When the CBS Indexes strip is absent (feeds failed), the Markets strip
+   takes its place at the very top instead of floating mid-air. */
+.markets.markets-no-indexes {
+  top: 0;
+}
+
+.markets-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--soft-white);
+  white-space: nowrap;
+  transition: all 0.25s ease;
+}
+
+.markets-name {
+  cursor: default;
+  /* Name stays white like the Indexes strip's index names; only the
+     price + change values take the movement color. */
+  color: var(--soft-white);
+}
+
+.markets-price {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The value pair (price + change) wrapped in one inline-flex box. It is the
+   flash pill's positioning context, so a tick paints ONE rectangle behind
+   both values instead of two half-pills that never quite join across the
+   gap. Same row-height guarantee as .markets-row: the wrapper is on the
+   baseline; the absolute pill does not participate in layout. */
+.markets-values {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+/* Loading skeleton (first fetch only). Every row keeps its ticker name and
+   reserves the space its two values will occupy, so the strip's height - the
+   value the navbar offset reads as --markets-height - is already settled
+   when the numbers land, and nothing pops in. The bars shimmer so they read
+   as "not yet" rather than as a zero. Literals, not tokens: like the rest of
+   this strip, it is chrome that is deliberately dark in both themes.
+
+   The Indexes strip's loading value bar reuses these rules (see
+   .indexes-skeleton-value); its name is real text there, not a bar. */
+.markets-skeleton,
+.indexes-skeleton-value {
+  display: inline-block;
+  /* A bar has no text baseline; center it on the row's text line instead. */
+  align-self: center;
+  height: 0.75em;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.14);
+  background-image: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 20%,
+      rgba(255, 255, 255, 0.22) 50%,
+      rgba(255, 255, 255, 0) 80%);
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  animation: market-skeleton-shimmer 1400ms linear infinite;
+}
+
+/* Roughly the width of the values they stand in for (the real price runs
+   ~6-8ch depending on the instrument's decimals, the signed change ~5ch),
+   so a row wraps where it will wrap once the numbers arrive and the strip
+   does not visibly reflow at narrow widths. */
+.markets-skeleton-price {
+  width: 6.5ch;
+}
+
+.markets-skeleton-change {
+  width: 5ch;
+}
+
+/* The trend arrow's line box, reserved in the skeleton. The arrow glyph falls
+   back to a font whose line box is taller than the digits' (2px per wrapped
+   line), so a skeleton without it made the strip grow when the numbers
+   arrived - and the navbar with it. The real glyph sits in a zero-width box:
+   no width, but its own line box, so the row is already exactly the height it
+   will be. Centered rather than baseline-aligned, because an overflow box's
+   baseline is its bottom edge, which would tilt the row instead of just
+   widening it.
+
+   It IS a flex item like any other, so it also picks up one .markets-values
+   gap (~6px) of extra spread in the skeleton row. Harmless: the rows are
+   still narrower than the numbers they stand in for, and the wrap stays
+   identical at every breakpoint (pinned by the skeleton-to-numbers test).
+
+   One strut is enough for both directions: measured at 10px and 16px, the up
+   and down glyphs come from the same fallback font and produce the same line
+   box, with or without an arrow on the row. */
+.markets-skeleton-arrow {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  align-self: center;
+  visibility: hidden;
+}
+
+/* Dragging the highlight across a background twice the bar's width: the
+   gradient's own transparent ends mean the bar never flashes a hard edge. */
+@keyframes market-skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* A row that has real numbers fades in instead of snapping on. The component
+   remounts the row on the skeleton -> numbers swap (the state is part of its
+   React key), so this plays exactly once per row; later polls only patch the
+   digits, and a price tick keeps its own flash pill. No fill mode: the end
+   state is the row's own look, so the animation can never leave a transform
+   (or a stuck opacity) behind. */
+.markets-row-ready {
+  animation: market-row-in 320ms ease-out;
+}
+
+@keyframes market-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Price-movement flash (see usePriceFlash in MarketTracker): when a poll
+   actually moves the displayed number, a pill fades out behind the digit
+   cells - red when it moved down, green when it moved up, matching the
+   movement colors above and the rest of the Markets strip. It only covers
+   the price + change cells (.markets-values), never the name, so the label
+   stays white. A positioned child at z-index -1 paints above the strip's
+   own background but under the digits, so the values' color is untouched
+   and the row never shifts. The element is re-keyed per tick in React, so
+   two moves in the same direction replay it. The strip is chrome that is
+   deliberately dark in both themes, so these are literals, not tokens. */
+.markets-tick {
+  position: absolute;
+  inset: -1px -5px;
+  z-index: -1;
+  border-radius: 4px;
+  pointer-events: none;
+  animation: market-tick-flash 1200ms ease-out forwards;
+}
+
+/* A tick paints a faint tint behind the value cells: green when it moved
+   up, red when it moved down, matching the movement colors above (the
+   international ticker convention; the Indexes strip uses the same literal
+   palette with the opposite mapping). Subtle enough
+   to read as a light wash rather than a solid block, and never drawn across
+   the name. The tint uses the same hue as the row's static movement color,
+   so every ticker shows the same green (and the same red) - the only reason
+   a GOLD down row can look like it has its own green is the flash rectangle's
+   alpha wash over red text; the hue itself is identical to the row text. */
+.markets-tick-up {
+  background-color: var(--strip-green-wash);
+}
+
+.markets-tick-down {
+  background-color: var(--strip-red-wash);
+}
+
+/* Opacity is the only animated property: compositor-friendly, and the end
+   state (opacity 0) is identical to having no pill at all, so removing
+   the node can never snap. */
+@keyframes market-tick-flash {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  /* The static red/green already carries the direction; skip the fade. */
+  .markets-tick {
+    display: none;
+  }
+
+  /* Skeleton shimmer and the row entry fade carry nothing the data itself
+     does not, so under the motion preference both settle instantly: static
+     bars, then the numbers in place. */
+  .markets-skeleton,
+  .indexes-skeleton-value,
+  .markets-row-ready {
+    animation: none;
+  }
+}
+
+.markets-change {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ticker semantics on the shared strip palette: rising green, falling
+   red, flat blue. */
+.markets-row.market-change-up .markets-price,
+.markets-row.market-change-up .markets-change {
+  color: var(--strip-green);
+}
+
+.markets-row.market-change-down .markets-price,
+.markets-row.market-change-down .markets-change {
+  color: var(--strip-red);
+}
+
+.markets-row.market-change-flat .markets-price,
+.markets-row.market-change-flat .markets-change {
+  color: var(--strip-blue);
+}
+
+/* Stale rows keep the same movement colour as live rows: dimming the values
+   made one ticker's red look different from the others. The stale state is
+   carried by the row's class and its hover tooltip, not by fading the text. */
+
+/* Pinned to LTR on purpose (user-requested): the chrome reads the same on
+   every page, so the Hebrew (RTL) pages keep the logo on the left, the links
+   and the control row as they are in English, and the hamburger on the right.
+   The page content below the bar still mirrors. */
+nav#navbar {
+  direction: ltr;
+  user-select: none;
+  position: fixed;
+  /* The bar's ONE box: these paddings are not re-pinned when the page scrolls
+     (they used to be - see the note where .nav-scrolling-resize used to sit).
+     Because the logo column and the centred row both hang off this padding,
+     changing it per scroll position slid the whole contents sideways under
+     the visitor; keeping it constant is what pins the nav where it starts. */
+  padding-top: 2%;
+  padding-bottom: 2%;
+  padding-left: 6%;
+  padding-right: 6%;
+  height: 100px;
+  z-index: 1110;
+  right: 0;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* TRANSPARENT at the top, A SLAB once scrolled (user-requested, and the
+     legacy navigation.css behaviour): over the hero the bar is the legacy
+     glass - a thin ink tint under a 10px blur (see --nav-glass-top) - so the
+     banner reads straight through it, and nav#navbar.navbar-scrolling below
+     swaps in the theme's own, much denser slab, which is the change the
+     visitor sees on scroll.
+
+     That two-state split is why the LINK, LINE, GLYPH and LOGO colours are
+     keyed off the scroll state (nav#navbar.links-dark, the logo rules below),
+     not off the theme: the top slab is dark in BOTH themes and needs the light
+     items, while the scrolled slab is the theme's own (pale in light, ink in
+     dark) and needs that theme's ink.
+
+     Nothing but colour changes on scroll: no padding, no size, so the bar's
+     contents stay pinned where the visitor first met them.
+
+     The layers are split rather than collapsed into one `background`
+     shorthand so each role stays readable: `background-color` carries the
+     tint (and is what the theme spec reads), `background-image` carries the
+     sheen gradient on top of it. Browsers without backdrop-filter keep the
+     tint, so the bar stays a legible slab without the blur. */
+  background-color: var(--nav-glass-top);
+  background-image: var(--nav-glass-sheen);
+  -webkit-backdrop-filter: var(--nav-glass-filter);
+  backdrop-filter: var(--nav-glass-filter);
+  /* The slab's own edge: a hairline where the bar ends and a soft shadow
+     beneath it, so the bar reads as floating above the page instead of
+     painted into it (the old flat `0 5px 5px` shadow was hard-edged). */
+  box-shadow: var(--nav-glass-edge);
+  /* The nav (with the logo) slides up when the menu opens and back down to
+     its place when it closes - instead of jumping. Colors keep their fade.
+     backdrop-filter is deliberately NOT transitioned: animating the blur
+     forces a full backdrop re-raster on every frame and was the main cause
+     of the hitch when the mobile menu slid open (it snaps instead, while
+     the tint itself still fades). */
+  transition:
+    top 0.25s ease-in-out,
+    margin-top 0.25s ease-in-out,
+    color 0.5s ease,
+    background-color 0.5s ease;
+}
+
+nav#navbar .logo {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: 25%;
+  /* Keep the logo visible above the sliding menu sheet (band 1120, above the
+     nav's own 1110). */
+  position: relative;
+  z-index: 1120;
+}
+
+.nav-center {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+.nav-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.nav-content>li {
+  list-style: none;
+}
+
+.nav-icons-center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 20px;
+}
+
+.nav-icons-center li {
+  list-style: none;
+}
+
+nav#navbar.adjust-nav {
+  top: 35px;
+}
+
+/* Markets strip sits below the Indexes strip; the navbar clears both with
+   the same top+margin scheme the taller Indexes heights use. The strip's
+   real rendered height (it wraps on narrow screens) is published by the
+   component as --markets-height and defaults to 35px (full-width height)
+   before first paint. Base rule: the navbar's own top: 35px (see
+   nav#navbar.adjust-nav) already clears the full-width Indexes bar, so the
+   margin here is ONLY the strip height. Each breakpoint below re-asserts
+   the margin as its own .adjust-nav indexes extra (20/40/49px) + the
+   measured strip height, because this rule's specificity would otherwise
+   swallow the breakpoint .adjust-nav margins (e.g. at ≤650px 49px + strip
+   on top of the 35px top). When the Indexes strip is absent the strip takes
+   the top slot (.markets-no-indexes) and the navbar clears only the strip. */
+nav#navbar.adjust-markets {
+  margin-top: var(--markets-height, 35px);
+}
+
+nav#navbar.adjust-markets.no-indexes {
+  margin-top: var(--markets-height, 35px);
+}
+
+/* No scroll-state padding override here any more. It used to sit in both this
+   slot and one below the `.lines-dark` rules: scrolling past the fold carried
+   .nav-scrolling-resize, which re-pinned the bar's padding (6% -> 5% inline,
+   2% block -> 0), so the logo and the row took a visible step sideways as you
+   scrolled down and the bar's content box resized under a centred row. The
+   padding above is now the bar's single value at every scroll position, which
+   is what keeps the contents pinned where the visitor first met them. */
+
+/* The two logo variants, swapped by CSS and never by JS (the server cannot
+   know the stored theme, so a JS-picked `src` was a hydration mismatch that
+   left the dark logo on the dark glass). The pairing follows the SLAB, not the
+   theme: the top of the page is one transparent dark slab in both themes, so
+   the light transparent logo is the one that reads there in either mode; once
+   scrolled, the bar takes the theme's own slab (pale in light, ink in dark)
+   and so does the logo (dark ink logo on the pale slab, light logo on the ink
+   one). `display` rather than visibility so only one occupies the box. */
+nav#navbar .logo-light {
+  display: none;
+}
+
+nav#navbar:not(.navbar-scrolling) .logo-light {
+  display: block;
+}
+
+nav#navbar:not(.navbar-scrolling) .logo-dark {
+  display: none;
+}
+
+/* DARK theme: its slab is ink at BOTH scroll positions, so it keeps the light
+   logo and never shows the dark one. The light theme scrolled simply falls
+   through to the dark logo on its pale slab. NOTE the `.logo-dark` rule has to
+   stay: that element carries Tailwind's `block` utility in the markup, so with
+   nothing hiding it the dark logo renders next to the light one (measured:
+   both srcs visible). */
+:root[data-theme='dark'] nav#navbar .logo-dark {
+  display: none;
+}
+
+:root[data-theme='dark'] nav#navbar .logo-light {
+  display: block;
+}
+
+/* Logo hover: a gentle scale-up with a soft blue glow, matching the nav
+   links' --soft-blue hover accent. Transform/filter only, so the display
+   swap between logo variants and the scroll transition stay untouched. */
+nav#navbar #logo-image img {
+  transform-origin: center;
+  transition: transform 0.35s ease, filter 0.35s ease;
+}
+
+nav#navbar #logo-image:hover img,
+nav#navbar #logo-image:focus-visible img {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 10px rgba(35, 170, 222, 0.45));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav#navbar #logo-image img {
+    transition: filter 0.35s ease;
+  }
+
+  nav#navbar #logo-image:hover img,
+  nav#navbar #logo-image:focus-visible img {
+    transform: none;
+  }
+}
+
+.logo-image {
+  content: url(/images/Logo.png);
+  transition: 1s;
+  width: 38%;
+}
+
+.logo-image-transparent {
+  content: url(/images/Logo-T.png);
+  transition: 1s;
+  width: 38%;
+}
+
+nav#navbar .logo {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  width: 25%;
+  /* Keep the logo visible above the sliding menu sheet (band 1120, above the
+     nav's own 1110). */
+  position: relative;
+  z-index: 1120;
+}
+
+nav#navbar #nav-list {
+  padding: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Content width, not the Tailwind w-full: the list is the one flex line
+     .nav-center centres (see the .nav-center rule below). The account row
+     (.nav-bar-controls) is pinned to the bar's right edge and plays no part
+     in that centring. The <=1200px sheet re-pins its own full width with
+     left/right: 0. */
+  width: auto;
+  transition: bottom 0.5s ease-in-out;
+}
+
+nav#navbar #nav-list li {
+  list-style: none;
+}
+
+nav#navbar #nav-list a {
+  padding: 10px;
+  display: block;
+  /* 18px on the wide-screen row - one notch above the strips' 16px so the
+     navigation reads a touch stronger than the data tickers (user choice:
+     nav leads, strips stay). The 1201-1600px block below re-pins its own
+     16px; the compact 1201-1250px band overrides both; the hamburger sheet
+     below 1200px re-sizes its own links. */
+  font-size: 18px;
+  margin-top: 10px;
+  font-weight: bold;
+  text-decoration: none;
+  color: var(--soft-white);
+  text-transform: capitalize;
+  white-space: nowrap;
+  transition: all 0.5s;
+}
+
+nav#navbar #nav-list a::after {
+  content: '';
+  width: 0;
+  height: 2px;
+  display: block;
+  margin: 4px auto;
+  transition: all 0.5s;
+  background: var(--soft-white);
+}
+
+nav#navbar #nav-list a:hover::after {
+  width: 100%;
+}
+
+nav#navbar #nav-list a:hover {
+  color: var(--soft-blue);
+}
+
+/* The account control is the one nav item that is a <button> (it signs out),
+   so it missed the `#nav-list a` color role and kept the UA's dark button
+   text beside the white links. Give buttons the same roles and no UA chrome.
+
+   Account rules below are deliberately NOT scoped to `#nav-list`: the
+   control lives inside the list on desktop but in the bar's own
+   .nav-bar-controls on the hamburger tier (see the <=1200px block), so they
+   have to style in both homes. */
+nav#navbar button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--soft-white);
+  transition: all 0.5s;
+}
+
+nav#navbar.links-dark button {
+  color: var(--ink);
+}
+
+/* Scrolled (light theme): the solid aliceblue bar needs the account glyphs
+   dark like the links. Without these the avatar's initials and the empty
+   person glyph stay white and vanish into the light bar. The Google photo
+   gets a dark ring instead - its old white hairline disappeared the same
+   way. */
+nav#navbar.links-dark .nav-avatar-fallback,
+nav#navbar.links-dark .nav-avatar-empty svg {
+  color: var(--ink);
+}
+
+nav#navbar.links-dark .nav-avatar-img {
+  border-color: rgba(15, 15, 15, 0.35);
+  background: rgba(15, 15, 15, 0.05);
+}
+
+/* The solid slab in DARK mode is ink, so the dark ring above disappears into
+   it. Keep the avatar circle's ring light there (user-requested), the same
+   way it reads on the transparent top slab. */
+:root[data-theme='dark'] nav#navbar.links-dark .nav-avatar-img {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+nav#navbar.links-dark button[data-testid='nav-avatar']:hover .nav-avatar-img,
+nav#navbar.links-dark button[data-testid='nav-avatar']:focus-visible .nav-avatar-img {
+  box-shadow: 0 0 0 2px rgba(15, 15, 15, 0.2);
+}
+
+:root[data-theme='dark'] nav#navbar.links-dark button[data-testid='nav-avatar']:hover .nav-avatar-img,
+:root[data-theme='dark'] nav#navbar.links-dark button[data-testid='nav-avatar']:focus-visible .nav-avatar-img {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.3);
+}
+
+/* The account trigger is vertically centered, never grows or shrinks, and
+   keeps its fixed circle. (The sign-in entry point used to share this rule as
+   nav-login; it now lives inside the account menu, styled as a menu item. The
+   theme toggle and the language flag used to share it too, and both now live
+   only in the menu.) */
+nav#navbar button[data-testid='nav-avatar'] {
+  position: relative;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0 !important;
+  padding: 6px !important;
+  line-height: 1;
+  flex-shrink: 0;
+  min-width: 32px;
+  transition: transform 0.3s ease;
+}
+
+/* Admin indicator: a small shield pinned to the avatar's bottom-end corner,
+   so an admin can tell at a glance that the account menu carries the shop
+   management entry. Decorative: the menu item itself is the accessible label. */
+nav#navbar .nav-admin-badge {
+  position: absolute;
+  inset-block-end: 1px;
+  inset-inline-end: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--soft-green);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  color: var(--soft-white);
+  pointer-events: none;
+}
+
+nav#navbar .nav-admin-badge svg {
+  width: 8px;
+  height: 8px;
+}
+
+/* The account control is now a circular trigger in EVERY session state:
+   signed in it holds the photo/initials avatar, signed out the person glyph
+   in the same circle, so the row keeps its width and the two states read as
+   the same control. The old bare-icon nav-login link is gone. */
+
+/* While the session lookup is in flight the trigger's slot holds a muted
+   skeleton circle the size of the avatar (the slot the circular trigger
+   fills once the lookup lands), so the control row never jumps when it is
+   replaced. It pulses in the nav links' own colour - soft white on the glass
+   bar, ink on the solid light bar - instead of a spinner. */
+nav#navbar .nav-auth-pending {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+nav#navbar .nav-auth-skeleton {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--soft-white);
+  opacity: 0.35;
+  animation: nav-auth-pulse 1.3s ease-in-out infinite;
+}
+
+nav#navbar.links-dark .nav-auth-skeleton {
+  background: var(--ink);
+}
+
+@keyframes nav-auth-pulse {
+
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  nav#navbar .nav-auth-skeleton {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
+/* The account control: the circular avatar button + its hover/click dropdown,
+   the same control in every session state. The wrapper is the positioning
+   context for the menu and the outside-click boundary; it is the only
+   control in the row now that the language flag lives in its menu. */
+nav#navbar .nav-account {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+nav#navbar .nav-avatar-img {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.12);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* On a wide screen the account control grows a little: there is room for it,
+   and it is the entry point to the identity line and the site preferences, so
+   it should not read as the smallest control in the bar. */
+@media screen and (min-width: 1201px) {
+  nav#navbar .nav-avatar-img {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+nav#navbar button[data-testid='nav-avatar']:hover .nav-avatar-img,
+nav#navbar button[data-testid='nav-avatar']:focus-visible .nav-avatar-img {
+  transform: scale(1.08);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+/* The avatar button must not keep the nav-link hover scale: the avatar has
+   its own gentler zoom above, and the two together would double the effect. */
+nav#navbar button[data-testid='nav-avatar']:hover {
+  transform: none;
+}
+
+/* Fallback avatar with the user's initials (their provider name; Hebrew
+   initials work as-is, the box is dir-neutral). */
+nav#navbar .nav-avatar-fallback {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--soft-white);
+  letter-spacing: 0.02em;
+}
+
+/* Empty avatar: person glyph when the provider returned no photo and the
+   name gives no initials. */
+nav#navbar .nav-avatar-empty svg {
+  width: 14px;
+  height: 14px;
+  color: var(--soft-white);
+}
+
+/* The dropdown. Positioned to the inline END so it hugs the avatar on both
+   directions; opens on hover (desktop) and click (all), closes on outside
+   click / Escape / navigation. Hidden with opacity + visibility (not
+   display) so the hover gap between avatar and menu never closes it. */
+nav#navbar .nav-account-menu {
+  position: absolute;
+  /* Physical `right`, not inset-inline-end: the bar is pinned LTR on every
+     locale, but the menu itself carries the page direction (dir on the
+     element in Navbar.tsx), so `inset-inline-end` would resolve to the LEFT
+     edge on the Hebrew menu and push it off the trigger. Anchoring the
+     physical right edge keeps it hugging the avatar in both directions. */
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface-card);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 12px 32px -12px rgba(15, 15, 15, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+  z-index: 1122;
+  text-align: start;
+}
+
+nav#navbar .nav-account-menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* The identity line: provider name - a readable heading for the menu, which
+   is where the account control names the signed-in user (the trigger only
+   carries it in its aria-label). */
+nav#navbar .nav-account-id {
+  padding: 8px 10px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+  /* The identity line leads the menu now, so it carries the divider that
+     separates it from the site preferences below. */
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 4px;
+}
+
+/* The identity line keeps dir="auto" (so a Hebrew name reads correctly on the
+   English page) but must ALIGN to the menu's own side: `text-align: start`
+   would follow dir="auto" and push a Latin name to the far edge of the Hebrew
+   menu. Same document-direction trick as .comment-text. */
+html[dir='ltr'] nav#navbar .nav-account-id {
+  text-align: left;
+}
+
+html[dir='rtl'] nav#navbar .nav-account-id {
+  text-align: right;
+}
+
+nav#navbar .nav-account-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+nav#navbar .nav-account-item svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ink-muted);
+}
+
+nav#navbar .nav-account-item:hover:not(:disabled),
+nav#navbar .nav-account-item:focus-visible {
+  background: var(--surface-soft);
+  outline: none;
+}
+
+nav#navbar .nav-account-item:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Keep the menu open while the pointer travels from the avatar to it: the
+   menu hugs the button (8px), and closing on hover-out would fight the
+   click-to-toggle.
+
+   Deliberately NOT extended to :focus-within. A CLICK on the trigger leaves
+   the button focused, so a focus-within rule kept the menu painted after the
+   pointer left even though the hover grace had already closed it in state.
+   Keyboard focus is handled in React instead (open on :focus-visible, close
+   on focus leaving the wrapper), so visibility answers to one owner. */
+nav#navbar .nav-account:hover .nav-account-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+/* The preferences block (language + color mode) sits on the menu's top rows
+   in both session states: the controls stay reachable without losing the
+   menu's place. The hairline under the BLOCK splits it from the
+   identity/actions below, so the two rows read as one group rather than two
+   separated sections. */
+nav#navbar .nav-account-prefs {
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 4px;
+}
+
+/* While the session lookup is pending there are no account actions under the
+   preferences yet, so the divider would sit on the menu's bottom edge with
+   nothing to separate. It belongs to the prefs/actions split, so it is shown
+   only when that split exists. */
+nav#navbar .nav-account-prefs:last-child {
+  border-bottom: none;
+}
+
+/* The language row's flag takes the icon slot (the theme row's svg is 15px),
+   so the two rows line up on the same left/right edge. */
+nav#navbar .nav-account-flag {
+  width: 18px;
+  height: 12px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+/* The menu card is a themed surface, so the glyph uses the crescent/sun
+   colours directly (not the bar's glass treatment): slate on the light card,
+   ember on the dark one. Later than the .nav-account-item svg rule, same
+   specificity, so it wins. */
+nav#navbar .nav-account-theme svg {
+  color: #55606b;
+}
+
+:root[data-theme='dark'] nav#navbar .nav-account-theme svg {
+  color: #ff9a3c;
+}
+
+/* The signed-out entry is an ANCHOR inside the menu, so it inherits the nav
+   links' bold/capitalize/underline-on-hover/margin roles. All of that is
+   wrong for a menu item: neutralize it to match the button items. */
+nav#navbar a.nav-account-item {
+  margin-top: 0;
+  font-weight: normal;
+  text-transform: none;
+}
+
+nav#navbar a.nav-account-item::after {
+  display: none;
+}
+
+nav#navbar a.nav-account-item:hover {
+  color: var(--ink);
+}
+
+/* Larger icon row on medium/large screens (>=1201px, the range where the
+   icons share the navbar row with the links): the socials step up ~25% so
+   the row carries its own visual weight next to the 16px links instead of
+   receding. The socials are react-icons sized to 1em, so one font-size
+   scales them. The account trigger keeps its fixed 28px circle in every
+   band, so both session states render the same control at the same size.
+   Scoped to >=1201px - below it the icons live in the drop-down menu sheet,
+   where the compact sizes stay (the 360px control row is sized to fit
+   exactly, and its e2e test measures it). */
+@media screen and (min-width: 1201px) {
+  nav#navbar #nav-list a.nav-link.icon {
+    font-size: 20px;
+  }
+}
+
+/* Legacy hidden menu toggle: must stay in the DOM (the menu's :checked
+   selectors and the label's htmlFor target it) but must never paint.
+   The old off-screen positioning still rendered a box under some layouts. */
+#nav-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+nav#navbar .menu-icon {
+  top: 50%;
+  right: 5%;
+  display: none;
+  position: absolute;
+  transform: translateY(-50%);
+  transition: all ease-in-out 0.5s;
+  cursor: pointer;
+  /* Stay above the sliding menu sheet so the close (✕) stays tappable. */
+  z-index: 1121;
+}
+
+nav#navbar .menu-icon .line {
+  width: 30px;
+  height: 4px;
+  margin: 6px;
+  border-radius: 5px;
+  background: var(--soft-white);
+  transition: all ease-in-out 0.5s;
+}
+
+nav#navbar .menu-icon .line:hover {
+  transform: scale(1.2);
+}
+
+/* Id-qualified on purpose: the glass lives on nav#navbar (an id rule), so a
+   plain class here would lose the cascade. This is also where the bar becomes
+   a DENSER slab than it is at the top (user-requested: transparent glass over
+   the hero, a tint once arbitrary content scrolls under it) and where the INK
+   link colour is pinned, which is what makes white-theme links legible on the
+   pale slab and dark-theme links legible on the ink one. It stays
+   id-qualified, and stays ABOVE nav#navbar.menu-open below, so the menu-open
+   rule cannot outrank it and put the blur back while the mobile sheet is open
+   (which collapses the sheet). */
+nav#navbar.navbar-scrolling {
+  color: var(--ink);
+  background-color: var(--nav-glass-scrolled);
+}
+
+/* The profile page opens with the solid slab on a theme-coloured page, so in
+   dark mode the bar and the page are two near-identical inks. A hairline in
+   the light border role gives the bar an edge again (user-requested). */
+:root[data-theme='dark'] nav#navbar.nav-profile {
+  border-bottom: 1px solid rgba(235, 231, 224, 0.45);
+}
+
+/* The mobile nav tier strips .navbar-scrolling's border on purpose; the
+   profile border is separate and must survive that rule at every width. */
+@media screen and (max-width: 1200px) {
+  :root[data-theme='dark'] nav#navbar.nav-profile {
+    border-bottom: 1px solid rgba(235, 231, 224, 0.45);
+  }
+}
+
+/* The mobile menu sheet is `position: fixed`. A backdrop-filter makes the
+   nav the containing block for fixed descendants, which sizes that sheet
+   (top:64px / bottom:0) against the 64px bar and collapses it to zero
+   height - so while the sheet is on screen the bar drops the blur and goes
+   opaque in the sheet's own surface color, like the legacy solid bar. The
+   class is driven by menuOpen, which outlives the uncheck by the same 280ms
+   the close animation takes, so the sheet keeps a blur-free containing
+   block for the whole slide. The scrolled state above is unaffected: this
+   rule only paints while the sheet is on screen. */
+nav#navbar.menu-open {
+  background: var(--surface-page);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Legacy adjustMenuOpen/adjustMenuClosed/resize painted link + hamburger
+   colors via inline styles; reproduced as state classes. */
+nav#navbar.links-dark #nav-list a {
+  color: var(--ink);
+}
+
+/* Off the top slab the bar is light in light mode, so the hover rule under a
+   nav item follows the ink (dark there, light in the dark theme) instead of
+   the top slab's always-white line. */
+nav#navbar.links-dark #nav-list a::after {
+  background: var(--ink);
+}
+
+nav#navbar.lines-dark .menu-icon .line {
+  background: var(--ink);
+}
+
+.nav-link:hover {
+  color: var(--soft-blue) !important;
+}
+
+.nav-icons {
+  display: flex;
+  flex-direction: row;
+  padding-left: 20px;
+}
+
+.nav-center {
+  flex: 1;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+}
+
+/* The links + socials (in the list) centre on the wide bar; the id selector
+   outranks Tailwind's md:justify-start, which is what used to left-align the
+   flex line. */
+nav#navbar .nav-center {
+  justify-content: center;
+}
+
+/* Mirror the logo's 25% column on the right so the flex space spans
+   logo-edge to bar-edge symmetrically and the centred list lands on the
+   viewport centre, not the centre of the space-after-logo (which sat
+   ~150px right of true centre). Wide tier only: below 1200px the list is
+   the fixed slide-down sheet and .nav-center has no in-flow children, so
+   the margin would be dead weight. */
+@media screen and (min-width: 1201px) {
+  nav#navbar .nav-center {
+    margin-right: 25%;
+  }
+}
+
+.nav-content {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.nav-content>li {
+  list-style: none;
+}
+
+.nav-icons-center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 20px;
+}
+
+.nav-icons-center li {
+  list-style: none;
+}
+
+/* The account control: pinned to the RIGHT edge of the bar at every width.
+   On the wide bar it sits outside the centred row entirely; the <=1200px
+   block re-asserts the same absolutes for the hamburger tier, where it also
+   leaves the LEFT to the hamburger and the middle to the logo. Kept outside
+   #nav-list so it stays on the bar while the sheet, which now carries only
+   the links and socials, slides down. The 5% inset mirrors the hamburger's
+   right: 5% and the scrolled bar's 0 5% padding. */
+nav#navbar .nav-bar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: absolute;
+  top: 50%;
+  right: 5%;
+  transform: translateY(-50%);
+  /* Above the logo (z-index 1120) and the sheet, like the hamburger. */
+  z-index: 1121;
+  margin: 0;
+  padding: 0;
+}
+
+nav#navbar .nav-bar-controls li {
+  list-style: none;
+}
+
+@media screen and (max-width: 800px) {
+
+  /* In the hamburger tier this width is always `links-dark` (the slide-down
+     sheet is a light surface), which paints the controls ink. They sit on the
+     BAR here, though, so until the light slab scrolls in they must keep the
+     TOP slab's own colours - otherwise the login glyph is dark-on-dark on the
+     transparent glass and only appears once the light bar scrolls in. */
+  /* Only the TRIGGER, not every button: the dropdown lives inside
+     .nav-bar-controls too, and its items must keep the menu card's ink. */
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls button[data-testid='nav-avatar'],
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls .nav-avatar-fallback,
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls .nav-avatar-empty svg {
+    color: var(--soft-white);
+  }
+
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls .nav-avatar-img {
+    border-color: rgba(255, 255, 255, 0.55);
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls button[data-testid='nav-avatar']:hover .nav-avatar-img,
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls button[data-testid='nav-avatar']:focus-visible .nav-avatar-img {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  }
+
+  nav#navbar:not(.navbar-scrolling) .nav-bar-controls .nav-auth-skeleton {
+    background: var(--soft-white);
+  }
+}
+
+/* footer */
+
+#trademark {
+  font-size: 20px;
+}
+
+/* legacy navigation.js injected these two rules at runtime */
+.footer-link {
+  text-transform: capitalize;
+  color: var(--soft-white);
+  transition: 0.5s;
+}
+
+.footer-link:hover {
+  color: var(--soft-blue);
+}
+
+.footer {
+  width: 100%;
+  padding: 10px 0;
+  /* Constant light hairline, NOT --line-strong: the footer is near-black in
+     BOTH themes, so a theme-aware border resolved to rgb(15,15,15) here in
+     light mode and vanished into the background it was meant to divide. */
+  border-top: 1px solid rgba(233, 241, 239, 0.3);
+  user-select: none;
+  text-align: center;
+  color: var(--soft-white);
+  background: var(--soft-black);
+}
+
+.footer span {
+  margin: 0;
+  font-weight: 500;
+  color: var(--soft-white);
+  text-transform: capitalize;
+}
+
+.footer-links p {
+  margin: -5px;
+  padding: 10px;
+  font-size: 20px;
+  display: inline-block;
+}
+
+.socials,
+.socials i,
+.socials svg {
+  font-size: 25px;
+  transition: 0.5s;
+  margin: 10px 10px 5px;
+  color: var(--soft-white);
+  background: var(--soft-black);
+}
+
+.socials i,
+.socials svg {
+  cursor: pointer;
+}
+
+/* Tailwind preflight forces svg{display:block}; legacy Font Awesome <i> was
+   inline - restore inline flow so social rows and star ratings lay out
+   horizontally exactly like the original. */
+.socials a,
+.socials svg,
+.testi-col svg {
+  display: inline-block;
+}
+
+.linkedin-fill:hover,
+.waze-fill:hover {
+  color: var(--soft-blue) !important;
+}
+
+.instagram-fill:hover {
+  color: var(--soft-yellow) !important;
+}
+
+.youtube-fill:hover {
+  color: var(--soft-red) !important;
+}
+
+.email-fill:hover {
+  color: var(--soft-orange) !important;
+}
+
+.whatsapp-fill:hover,
+.phone-fill:hover {
+  color: var(--soft-green) !important;
+}
+
+/* The >=1980px band that used to re-pad the scrolled bar (1% block padding) is
+   gone with the rest of the scroll-state padding: the bar has one box at every
+   width and every scroll position now. */
+
+@media screen and (max-width: 1690px) {
+  .adjust-nav {
+    margin-top: 20px;
+  }
+
+  nav#navbar.adjust-markets {
+    /* 20px (.adjust-nav indexes extra) + the strip's real (wrapped) height. */
+    margin-top: calc(20px + var(--markets-height, 35px));
+  }
+
+  .indexes {
+    height: 55px;
+  }
+
+  .markets {
+    /* Indexes grows to 55px here; the Markets strip follows it. */
+    top: 55px;
+  }
+
+  .indexes a {
+    width: 370px;
+    text-align: center;
+  }
+
+  .line-break::before {
+    content: 'hiddentext';
+    line-height: 0;
+    display: block;
+    font-size: 0;
+  }
+}
+
+@media screen and (max-width: 1350px) {
+  nav#navbar #nav-list {
+    float: left;
+  }
+
+  #trademark,
+  .footer-links p {
+    font-size: 15px;
+  }
+
+  .socials,
+  .socials i,
+  .socials svg {
+    font-size: 20px;
+  }
+}
+
+@media screen and (max-width: 1250px) {
+
+  /* Deterministic wrap. A content-width row cannot guarantee a line count:
+     when five rows fit and the sixth then drops, it sits alone on the last
+     line (measured: 5+1 at 1000-1100px). Pinning each row to a third of the
+     line makes six rows always settle as 3 + 3, so no line ever holds a
+     single ticker. The basis subtracts the column gaps, so three rows still
+     fill the line exactly and the strip stays edge-to-edge; each row centers
+     its own content in its cell (the Indexes anchors above are centered too
+     at these widths). Above this width all six fit with room to spare, so
+     that tier keeps the natural content-width spread. */
+  .markets {
+    --markets-gap: 16px;
+    column-gap: var(--markets-gap);
+  }
+
+  .markets-row {
+    flex: 0 0 calc((100% - 2 * var(--markets-gap)) / 3);
+    justify-content: center;
+  }
+}
+
+/* Tablet strip tier (1001-1200px): the index/ticker strips shrink with the
+   chrome tier below - smaller text and shorter bars. Placed BEFORE the
+   <=1150px block so that block's taller stacked-bar overrides still win the
+   cascade at their widths (equal specificity, later in file). The navbar
+   offset contract is re-pinned here the same way every tier does it:
+   .adjust-nav margin = indexes height - 35px base top, and adjust-markets
+   adds the measured --markets-height on top. */
+@media screen and (max-width: 1200px) {
+  .adjust-nav {
+    /* 35px fixed top + 11px margin = 46px - the navbar starts exactly
+       below the 46px Indexes bar. */
+    margin-top: 11px;
+  }
+
+  nav#navbar.adjust-markets {
+    /* 11px (.adjust-nav indexes extra) + the strip's real (wrapped) height. */
+    margin-top: calc(11px + var(--markets-height, 35px));
+  }
+
+  .indexes {
+    /* Two wrapped lines of 12px text (~17px line boxes) + 10px padding. */
+    height: 46px;
+  }
+
+  .markets {
+    top: 46px;
+    /* Slightly less breathing room so the shorter bars read as one
+       compact unit with the trimmed nav above. */
+    padding: 4px 10px 10px;
+  }
+
+  .indexes a {
+    /* Between the 16px desktop text and the 10px phone text. */
+    font-size: 12px;
+  }
+
+  .markets-row {
+    /* Matches the 12px Indexes text - the two strips read as one type
+       scale, like they do on phones. */
+    font-size: 12px;
+  }
+}
+
+@media screen and (max-width: 1150px) {
+  .adjust-nav {
+    /* 35px fixed top + 27px margin = 62px - the navbar still starts exactly
+       below the indexes bar. */
+    margin-top: 27px;
+  }
+
+  nav#navbar.adjust-markets {
+    /* 27px (.adjust-nav indexes extra) + the strip's real (wrapped) height. */
+    margin-top: calc(27px + var(--markets-height, 35px));
+  }
+
+  .indexes {
+    /* Three stacked 12px lines (~17px line boxes) + 10px padding. */
+    height: 62px;
+    align-items: center;
+    flex-direction: column;
+  }
+
+  .markets {
+    top: 62px;
+    /* Slightly tighter gaps than the 20px base so the wrapped rows stay
+       compact; font size matches the Indexes bar (12px at this tier). */
+    column-gap: 16px;
+  }
+
+  .indexes a {
+    width: 100%;
+  }
+
+  .line-break::before {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 650px) {
+  .adjust-nav {
+    /* 35px fixed top + 49px margin = 84px - the navbar still starts exactly
+       below the indexes bar. */
+    margin-top: 49px;
+  }
+
+  nav#navbar.adjust-markets {
+    /* 49px (.adjust-nav indexes extra) + the strip's real height = the
+       navbar clears the 84px Indexes bar + wrapped strip. */
+    margin-top: calc(49px + var(--markets-height, 35px));
+  }
+
+  .indexes {
+    /* Compact fit for the 10px index text: 6 wrapped lines (12px line
+       boxes) + 10px padding = 82px. */
+    height: 84px;
+  }
+
+  .indexes a {
+    /* Small but readable on phones - 9px was unreadable, 11px too loud. */
+    font-size: 10px;
+  }
+
+  .markets {
+    top: 84px;
+    /* Phone width: tighter gaps and row type so the wrapped rows fit
+       like the Indexes strip does. Extra bottom padding keeps the last
+       line clear of the nav slab. */
+    --markets-gap: 14px;
+    column-gap: var(--markets-gap);
+    row-gap: 2px;
+    padding: 3px 6px 13px;
+  }
+
+  .markets-row {
+    gap: 4px;
+    /* Matches the 10px Indexes text on phones - the two strips read as
+       one type scale. */
+    font-size: 10px;
+  }
+}
+
+@media screen and (max-width: 420px) {
+
+  /* Below this the phone tier above cannot hold three 10px rows side by side
+     (they measure ~371px together at 360px wide, and the numbers only grow),
+     so pairs are pinned instead: six rows settle as 2 + 2 + 2 rather than the
+     old 3 + 2 + 1 that left USD/ILS alone on the last line. The gap variable
+     is inherited from the tier above, so only the divisor changes here. */
+  .markets-row {
+    flex: 0 0 calc((100% - var(--markets-gap)) / 2);
+  }
+}
+
+/* ===========================================================================
+   Compact strip marquee (<=1200px): below the hamburger breakpoint the
+   Indexes and Markets strips stop wrapping onto 2-3 lines. Each renders one
+   sliding line instead, with its content duplicated into a second,
+   aria-hidden group so the loop is seamless (see the components). Because
+   both strips are a single line again, their heights collapse back to the
+   base 35px, which also collapses the whole offset ladder above into the
+   simple base contract: the navbar's own top: 35px clears the Indexes bar
+   with no extra margin, and the Markets strip sits at 35px and is cleared by
+   its measured --markets-height.
+
+   Placed AFTER the <=1150 / <=650 / <=420 blocks so these flex-direction,
+   height and top overrides win the cascade at those widths too (equal
+   specificity, later in the file). */
+@media screen and (max-width: 1200px) {
+  .adjust-nav {
+    margin-top: 0;
+  }
+
+  nav#navbar.adjust-markets {
+    margin-top: var(--markets-height, 35px);
+  }
+
+  .indexes {
+    /* One line, never wrapping: the track below slides instead. */
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    height: 35px;
+    overflow: hidden;
+  }
+
+  .markets {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    top: 35px;
+    overflow: hidden;
+  }
+
+  .indexes a {
+    /* The fixed 370px / 100% widths belonged to the wrapping tiers. */
+    width: auto;
+    text-align: start;
+  }
+
+  /* No forced line breaks - the strip is a single line now. */
+  .line-break::before {
+    display: none;
+  }
+
+  .markets-row {
+    /* Undo the pinned thirds (<=1250px) and pairs (<=420px). */
+    flex: 0 0 auto;
+  }
+
+  .indexes-track,
+  .markets-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+    /* flex-shrink MUST stay 0. The track is a flex item of the strip, so
+       without this the row shrinks it from its 6-group content width down to
+       its min-content width (the Indexes anchors are wrappable text, so the
+       track's box measured ~1_820px against ~4_600px of groups). The loop
+       travel is a PERCENTAGE of that box, so a shrunk track moved 910px (1.18
+       groups) per cycle instead of exactly 3 groups, then snapped back
+       mid-group - the strip flickered and started over. The Markets rows
+       happen to have a min-content as wide as their content, which is why
+       only the Indexes bar used to visibly jump. */
+    flex: 0 0 auto;
+    will-change: transform;
+    /* MARQUEE_COPIES (src/lib/marquee.ts) groups per track. The loop shifts by
+       half the track (3 groups) per cycle, so the duration below sets the
+       speed: one group per (duration / 3). The extra copies are what make the
+       loop SEAMLESS on wide viewports: with only two, a group narrower than
+       the screen (the indexes bar measures ~700px) let blank space eat in from
+       the right before the loop snapped back - the strip visibly stopped and
+       started over. Per-track durations are set below (the two strips
+       deliberately run at different speeds). */
+  }
+
+  .indexes-group {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 32px;
+    /* Matches the gap, so the seam between adjacent groups is even. */
+    padding-inline-end: 32px;
+  }
+
+  .markets-group {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 24px;
+    padding-inline-end: 24px;
+  }
+
+  /* The two strips no longer share a speed (user-requested): the Indexes bar is
+     a slower reference row, the Markets bar a live ticker. The Indexes track
+     therefore takes twice the cycle for the same half-track travel - one group
+     per 80s instead of the Markets' one per 40s. */
+  .markets-track {
+    animation: strip-marquee 120s linear infinite;
+  }
+
+  .indexes-track {
+    animation: strip-marquee 240s linear infinite;
+  }
+
+  /* A moving target is hard to read (and the index names are focusable
+     links), so pointer or keyboard contact holds the strip still. */
+  .indexes:hover .indexes-track,
+  .indexes:focus-within .indexes-track,
+  .markets:hover .markets-track,
+  .markets:focus-within .markets-track {
+    animation-play-state: paused;
+  }
+}
+
+/* Half the track: with MARQUEE_COPIES identical groups in it, the frame at
+   -50% is pixel-identical to the frame at 0, so the infinite loop restarts
+   with no jump. */
+@keyframes strip-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Reduced motion: keep the one-line layout but never animate it, and let the
+   strip be scrolled by hand instead. */
+@media (prefers-reduced-motion: reduce) and (max-width: 1200px) {
+
+  .indexes,
+  .markets {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .indexes-track,
+  .markets-track {
+    animation: none;
+  }
+}
+
+@media screen and (max-width: 1200px) {
+  .navbar-scrolling {
+    border-bottom: none;
+  }
+
+  nav#navbar #nav-list {
+    left: 0;
+    right: 0;
+    top: 100px;
+    float: none;
+    width: auto;
+    height: auto;
+    bottom: 100%;
+    position: fixed;
+    /* The open calculators accordion makes the sheet taller than a short
+       phone. Scroll it (invisibly, like the page's other scrollers) instead
+       of clipping the last rows off the bottom. */
+    overflow-x: hidden;
+    overflow-y: auto;
+    flex-direction: column;
+    justify-content: space-evenly;
+    background: var(--surface-page);
+    /* EXACT legacy animation: the panel's top stays pinned below the nav
+       (top:100px - the nav's bottom edge once it has slid up) and `bottom`
+       transitions 100% → 0, so the white slides down from the navbar to the
+       bottom of the screen. Scoped to `bottom` only - the old `all` made
+       the engine build transitions for every property. This 0.25s leg is
+       the CLOSE (it matches the JS close timer of 280ms); opening overrides
+       it in the :checked rule below. */
+    transition: bottom 0.25s ease-in-out;
+    will-change: bottom;
+  }
+
+  nav#navbar #nav-list a {
+    font-size: 25px;
+    color: var(--ink);
+    white-space: normal;
+    text-align: center;
+    word-break: break-word;
+  }
+
+  nav#navbar #nav-list a::after {
+    background: var(--ink);
+  }
+
+  nav#navbar .logo {
+    float: none;
+    width: 100% !important;
+    justify-content: center;
+  }
+
+  .logo-image,
+  .logo-image-transparent {
+    width: 18% !important;
+    display: block;
+    margin: 0 auto;
+    z-index: 999;
+  }
+
+  nav#navbar .menu-icon {
+    display: block;
+    cursor: pointer;
+    /* The hamburger moves to the LEFT of the bar; the account row takes the
+       right (see .nav-bar-controls below). Mirrors the base right: 5%. */
+    left: 5%;
+    right: auto;
+  }
+
+  nav#navbar .menu-icon .line {
+    background: var(--soft-white);
+  }
+
+  nav#navbar .nav-bar-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: absolute;
+    top: 50%;
+    right: 5%;
+    transform: translateY(-50%);
+    margin-left: 0;
+    /* Above the logo (z-index 1120) and the sheet, like the hamburger. */
+    z-index: 1121;
+  }
+
+  nav#navbar :checked~.nav-center #nav-list {
+    bottom: 0;
+    /* Opening overrides the closing leg above: 0.4s on a decelerating
+       standard curve reads smoother than ease-in-out for a dropping sheet
+       (nudged up from 0.3s per user taste - a touch more graceful, still
+       far from sluggish).
+       The 0.2s delay keeps the sheet starting under the nav while the nav
+       (0.25s ease-in-out top/margin-top) finishes its 35px rise on indexed
+       pages - at 0.2s the nav is ~94% up, so at most a ~2px hero-colored
+       sliver shows for <100ms before the sheet's top pins flush. */
+    transition: bottom 0.4s cubic-bezier(0.4, 0, 0.2, 1) 0.2s;
+  }
+
+  nav#navbar :checked~.menu-icon .line:nth-child(1) {
+    /* ±9px, not the base ±10px: with 3px lines the centers sit 9px apart
+       (3px line + 6px collapsed margin), so each arm must move exactly one
+       spacing to cross at the middle - any more and the ✕ reads tilted,
+       like the phone tier's comment below explains for its ±7px. */
+    transform: translateY(9px) rotate(225deg);
+  }
+
+  nav#navbar :checked~.menu-icon .line:nth-child(2) {
+    opacity: 0;
+  }
+
+  nav#navbar :checked~.menu-icon .line:nth-child(3) {
+    transform: translateY(-9px) rotate(-225deg);
+  }
+
+  /* When the menu is open the three lines form an ✕. Hover spins the whole
+     toggle smoothly (a 90° turn, like the modal close button) without
+     breaking the ✕ glyph - the label transition is already 0.5s ease. */
+  nav#navbar :checked~.menu-icon:hover {
+    transform: translateY(-50%) rotate(90deg);
+  }
+}
+
+/* Tablet chrome tier (1001-1200px): the hamburger nav takes over at 1200px
+   but keeps its phone-sized scale - a 100px bar, a 75px logo, 25px links and
+   raw 20px marketing paragraphs - which reads oversized on a 10" tablet,
+   especially vertically. This tier trims the chrome and the content sections
+   one notch WITHOUT touching any layout mechanics: the sheet stays pinned to
+   `top: 100px` (the bar keeps its legacy height, only its paddings shrink,
+   so the pin survives), the strips' offset contract is untouched, and the
+   650px phone tier below still overrides everything it does. */
+@media screen and (max-width: 1200px) {
+  nav#navbar {
+    /* Same 100px box; less dead padding above/below the row inside it. */
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  nav#navbar .logo img {
+    max-height: 56px;
+  }
+
+  nav#navbar #nav-list a {
+    font-size: 21px;
+  }
+
+  nav#navbar .menu-icon .line {
+    /* One notch under the 30px base, matching this tier's trimmed chrome
+       (56px logo, smaller strips), and 3px tall like the phone tier - the
+       user asked for a thinner glyph. The ✕-form transforms below cross at
+       the line centers, so with height 3px + 6px margins the centers sit
+       9px apart and the arms are retuned to ±9px (the base ±10px assumed
+       4px lines). The 650px phone tier slims the margins further (4px,
+       retuned ±7px arms). */
+    width: 22px;
+    height: 3px;
+  }
+
+  .text-box h1 {
+    font-size: 3.2em;
+  }
+
+  .text-box p {
+    font-size: 1.6em;
+  }
+
+  .sub-header h1 {
+    font-size: 2.6em;
+  }
+
+  /* Both heroes (.header and .sub-header) keep their base min-height: 100vh
+     here - capping them left a hard split between the hero image and the next
+     section on tablets (user request: the hero should cover the full viewport
+     at every width). */
+
+  p {
+    font-size: 18px;
+  }
+
+  .hero-btn {
+    font-size: 1.2em;
+  }
+
+  .course h1,
+  .campus h1,
+  .fac h1,
+  .testi h1 {
+    font-size: 2em;
+  }
+
+  .services-col p {
+    font-size: 17px;
+  }
+
+  .action {
+    padding: 70px 0;
+  }
+
+  .layer h2 {
+    font-size: 1.6em;
+  }
+}
+
+/* Compact navbar on phones: shorter bar, smaller logo, and the slide-down
+   menu panel re-pinned to the new bar height so it stays flush. Placed after
+   the <=1200px block so these overrides win the cascade. The indexes bar is
+   deliberately untouched. */
+@media screen and (max-width: 650px) {
+  nav#navbar {
+    height: 64px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  nav#navbar .logo img {
+    /* Beats the Tailwind max-h-[75px] utility via the id selector. */
+    max-height: 44px;
+  }
+
+  nav#navbar #nav-list {
+    top: 64px;
+  }
+
+  /* Compact hamburger to match the shorter bar. Line box = 3px + 2*4px
+     margins = 11px, so the ✕-form transforms below are retuned for that
+     tighter spacing (the base translateY(10px) assumed 16px line boxes).
+     The three line centers sit at 5.5 / 12.5 / 19.5 (icon middle 12.5),
+     so each arm must move ±7px to cross exactly at the center - any less
+     and the ✕ reads tilted, like the old ±6px. */
+  nav#navbar .menu-icon .line {
+    width: 22px;
+    height: 3px;
+    margin: 4px;
+  }
+
+  nav#navbar :checked~.menu-icon .line:nth-child(1) {
+    transform: translateY(7px) rotate(225deg);
+  }
+
+  nav#navbar :checked~.menu-icon .line:nth-child(3) {
+    transform: translateY(-7px) rotate(-225deg);
+  }
+}
+
+@media screen and (max-width: 500px) {
+
+  .logo-image,
+  .logo-image-transparent {
+    width: 18% !important;
+  }
+
+  .adjust-nav {
+    height: 70px;
+  }
+
+  nav#navbar #nav-list a {
+    font-size: 20px;
+  }
+}
+
+/* The icons row is full-width below md (Tailwind `w-full`), where the
+   column's align-items:center centers its MARGIN box too - so the base
+   margin-left pushed the row's content ~5px past the right edge (measured
+   362px at a 360px viewport). Below md the row spans the panel anyway, so
+   the margin is only needed on desktop, where it separates the row from the
+   nav links. */
+@media screen and (max-width: 767px) {
+  .nav-icons-center {
+    margin-left: 0;
+  }
+}
+
+@media screen and (max-width: 1600px) and (min-width: 1201px) {
+  nav#navbar .logo {
+    width: 26%;
+  }
+
+  nav#navbar #nav-list {
+    width: auto;
+    /* Content width, not flex: 1: the account row is a sibling in this
+       band too, and .nav-center centres the whole group (see the rule near
+       .nav-center). flex: 1 would swallow the row and pin those controls to
+       the far right. */
+    flex: none;
+    margin: 0;
+    gap: 6px;
+    overflow: visible;
+    transition: none;
+  }
+
+  nav#navbar #nav-list a {
+    padding: 8px 4px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+
+  .nav-icons {
+    padding-left: 6px;
+  }
+
+  .nav-icons-center {
+    gap: 8px;
+    margin-left: 10px;
+  }
+}
+
+/* Pre-tablet compact tier (1201-1250px): the band where every Indexes
+   anchor wraps to two stacked lines (each anchor is pinned 370px wide) and
+   the Markets rows sit in three 3-row columns. The strips drop to 14px so
+   the two-line blocks stay light, and the nav keeps ONE notch above them
+   (16px), mirroring the 18px-over-16px hierarchy of the wider bands -
+   user choice: navigation leads, tickers follow. The <=1200px tier (12px
+   strips) continues the step-down below it. Placed AFTER the 1201-1600px
+   block above, which pins the nav row with equal specificity - later in
+   the file wins, so this band must come last. The bars keep their desktop
+   heights: two 14px lines still fit 55px, so the .adjust-nav /
+   .adjust-markets offset contract is untouched. 16px nav links already fit
+   this band (the 1201-1600px block pinned exactly that until this override). */
+@media screen and (max-width: 1250px) and (min-width: 1201px) {
+  nav#navbar #nav-list a {
+    font-size: 16px;
+  }
+
+  .indexes a {
+    font-size: 14px;
+  }
+
+  .markets-row {
+    font-size: 14px;
+  }
+}
+

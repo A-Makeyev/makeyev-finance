@@ -1,0 +1,861 @@
+/* ---------------------------------------------------------------------------
+   charts.css - Hand-rolled SVG chart styles.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* =========================
+   CHARTS (hand-rolled SVG)
+   ========================= */
+
+.amort-chart,
+.per-track-chart {
+  /* No white box - charts sit directly on the page background with only a
+     light grid inside the plot. */
+  padding: 14px 10px 6px;
+}
+
+.per-track-chart {
+  flex: 1;
+  min-width: 0;
+  /* Vertical stack: the legend row sits above, the plot fills the full
+     width below it. The RTL page would split them side by side, so force
+     column layout where the legend is first (top) and plot second (bottom). */
+  display: flex;
+  flex-direction: column;
+  direction: ltr;
+}
+
+.per-track-chart .chart-legend {
+  /* Legend row across the full width. Hebrew (RTL) orders the items
+     right-to-left; English (LTR) overrides below so they start left. */
+  flex: 0 0 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 0 8px 26px;
+  direction: rtl;
+}
+
+:root[dir='ltr'] .per-track-chart .chart-legend {
+  direction: ltr;
+}
+
+.per-track-plot {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  /* Anchor for the hover tooltip, which is absolutely positioned inside
+     the plot (same pattern as .amort-chart above). */
+  position: relative;
+}
+
+/* Grace phase on the per-track balance chart: the opening periods of a track
+   that has a grace period, washed in that track's own color beneath its line.
+   Low opacity and no pointer events, so the strokes and hover stay readable. */
+.per-track-grace-band {
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.chart-legend-name {
+  color: var(--calc-ink);
+  font-weight: 700;
+  direction: rtl;
+}
+
+:root[dir='ltr'] .chart-legend-name {
+  direction: ltr;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  padding: 0 8px 26px;
+  color: var(--calc-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  /* Hebrew page: inherit RTL so items order right-to-left (swatch to the
+     right, name to its left), matching the surrounding layout. */
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* A dashed legend swatch carries the stroke instead of a filled square. */
+.chart-swatch-line {
+  width: 18px;
+  height: 12px;
+  overflow: visible;
+}
+
+.chart-swatch-principal {
+  background: var(--chart-principal, #0aa89f);
+}
+
+.chart-swatch-interest {
+  background: var(--chart-interest, #d2762e);
+}
+
+/* Indexation keeps the cost-donut / forecast-line purple everywhere. */
+.chart-swatch-indexation {
+  background: var(--cost-donut-indexation, #7b5cc4);
+}
+
+.chart-swatch-balance {
+  background: var(--chart-balance, #111111);
+}
+
+.amort-chart svg,
+.per-track-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Browsers clip root <svg> overflow by default; on narrow screens the
+     bumped axis numbers poke a few user-units past the viewBox edge, so
+     let them render into the chart's padding instead of getting cut. */
+  overflow: visible;
+}
+
+.chart-grid {
+  stroke: var(--calc-line);
+  stroke-width: 1;
+}
+
+/* Secondary (balance) axis grid in the amortization chart: dashed and
+   tinted with the balance color at low opacity. It shares its rows with
+   the solid payments grid (aligned dual-axis ticks in charts.ts) - the
+   dash pattern and tint keep the right-axis labels reading as the
+   balance line's scale, not the bars'. */
+.chart-grid-balance {
+  stroke: var(--chart-balance, #111111);
+  stroke-dasharray: 3 4;
+  opacity: 0.14;
+}
+
+.chart-tick {
+  fill: var(--calc-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+/* Total/schedule chart: the per-track chart shares the same 900×560 viewBox,
+   and both bump their tick size so the axis numbers still read at the band's
+   rendered width. */
+.amort-chart .chart-tick {
+  font-size: 17px;
+}
+
+.amort-chart .chart-axis-title {
+  font-size: 15px;
+}
+
+/* The per-track chart's viewBox is wider (900 vs 720), so its labels would
+   render smaller at the same pixel width. Bump the size so the axis numbers
+   match the total graph's weight. */
+.per-track-chart .chart-tick {
+  font-size: 17px;
+}
+
+.chart-major-tick {
+  stroke: var(--calc-muted);
+  stroke-width: 1;
+}
+
+.chart-minor-tick {
+  stroke: var(--calc-line);
+  stroke-width: 1;
+}
+
+.chart-tick-end {
+  text-anchor: end;
+}
+
+.chart-tick-balance {
+  fill: var(--chart-balance, #111111);
+  text-anchor: start;
+}
+
+.chart-axis-title {
+  fill: var(--calc-muted);
+  font-weight: 700;
+  font-size: 15px;
+  text-anchor: middle;
+}
+
+/* Rotated axis titles (תשלום שנתי / יתרה) get their own compositing layer so
+   the hover scale animation of the bars doesn't re-blend them (which made
+   them glitch). */
+.chart-axis-title-rot {
+  will-change: transform;
+}
+
+/* Small-screen replacement for the rotated side titles: a short horizontal
+   caption placed ABOVE the axis numbers, shown on every screen ≤800px (see
+   that block). Hidden on wider screens - the rotated titles handle those. */
+.chart-axis-title-above {
+  display: none;
+}
+
+/* Stacked series: one fixed color per component, same as the legend and
+   the cost donut. */
+.chart-bar-principal,
+.chart-area-principal {
+  fill: var(--chart-principal, #0aa89f);
+}
+
+.chart-bar-indexation,
+.chart-area-indexation {
+  fill: var(--cost-donut-indexation, #7b5cc4);
+}
+
+.chart-bar-interest,
+.chart-area-interest {
+  fill: var(--chart-interest, #d2762e);
+  fill-opacity: 0.9;
+}
+
+/* Drawn only when net principal dips below zero; anchors the negative band. */
+.chart-zero-line {
+  stroke: var(--calc-muted);
+  stroke-width: 1.2;
+  opacity: 0.55;
+}
+
+.chart-bar-group-active {
+  /* Scale the whole stacked bar (קרן + ריבית) up from its baseline, using an
+     inline user-unit transform origin (bar center-x, baseline) so it pivots
+     at the base. `will-change` lifts only this group onto its own compositing
+     layer, so Chromium never repaints the surrounding axis text (which was
+     the source of the flicker). */
+  transform: translateY(-3px) scaleY(1.04);
+  transition: transform 0.18s ease;
+  will-change: transform;
+}
+
+.chart-area-principal {
+  fill-opacity: 0.4;
+}
+
+.chart-area-indexation {
+  fill-opacity: 0.38;
+}
+
+.chart-area-interest {
+  fill-opacity: 0.34;
+}
+
+/* Per-track gradient areas sit behind their lines and must never steal the
+   hover from the plot. */
+.chart-area-track {
+  pointer-events: none;
+}
+
+/* Yearly per-track markers: a small dot per year, ringed in the card color so
+   overlapping lines still read as separate series. */
+.chart-point-track {
+  stroke: var(--calc-paper, #ffffff);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* The balance trend line: dashed so it reads as a separate series on top of
+   the bars, and thick enough to track at a glance. */
+.chart-line {
+  fill: none;
+  stroke: var(--chart-balance, #111111);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 5;
+  stroke-linejoin: round;
+}
+
+.chart-line-track {
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Hover emphasis on the line nearest the cursor: heavier stroke and full
+   opacity while the others drop back, so overlapping lines are readable.
+   A transition without a delayed 0s flip keeps both switches smooth. */
+.chart-line-track {
+  transition:
+    opacity 0.15s ease,
+    stroke-width 0.15s ease;
+}
+
+.chart-line-track.is-active {
+  stroke-width: 5;
+}
+
+.per-track-chart:hover .chart-line-track:not(.is-active) {
+  opacity: 0.45;
+}
+
+/* Hover markers on each line at the hovered year (per-track chart). */
+.chart-dot-track {
+  stroke: white;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.chart-dot {
+  fill: var(--chart-balance, #111111);
+  stroke: white;
+  stroke-width: 2;
+}
+
+/* Hover marker on every forecast series at the hovered year, so the callout
+   anchored above them visibly points at that year. The ring keeps a constant
+   thickness instead of shrinking with the viewBox: the forecast cards are
+   narrower than the schedule chart, where a scaled 2px ring came out at 1px. */
+.forecast-hover-dot {
+  stroke: white;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 8px;
+  /* Physical translate: positioned by physical `left` (see component). */
+  transform: translateX(-50%);
+  display: grid;
+  gap: 2px;
+  background: var(--calc-field);
+  border: 1px solid var(--calc-line);
+  box-shadow: 0 6px 18px rgba(15, 15, 15, 0.12);
+  padding: 9px 12px;
+  /* Same typographic voice as the Indexes/Markets hover tooltip
+     (.hover-tooltip-panel: Heebo, weight 500, line-height 1.5), one step
+     larger: the old 0.8rem bold set read cramped over the plots. */
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+  font-family: 'Heebo', sans-serif;
+  color: var(--calc-ink);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 2;
+  /* Fade in on mount, fade out once the owner closes it. The callout is held
+     mounted for TOOLTIP_FADE_MS by useTooltipPresence, otherwise it would
+     unmount before the exit transition could run. */
+  animation: chart-tooltip-in 160ms ease;
+  transition: opacity 160ms ease;
+}
+
+.chart-tooltip[data-open='false'] {
+  opacity: 0;
+}
+
+@keyframes chart-tooltip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-tooltip {
+    animation: none;
+    transition: none;
+  }
+}
+
+.chart-tooltip strong {
+  color: var(--calc-teal-dark);
+}
+
+/* Per-track tooltip: rows are track color swatch + name + balance. The
+   per-track band forces LTR for its layout (donut left, chart right), so
+   on the Hebrew page the tooltip explicitly restores RTL - the year title
+   right-aligns, each row's swatch sits to the right of the name, and rows
+   inherit it. English overrides back to LTR (same pattern as the chart
+   legend above). */
+.per-track-chart .chart-tooltip {
+  direction: rtl;
+  /* The callout lists one row per track, so on a phone it can be wider than
+     the plot itself. Cap it at the plot's width (its positioning box) and let
+     the rows wrap; on a wide plot the max-content width fits, so nothing
+     wraps there. */
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+}
+
+:root[dir='ltr'] .per-track-chart .chart-tooltip {
+  direction: ltr;
+}
+
+.chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-tooltip-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 2px;
+}
+
+/* Middle-dot separator inside chart/donut callouts ("₪1,200 · 45%"): a
+   single word space on each side read cramped at tooltip size, so the dot
+   carries its own inline padding instead of relying on spaces. */
+.tooltip-dot-separator {
+  display: inline-block;
+  padding-inline: 5px;
+  color: var(--calc-muted);
+  font-weight: 500;
+}
+
+/* The plot (the SVG only, below the legend) is the hover tooltip's
+   positioning box, so the tooltip's `top` in percent maps straight onto the
+   viewBox and the callout lands just above the data point. */
+.amort-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Schedule chart band (both the combined and per-track views): the mix donut
+   on the left, the chart on the right. The RTL page flips flex rows, so force
+   left-to-right placement. */
+.schedule-chart-band {
+  display: flex;
+  align-items: flex-start;
+  gap: 26px;
+  padding: 0;
+  margin: 0 0 46px;
+  direction: ltr;
+}
+
+/* Both schedule legends move together toward the donut's reading-end edge:
+   Hebrew (RTL) shifts them left, English (LTR) mirrors that shift to the
+   right, so they stay on one column instead of sitting dead center under the
+   ring. The same variable drives the wide band and the paired layout. */
+:root[dir='rtl'] .schedule-section {
+  --schedule-legend-shift: -26px;
+}
+
+:root[dir='ltr'] .schedule-section {
+  --schedule-legend-shift: 26px;
+}
+
+/* English (LTR): put the donut on the RIGHT, chart on the LEFT. */
+:root[dir='ltr'] .schedule-chart-band {
+  flex-direction: row-reverse;
+}
+
+/* The combined chart shares the band with the donut, so it shrinks to the
+   remaining width instead of overflowing (the per-track chart already does). */
+.schedule-chart-band .amort-chart {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The band's rows are top-aligned, which left the donut hanging at the top of
+   the much taller chart. Center it on the chart's height instead (the ring's
+   own center then lands on the middle gridline), so the band reads as one
+   figure rather than two stacked ones (feedback request). */
+.schedule-chart-band .mix-donut {
+  align-self: center;
+}
+
+/* Wrapper for the donuts that share the band. Wide screens only show the mix
+   donut, so it stays transparent and the band's own flex layout is untouched;
+   the narrow layout in the ≤1000px block turns it into the pair that holds
+   both rings. */
+.schedule-donut-pair {
+  display: contents;
+}
+
+/* The band forces LTR for its layout, so the combined chart restores the page
+   direction for its legend and tooltip, exactly like the per-track chart. */
+.schedule-chart-band .amort-chart .chart-legend,
+.schedule-chart-band .amort-chart .chart-tooltip {
+  direction: rtl;
+}
+
+:root[dir='ltr'] .schedule-chart-band .amort-chart .chart-legend,
+:root[dir='ltr'] .schedule-chart-band .amort-chart .chart-tooltip {
+  direction: ltr;
+}
+
+/* Track-mix donut + its legend: the legend column is pushed left under
+   the circle instead of being centered. */
+.mix-donut {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  align-content: start;
+  flex: 0 0 auto;
+}
+
+.mix-donut-plot {
+  position: relative;
+}
+
+.mix-donut svg {
+  width: 280px;
+  max-width: min(280px, 60vw);
+  height: auto;
+  flex: none;
+}
+
+.donut-center-label,
+.donut-center-value,
+.donut-slice-label {
+  text-anchor: middle;
+  fill: var(--calc-ink);
+}
+
+.donut-center-label {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--calc-muted);
+}
+
+.donut-center-value {
+  font-size: 18px;
+  font-weight: 700;
+  fill: var(--calc-teal-dark);
+}
+
+/* The mix donut's centre figure is compact (₪M, not ₪1,000,000), so it can
+   run larger than the cost donut's interest % without overflowing its hole.
+   Tighten the default from 24px down to 20px so the pair and the narrow saved-mix
+   card do not blow past their hole, and only the wider standalone mix canvas (240px)
+   still gets the larger 24px treatment. */
+.mix-donut text.donut-center-value[data-compact="true"] {
+  font-size: 20px;
+}
+
+.mix-donut:not(.saved-mix-donut-chart):not(.schedule-donut-pair .mix-donut):not(.schedule-mix-donut) text.donut-center-value[data-compact="true"] {
+  font-size: 24px;
+}
+
+/* Wide schedule band: the mix ring matches the asides cost ring (210px), and
+   the chart takes the freed width. The mix text sizes live in the 320-unit
+   viewBox, so they grow in units to keep the same rendered px at the smaller
+   ring. The narrow pair keeps its own 260px scale below. */
+@media (min-width: 1001px) {
+  .schedule-chart-band .schedule-mix-donut svg {
+    width: 210px;
+    max-width: 210px;
+  }
+
+  /* Units shrink with the bigger ring, so the labels keep their rendered size:
+     19.9/19.9/30.8 units of the 320-unit canvas read ~13px / ~13px / ~20px at
+     210px, exactly what 22/22/34 read at 190px. */
+  .schedule-chart-band .schedule-mix-donut .donut-slice-label,
+  .schedule-chart-band .schedule-mix-donut .donut-center-label {
+    font-size: 20px;
+  }
+
+  .schedule-chart-band .schedule-mix-donut .donut-center-value,
+  .schedule-chart-band .schedule-mix-donut text.donut-center-value[data-compact="true"] {
+    font-size: 30px;
+  }
+
+  /* Ring centered over its own legend, not parked on the column's reading
+     edge. The donut keeps the asides column's own 220px width, so the band's
+     donut column and the asides column share one left/right edge and one
+     center line. */
+  .schedule-chart-band .schedule-mix-donut {
+    width: 220px;
+    justify-items: center;
+  }
+
+  /* The legend is a tight block under the ring: every row spans the widest
+     one, so the color chips line up in a column instead of stepping in and
+     out, and the block's own width (the longest track name) is centered on the
+     ring before the shared direction shift. No fixed width and no padding: the
+     text stays right beside its chip. The asides cost legend below is built the
+     same way. */
+  .schedule-chart-band .schedule-mix-donut .mix-legend,
+  :root[dir='ltr'] .schedule-chart-band .schedule-mix-donut .mix-legend {
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: auto;
+    justify-items: stretch;
+    /* The base legend shift is a per-direction nudge; the shared shift keeps
+       this legend and the cost legend on one column in both directions. */
+    transform: translateX(var(--schedule-legend-shift, 0px));
+  }
+
+  /* The rows used to be pulled toward the ring's outer edge (20px in Hebrew,
+     40px in English). The shared legend width sets the column now, so that
+     pull would only move every row off it. */
+  .schedule-chart-band .schedule-mix-donut .mix-legend-item,
+  :root[dir] .schedule-chart-band .schedule-mix-donut .mix-legend-item {
+    margin-inline: 0;
+  }
+
+  /* One text column across the rows: both lines start at the chip side, so a
+     shorter amount still begins under its own name instead of drifting to the
+     middle of the column. */
+  .schedule-chart-band .schedule-mix-donut .mix-legend-text {
+    flex: 1;
+  }
+
+}
+
+.donut-slice-label {
+  font-size: 12px;
+  font-weight: 700;
+  fill: white;
+  pointer-events: none;
+}
+
+.donut-empty {
+  fill: none;
+  stroke: var(--calc-line);
+  stroke-width: 30;
+}
+
+/* Hover: the active slice (and its % label inside the same group) grows
+   out from the donut center and brightens. */
+.mix-slice {
+  transform-origin: 160px 160px;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 0.25s ease,
+    filter 0.25s ease;
+  cursor: pointer;
+}
+
+.mix-slice-active {
+  transform: scale(1.06);
+  opacity: 1;
+  filter: brightness(1.08);
+}
+
+/* Callout that follows the hovered donut slice, placed just outside it on
+   the side it faces. Each side sends the body OUTWARD so it never overhangs
+   the donut: data-side is the arrow edge = the side facing the circle. */
+.mix-slice-tooltip[data-side='left'] {
+  transform: translateY(-50%);
+}
+
+.mix-slice-tooltip[data-side='right'] {
+  transform: translate(-100%, -50%);
+}
+
+.mix-slice-tooltip[data-side='top'] {
+  transform: translateX(-50%);
+}
+
+.mix-slice-tooltip[data-side='bottom'] {
+  transform: translate(-50%, -100%);
+}
+
+.mix-slice-tooltip::after {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--calc-field);
+  border: 1px solid var(--calc-line);
+  transform: rotate(45deg);
+}
+
+/* Arrow sits on the edge facing the slice and points toward it. Half-in/half-out
+   so the border line reads as a clean point against the tooltip body. */
+.mix-slice-tooltip[data-side='left']::after {
+  left: -6px;
+  top: calc(50% - 5px);
+  border-right: none;
+  border-top: none;
+}
+
+.mix-slice-tooltip[data-side='right']::after {
+  right: -6px;
+  top: calc(50% - 5px);
+  border-left: none;
+  border-bottom: none;
+}
+
+.mix-slice-tooltip[data-side='top']::after {
+  top: -6px;
+  left: calc(50% - 5px);
+  border-right: none;
+  border-bottom: none;
+}
+
+.mix-slice-tooltip[data-side='bottom']::after {
+  bottom: -6px;
+  left: calc(50% - 5px);
+  border-left: none;
+  border-top: none;
+}
+
+/* Legend as a vertical column beside the circle, each row aligned right
+   (RTL Hebrew) with its color chip, name and amount/%. */
+.mix-legend {
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+  direction: rtl;
+  /* Shift toward the donut's outer edge: Hebrew (RTL) pushes the legend
+     further left, English overrides below to push it right. A transform is
+     used instead of margins because the grid track auto-sizes to include
+     margins, which silently absorbs them with no visual change. */
+  transform: translateX(-26px);
+}
+
+:root[dir='ltr'] .mix-legend {
+  direction: ltr;
+  transform: translateX(68px);
+}
+
+.mix-legend-item {
+  display: flex;
+  /* The chip sits in the middle of the two-line block (name over amount), so
+     it reads as the row's marker rather than the name's own bullet. */
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  margin-left: -20px;
+}
+
+:root[dir='ltr'] .mix-legend-item {
+  margin-right: -40px;
+}
+
+.mix-legend-text {
+  display: grid;
+  gap: 1px;
+}
+
+.mix-legend-name {
+  color: var(--calc-ink);
+  font-weight: 700;
+}
+
+.mix-legend-amount {
+  color: var(--calc-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* Total-cost donut in the schedule asides column. */
+.cost-donut {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+/* The ring's own positioning context: the hover callout is placed as a
+   percentage of the rendered ring, so it lands against the hovered slice at
+   any size (asides column or the narrow donut pair). */
+.cost-donut-plot {
+  position: relative;
+}
+
+.cost-donut svg {
+  width: 210px;
+  height: auto;
+}
+
+/* The in-slice share and the centre pair are sized in viewBox units, so their
+   rendered size follows the ring's own width: 10.9/10.9/16.3 units read
+   ~13.5px / ~13.5px / ~20px at the 210px asides ring - the same rendered type
+   as before the ring grew. The pair overrides these for its own ring width, so
+   the two placements read at the same scale. */
+.cost-donut .donut-slice-label {
+  font-size: 10.9px;
+}
+
+.cost-donut .donut-center-label {
+  font-size: 10.9px;
+}
+
+.cost-donut .donut-center-value {
+  font-size: 16.3px;
+}
+
+/* The asides cost legend mirrors the mix legend item for item: a color chip
+   beside a two-line text block, the name in ink and the amount with its share
+   in the muted hint color on the line under it, exactly like `.mix-legend`. */
+.cost-legend {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.cost-legend-item {
+  display: flex;
+  /* Same centering as the mix legend: chip in the middle of the name and
+     amount. */
+  align-items: center;
+  gap: 8px;
+  color: var(--calc-muted);
+  font-weight: 600;
+}
+
+.cost-legend-text {
+  display: grid;
+  gap: 1px;
+}
+
+.cost-legend-name {
+  color: var(--calc-ink);
+  font-weight: 700;
+}
+
+/* The amount and its share are one line separated by a middle dot, like the
+   mix legend's amount line, so the percentage stays right beside the figure
+   instead of being pushed into its own column. */
+.cost-legend-amount {
+  color: var(--calc-muted);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+/* The chart band forces LTR for its layout, so the narrow donut pair restores
+   the page direction for the cost donut's legend - same treatment as the mix
+   legend, so the color chip sits on the reading-start side (right in
+   Hebrew). */
+.schedule-donut-pair .cost-legend {
+  direction: rtl;
+}
+
+:root[dir='ltr'] .schedule-donut-pair .cost-legend {
+  direction: ltr;
+}
+
+/* Wide layout only: the asides cost legend sits below the band's mix legend,
+   so it uses the exact same two-line row (name over the amount with its share).
+   The narrow pair makes both legends one line per row in the media query
+   below. */
+@media (min-width: 1001px) {
+
+  /* The cost legend takes the mix legend's own width, measured by
+     ScheduleSection and exposed as --schedule-legend-width. Both blocks are
+     then the same box centered in their column, so the two chip columns land
+     on one vertical line. */
+  .schedule-asides .cost-legend {
+    width: var(--schedule-legend-width, max-content);
+    max-width: 100%;
+    margin-inline: auto;
+    transform: translateX(var(--schedule-legend-shift, 0px));
+  }
+}
+

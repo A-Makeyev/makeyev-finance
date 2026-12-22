@@ -10,6 +10,12 @@ import {
 } from '@/lib/amortization'
 import { parseDateOnly } from '@/lib/rateValidity'
 import {
+  GOAL_OCCUPANCIES,
+  GOAL_RISK_PREFERENCES,
+  GOAL_TYPES,
+  MAX_GOAL_AMOUNT,
+} from '@/lib/mortgageGoals'
+import {
   ELIGIBILITY_ACTIVE_ROUTES,
   ELIGIBILITY_RATE_CAP,
   ELIGIBILITY_RULES_VERSION,
@@ -160,6 +166,67 @@ export const savedTrackSchema = z
 
 const MAX_TEXT = 20
 
+/**
+ * Goal profile (Step 34): optional planning constraints saved with a mix
+ * scenario. Kept in the calculator's text shape, validated with the same
+ * strict rules as the rest of the scenario. A blank field means "not entered"
+ * and is always accepted; a typed figure must be in range.
+ */
+const goalAmountText = z
+  .string()
+  .max(MAX_TEXT)
+  .regex(AMOUNT_TEXT)
+  .refine(
+    (value) =>
+      value === '' ||
+      (Number.isFinite(amountValue(value)) && amountValue(value) <= MAX_GOAL_AMOUNT),
+    { message: 'goal amount is out of range' },
+  )
+
+const goalPercentText = z
+  .string()
+  .max(8)
+  .regex(RATE_TEXT)
+  .refine(
+    (value) => value === '' || (Number.isFinite(Number(value)) && Number(value) <= 100),
+    { message: 'goal percent is out of range' },
+  )
+
+const goalYearsText = z
+  .string()
+  .max(4)
+  .regex(YEARS_TEXT)
+  .refine(
+    (value) => {
+      if (value === '') return true
+      const years = Number(value)
+      return Number.isInteger(years) && years >= 1 && years <= MAX_YEARS
+    },
+    { message: `goal horizon must be 1-${MAX_YEARS} years` },
+  )
+
+const goalRentalSchema = z
+  .object({
+    monthlyRentText: goalAmountText,
+    vacancyPercentText: goalPercentText,
+    monthlyExpensesText: goalAmountText,
+    monthlyInsuranceText: goalAmountText,
+    otherMonthlyCostsText: goalAmountText,
+  })
+  .strict()
+
+export const goalProfileSchema = z
+  .object({
+    occupancy: z.enum(GOAL_OCCUPANCIES),
+    goal: z.enum(GOAL_TYPES).or(z.literal('')),
+    monthlyPaymentLimitText: goalAmountText,
+    payoffHorizonYearsText: goalYearsText,
+    cashReserveText: goalAmountText,
+    riskPreference: z.enum(GOAL_RISK_PREFERENCES).or(z.literal('')),
+    rental: goalRentalSchema,
+  })
+  .strict()
+
 /** A repeatable expense line: label + recurring amount + one-time amount. */
 const savedExpenseSchema = z.object({
   label: z.string().max(60),
@@ -207,6 +274,12 @@ export const savedMixScenarioSchema = z.object({
       message: 'approval date must be blank or a real YYYY-MM-DD date',
     })
     .optional(),
+  /**
+   * Optional goal profile (Step 34). Absent on mixes saved before it existed
+   * and on mixes where the user did not enter goals; both behave exactly as
+   * before, with no goal checks shown.
+   */
+  goalProfile: goalProfileSchema.optional(),
 })
 
 export const savedMixInputSchema = z.object({

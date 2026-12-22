@@ -518,7 +518,10 @@ export function AuthPage() {
     // (.auth-page) and fills the viewport: the footer then sits below the
     // fold, exactly as it does after any other page's 100vh hero, instead of
     // floating in the middle of a short page.
-    <div className="below-chrome auth-page flex min-h-screen items-center justify-center px-4 pb-16">
+    <div
+      className="below-chrome auth-page flex min-h-screen items-center justify-center px-4 pb-16"
+      data-testid="auth-page"
+    >
       {/* Light card edge in both themes (see --auth-card-border): --line-soft
           is a heavy dark grey in light mode and too faint in dark mode. */}
       <div className="auth-card w-full max-w-md rounded-2xl border bg-surface-card p-6 shadow-[0_10px_30px_-15px_rgba(15,15,15,0.35)] sm:p-8">

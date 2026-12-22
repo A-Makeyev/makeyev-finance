@@ -1,0 +1,852 @@
+/* ---------------------------------------------------------------------------
+   responsive.css - Responsive pass for calculator, compare and shared surfaces.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* =========================
+   RESPONSIVE
+   ========================= */
+
+/* Tablet tier (1001-1200px): the panels are still at their full desktop
+   layout here, but on a tablet's shorter viewport everything reads a size
+   too large - the headings, values and paddings dominate the screen. This
+   tier steps the calculator and compare pages' density down one notch
+   WITHOUT changing any layout structure (column counts stay as desktop's).
+   It starts at 1200px, where the site chrome already switches to its tablet
+   behavior (hamburger nav), and the 1000px block below keeps its own
+   overrides; values here sit between the desktop base sizes and the
+   ≤1000px/≤800px scales so nothing pops as the viewport crosses a
+   boundary. */
+@media (max-width: 1200px) {
+
+  /* Panels: slimmer padding and margins reclaim vertical space around the
+     whole page without touching content width. */
+  .calculator-panel,
+  .schedule-section {
+    padding: 28px 32px 30px;
+  }
+
+  .panel-heading h2,
+  .section-heading h2 {
+    font-size: 1.55rem;
+    margin-bottom: 18px;
+  }
+
+  .schedule-section .section-heading h2 {
+    font-size: 1.65rem;
+  }
+
+  .panel-heading-actions {
+    margin-bottom: 38px;
+  }
+
+  .starting-point {
+    gap: 15px;
+    padding-bottom: 18px;
+    margin-bottom: 16px;
+  }
+
+  .limits-row {
+    gap: 14px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  .costs-row {
+    gap: 14px;
+  }
+
+  /* Fields: one font step down, with control heights trimmed to match so
+     the rows do not just grow gaps instead. Selects are excluded from the
+     padding change on purpose: this block sits after `.select-wrap select`
+     in the file at equal specificity, so a blanket padding here would eat
+     the 36px chevron clearance (compare selects keep it via their own
+     higher-specificity rule). */
+  .calculator-panel input,
+  .compare-shell :where(input, select) {
+    font-size: 0.9rem;
+    padding: 10px;
+  }
+
+  .calculator-panel select {
+    font-size: 0.9rem;
+  }
+
+  .select-wrap {
+    height: 40px;
+  }
+
+  .term-slider-wrap,
+  .starting-calculate-button {
+    height: 45px;
+  }
+
+  .expense-remove-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .input-group,
+  .starting-amount,
+  .term-slider {
+    font-size: 0.9rem;
+  }
+
+  .preset-button {
+    font-size: 0.9rem;
+    padding: 7px 12px;
+  }
+
+  .summary-notes {
+    font-size: 0.9rem;
+  }
+
+  .calculate-button {
+    margin-top: 22px;
+    padding: 11px 20px;
+    font-size: 0.95rem;
+  }
+
+  /* Track cards: tighter cell padding; the values follow the smaller
+     field font via inheritance. */
+  .mortgage-track {
+    gap: 12px;
+    padding: 20px var(--track-pad-inline) 14px;
+  }
+
+  /* Results cards: the big numbers and the grid gaps are the largest
+     vertical consumers below the inputs. */
+  .results-layout {
+    gap: 10px;
+    margin: 18px 0;
+  }
+
+  .results-card {
+    min-height: 112px;
+    padding: 14px 14px 12px;
+  }
+
+  .results-card strong {
+    font-size: 1.5rem;
+  }
+
+  .results-card p {
+    font-size: 0.9rem;
+  }
+
+  /* Schedule: table cells and the aside's headline number step down to
+     match the rest of the tier. */
+  th {
+    font-size: 0.8rem;
+    padding: 10px 12px;
+  }
+
+  td {
+    font-size: 0.9rem;
+    padding: 12px;
+  }
+
+  .schedule-aside strong {
+    font-size: 1.5rem;
+  }
+
+  /* Compare page editors (same tier): the 300px-column cards keep their
+     grid, only density changes. */
+  .compare-shared {
+    padding: 22px 26px;
+  }
+
+  .compare-shared h2 {
+    font-size: 1.2rem;
+  }
+
+  .compare-editors-grid {
+    gap: 16px;
+  }
+
+  .compare-scenario-editor {
+    padding: 18px 18px;
+  }
+}
+
+@media (max-width: 1000px) {
+
+  /* Results cards step down to 3 columns. Track cards keep their six-field
+     row until the ≤880px block, where the numeric fields start to clip. */
+  .results-layout {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Desktop's 2-cell span assumed a 5-column grid (3 featured cards + toggle
+     = one row). In the 3-column grid it leaves the toggle under the first two
+     cards with the third cell empty - visibly off center, in both directions.
+     Full row here so the centered label sits under the middle card, matching
+     how the toggle already reads at ≤800px. */
+  .results-toggle {
+    grid-column: 1 / -1;
+  }
+
+  /* Donut and chart stack once the side-by-side band gets tight,
+     each centered on the row - chart on top, donut below it. */
+  .schedule-chart-band,
+  :root[dir='ltr'] .schedule-chart-band {
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+
+  /* Stacked layout is centered, so the horizontal legend shift is undone for
+     the other mix legends. The schedule's paired legends keep the wide band's
+     directional shift below, so shrinking the page does not move them off the
+     column they sit on in the wide layout. */
+  .mix-legend,
+  :root[dir='ltr'] .mix-legend {
+    transform: none;
+  }
+
+  :root[dir] .schedule-donut-pair .mix-legend,
+  :root[dir] .schedule-donut-pair .cost-legend {
+    transform: translateX(var(--schedule-legend-shift, 0px));
+  }
+
+  .per-track-chart {
+    width: 100%;
+  }
+
+  .schedule-chart-band .amort-chart {
+    width: 100%;
+  }
+
+  .per-track-plot {
+    width: 100%;
+  }
+
+  /* Narrow panel: the tables take the full width, and the asides column
+     (per-track payback summaries) moves under them as one compact row
+     instead of a 220px strip that squeezed the table. */
+  .schedule-content {
+    grid-template-columns: 1fr;
+  }
+
+  /* The payback cards move below the table here, so their height must not cap
+     the table: use the normal 598px scroll viewport and show many rows. */
+  .schedule-content .schedule-total-table .table-wrap {
+    max-height: 598px;
+  }
+
+  .schedule-asides {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .schedule-asides-title {
+    flex-basis: 100%;
+    margin: 4px 0 0;
+  }
+
+  /* Side by side, the single side accent that reads as a card edge in the
+     stacked column turns into a fence between neighbours (one card's line
+     faces the next card, while the row's outer edge has none). Put the accent
+     on the TOP edge instead: direction-neutral, and every card reads the same
+     whether the row wraps after one card or fits two. The dir-qualified
+     selector is needed to outrank the LTR side-border override above. */
+  .schedule-asides .schedule-aside,
+  :root[dir] .schedule-asides .schedule-aside {
+    flex: 0 1 240px;
+    border-right: 0;
+    border-left: 0;
+    border-top: 3px solid var(--calc-teal);
+  }
+
+  /* The cost donut joins the mix donut above the tables, so both read as one
+     figure band instead of the cost split sitting alone under the schedule. */
+  .schedule-donut-pair {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    /* Wide gap between the rings, closing up on a phone so the pair still
+       fits side by side. */
+    gap: clamp(18px, 6vw, 48px);
+    width: 100%;
+  }
+
+  .schedule-donut-pair .mix-donut,
+  .schedule-donut-pair .cost-donut {
+    justify-items: center;
+    margin: 0;
+  }
+
+  /* Both rings keep the same column width, and each legend stays centered
+     under its own ring exactly as it does in the wide band. The legends are
+     narrower than the ring now that they keep the two-line row, so centering
+     them cannot push a chip past the ring edge. */
+  .schedule-donut-pair .mix-donut {
+    grid-template-columns: min(260px, 80vw);
+  }
+
+  /* Same ring size for both, so the pair reads as one comparison. The rings
+     stay big (260px on a tablet, and they stack at ~260px on a phone as
+     well), but their labels are sized in viewBox units, so the pair uses
+     smaller units than the desktop rings to keep the rendered text at the
+     same ~13px / ~19px as everywhere else. 80vw only steps in below ~325px,
+     where a 260px ring would no longer fit the column. */
+  .schedule-donut-pair .mix-donut svg,
+  .schedule-donut-pair .cost-donut svg {
+    width: min(260px, 80vw);
+    max-width: none;
+  }
+
+  /* One type scale across both rings, matched to the 260px ring: 8.5 units
+     read ~13px for the share and the centre caption, 12.5 units ~19px for
+     the centre figure. The mix's compact-value rule is repeated here because
+     it is more specific than a plain .donut-center-value override. */
+  .schedule-donut-pair .donut-slice-label {
+    font-size: 7px;
+  }
+
+  .schedule-donut-pair .donut-center-label {
+    font-size: 8.5px;
+  }
+
+  .schedule-donut-pair .donut-center-value {
+    font-size: 12.5px;
+  }
+
+  .schedule-donut-pair .mix-donut text.donut-center-value[data-compact="true"] {
+    font-size: 12.5px;
+  }
+
+  /* The legend is a centered block under the ring, like the wide band's:
+     fit-content keeps each row's chip and text together, and the rows share
+     one width so the chips line up in a column. */
+  .schedule-donut-pair .mix-legend {
+    min-width: 0;
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: 0;
+    /* Rows share one width, so the color chips line up in a column - same as
+       the wide band's legend. */
+    justify-items: stretch;
+  }
+
+  /* The rows were pulled toward the ring's outer edge for the wide band; here
+     the legend stays centered, so that pull would only move every row off it. */
+  .schedule-donut-pair .mix-legend .mix-legend-item {
+    margin-inline: 0;
+  }
+
+  /* Name and amount both start at the chip side in that one text column. */
+  .schedule-donut-pair .mix-legend-text {
+    flex: 1;
+  }
+
+  /* Match the mix legend's row rhythm, so the two blocks read at one density.
+     Both rings share one center line once the pair wraps on a phone, so the
+     two legends also have to share one width for their chips to land on ONE
+     vertical line - the same column the wide band's asides legend keeps. The
+     mix legend is the wider of the two (track names beat amount lines), so
+     growing the cost legend to its measured width (see ScheduleSection's
+     --schedule-legend-width) is enough; min-width never shrinks a row that is
+     naturally wider. */
+  .schedule-donut-pair .cost-legend {
+    gap: 8px;
+    min-width: var(--schedule-legend-width, 0px);
+  }
+
+  /* The two legends face each other under their rings, so the ring-to-legend
+     gap has to match too: the cost ring's default 8px left its list starting
+     6px above the mix list. */
+  .schedule-donut-pair .cost-donut {
+    gap: 14px;
+  }
+}
+
+/* The main row needs about 1000px of panel now that the schedule select sits
+   on it: below that the term and rate values start to clip. Pair the fields
+   two per row instead, in source order, and give the schedule its own full
+   row so it is not left alone in a half-empty one. The margin/grace/reset
+   row follows the same two-column rhythm. */
+@media (max-width: 1000px) {
+  .mortgage-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mortgage-track .input-group {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .mortgage-track .track-cell-method {
+    grid-column: 1 / -1;
+  }
+
+  .mortgage-track .track-extra-row,
+  .mortgage-track .track-extra-row:has(.track-cell-reset) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The margin, grace duration and grace type each stay in their own column
+     on one row. The grace wrappers use display: contents above, so the two
+     grace controls participate in this same grid. */
+  .mortgage-track .track-extra-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mortgage-track .track-extra-row:has(.track-cell-reset) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+
+  /* Two per row below the four-column tier: from ~890px the four-column
+     grid squeezed שווי הנכס / הון עצמי to ~127px, which scrolled the leading
+     digits of 7-digit amounts out of view. Paired up, each money field still
+     gets half a tablet row instead of a single full-width stack. */
+  .limits-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .calculator-intro h1 {
+    font-size: 4.3rem;
+  }
+}
+
+@media (max-width: 800px) {
+  .calculator-shell {
+    width: calc(100% - 24px);
+    /* Keeps the no-pull-up rule from the base width tier. */
+    margin-top: 0;
+  }
+
+  .calculator-panel,
+  .schedule-section {
+    padding: 25px 20px;
+  }
+
+  .panel-heading,
+  .section-heading {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .starting-point {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 18px;
+  }
+
+  /* Stacked fields: the message becomes a normal line under the date instead
+     of an absolutely placed chip, so it cannot overlap the next field. */
+  .starting-approval {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .starting-approval-status {
+    position: static;
+    margin-top: 0;
+  }
+
+  .starting-approval-status .rate-validity-chip {
+    white-space: normal;
+  }
+
+  .starting-point:has(.starting-approval-status) {
+    padding-bottom: 24px;
+    /* The status makes the date column taller than the amount column. With
+       the row's flex-end alignment the amount was pushed down by the chip's
+       own height, so the two fields no longer shared a line. Top-aligning
+       keeps the labels and fields together and lets the message hang below
+       the date, into the row's own height. */
+    align-items: flex-start;
+  }
+
+  .starting-approval,
+  .starting-amount,
+  .term-slider,
+  .starting-actions {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .starting-amount,
+  .starting-amount .input-wrap {
+    max-width: 100%;
+  }
+
+  .calculate-button {
+    width: 100%;
+  }
+
+  /* Stacked heading: space the track-type summary (פריים · קבועה לא צמודה ·
+     ...) off the toggle row below it. */
+  #schedule-summary {
+    margin: 0 0 16px;
+  }
+
+  .results-layout {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  /* The primary (average monthly payment) card gets the full row so the
+     headline number and its note breathe at the narrowest layout. */
+  .primary-result {
+    grid-column: 1 / -1;
+  }
+
+  /* The toggle reads as a divider between the featured pair and the rest
+     when it sits between half-width cards. */
+  .results-toggle {
+    grid-column: 1 / -1;
+  }
+
+  .results-card {
+    min-height: auto;
+  }
+
+  /* Two cards per row: keep values readable but avoid overflow of 7-digit
+     amounts in the narrower cells. Same size for every card. */
+  .results-card strong {
+    font-size: 1.45rem;
+  }
+
+  /* Chart numbers sit inside a fixed viewBox, so they scale down with the
+     chart on narrow screens. Bump the SVG text at each breakpoint so the
+     axis values stay legible - the bumps step up as the chart shrinks. The
+     rotated side titles are dropped here in favor of horizontal captions
+     above the numbers (see below), so both charts' numbers can grow
+     without colliding. */
+  .chart-axis-title-rot {
+    display: none;
+  }
+
+  .amort-chart .chart-tick,
+  .amort-chart .chart-axis-title {
+    font-size: 12px;
+  }
+
+  .per-track-chart .chart-tick {
+    font-size: 20px;
+  }
+
+  /* Horizontal captions replace the rotated side titles on every screen
+     ≤800px: short labels above the axis numbers. The per-track font is
+     1.25× the amort one (its viewBox is 900 wide vs 720) so both render
+     the same pixel size. */
+  .amort-chart .chart-axis-title-above {
+    display: block;
+    font-size: 12px;
+  }
+
+  .per-track-chart .chart-axis-title-above {
+    display: block;
+    font-size: 15px;
+  }
+
+  /* The forecast chart keeps the same rule: the rotated side title is hidden
+     here, so its horizontal stand-in has to be shown. The tick copies the
+     schedule chart's ≤800px size. */
+  .forecast-chart .chart-tick {
+    font-size: 12px;
+  }
+
+  .forecast-chart .chart-axis-title-above {
+    display: block;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 800px) {
+
+  /* The approval date, the loan amount and the term share one row from the
+     panel's stacked tier down, so the three entry fields stay together; the
+     actions move to their own line below. The date and amount boxes are the
+     same width (the amount's own base width). */
+  .starting-point {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: flex-start;
+    /* Tighter columns keep the date, amount and term reading as one group. */
+    column-gap: 14px;
+  }
+
+  .starting-approval,
+  .starting-amount {
+    flex: 0 1 auto;
+    width: auto;
+  }
+
+  /* The date field fills its own cell (and hugs its 160px box on the wide
+     tier): its label's 220px flex basis otherwise left ~60px of empty space
+     before the amount sitting beside it. The basis MUST stay out of this
+     tier: the approval block is a flex COLUMN here, so a 160px basis is a
+     160px HEIGHT - the date block grew past its field and the amount, bottom-
+     aligned beside it, sat ~100px lower. The width rule on the input below
+     already sizes the field here. */
+  .starting-approval .rate-validity-field {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+
+  .term-slider {
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .starting-actions {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .starting-approval .input-wrap,
+  .starting-amount .input-wrap {
+    inline-size: 160px;
+    max-inline-size: 160px;
+  }
+
+  .starting-approval .input-wrap input[type='date'] {
+    width: 100%;
+  }
+}
+
+/* The date cell hugs its 160px control here, but the validity message under
+   it is wider (~194px). In flow it stretched the whole cell, so the loan
+   amount beside it sat ~35px further away than the 14px column gap. Let the
+   message hang past the cell instead: it is below the field, in the row's
+   empty bottom band, and no longer sets the cell's width. The chip keeps one
+   line so a zero-width box does not squeeze it into a narrow column. */
+@media (min-width: 651px) and (max-width: 800px) {
+  .starting-approval-status {
+    inline-size: 0;
+  }
+
+  .starting-approval-status .rate-validity-chip {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 650px) {
+
+  /* Small phones: trim the calculator's type scale and control heights one
+     notch (feedback request) so fields, notes and the schedule stay readable
+     without crowding the narrow panel. */
+  .calculator-panel,
+  .schedule-section {
+    padding: 20px 14px;
+  }
+
+  /* Phones: the approval date and the loan amount keep their row (equal
+     halves), while the term drops below them with room under it before the
+     actions. */
+  .starting-approval,
+  .starting-amount {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Equal halves only read that way when the date field fills its half: the
+     label column otherwise hugged its text (~144px) and left ~70px of empty
+     space between the date and the amount beside it. */
+  .starting-approval .rate-validity-field {
+    align-self: stretch;
+  }
+
+  .starting-approval .input-wrap,
+  .starting-amount .input-wrap {
+    inline-size: 100%;
+    max-inline-size: 100%;
+  }
+
+  .term-slider {
+    flex: 1 1 100%;
+    margin-block: 16px 22px;
+  }
+
+  /* The cost cells keep two per row: דמי תיווך beside שכר עו"ד, so their four
+     inputs share one line, with שמאי and שיפוצים pairing on the row below. The
+     percent floor drops and the ₪ amount keeps the larger share, enough for
+     the amount to stay readable in the narrow phone cell. */
+  .costs-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .costs-row .fee-inputs {
+    grid-template-columns: minmax(64px, 1fr) minmax(0, 1.4fr);
+    gap: 6px;
+  }
+
+  /* Pinned pairs: שמאי and שיפוצים always share the row under the fee pair,
+     whatever the labels' content widths are. */
+  .costs-row>.input-group:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .costs-row>.input-group:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .panel-heading h2,
+  .section-heading h2 {
+    font-size: 1.4rem;
+  }
+
+  .schedule-section .section-heading h2 {
+    font-size: 1.5rem;
+  }
+
+  .calculator-panel input,
+  .calculator-panel select,
+  .compare-shell :where(input, select) {
+    font-size: 0.85rem;
+    padding: 10px;
+  }
+
+  .select-wrap {
+    height: 38px;
+  }
+
+  /* The expense-row remove button drops to the same 38px height as the
+     shrunken phone inputs - at 43px it poked ~5px above the field it
+     deletes (the row bottom-aligns, so the mismatch shows at the top). */
+  .expense-remove-button {
+    width: 38px;
+    height: 38px;
+    font-size: 1.1rem;
+  }
+
+  .input-group,
+  .starting-amount,
+  .term-slider {
+    font-size: 0.85rem;
+  }
+
+  .term-slider-wrap,
+  .starting-calculate-button {
+    height: 42px;
+  }
+
+  .summary-notes {
+    font-size: 0.85rem;
+  }
+
+  .preset-heading {
+    font-size: 0.9rem;
+  }
+
+  .preset-button {
+    font-size: 0.9rem;
+    padding: 7px 12px;
+  }
+
+  .calculate-button {
+    font-size: 0.9rem;
+    padding: 11px 18px;
+  }
+
+  .mortgage-track {
+    --track-pad-inline: 12px;
+    gap: 10px;
+    padding: 20px var(--track-pad-inline) 12px;
+  }
+
+  .results-card p {
+    font-size: 0.95rem;
+  }
+
+  .results-card strong {
+    font-size: 1.75rem;
+  }
+
+  /* Phone grid cells are too narrow for the one-line total-payments label
+     ("Total payments over 15 years") - its nowrap min-content forced a
+     2-column grid wider than the panel (43px overflow at 360px in English).
+     Wrap here; the nowrap hint stays for tablet/desktop layouts. */
+  .total-payment-text {
+    white-space: normal;
+  }
+
+  /* Keep multi-digit values on one line, but let the card itself shrink:
+     plain nowrap made the <strong> min-content the full number width, which
+     blew past half-width cells and stretched the whole grid. */
+  .results-card strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #schedule-summary {
+    font-size: 0.9rem;
+  }
+
+  th {
+    font-size: 0.78rem;
+    padding: 10px 12px;
+  }
+
+  td {
+    font-size: 0.85rem;
+    padding: 10px 12px;
+  }
+
+  .schedule-aside strong {
+    font-size: 1.4rem;
+  }
+
+  .schedule-track-heading {
+    font-size: 0.95rem;
+  }
+
+  .regulatory-note,
+  .legal-note {
+    font-size: 0.75rem;
+  }
+
+  /* Charts: next step up for the SVG text (see the ≤800px block) -
+     the rendered size stays ~12px as the viewBox keeps shrinking. */
+  .amort-chart .chart-tick {
+    font-size: 24px;
+  }
+
+  .per-track-chart .chart-tick {
+    font-size: 24px;
+  }
+
+  .forecast-chart .chart-tick {
+    font-size: 24px;
+  }
+
+  /* The horizontal year title below the axis has room to grow, so bump it
+     with the numbers. */
+  .amort-chart .chart-axis-title,
+  .per-track-chart .chart-axis-title {
+    font-size: 24px;
+  }
+
+  .amort-chart .chart-axis-title-above {
+    font-size: 24px;
+  }
+
+  .per-track-chart .chart-axis-title-above {
+    font-size: 24px;
+  }
+
+  .forecast-chart .chart-axis-title-above {
+    font-size: 24px;
+  }
+
+  /* Donut center numbers shrink with the same viewBox scaling - bump them
+     so the total / interest% stay readable on phones. */
+  .donut-center-label {
+    font-size: 16px;
+  }
+
+  .donut-center-value {
+    font-size: 20px;
+  }
+}
+

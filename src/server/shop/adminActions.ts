@@ -7,6 +7,7 @@ import {
 } from '@/features/shop/fulfillment'
 import { MAX_RESTOCK_QUANTITY, isShopSize } from '@/features/shop/product'
 import { requireAdminSession } from '../auth/admin'
+import { auditActor, recordAuditEvent } from '../audit/log'
 import { getPayPalConfig } from './config'
 import { notifyShippedOrder } from './notify'
 import { refundPayPalCapture } from './paypal'
@@ -78,6 +79,14 @@ export async function updateFulfillmentStatus(formData: FormData): Promise<void>
   })
   if (!updated) throw new Error('[shop] paid order not found')
 
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.order.fulfillment',
+    targetType: 'shop_order',
+    targetId: referenceId,
+    metadata: { status },
+  })
+
   revalidateAdminViews()
 
   if (status === 'shipped') {
@@ -145,6 +154,14 @@ export async function refundShopOrder(formData: FormData): Promise<void> {
   })
   if (!saved) throw new Error('[shop] order could not be marked refunded')
 
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.order.refund',
+    targetType: 'shop_order',
+    targetId: referenceId,
+    metadata: { refundStatus: refund.status },
+  })
+
   // The refund is already recorded. A review-store failure must not make the
   // admin think the money was not returned, so it is logged and reconciled by
   // a repeat of this action.
@@ -169,6 +186,13 @@ export async function hideShopReviewAction(formData: FormData): Promise<void> {
   const reason = typeof rawReason === 'string' ? rawReason.trim().slice(0, 200) : ''
   const hidden = await hideShopReview(id, access.session.user.email ?? null, reason)
   if (!hidden) throw new Error('[shop] published review not found')
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.review.hide',
+    targetType: 'shop_review',
+    targetId: id,
+    metadata: { flagged: reason.length > 0 },
+  })
   revalidateAdminReviewViews()
 }
 
@@ -177,8 +201,15 @@ export async function unhideShopReviewAction(formData: FormData): Promise<void> 
   const access = await requireAdminSession()
   if (!access.ok) throw new Error('[shop] admin access required')
 
-  const restored = await unhideShopReview(reviewIdFrom(formData))
+  const id = reviewIdFrom(formData)
+  const restored = await unhideShopReview(id)
   if (!restored) throw new Error('[shop] hidden review not found')
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.review.unhide',
+    targetType: 'shop_review',
+    targetId: id,
+  })
   revalidateAdminReviewViews()
 }
 
@@ -187,11 +218,15 @@ export async function deleteShopReviewAction(formData: FormData): Promise<void> 
   const access = await requireAdminSession()
   if (!access.ok) throw new Error('[shop] admin access required')
 
-  const deleted = await softDeleteShopReview(
-    reviewIdFrom(formData),
-    access.session.user.email ?? null,
-  )
+  const id = reviewIdFrom(formData)
+  const deleted = await softDeleteShopReview(id, access.session.user.email ?? null)
   if (!deleted) throw new Error('[shop] review not found')
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.review.delete',
+    targetType: 'shop_review',
+    targetId: id,
+  })
   revalidateAdminReviewViews()
 }
 
@@ -221,6 +256,14 @@ export async function restockSize(formData: FormData): Promise<void> {
   const previous = before?.[size] ?? 0
   const available = await addStock(size, quantity)
   if (available === null) throw new Error('[shop] inventory not configured')
+
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.stock.add',
+    targetType: 'shop_inventory',
+    targetId: size,
+    metadata: { size, quantity, available },
+  })
 
   // The restock is already saved. A mail or database failure here must not
   // make the admin think the units were lost, so it is logged and swallowed.
@@ -262,6 +305,14 @@ export async function removeStockUnit(formData: FormData): Promise<void> {
 
   const available = await removeStock(size, quantity)
   if (available === null) throw new Error('[shop] insufficient stock')
+
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.stock.remove',
+    targetType: 'shop_inventory',
+    targetId: size,
+    metadata: { size, quantity, available },
+  })
 
   revalidateAdminViews()
 }

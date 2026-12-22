@@ -1,0 +1,197 @@
+/* ---------------------------------------------------------------------------
+   tokens.css - Design tokens and light-theme roles on :root.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* ===========================================================================
+   main.css tokens (verbatim)
+=========================================================================== */
+:root {
+  --soft-white: aliceblue;
+  --soft-red: rgb(170, 56, 56);
+  --soft-black: rgb(15, 15, 15);
+  --soft-blue: rgb(35, 170, 222);
+  --soft-green: rgb(35, 185, 55);
+  --soft-grey: rgb(200, 200, 200);
+  --soft-yellow: rgb(250, 205, 5);
+  --soft-orange: rgb(255, 125, 80);
+  --soft-dark-blue: rgb(65, 120, 235);
+  /* Grey roles are channel-triplets so Tailwind's `soft-grey`/`soft-dark-grey`
+     (rgb(var(--x) / <alpha-value>)) and the CSS rules below flip together in
+     dark mode. Light values are unchanged. */
+  --soft-grey-rgb: 200 200 200;
+  --soft-dark-grey-rgb: 100 100 100;
+  --soft-grey: rgb(var(--soft-grey-rgb));
+  --soft-dark-grey: rgb(var(--soft-dark-grey-rgb));
+  --soft-black-background: rgba(15, 15, 15, 0.5);
+  --soft-blue-background: rgba(35, 170, 222, 0.4);
+  --soft-white-background: rgba(255, 255, 255, 0.2);
+  /* Shared literal palette for the two top strips (Markets tickers and the
+     CBS Indexes): one green, one red, one blue, so both bars use EXACTLY the
+     same colours. Each strip keeps its own direction mapping (see below):
+     tickers read up green / down red, indexes read up red / down green (a
+     rising index is bad news). Brighter than the soft-* brand hues because
+     these digits are small and sit on the deliberately dark chrome in both
+     themes, so they are strip literals, not theme roles. The wash values are
+     the same hues at low alpha, painted behind a tick. */
+  --strip-green: rgb(46, 230, 107);
+  --strip-red: rgb(255, 90, 90);
+  --strip-blue: rgb(127, 212, 255);
+  --strip-green-wash: rgba(46, 230, 107, 0.16);
+  --strip-red-wash: rgba(255, 90, 90, 0.16);
+  --red-shadow: 0.5px 1px 1px 0.5px var(--soft-red);
+  --blue-shadow: 0.5px 1px 1px 0.5px var(--soft-blue);
+  --grey-shadow: 0.5px 1px 1px 0.5px var(--soft-grey);
+  --white-shadow: 0.5px 1px 1px 0.5px var(--soft-white);
+  --black-shadow: 0.5px 1px 1px 0.5px var(--soft-black);
+  --green-shadow: 0.5px 1px 1px 0.5px var(--soft-green);
+  --orange-shadow: 0.5px 1px 1px 0.5px var(--soft-orange);
+  --yellow-shadow: 0.5px 1px 1px 0.5px var(--soft-yellow);
+  --white-blue-gradient: -webkit-linear-gradient(85deg, var(--soft-white), var(--soft-blue));
+
+  /* calculators.css tokens */
+  --calc-ink: #163235;
+  --calc-muted: #6b7f7d;
+  --calc-teal: #087f78;
+  --calc-teal-dark: #07514f;
+  --calc-accent: #0aa89f;
+  --calc-accent-dark: #08847c;
+  --calc-paper: #fffdf8;
+  --calc-line: #dbe5df;
+
+  /* ---------------------------------------------------------------------
+     THEME ROLES (added for dark mode)
+     Every value below is the exact literal it replaces, so light mode is
+     pixel-identical; the `[data-theme='dark']` block at the end of this
+     file flips only these roles. Intentionally-dark chrome - the hero image
+     overlays, the Indexes/Markets strips, the footer and the calculator's
+     gradient headline card - keeps its own colors because it is dark in
+     BOTH themes and needs no override.
+     New pages should style with these roles (or the matching Tailwind
+     `surface-*`/`ink`/`hairline` colors), never with raw white/black.
+     --------------------------------------------------------------------- */
+  --surface-page: var(--soft-white);
+  /* Clean white cards (the interim warm cream was too strong). */
+  --surface-card: #ffffff;
+  /* Raised controls (secondary buttons) sit ON a card: the same white here, so
+     the light theme keeps its existing white-on-white button with a strong
+     border. The dark theme gives them a lighter fill below, because
+     --surface-page is DARKER than --surface-card and a page-coloured button on
+     a card read as a black slab. */
+  --surface-raised: #ffffff;
+  --surface-soft: #f1f5ef;
+  /* The product-photo surface. Deliberately LIGHT in both themes: the shop
+     photography has a transparent background, so this neutral tile shows
+     through it. A white product tile on a dark page is a normal storefront
+     treatment, not an oversight. Keep it neutral rather than warm. */
+  --product-surface: #ffffff;
+  --surface-modal: rgba(240, 248, 255, 0.98);
+  /* Rating stars: yellow, not the old amber-orange. Defined at the root as
+     well as inside `.shop-scope` because the admin pages show buyer stars
+     outside the storefront's palette scope. */
+  --shop-star: #eab308;
+  /* Ink is channel-form so Tailwind's `text-ink/80`-style modifiers work. */
+  --ink-rgb: 15 15 15;
+  --ink: rgb(var(--ink-rgb));
+  --ink-muted: rgb(var(--soft-dark-grey-rgb));
+  /* Borders keep the legacy two weights: `strong` is the old 1px soft-black
+     outline, `soft` the old rgb(70,70,70) field outline. Dark mode swaps
+     them for translucent ink so edges stay edges, not hard hairlines. */
+  --line-strong: rgb(15, 15, 15);
+  --line-soft: rgb(70, 70, 70);
+  --hairline: rgba(15, 15, 15, 0.15);
+  /* Auth card edge: a soft light line on the white card, not the heavy
+     --line-soft outline. The dark theme raises it so the card stays visible. */
+  --auth-card-border: rgba(15, 15, 15, 0.16);
+  /* Comment-thread rail: deliberately lighter than --line-soft, which is a
+     heavy dark grey in this theme. */
+  --comment-line: rgba(15, 15, 15, 0.18);
+  --danger: #9a3b3b;
+  --danger-strong: #8a3030;
+  /* Solid red used behind white text on destructive hover and confirm
+     buttons. Kept dark and soft so it never turns into a bright red block. */
+  --danger-fill: #8c3434;
+  /* "Careful, not wrong yet": the rate-validity chip's expiring state (a
+     pre-approval rate about to lapse). Tuned per theme for contrast - text on
+     the light calc panel here, on the dark panel below. */
+  --rate-warn: #a15c00;
+  /* Navbar glass, back to the legacy two-state look (user-requested):
+     TRANSPARENT at the top, a denser slab once the page scrolls under it.
+
+     - TOP: the legacy navigation.css treatment - an ink tint under a 10px blur
+       with saturate(140%) and a faint light film on top - but much thinner
+       than the original 30% (user-requested: at 30% it read as a grey panel
+       over the light, hero-less pages such as the profile page). At 0.1 the
+       tint is a whisper on a light page while the blur and the saturation do
+       the work over a hero, so the banner reads straight through the bar.
+       Because that slab is dark in BOTH themes, the top carries the light
+       items everywhere: white links, white hamburger lines, white account
+       glyph and the transparent logo (see nav#navbar.links-dark and the logo
+       rules below, both keyed off the `navbar-scrolling` state in
+       Navbar.tsx).
+     - SCROLLED: the theme's own slab - a pale blue-white glass in light with
+       the dark ink logo and ink items, an ink glass in dark with the light
+       ones - and it is deliberately much denser than the top, so the change
+       is unmistakable as you scroll.
+
+     The blur, the sheen and the edge are declared ONCE here and the dark
+     block does NOT re-declare them; the tint is what flips per theme, and
+     only for the SCROLLED slab (the top one is shared, like the legacy site).
+     Values come through these tokens, never a `[data-theme='dark']` override
+     on the nav rule itself - see the comment above nav#navbar.navbar-scrolling
+     for why that matters. */
+  --nav-glass-top: rgba(15, 15, 15, 0.1);
+  --nav-glass-scrolled: rgba(240, 248, 255, 0.6);
+  --nav-glass-filter: blur(10px) saturate(140%);
+  --nav-glass-sheen: linear-gradient(180deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0) 70%);
+  --nav-glass-edge: inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+    0 8px 20px -10px rgba(0, 0, 0, 0.55);
+
+  /* Calculator surfaces that used to be raw white/off-white literals.
+     `--calc-input-bg` is the field fill: white here, a dim slate in dark
+     (see the dark block below and FIELDS IN DARK MODE at the end of this
+     file). `--calc-field` is the other field-level surfaces - cards,
+     buttons, tooltips - which flip with it. */
+  --calc-page: #f1f5ef;
+  --calc-input-bg: #ffffff;
+  --calc-field: #ffffff;
+  --calc-soft: #f5faf4;
+  --calc-soft-alt: #f2f7f5;
+  --calc-soft-muted: #f3f5f4;
+  --calc-note: #f0faf8;
+  /* Deeper teal: the primary button's hover fill and the headline card's
+     gradient. Both must stay a DARK teal with white text in either theme,
+     so this token deliberately does not flip. */
+  --calc-teal-deep: #07514f;
+
+  /* Chart series colors. These used to live only as per-rule fallbacks
+     (`var(--chart-balance, #111111)`); naming them lets dark mode lift the
+     series that would otherwise sink into the plot. */
+  --chart-principal: #0aa89f;
+  --chart-interest: #d2762e;
+  --chart-balance: #111111;
+  --cost-donut-principal: #087f78;
+  --cost-donut-indexation: #7b5cc4;
+  --cost-donut-interest: #e0a63c;
+  /* Every share printed inside the cost-donut slices uses white ink, so the
+     labels read the same on all slices in both themes. */
+  --cost-donut-principal-ink: #ffffff;
+  --cost-donut-indexation-ink: #ffffff;
+  --cost-donut-interest-ink: #ffffff;
+  /* Comparison chart: one color per mix (up to MAX_TRACKS scenarios), picked to
+     stay distinct and readable on the card surface in this theme. */
+  --series-1: #0f766e;
+  --series-2: #c2701c;
+  --series-3: #2f5fd0;
+  --series-4: #9333c4;
+  /* A lighter, still-saturated tint per series, used as the top (ריבית)
+     segment of the stacked payment bars so the two halves read as shades of
+     the same mix color rather than grey. */
+  --series-1-soft: #6fc6bc;
+  --series-2-soft: #e3a866;
+  --series-3-soft: #8fadea;
+  --series-4-soft: #c28edb;
+}
+

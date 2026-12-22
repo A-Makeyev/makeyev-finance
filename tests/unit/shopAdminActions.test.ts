@@ -24,7 +24,12 @@ const reviewStore = vi.hoisted(() => ({
   unhideShopReview: vi.fn(),
 }))
 
+const audit = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/admin', () => auth)
+vi.mock('@/server/audit/log', async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  ...audit,
+}))
 vi.mock('@/server/shop/repo', () => repo)
 vi.mock('@/server/shop/notify', () => notify)
 vi.mock('@/server/shop/stock', () => stock)

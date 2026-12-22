@@ -1,0 +1,112 @@
+Summary of recent work
+======================
+
+Step 30 (modular reports and rate-expiry alerts) was completed earlier:
+- Added single-mix, 1-on-1 compare and multi-mix compare HTML reports with optional yearly/monthly schedules and advisor metrics. Hebrew RTL and English LTR are supported; assumptions are always shown.
+- Added report buttons to the calculator and compare pages.
+- Added 24-day rate-expiry alert emails with a deduplicated cron sweep, bilingual copy, retry limits, stale-date protection and the CRON_SECRET route.
+- Updated docs/MASTER PLAN.md.
+
+Step 31 (roles, ownership and security audit) was completed earlier:
+- Audited Better Auth, MongoDB repos, API routes and server actions.
+- Kept the role ladder client < advisor < admin. Admin is the platform operator for shop operations and comment moderation. Organization-admin and advisor case-sharing rules are deferred to Step 36 because no organization/share model exists yet.
+- Documented the role matrix, ownership enforcement, collection deletion policy, schema/legacy reads and logging rules in docs/SECURITY.md under "Roles, ownership and audit (Step 31)".
+- Fixed account deletion so it also purges shop_addresses, shop_wishlists, shop_discount_user_counts and signed-in shop_review_votes. Public comments/reviews and financial orders/redemptions stay.
+- Fixed guest-order claiming: only accounts with a verified session email can claim guest orders.
+- Masked emails in duplicate-sign-up logs with src/lib/redact.ts.
+- Changed both cron routes to log only the error name, not raw error messages.
+- Added the audit_logs collection and src/server/audit/log.ts. Records fixed action names and sanitized metadata; sensitive keys and long values are dropped or capped. Wired audit records for account deletion, first-password set, support ticket creation and admin shop changes (orders, refunds, reviews, stock, discounts, products, subscriber broadcasts).
+
+Step 31A (distinct route shells, navigation and server-side guards) is now implemented:
+- Added src/lib/siteAreas.ts. It classifies every locale-stripped path into public, client, professional or shop. Lookalike prefixes such as /profiles, /shopping and /administrator stay public.
+- Each area has its own navigation: public links are unchanged; client shows portal links; professional shows the advisor workspace, client area, tools and the admin console only for admins; shop shows shop, tools and contact. The shop never shows admin controls.
+- Updated src/components/layout/SiteChrome.tsx: market strips render only on public and shop pages; the footer hides on client and professional workspaces; <main> carries data-site-area. Small CSS overrides zero the strip-height variables inside workspace shells so .below-chrome still clears the navbar exactly.
+- Updated src/components/layout/Navbar.tsx: uses area navigation, hides wishlist/bag controls outside public and shop, and hides admin shortcuts/badges on shop pages. Shop active nav ink stays readable on the light shop surface.
+- Updated src/components/layout/Footer.tsx with a compact shop footer.
+- Fixed src/features/auth/GatedArea.tsx so it no longer nests a second <main> inside the shell.
+- Added nested route layouts for (he) and (en)/en under /client, /advisor and /profile. They call src/server/auth/areaGate.ts (requireSignedInArea, requireAdvisorArea), giving the whole route segment an authoritative server-side session/role check with locale-correct login redirects. Existing page checks and admin page/action requireAdminSession checks stay in place.
+- Added nav.clientArea, nav.professionalWorkspace and nav.adminConsole to both src/i18n/he.ts and src/i18n/en.ts.
+- Existing URLs and page content are preserved.
+
+Tests and checks:
+- New tests/unit/siteAreas.test.ts: 14 tests for area classification, lookalike prefixes, area capabilities, nav selection and active matching.
+- New tests/unit/areaGate.test.ts: 5 tests for signed-out and invalid-role redirects and advisor/admin admission.
+- Updated tests/unit/siteChrome.test.ts: 8 tests.
+- Full unit suite: 180 test files, 2129 tests passed.
+- npm run typecheck passed.
+- npm run lint passed.
+- npm run build passed.
+- Targeted Playwright browser pass passed: public nav and footer at 360px and 1280px, shop navbar readability on the light surface, and signed-out redirects for /client and /advisor in both locales.
+
+CI fix (2026-12-21):
+- The CI failure was not a database problem. GitHub run 194 shows the quality job passed (lint, unit tests, build), and the Playwright step failed on two UI tests introduced by the last push.
+- Fixed the auth full-bleed test: AuthPage changed from <main> to <div>, so the old test selector returned null. Added data-testid="auth-page" and an AuthPage page-object helper, and updated auth.spec.ts and qa-visual.spec.ts.
+- Fixed the light shop navigation color test with a shop-area override that keeps the active shop link in ink color.
+- Re-ran both failing tests locally: both pass. typecheck and lint pass.
+
+Not checked:
+- No signed-in browser pass for RTL/LTR, light/dark or 360px on the client, advisor, admin and profile workspace shells. The e2e suite still has no real sign-in/session fixture.
+- No admin layout guard was added; each admin page and admin server action keeps its existing requireAdminSession check, which also preserves the exact per-section login `next` URL.
+- Step 31 made no UI changes; Step 31A browser coverage is listed above.
+- Live cron email delivery still needs a deployed scheduler and mail configuration.
+
+Step 31B (global stylesheet split) is now implemented:
+- Split src/styles/globals.css (15,291 lines) into 15 ordered slices under src/styles/: base.css, loader.css, tokens.css, site.css, navigation.css, services.css, calculators.css, charts.css, schedule.css, responsive.css, narrow-phone.css, dark-theme.css, compare.css, shop.css and shop-admin.css. Rules moved unchanged in original source order.
+- globals.css is now a 46-line entry point with the explicit @import order and ownership map.
+- Added scripts/postcss-inline-imports.cjs and wired it before Tailwind in postcss.config.js. It inlines the local imports into one PostCSS root so Tailwind keeps appending variant utilities after the legacy rules, as before the split. No dependency was added.
+- Production build passes. The single compiled CSS chunk is 250,417 bytes with the same SHA-256 as the pre-split baseline.
+- npm run typecheck and npm run lint pass. Full unit suite: 180 files / 2,129 tests passed.
+- Focused Playwright production-build pass: theme.spec.ts 10/10 passed; VISUAL_QA=1 qa-visual.spec.ts 17/17 passed (Hebrew and English, 360px, 1024px and 1280px, light and dark auth shell).
+- Docs/MASTER PLAN.md and summary.txt updated. Next actionable step was Step 32.
+
+Step 32 (persisted consumer financial profile) is now implemented:
+- Added src/server/profile/schema.ts and src/server/profile/repo.ts for the private collection financial_profiles, one document per Better Auth user id with a unique userId index. Sections: mortgages, other loans, pensions/retirement, insurances, properties and household income.
+- Every record stores provenance: source, asOfDate and lastVerifiedAt. The server stamps source: manual; a client-sent source and unknown keys are rejected, so no import, OCR or external verification is implied. Missing optional values stay null, never 0.
+- Added GET/PUT/DELETE /api/financial-profile and GET /api/financial-profile/export (JSON attachment, no-store). The owner comes only from the session; saves are rate-limited (30/min), validated strictly with Zod (finite bounded amounts, real dates, section caps, unique entry ids) and audited with per-section entry counts only.
+- Added financial_profiles to ACCOUNT_OWNED_COLLECTIONS so account deletion purges it, added profile.update and profile.delete audit actions, and documented the collection in docs/SECURITY.md.
+- Added FinancialProfileSection to /profile (both locales) with add/edit/delete entry modals, whole-profile delete confirmation, export link and visible source/as-of/last-checked labels. New bilingual keys live under financialProfile in src/i18n/he.ts and src/i18n/en.ts.
+- Tests: tests/unit/financialProfileSchema.test.ts (10), financialProfileRepo.test.ts (5, including ownership isolation and purge), financialProfileRoutes.test.ts (13, auth/validation/rate-limit/audit/export). Full unit suite: 183 files / 2,157 tests passed. npm run typecheck, npm run lint and npm run build passed.
+- Not checked: signed-in browser pass at 360px, light/dark and RTL/LTR, because the e2e suite has no session fixture. Manual entry only; no provider import or OCR.
+- Docs/MASTER PLAN.md and summary.txt updated. Next actionable step was Step 33.
+
+Step 33 (personal financial dashboard) is now implemented:
+- Added src/features/finance/dashboard.ts, a pure now-injected view model built only from the user's entered profile records, and src/features/finance/FinancialDashboard.tsx rendered above the profile sections when entries exist.
+- Separates assets (property values, pension/retirement balances), liabilities (mortgage and other loan balances), net-value and equity estimates, monthly outflows (known mortgage/loan payments and insurance premiums), monthly net income and pension contributions. Unknown values stay null and show as not entered; net value needs both an asset and a liability record, equity needs a property and a mortgage.
+- Every total lists its source records, and each source link goes to the record card below. Remaining term is calendar months to the entered end date; upcoming dates list future mortgage resets and insurance renewals with a 30-day soon marker; the attention list flags missing key fields, undated records and records older than 90 days (UI threshold), each with an Edit button that opens the existing editor.
+- Added bilingual keys under financialProfile.updatedAt, financialProfile.term* (one/two/other plurals in both files) and financialProfile.dashboard in he.ts and en.ts.
+- Tests: tests/unit/financialDashboard.test.ts (14 tests covering totals reconciliation, unknown handling, estimate conditions, rounding, freshness boundaries, upcoming/remaining-term boundaries and plural formatting). Full unit suite: 184 files / 2,171 tests passed. npm run typecheck, npm run lint and npm run build passed.
+- Not checked: signed-in browser pass at 360px, light/dark and RTL/LTR, because the e2e suite has no session fixture. Today is recomputed when the profile loads or changes, not at midnight while the page stays open.
+- Docs/MASTER PLAN.md and summary.txt updated. Next actionable step is Step 34.
+
+Step 34 (property purpose and constraints) is now implemented:
+- Added an optional goal profile in src/lib/mortgageGoals.ts and stored it in the saved-mix scenario (goalProfile) with strict server-side Zod validation. Fields: occupancy (ownerOccupied or investment), main goal, monthly payment limit, payoff horizon years, cash reserve, risk tolerance, and for investment/rental: expected rent, vacancy allowance percent, recurring monthly expenses, monthly insurance and optional tax/other costs. Blank always means not entered.
+- Pure evaluation checks the first monthly payment against the limit, the scenario term against the payoff horizon, sums rental cash flow (gross rent, vacancy allowance, effective rent, declared costs, net before and after the payment), calculates rent coverage from effective rent, lists missing assumptions and the fixed omitted-cost list (arnona, income tax on rent, management/letting fees, maintenance beyond entered expenses). It makes no recommendation; gross rent above the payment is explicitly not profit, and a 30-year term is labelled a scenario to compare.
+- The calculator store persists and restores the goal profile with the saved scenario, omits it while untouched so older mixes and payloads behave as before, follows the purchase-purpose default while occupancy is unchosen, and clears it on reset and detach.
+- Added a collapsed-by-default GoalProfileSection to the calculator form with Hebrew and English keys under calculator.goals, theme tokens and logical CSS.
+- Tests: tests/unit/mortgageGoals.test.ts (19), goal-profile validation cases in savedMixSchema.test.ts, round-trip and reset tests in savedMixStore.test.ts. Full unit suite: 185 files / 2,205 tests passed. npm run typecheck, npm run lint and npm run build passed.
+- Not checked: the new panel was not viewed in a signed-in browser (RTL/LTR, light/dark, 360px) because the e2e suite has no session fixture.
+- Docs/MASTER PLAN.md and summary.txt updated. Next actionable step is Step 35 (calculation-backed mix/track explanations, Spitzer versus equal-principal comparisons, rental stress cases and verified payoff priority).
+
+Step 35 (mix/track explanations, repayment comparison, rental stress and payoff priority) is now implemented:
+- Added src/lib/mixAnalysis.ts, a pure module using the shared amortization engine (and the existing prepayment fee rows) for all figures.
+- ScenarioAnalysisSection appears in the calculator after the results when valid tracks exist. It explains each track (first/highest payment, total paid, interest, indexation, payback ratio, term, method, trajectory, rate/reset, CPI, grace and equal-principal factors) and lists the calculation assumptions.
+- Spitzer versus equal-principal comparison per track on identical inputs, with the fixed-rate/fixed-CPI caveat and no universal winner claim.
+- Owner-occupied term comparison: the current scenario as the lower-payment option next to the shortest whole term whose first payment fits the entered monthly limit. A missing or impossible limit shows a message instead of a guessed term.
+- Investment/rental analysis: base cash flow plus four stated downside cases (rent down 10%, vacancy up 10 points, +1 point rate move on variable tracks, all three combined), a yearly debt trajectory, and missing-assumption list. Unknown vacancy leaves vacancy cases null; missing rent or payment shows not entered.
+- Payoff priority added to the existing prepayment section using its verified fee rows: fee-per-shekel order, balance, fee, interest and indexation avoided at full payoff, cost over the next 60 months, cash needed and monthly payment removed, with a no-winner and liquidity disclaimer.
+- New Hebrew and English keys under calculator.analysis and calculator.prepayment.priority; no em dashes added.
+- Tests: tests/unit/mixAnalysis.test.ts (21 hand-checked cases covering exact 12,000/12%/1y values, 100,000/4.8%/30y comparison, term search boundaries, rental shocks, debt trajectory, payoff priority reconciliation and exempt-track ranking). Full unit suite: 186 files / 2,226 tests passed. npm run typecheck, npm run lint and npm run build passed.
+- Not checked: the new analysis panel and payoff-priority table were not viewed in a signed-in browser (RTL/LTR, light/dark, 360px) because the e2e suite has no session fixture.
+- Docs/MASTER PLAN.md and summary.txt updated. Next actionable step is Step 36 (advisor CRM workspace with client cases, pipeline, assignment and controlled team sharing).
+
+Step 36 (advisor CRM workspace with client cases, pipeline, assignment and controlled team sharing) is now implemented:
+- Added advisor_cases linking a client account and one existing saved mix; only workflow fields are stored (status, stage, next action, assignee, explicit collaborators, visible history) and deal figures are read live from the client saved mix.
+- Added advisor_pipelines with per-advisor defaults (new, documents, offers, submitted, approved, closed); stages can be renamed, added, reordered and removed, and a stage with a non-revoked case cannot be removed.
+- Strict Zod schemas and pure access helpers in src/server/crm/schema.ts; every repository read/write in src/server/crm/repo.ts recomputes access from the stored client/assignee/collaborator ids and revoked status, so revocation, reassignment and collaborator removal apply on the next request.
+- Client flow: /client share panel sends a mix by advisor email with explicit consent; the assigned advisor accepts a pending case. Client list/revoke routes use /api/case-shares.
+- Advisor flow: /advisor CRM workspace with search/pagination, case detail and live deal summary, stage and next-action controls, reassignment, collaborator add/remove, visible audit history, shared case notes, quick links and admin-only client case creation.
+- New routes: /api/advisor-cases (list/create), /api/advisor-cases/[id] (detail/update), accept, collaborators, collaborators/[advisorId], notes, client-mixes (admin only), /api/case-shares and /api/case-shares/[id], /api/advisor-pipeline. Session-derived actors, role checks, strict validation, rate limits and audit records added.
+- case_notes gained authorId; deleting a saved mix removes its advisor case; account deletion purges advisor_cases, advisor_pipelines and notes authored by the deleted account. docs/SECURITY.md updated for the new collections, access model, audit actions and admin boundary.
+- Tests: crmSchema.test.ts (12), crmRepo.test.ts (13) and crmRoutes.test.ts (16), covering validation bounds, pipeline defaults/removal guard, client/admin sharing, accepted/pending access, assigned/shared-only listing, search/pagination, immediate revocation and reassignment, collaborator removal, note authors, purge, route roles, rate limits and audit metadata. Full unit suite 189 files / 2,267 tests passed; npm run typecheck, npm run lint and npm run build passed.
+- Not checked: the CRM workspace and share panel were not viewed in a signed-in browser at RTL/LTR, light/dark or 360px because the e2e suite has no session fixture.
+- Docs/MASTER PLAN.md and summary.txt updated. Next actionable step is Step 37 (configurable tasks, reminders, workflow automation and advisor productivity reports).

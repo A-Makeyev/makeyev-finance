@@ -8,9 +8,26 @@ import { getDb } from './mongo'
  * session cookie. Everything the rest of the app keys by user id is ours to
  * clean up, and this is the whole list of it:
  *
- *  - `saved_mixes`: private data. Nobody else could have read it, but "delete
- *    my account" has to mean the mixes go too.
- *  - `saved_comparisons`: the same private saved work, stored as snapshots.
+ *  - `saved_mixes`, `saved_comparisons`: private saved work.
+ *  - `saved_refinances` and `refinance_documents`: saved refinance plans and
+ *    their private uploaded documents.
+ *  - `case_notes` and `support_tickets`: private case notes and the account's
+ *    own support tickets (the ticket mail already sent is outside our reach).
+ *  - `rate_expiry_alerts`: delivery records for the account's rate-expiry
+ *    notifications.
+ *  - `financial_profiles`: the account's private manual financial profile.
+ *  - `shop_addresses` and `shop_wishlists`: saved delivery addresses and the
+ *    account's wish list.
+ *  - `shop_discount_user_counts`: per-account discount usage counters. The
+ *    redemption ledger and orders stay for financial record keeping.
+ *  - `shop_review_votes`: the account's signed-in review votes, keyed by
+ *    `voterKey: user:<id>` rather than `userId`.
+ *  - `advisor_pipelines`: the advisor's configured CRM pipeline stages.
+ *
+ * Advisor CRM cases are removed separately below: a case is removed when the
+ * account is the client, the assigned advisor or a collaborator, because each
+ * of those roles carries access to the client's shared case. Case notes the
+ * account wrote on other clients' cases are removed too.
  *
  * `article_comments` and `shop_reviews` are deliberately NOT on the list. A
  * comment or a verified product review is part of public history, so deleting
@@ -22,18 +39,31 @@ import { getDb } from './mongo'
  * decision rather than a technical one: say the word and the alternative
  * (delete the comments too, or blank the name) is a one-line change here plus
  * the marker in the thread.
+ *
+ * `shop_orders` and `shop_discount_redemptions` are deliberately retained for
+ * financial record keeping; `shop_price_subscribers` and
+ * `shop_stock_notifications` are email subscriptions with their own opt-in and
+ * unsubscribe links, not account-owned rows.
  */
 export const ACCOUNT_OWNED_COLLECTIONS = [
   'saved_mixes',
   'saved_comparisons',
   'saved_refinances',
   'refinance_documents',
+  'case_notes',
+  'support_tickets',
+  'rate_expiry_alerts',
+  'financial_profiles',
+  'shop_addresses',
+  'shop_wishlists',
+  'shop_discount_user_counts',
+  'advisor_pipelines',
 ] as const
 
 /**
  * Removes every row owned by `userId` in the collections above and reports how
- * many were deleted. Each query is scoped by `userId`, so it can never reach
- * another user's data.
+ * many were deleted. Each query is scoped by `userId` (or the user's exact
+ * voter key for review votes), so it can never reach another user's data.
  */
 export async function purgeUserData(userId: string): Promise<number> {
   if (!userId) return 0
@@ -43,5 +73,15 @@ export async function purgeUserData(userId: string): Promise<number> {
     const result = await db.collection(name).deleteMany({ userId })
     removed += result.deletedCount ?? 0
   }
+  const votes = await db
+    .collection('shop_review_votes')
+    .deleteMany({ voterKey: `user:${userId}` })
+  removed += votes.deletedCount ?? 0
+  const crmCases = await db.collection('advisor_cases').deleteMany({
+    $or: [{ clientUserId: userId }, { assignedAdvisorId: userId }, { collaborators: userId }],
+  })
+  removed += crmCases.deletedCount ?? 0
+  const authoredNotes = await db.collection('case_notes').deleteMany({ authorId: userId })
+  removed += authoredNotes.deletedCount ?? 0
   return removed
 }

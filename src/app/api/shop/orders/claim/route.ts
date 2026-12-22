@@ -13,7 +13,12 @@ export async function POST() {
     return NextResponse.json({ error: 'unauthenticated' }, { status: 401, headers: NO_STORE })
   }
   const email = session.user.email
-  if (!email) {
+  const emailVerified = (session.user as { emailVerified?: unknown }).emailVerified === true
+  // Guest orders carry delivery details and unlock verified-buyer reviews, so
+  // only an account that has proven the address may take them over. A fresh
+  // unverified sign-up cannot claim someone else's guest orders by typing their
+  // email.
+  if (!email || !emailVerified) {
     return NextResponse.json({ claimed: 0 }, { headers: NO_STORE })
   }
   const claimed = await claimGuestShopOrders(session.user.id, email).catch(() => 0)

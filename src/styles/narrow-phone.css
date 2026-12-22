@@ -1,0 +1,146 @@
+/* ---------------------------------------------------------------------------
+   narrow-phone.css - Narrow-phone pass at <=400px.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* ===========================================================================
+   Narrow-phone pass (≤400px) - fit-and-comfort notch on top of the 650px
+   scale-down. The audit showed no horizontal overflow at 400px, so these
+   only tighten density: fewer wrapped 7-digit numbers, less dead padding,
+   tighter charts and footer. Append-only so the 650px block stays intact.
+=========================================================================== */
+@media screen and (max-width: 400px) {
+
+  /* Results: two cards per row - the featured (first) card still takes the
+     full row via the ≤800px .primary-result rule. */
+  .results-layout {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .results-card {
+    padding: 14px 16px 12px;
+  }
+
+  /* Half-width cells must still hold 7-digit totals (total interest/payments)
+     on one line - 1.9rem (the one-per-row size) overflowed them, so the
+     ≤800px two-column value size applies here too. */
+  .results-card strong {
+    font-size: 1.45rem;
+  }
+
+  /* Track form: two fields per row - the type/amount and term/rate pairs
+     keep their pairing on a phone, the schedule gets its own full row, and
+     the secondary margin/grace/reset row follows the same rhythm instead of
+     stacking one field per line. */
+  .mortgage-track {
+    --track-pad-inline: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 26px var(--track-pad-inline) 12px;
+  }
+
+  /* Neutralize the ≤1000px block's pair resets - the pairs above come from
+     the source order in a two-column grid. */
+  .mortgage-track .input-group:nth-of-type(n) {
+    grid-column: auto;
+  }
+
+  .mortgage-track .track-cell-method {
+    grid-column: 1 / -1;
+  }
+
+  /* Schedule table: tighter cells so more columns fit before the
+     horizontal scroll starts, and rows stay dense. */
+  th {
+    font-size: 0.72rem;
+    padding: 8px 8px;
+  }
+
+  td {
+    font-size: 0.8rem;
+    padding: 8px 8px;
+  }
+
+  .schedule-aside {
+    padding: 12px;
+  }
+
+  .schedule-aside strong {
+    font-size: 1.2rem;
+  }
+
+  /* Charts: final step up for the SVG text (see the ≤800px/≤650px blocks) -
+     at 400px the amort chart renders ~0.48x its viewBox, so the bumped
+     sizes below keep the numbers near 10px instead of ~5px. */
+  .amort-chart .chart-tick {
+    font-size: 21px;
+  }
+
+  .per-track-chart .chart-tick {
+    font-size: 26px;
+  }
+
+  .amort-chart .chart-axis-title,
+  .per-track-chart .chart-axis-title {
+    font-size: 20px;
+  }
+
+  /* Captions keep their step-up with the numbers. */
+  .amort-chart .chart-axis-title-above {
+    font-size: 18px;
+  }
+
+  .per-track-chart .chart-axis-title-above {
+    font-size: 22px;
+  }
+
+  .forecast-chart .chart-tick {
+    font-size: 21px;
+  }
+
+  .forecast-chart .chart-axis-title,
+  .forecast-chart .chart-axis-title-above {
+    font-size: 32px;
+  }
+
+  .donut-center-label {
+    font-size: 17px;
+  }
+
+  .donut-center-value {
+    font-size: 22px;
+  }
+
+  .donut-slice-label {
+    font-size: 12px;
+  }
+
+  /* Contact: the fixed 60px side margins waste a third of the screen on
+     phones - hug the edges like the rest of the page. */
+  .contact-info {
+    margin: 25px 16px;
+  }
+
+  .contact {
+    width: calc(100% - 32px);
+  }
+
+  /* Footer: five links + separators sit closer together at the bottom of
+     every page. */
+  #trademark,
+  .footer-links p {
+    font-size: 13px;
+  }
+
+  .footer-links p {
+    padding: 6px;
+    margin: -3px;
+  }
+
+  .socials,
+  .socials i,
+  .socials svg {
+    font-size: 18px;
+  }
+}
+

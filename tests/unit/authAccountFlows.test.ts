@@ -104,6 +104,12 @@ describe('set a first password (Google-only account)', () => {
     })
 
     await expect(setAccountPasswordFor(session.headers, 'brand-new-pass')).resolves.toEqual({ ok: true })
+    expect(
+      await db.collection('audit_logs').countDocuments({
+        action: 'account.password.set',
+        targetId: session.userId,
+      }),
+    ).toBe(1)
 
     const accounts = await db
       .collection('account')
@@ -242,6 +248,13 @@ describe('deleting an account, step by step', () => {
     ).toBe(0)
     expect(await db.collection('saved_mixes').countDocuments({ userId: session.userId })).toBe(0)
     expect(await db.collection('saved_comparisons').countDocuments({ userId: session.userId })).toBe(0)
+    expect(
+      await db.collection('audit_logs').countDocuments({
+        action: 'account.delete',
+        targetId: session.userId,
+        'metadata.removedRows': 2,
+      }),
+    ).toBe(1)
   })
 
   it('a re-sent code supersedes the last one, without touching another account', async () => {

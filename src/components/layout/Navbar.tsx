@@ -23,17 +23,16 @@ import { Link, usePathname, useRouter } from '@/router'
 import { authClient } from '@/lib/auth-client'
 import { HOVER_CLOSE_DELAY_MS } from '@/lib/timings'
 import { navStartsSolid } from '@/lib/siteChrome'
+import {
+  areaShowsShopActions,
+  isNavItemActive,
+  navItemsForArea,
+  siteAreaForPath,
+  type SiteArea,
+  type SiteNavItem,
+} from '@/lib/siteAreas'
 import { CalculatorNav } from './CalculatorNav'
 import { ShopNavActions } from '@/features/shop/ShopNavActions'
-
-const NAV_ITEMS = [
-  { to: '/', key: 'nav.home', id: 'home' },
-  { to: '/services', key: 'nav.services', id: 'services' },
-  { to: '/calculators', key: 'nav.tools', id: 'calculators' },
-  { to: '/articles', key: 'nav.articles', id: 'articles' },
-  { to: '/shop', key: 'nav.shop', id: 'shop' },
-  { to: '/contact', key: 'nav.contact', id: 'contact' },
-] as const
 
 const SOCIAL_ICONS = [
   { key: 'phone', Icon: FaPhoneAlt },
@@ -43,6 +42,8 @@ const SOCIAL_ICONS = [
 ] as const
 
 interface NavbarProps {
+  /** The area shell this bar belongs to. Falls back to the current path. */
+  area?: SiteArea
   indexesVisible?: boolean
   /** True when the Markets strip is rendered below the Indexes strip. */
   marketsVisible?: boolean
@@ -52,6 +53,7 @@ interface NavbarProps {
 }
 
 export function Navbar({
+  area: areaProp,
   indexesVisible = false,
   marketsVisible = false,
   indexesMissing = false,
@@ -66,6 +68,7 @@ export function Navbar({
   // the language and theme switches must never wait on an auth request.
   const { data: session, isPending: sessionPending } = authClient.useSession()
   const pathname = usePathname()
+  const area = areaProp ?? siteAreaForPath(pathname)
   const router = useRouter()
   const scrolled = useScrolled()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -235,6 +238,11 @@ export function Navbar({
   // The client type does not infer it, hence the narrow cast; the server still
   // re-checks the role on every admin page and action.
   const isAdmin = (user as { role?: unknown } | null)?.role === 'admin'
+  // Admin controls stay out of the shopping shell; workspaces keep them for
+  // admins, and the public site keeps its existing behaviour.
+  const showAdminControls = isAdmin && area !== 'shop'
+  const showShopActions = areaShowsShopActions(area)
+  const navItems = navItemsForArea(area, { isAdmin })
   const avatarUrl = user?.image ?? null
   // Name initials for the fallback avatar (e.g. "נ" or "AB"). A name made
   // only of whitespace falls back to the empty-avatar glyph. Shared with the
@@ -254,9 +262,11 @@ export function Navbar({
     <nav
       id="navbar"
       data-testid="navbar"
+      data-site-area={area}
       data-menu-open={menuOpen ? 'true' : 'false'}
       className={cn(
         'transition-colors duration-500',
+        `nav-area-${area}`,
         solid && 'navbar-scrolling',
         // While the sheet is on screen the bar must shed its backdrop-filter:
         // it would otherwise become the containing block for the fixed sheet
@@ -324,12 +334,14 @@ export function Navbar({
           .nav-bar-controls in globals.css). */}
       <div className="nav-center flex-col md:flex-row md:items-center md:justify-start">
         <ul id="nav-list" data-testid={menuChecked ? 'mobile-nav-panel-open' : 'mobile-nav-panel'} className="nav-content w-full flex-col md:flex-row md:items-center md:justify-start gap-4 md:gap-6">
-          {NAV_ITEMS.map((item) => renderNavItem(item))}
+          {navItems.map((item) => renderNavItem(item))}
           {/* Admin entry for the mobile sheet. The account menu already carries
               it at every width; this puts it in the sheet's own list so an
               admin does not have to open the avatar menu first. Hidden on the
-              wide-screen row, where the account menu is the entry point. */}
-          {isAdmin && (
+              wide-screen row, where the account menu is the entry point. The
+              professional nav already carries this item, and the shop shell
+              deliberately has no admin controls. */}
+          {showAdminControls && !navItems.some((item) => item.id === 'admin') && (
             <li className="min-[1201px]:hidden">
               <Link
                 to="/admin/products"
@@ -354,7 +366,7 @@ export function Navbar({
           sheet, now links + socials only, slides down behind it. The language
           switch used to sit here too; it is now a row in the account menu. */}
         <ul className="nav-bar-controls" data-testid="nav-bar-controls">
-          <ShopNavActions />
+          {showShopActions && <ShopNavActions />}
           {/* Account control. The menu (language and colour mode included) is
                 always rendered, so site preferences stay usable even while the
                 session lookup is slow or failing. While that lookup is in
@@ -453,7 +465,7 @@ export function Navbar({
                       <FaRegUser />
                     </span>
                   )}
-                  {isAdmin && (
+                  {showAdminControls && (
                     <span
                       className="nav-admin-badge"
                       aria-hidden="true"
@@ -543,7 +555,7 @@ export function Navbar({
                           <FaRegUser aria-hidden="true" />
                           <span>{t('auth.profileItem')}</span>
                         </Link>
-                        {isAdmin && (
+                        {showAdminControls && (
                           <Link
                             to="/admin/products"
                             role="menuitem"
@@ -595,11 +607,11 @@ export function Navbar({
     </nav>
   )
 
-  function renderNavItem(item: (typeof NAV_ITEMS)[number]) {
+  function renderNavItem(item: SiteNavItem) {
     if (item.id === 'calculators') {
       return <CalculatorNav key={item.to} onNavigate={() => { if (menuOpen) closeMenu() }} />
     }
-    const isActive = pathname === item.to
+    const isActive = isNavItemActive(item, pathname)
     if (isActive) {
       return (
         <li key={item.to}>

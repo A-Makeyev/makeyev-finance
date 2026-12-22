@@ -1,0 +1,2155 @@
+/* ---------------------------------------------------------------------------
+   schedule.css - Schedule tables and calculator schedule UI.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* =========================
+   SCHEDULE
+   ========================= */
+
+.schedule-section {
+  padding: 34px 40px;
+}
+
+/* The schedule block reads a touch larger than the other section headings:
+   its title, track mix summary and view toggle are the entry point to the
+   table below. */
+.schedule-section .section-heading h2 {
+  font-size: 1.9rem;
+}
+
+/* The track-mix summary ("Prime · Fixed non-indexed · ...") sits directly
+   under the title. */
+.schedule-section .section-heading h2 {
+  margin: 0 0 6px;
+}
+
+.schedule-section .section-heading {
+  flex-direction: column;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+/* ---------------------------------------------------------------------
+   EARLY-REPAYMENT FEE (עמלת פירעון מוקדם)
+   Its own panel under the schedule, sharing .schedule-section's shell (paper,
+   border, shadow and the responsive paddings) - only the controls, the
+   per-track table and the payoff-order list need their own rules.
+   --------------------------------------------------------------------- */
+.prepayment-calc {
+  margin-top: 26px;
+}
+
+/* When the prepayment years input is over the section's limit, it fades out
+   for the same duration the section will take to re-render, so the switch
+   from a valid to an invalid date reads as a transition rather than an
+   instant cut. The input is re-rendered with the over-limit value after the
+   exit so the user's text stays in the field. */
+/* One line under the heading: what the panel prices and from where. */
+.prepayment-lead {
+  margin: -14px 0 22px;
+  max-inline-size: 820px;
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* The inputs band: the three primary fields (date, comparison rate, partial
+   amount), one field per priced track for the section 3(4) cap, and the
+   exit-station switch. The fields are three rows deep (caption, box, hint) and
+   the switch sits on the middle of those rows, so its box lines up with the
+   input boxes however tall a caption gets. */
+.prepayment-controls {
+  padding-bottom: 20px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+/* auto-fit collapses the columns no field needs, so a mix with three fields
+   keeps them as wide as before and the cap fields only take the tracks they
+   occupy; the last track is the switch's own column, sized to its text. */
+.prepayment-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) minmax(200px, auto);
+  column-gap: 18px;
+  row-gap: 0;
+  align-items: start;
+  min-width: 0;
+}
+
+.prepayment-field {
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+/* A field is three grid rows borrowed from the fields grid. The caption sits
+   at the bottom of its row, directly above the input, so a one-line label and
+   a wrapped one both leave the same small gap instead of one input sitting
+   lower than the others. */
+.prepayment-fields .prepayment-field {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+}
+
+.prepayment-fields .prepayment-field-label {
+  display: block;
+  align-self: end;
+  padding-bottom: 7px;
+  line-height: 1.2;
+}
+
+/* The shared .input-wrap margin would double the gap above the input row. */
+.prepayment-fields .input-wrap {
+  margin-top: 0;
+}
+
+/* The caption under a control: the accepted range, the rate source, why the
+   partial amount is there. Quieter than the label it belongs to. */
+.prepayment-field-hint {
+  display: block;
+  margin: 10px 0 10px;
+  color: var(--calc-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* The panel's blanket field rule is scoped to .calculator-panel, so these
+   inputs need the same reset to sit in an .input-wrap like the others. */
+.prepayment-calc .input-wrap input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--calc-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 12px;
+}
+
+.prepayment-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The second row of the band is the input row, so the switch sits level with
+     the boxes, not halfway down the captions and hints around them. */
+  grid-column: -2 / -1;
+  grid-row: 2;
+  align-self: center;
+  max-inline-size: 230px;
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+/* Two lines, always: the condition is the control, and what it means is the
+   parenthetical under it. Wrapped as one string it broke inside the
+   parenthetical, which read as a typo. */
+.prepayment-checkbox-hint {
+  display: block;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.prepayment-checkbox input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--calc-teal);
+}
+
+/* The total is the answer the reader came for: teal, bold, no bottom rule. */
+.prepayment-table tfoot th,
+.prepayment-table tfoot td {
+  border-bottom: 0;
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+}
+
+/* The footer's balance label sits in the track column, so the row explains
+   the number that follows it instead of starting with a bare figure. It keeps
+   the footer's teal accent. */
+.prepayment-table tfoot .prepayment-total-row-label {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* On a phone the balance and comparison-rate columns are hidden, so the fee
+   label moves into the track column beside the fee it names. */
+.prepayment-footer-label-narrow {
+  display: none;
+}
+
+/* The footer's own label sits in the comparison-rate column, directly before
+   the fee it names. It starts on the same edge as the column above it, so the
+   caption and its figure read as one line. */
+.prepayment-table tfoot .prepayment-total-label {
+  color: var(--calc-muted);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+
+/* Money columns line up digit for digit down the table. */
+.prepayment-table .prepayment-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact status pill inside a cell (exempt / no fee / capped by 3(4)). */
+.prepayment-chip {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--calc-line);
+  border-radius: 999px;
+  color: var(--calc-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+/* A chip that opens a row's cell, so it carries no extra start gap. */
+.prepayment-chip:first-child,
+.prepayment-table td>.prepayment-chip:only-child {
+  margin-inline-start: 0;
+}
+
+.prepayment-chip.is-exempt {
+  color: var(--calc-teal-dark);
+  border-color: color-mix(in srgb, var(--calc-teal) 35%, transparent);
+  background: var(--calc-note);
+}
+
+/* The results row: the split and the extra bank charges are the two peers.
+   The grid stretches both to the tallest, so their frames share a top and
+   bottom edge. They stay side by side only while each card is wide enough for
+   its own rows: the split's amount field needs a real column, so on a
+   half-width card its track name and captions wrap into a stack of narrow
+   slivers. Below 1100px each card takes the band's full width instead (see
+   the media query near the end of this block). */
+.prepayment-result-grid {
+  display: grid;
+  /* The split carries the input fields, so it takes the larger share; the
+     charges card is text and figures and reads fine a little narrower. */
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: stretch;
+  /* Column gap only: the rows of this grid are shared with the two cards (see
+     the subgrid rule below), so a row gap would open space inside each card. */
+  column-gap: 16px;
+  row-gap: 0;
+  margin-bottom: 20px;
+}
+
+/* The three headline figures above the band, one card each: the statutory fee,
+   the balance it is charged on, and its share of that balance. Equal thirds, so
+   the three read as one summary row instead of tracking the cards below. */
+.prepayment-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.prepayment-stat {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--calc-soft);
+  border-inline-start: 3px solid var(--calc-line);
+  min-width: 0;
+}
+
+.prepayment-stat.is-primary {
+  background: var(--calc-note);
+  border-inline-start-color: var(--calc-teal);
+}
+
+/* The headline fee card needs a lighter surface than the almost-black note
+   fill on the dark page, or it reads as a hole rather than a highlight. */
+:root[data-theme='dark'] .prepayment-stat.is-primary {
+  background: color-mix(in srgb, var(--calc-teal) 18%, var(--calc-paper));
+  border-inline-start-color: var(--calc-teal-dark);
+}
+
+.prepayment-stat-label {
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.prepayment-stat strong {
+  color: var(--calc-ink);
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.prepayment-stat.is-primary strong {
+  color: var(--calc-teal-dark);
+}
+
+/* Fee-by-date chart: sits directly on the panel like the schedule graph below
+   the schedule table - no card of its own, so the chart and its table read as
+   one part of the page rather than a boxed widget. */
+.prepayment-chart-card {
+  display: grid;
+  /* Graph and table share the row on wide screens; the graph leads the reading
+     direction (right in Hebrew, left in English), and the table scrolls inside
+     the same row height instead of stretching the card. The graph gets the
+     larger share so its plot reads at the table's height, not as a smaller
+     strip beside it. */
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  column-gap: 18px;
+  row-gap: 8px;
+  align-items: stretch;
+  margin-bottom: 20px;
+  will-change: transform, opacity;
+}
+
+/* Same-year appear/disappear: a short fade (120ms) plus a small drop so
+   the block can land without being invisible the moment it renders. The entry
+   class is applied by the parent on the render that shows the block, so a
+   year that leaves and comes back still animates both ways. */
+.prepayment-chart-card-enter {
+  animation: prepayment-graph-enter 180ms ease-out;
+  animation-fill-mode: both;
+}
+
+.prepayment-chart-card-leave {
+  animation: prepayment-graph-leave 160ms ease-in;
+  animation-fill-mode: both;
+}
+
+
+.prepayment-chart-card-reflow {
+  /* The card's disappearance had already started when React removed the card's
+     own node on the same render: the key swap below lets the browser run the
+     full leave before it re-renders the place anew. */
+  animation: prepayment-graph-enter 160ms ease-out;
+  animation-fill-mode: both;
+  animation-delay: 160ms;
+}
+
+.prepayment-chart-card-reflow[data-with-chart] {
+  /* The chart box is visible. */
+}
+
+.prepayment-chart-card-reflow.before-enter {
+  /* During the leave animation (-160ms to 0ms) the card keeps its pre-render
+     size so the switch from .prefetch (static placeholder) to the real chart
+     doesn't visibly jump. */
+  position: absolute;
+  inset: 0;
+}
+
+.prepayment-chart-card-reflow.after-enter {
+  /* After the card's done entering, restore its grid placement so it stops
+     being pulled out of flow and starts participating in layout again - but only
+     once, after the leave animation's start. A re-render that removes and
+     re-enters the same year re-applies .before-enter on the entering card, so
+     pairing it with this class keeps the two-phase enter/leave defined below. */
+  position: static;
+
+  /* Keep the card in flow while we re-enter so the grid doesn't collapse to a
+     zero-height placeholder before the new chart paints. */
+  grid-column: 1;
+  grid-row: 2;
+}
+
+@keyframes prepayment-graph-enter {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes prepayment-graph-leave {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+.prepayment-chart-head {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.prepayment-chart-head h3 {
+  margin: 0 0 6px;
+  color: var(--calc-teal-dark);
+  font-size: 1.05rem;
+}
+
+.prepayment-chart-lead {
+  margin: 0;
+  max-inline-size: 780px;
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* The one rule behind the fee curve: a discounting fee exists only when the
+   market rate undercuts the loan's. Always rendered, so editing the market
+   rate never reflows the chart below it - the styling matches the regulator
+   note above the results. */
+.prepayment-chart-rate-note {
+  margin: 8px 0 0;
+  max-inline-size: 780px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--calc-accent);
+  background: var(--calc-note);
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+/* Directly under the plot (the grid's first column), not centred across the
+   whole card below the table: it is the graph's own instruction. */
+.prepayment-chart-caption {
+  grid-column: 1;
+  grid-row: 3;
+  margin: 0;
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+.prepayment-chart {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0;
+}
+
+.prepayment-chart .chart-legend {
+  flex-wrap: nowrap;
+  gap: 6px 8px;
+  padding: 0 0 6px;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.prepayment-chart .chart-legend::-webkit-scrollbar {
+  display: none;
+}
+
+.prepayment-chart .chart-legend-item {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .prepayment-chart .chart-legend {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.prepayment-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  /* A click on the plot picks that repayment year. */
+  cursor: pointer;
+}
+
+/* The fee chart reuses ForecastChart, but unlike the forecast cards it spans
+   the whole panel instead of half of it. Left full width, its 900-unit viewBox
+   (and the forecast cards' 26px ticks, sized for their half-width columns)
+   renders roughly twice the schedule graph's labels. Cap the plot near the
+   schedule chart's width and pin its text to the same size tier, so the two
+   graphs read as one family. Narrow screens never hit the cap. */
+.prepayment-chart .chart-tick {
+  font-size: 20px;
+}
+
+.prepayment-chart .chart-axis-title {
+  font-size: 17px;
+}
+
+/* Higher specificity than .forecast-chart .chart-tick, which also matches the
+   fee chart's SVG and would otherwise win on wide screens. */
+@media (min-width: 1001px) {
+  .prepayment-chart .forecast-chart .chart-tick {
+    font-size: 17px;
+  }
+
+  /* Both captions (the rotated "עמלת היוון" and the bottom "שנה") take the
+     panel's 17px tier instead of a step below it, so they read at the same
+     weight as the fee chart's numbers. */
+  .prepayment-chart .forecast-chart .chart-axis-title,
+  .prepayment-chart .forecast-chart .chart-axis-title-rot {
+    font-size: 17px;
+  }
+}
+
+.prepayment-chart-plot {
+  position: relative;
+  width: 100%;
+  max-inline-size: 760px;
+  margin-inline: auto;
+  min-width: 0;
+}
+
+/* The chart's figures as a table (a chart should never be the only way to
+   read the numbers). It shares the row with the plot: the absolutely
+   positioned scroller takes its height from the chart column, so a long
+   schedule scrolls instead of making the whole card taller. */
+.prepayment-chart-details {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The table takes the panel's own surface - the schedule table's treatment -
+   so it never reads as a bright white block beside the chart. */
+.prepayment-chart-table {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: transparent;
+  will-change: scroll-position;
+}
+
+/* Inner scrollers (tables, chart legends, panels) keep scrolling by wheel,
+   touch and keyboard but never show a bar. The document's own scrollbar stays
+   visible, so the page still reads as scrollable at a glance. */
+.prepayment-chart-table * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.prepayment-chart-table *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+.prepayment-chart-table:focus-visible {
+  outline: 2px var(--soft-blue);
+  outline-offset: -2px;
+}
+
+.prepayment-chart-table table {
+  width: 100%;
+  min-width: 320px;
+}
+
+.prepayment-chart-table th,
+.prepayment-chart-table td {
+  padding: 8px 10px;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The header stays put while the fee rows scroll under it. */
+.prepayment-chart-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--calc-paper);
+}
+
+/* The year column holds row headers, so the page-wide `th` rule would draw its
+   teal 2px accent under every single year. These are data rows, not headings:
+   the year keeps the same hairline as the rest of its row. */
+.prepayment-chart-table tbody th {
+  border-bottom: 1px solid var(--calc-line);
+}
+
+.prepayment-chart-table thead th.unused {
+  display: none;
+}
+
+/* Phones and small tablets stack the pair: the chart first, then the table
+   with its own bounded scroll area. */
+@media (max-width: 900px) {
+  .prepayment-chart-card {
+    grid-template-columns: 1fr;
+  }
+
+  .prepayment-chart-card-enter {
+    animation: prepayment-graph-enter-mobile 200ms ease-out;
+  }
+
+  @keyframes prepayment-graph-enter-mobile {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  .prepayment-chart-head,
+  .prepayment-chart {
+    grid-column: 1;
+  }
+
+  .prepayment-chart-caption {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .prepayment-chart-details {
+    grid-column: 1;
+    grid-row: 4;
+    position: static;
+  }
+
+  .prepayment-chart-table {
+    position: static;
+    max-height: 360px;
+  }
+}
+
+
+/* Cheapest payoff order for a partial prepayment. Laid out as a grid rather
+   than a run of "1,234 ₪ from track X · fee 5 ₪" sentences: the sentence form
+   mixed right-to-left text with currency, so neither the amounts nor the fees
+   lined up from row to row. Here the rank, the track and the two figures are
+   columns, and every figure gets the same width and end alignment. */
+.prepayment-order {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-top: 0;
+  padding: 16px 18px;
+  background: var(--calc-soft);
+  border-inline-start: 3px solid var(--calc-teal);
+}
+
+.prepayment-order-title {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+
+.prepayment-order-lead {
+  margin: 0 0 10px;
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.prepayment-order-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Close the list with the same hairline the charges card draws above its
+     total, so both cards end their rows on a rule instead of one of them
+     trailing off after the last track. */
+  border-bottom: 1px solid var(--calc-line);
+}
+
+/* With a total row the list is already closed by that row's own teal rule. */
+.prepayment-order-list:has(+ .prepayment-order-row.is-total) {
+  border-bottom: 0;
+}
+
+.prepayment-order-row {
+  display: grid;
+  /* Rank, track, amount, fee. The amount field carries the row's spare width
+     (a seven-digit figure plus its separators, with a comfortable target to
+     click), and the fee column shrinks to its own figure; the track column
+     takes what is left, so the two figures sit side by side without a stretch
+     of empty space between them. */
+  /* The original 1fr / 2fr rhythm, 1% narrower: every row's amount box is
+     the same size because the name track has a zero minimum (a content-sized
+     name would otherwise resize the amount row by row). */
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1.98fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 0;
+  border-top: 1px solid var(--calc-line);
+  color: var(--calc-ink);
+  font-size: 0.92rem;
+}
+
+/* The track name and its "repay first" badge share one line: the badge is part
+   of the name, not a caption above it. It wraps only when the name itself is
+   too long for the column. */
+.prepayment-order-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+}
+
+.prepayment-order-track {
+  min-width: 0;
+}
+
+.prepayment-order-row.is-total {
+  border-top: 2px solid var(--calc-teal);
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+}
+
+/* The total keeps the rank column so the labels line up with the rows above,
+   but it has no rank: an empty ring there read as a broken badge. */
+.prepayment-order-row.is-total .prepayment-order-rank {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* Marks the track to repay first in the ranking (and in the split). The badge
+   is a flex item beside the name, so it carries no extra start margin. */
+.prepayment-order-first {
+  display: inline-block;
+  margin-inline-start: 0;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--calc-teal) 35%, transparent);
+  border-radius: 999px;
+  background: var(--calc-note);
+  color: var(--calc-teal-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.prepayment-order-hint {
+  margin: 12px 0 0;
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* A split that does not use the whole total: name what is left and offer the
+   one-click cheapest-first fill, instead of silently pricing a smaller sum. */
+.prepayment-order-remaining {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin-top: 10px;
+}
+
+.prepayment-order-remaining .prepayment-order-hint {
+  margin: 0;
+}
+
+.prepayment-order-fill {
+  padding: 6px 12px;
+  border: 1px dashed var(--calc-accent);
+  background: transparent;
+  color: var(--calc-accent);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.prepayment-order-fill:hover,
+.prepayment-order-fill:focus-visible {
+  background: var(--calc-accent);
+  color: #fff;
+}
+
+.prepayment-order-fill:focus-visible {
+  outline: 2px solid var(--calc-accent);
+  outline-offset: 2px;
+}
+
+/* Soft ring rather than a filled teal disc: `--calc-teal` carries white text
+   at ~3:1 in dark mode, while the brighter `--calc-teal-dark` on this note
+   fill stays readable in both themes. */
+.prepayment-order-rank {
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--calc-teal) 40%, transparent);
+  background: var(--calc-note);
+  color: var(--calc-teal-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.prepayment-order-name {
+  min-width: 0;
+}
+
+/* The per-track amount field, in the row's own column. Compact, and the
+   figure inside it reads to the end like the fee column beside it. The field
+   gives up a strip at its inline end, so the box (and the ₪ at that edge)
+   sits nearer the track name and leaves air between it and the fee. */
+.prepayment-order-amount {
+  margin-top: 0;
+  min-inline-size: 0;
+  /* A narrow offset, growing a little with the viewport: enough air between
+     the box and the fee, but most of the row stays with the field. */
+  margin-inline-end: clamp(16px, 1.8vw, 28px);
+}
+
+.prepayment-order-amount input {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  text-align: end;
+}
+
+.prepayment-order-amount span {
+  padding: 0 10px;
+}
+
+.prepayment-order-note {
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.prepayment-order-name>.prepayment-order-note {
+  display: block;
+}
+
+/* Two figures held in their own column pair: the captions differ in length,
+   so both cells take the same minimum width and align their value to the end
+   - the numbers then form two straight columns down the list. */
+.prepayment-order-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  min-inline-size: 0;
+  text-align: end;
+}
+
+.prepayment-order-caption {
+  color: var(--calc-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.prepayment-order-value {
+  color: var(--calc-ink);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.prepayment-order-row.is-total .prepayment-order-value {
+  color: var(--calc-teal-dark);
+}
+
+/* The partial amount's two legal outcomes: finish earlier, or keep the end
+   date and lower the payment. Its own card, separate from the payoff order
+   above, because the outcomes split the amount by balance rather than by that
+   order. Two inner cards so the trade-off reads side by side. */
+
+.prepayment-outcomes {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-soft);
+}
+
+.prepayment-outcomes-title {
+  margin: 0 0 4px;
+  color: var(--calc-teal-dark);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.prepayment-outcomes-lead {
+  margin: 0 0 10px;
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.prepayment-outcomes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  overflow: hidden;
+  contain: layout;
+}
+
+.prepayment-outcome {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-field);
+  opacity: 0;
+  transform: translateY(6px);
+  animation: prepayment-outcome-appear 260ms ease-out;
+  animation-fill-mode: both;
+}
+
+.prepayment-outcome.enter {
+  animation-name: prepayment-outcome-appear;
+}
+
+.prepayment-outcome.leave {
+  animation-name: prepayment-outcome-leave;
+  animation-duration: 320ms;
+  animation-timing-function: ease-in;
+}
+
+@keyframes prepayment-outcome-appear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes prepayment-outcome-leave {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.prepayment-outcome h4 {
+  margin: 0 0 2px;
+  color: var(--calc-teal-dark);
+  font-size: 0.88rem;
+}
+
+.prepayment-outcome-payment {
+  color: var(--calc-ink);
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+
+.prepayment-outcome-line {
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.prepayment-outcomes-note {
+  margin: 9px 0 0;
+  color: var(--calc-muted);
+  font-size: 0.76rem;
+  line-height: 1.5;
+}
+
+/* The date picked is past every track's last payment. A boxed callout, not a
+   bare line: it replaces the whole result area and carries the fix (jump to
+   the last date with a balance), with the controls still above it so the
+   reader can simply change the year instead. */
+.prepayment-empty {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  background: var(--calc-note);
+  border: 1px solid var(--calc-line);
+  border-inline-start: 3px solid var(--calc-teal);
+}
+
+.prepayment-empty strong {
+  color: var(--calc-teal-dark);
+  font-size: 0.98rem;
+}
+
+.prepayment-empty p {
+  margin: 0;
+  color: var(--calc-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.prepayment-empty-action {
+  margin-top: 4px;
+  padding: 7px 14px;
+  border: 1px dashed var(--calc-accent);
+  background: transparent;
+  color: var(--calc-accent);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.prepayment-empty-action:hover {
+  background: var(--calc-accent);
+  color: #fff;
+}
+
+/* No mix entered at all: nothing to price, so only the sentence shows. */
+.prepayment-empty-note {
+  margin: 0;
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+}
+
+.prepayment-note-line {
+  color: var(--calc-muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  margin: 14px 0 0;
+}
+
+/* The "why zero" answer closes the table above it, so give the next block a
+   clear breath after it instead of letting the two run together. */
+.prepayment-zero-why {
+  margin-bottom: 24px;
+}
+
+.prepayment-disclaimer {
+  border-top: 1px solid var(--calc-line);
+  padding-top: 12px;
+}
+
+/* The loyalty discount, shown as a step between the gross fee and the charge.
+   Styled like the headline stats above: three cards, a small caption over a
+   large figure, with the discount itself on the highlighted note surface. */
+.prepayment-discount {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+
+.prepayment-discount-title {
+  margin: 0;
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+}
+
+.prepayment-discount-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+/* Same card shell as .prepayment-stat: soft surface, an accent edge and the
+   caption above its figure. */
+.prepayment-discount-row {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--calc-soft);
+  border-inline-start: 3px solid var(--calc-line);
+}
+
+.prepayment-discount-row dt {
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.prepayment-discount-row dd {
+  margin: 0;
+  /* Every step figure shares the highlighted teal and the bold weight: the
+     gross fee and the post-discount fee are the same number before and after
+     the step, so they must not read as two different measures. */
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* The discount is the step the block exists to show, so it takes the same
+   highlighted treatment as the headline fee card. */
+.prepayment-discount-row.is-discount {
+  background: var(--calc-note);
+  border-inline-start-color: var(--calc-teal);
+}
+
+/* Matches the stat card's dark-mode fill, so the highlight does not read as a
+   hole on the dark page. */
+:root[data-theme='dark'] .prepayment-discount-row.is-discount {
+  background: color-mix(in srgb, var(--calc-teal) 18%, var(--calc-paper));
+  border-inline-start-color: var(--calc-teal-dark);
+}
+
+.prepayment-discount-hint {
+  margin: 0;
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* At this width the actions wrap below the date, so the date message already
+   has room above them and needs no extra clearance below the buttons. */
+@media (min-width: 801px) and (max-width: 950px) {
+  .starting-point:has(.starting-approval-status) {
+    padding-block-end: 12px;
+    margin-block-end: 12px;
+  }
+
+  .starting-actions {
+    margin-block-end: 0;
+  }
+}
+
+/* On a phone the three steps stack, each keeping its caption and figure. */
+@media (max-width: 800px) {
+  .prepayment-discount-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+}
+
+/* The charges outside the discounting formula, as the card beside the split.
+   Each row is a three-part grid: checkbox (when there is one), the name and
+   its hint, and the amount. The name and amount share the first line, so a
+   checkbox never drifts above or below its own label. */
+.prepayment-extras-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px 18px;
+  background: var(--calc-soft);
+  border-inline-start: 3px solid var(--calc-teal);
+}
+
+.prepayment-extras-title {
+  margin: 0 0 6px;
+  color: var(--calc-teal-dark);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.prepayment-extras-lead {
+  margin: 0 0 10px;
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.prepayment-extras-list {
+  display: grid;
+  margin: 0;
+}
+
+.prepayment-extras-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  /* The list shares a row with the split card, so a row can be taller than its
+     own line. Centre the line inside the band (between its two grey rules)
+     instead of leaving the row hugging the top of it. */
+  align-content: center;
+  gap: 2px 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--calc-line);
+}
+
+.prepayment-extras-row.is-toggle {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* A touch tighter than the non-toggle row: the amount belongs to the label
+     it prices, not to a column of its own. */
+  column-gap: 8px;
+  cursor: pointer;
+}
+
+.prepayment-extras-row input[type='checkbox'] {
+  grid-column: 1;
+  grid-row: 1;
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  /* Centered against the label it toggles (name over hint), not pinned to the
+     name's line. */
+  align-self: center;
+  accent-color: var(--calc-teal);
+}
+
+.prepayment-extras-label {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.prepayment-extras-row.is-toggle .prepayment-extras-label {
+  grid-column: 2;
+}
+
+.prepayment-extras-name {
+  color: var(--calc-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.prepayment-extras-hint {
+  color: var(--calc-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* The amount stays on the name's line, not halfway down the hint. */
+.prepayment-extras-row>strong {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: start;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.prepayment-extras-row.is-toggle>strong {
+  grid-column: 3;
+}
+
+.prepayment-extras-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-start: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--calc-line);
+  font-weight: 700;
+}
+
+.prepayment-extras-total strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The card carries the block's disclaimer, but it is card body copy, not a
+   paragraph at the page's 20px base size. */
+.prepayment-extras-card .prepayment-note-disclaimer {
+  margin-block: 12px 4px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  /* Supporting small print under the figures: muted, not body ink. */
+  color: var(--calc-muted);
+}
+
+/* Live answer under a cap field: whether the entered rate changed anything.
+   Without it an entry that cannot bite (an average above the track's rate, or
+   the track's fee already zero) looks like a broken input. The caption's size
+   and spacing come from .prepayment-field-hint, which the line also carries;
+   an applied cap takes the accent ink. */
+.prepayment-cap-status[data-active='true'] {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+}
+
+/* Below the width where all of the inputs fit on one line (three primary
+   fields, one per cappable track, and the checkbox), the checkbox drops under
+   them and the fields take three columns: a wrapped row of four plus a
+   leftover field alone looks like a broken grid, while three plus the cap
+   fields underneath reads as two deliberate rows. */
+@media (max-width: 1180px) {
+  .prepayment-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* The switch keeps its place in the field flow instead of dropping to a
+     full-width row under it: its hint answers the cap field's "not below the
+     track rate" line, so the two need to stay near each other. It borrows the
+     field's three rows as a subgrid, so its own box and text sit in the input
+     row itself - exactly level with the percent box, whatever heights the
+     label and hint rows take. */
+  .prepayment-checkbox {
+    grid-column: auto;
+    grid-row: span 3;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    align-items: center;
+    column-gap: 8px;
+    max-inline-size: none;
+    margin-block-start: 0;
+  }
+
+  .prepayment-checkbox>input,
+  .prepayment-checkbox>.prepayment-checkbox-text {
+    grid-row: 2;
+  }
+}
+
+/* The split card narrows with the viewport while the track name keeps its
+   share of the row, so the widened amount field only holds its extra width
+   where there is room for it; below that it gives the pixels back. */
+/* Side by side, the two cards share this grid's rows: each card is a subgrid,
+   so its title, lead and list occupy the same rows as its neighbour's. The
+   first rule inside the two lists (their grey top border) then lands on one
+   line however the two leads wrap, instead of depending on both being the
+   same number of lines. Stacked below 1101px each card lays itself out. */
+@media (min-width: 1101px) {
+  .prepayment-result-grid {
+    grid-template-rows: repeat(6, auto);
+  }
+
+  .prepayment-order,
+  .prepayment-extras-card {
+    grid-row: 1 / -1;
+    display: grid;
+    grid-template-rows: subgrid;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  /* At this width a half-width split card is too narrow: its amount field
+     leaves the track name around 110px, and the name, the "repay first" badge
+     and the per-₪1,000 line each break into their own sliver. The two cards
+     take the full width one above the other instead. */
+  .prepayment-result-grid {
+    grid-template-columns: minmax(0, 1fr);
+    /* Stacked, the shared-row trick is off (each card lays itself out), so
+       the vertical gap between the two cards comes back. */
+    row-gap: 16px;
+  }
+
+  /* The cards take the full width here, so the fixed amount field left a gap
+     between the track name and the box that the empty track column could not
+     explain. The name takes only the share its text needs and the amount takes
+     the rest of the row, up to the fee beside it. */
+  .prepayment-order-row {
+    /* Back to the original 1fr / 3.5fr shape (1% narrower), with the name
+       column fixed: every row is its own grid, so a content-sized name made
+       each track's amount field a different width. 170px holds the nowrap
+       per-₪1,000 line. */
+    grid-template-columns: 20px 170px minmax(0, 1fr) auto;
+  }
+
+  /* The fee-per-₪1,000 line is one figure: wrapping it splits the amount onto
+     a second line that reads as a separate number. */
+  .prepayment-order-note-inline {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 650px) {
+  .prepayment-outcomes-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prepayment-stats {
+    grid-template-columns: 1fr;
+  }
+
+  /* Two fields per row: a 150px column is too narrow for the track names the
+     cap fields carry, and a phone has no room for three. */
+  .prepayment-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* A phone keeps the amount and its fee on one line under the track name:
+     the fee is the answer to the amount beside it, so the two must not be
+     separated by a row of captions. */
+  .prepayment-order-row {
+    /* Amount and fee sit side by side under the track name, the amount taking
+       the row's spare width like it did before. */
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+    row-gap: 6px;
+  }
+
+  .prepayment-order-name {
+    grid-column: 2 / -1;
+  }
+
+  .prepayment-order-amount {
+    grid-column: 2;
+    margin-inline-end: 0;
+  }
+
+  .prepayment-order-figure {
+    grid-column: 3;
+    min-inline-size: 0;
+  }
+
+  /* The total row's two figures share the line under its label. */
+  .prepayment-order-row.is-total .prepayment-order-figure {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  /* The fee and its rate equivalent are the answer; the balance and the
+     comparison rate are supporting columns. Drop those two on a phone so the
+     fee stops hiding behind a horizontal scroll with no visible affordance. */
+  .prepayment-table th:nth-child(2),
+  .prepayment-table td:nth-child(2),
+  .prepayment-table th:nth-child(3),
+  .prepayment-table td:nth-child(3) {
+    display: none;
+  }
+
+  .prepayment-table th,
+  .prepayment-table td {
+    padding: 10px 8px;
+  }
+
+  /* Long headers wrap instead of forcing the table past the panel. */
+  .prepayment-table th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
+
+  .prepayment-table th:first-child,
+  .prepayment-table td:first-child {
+    white-space: normal;
+  }
+}
+
+/* One field per row on a phone: two columns here leave the track names three
+   lines deep and the rate boxes too narrow to read. */
+@media (max-width: 420px) {
+  .prepayment-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------------------
+   RATE-RESET + CPI FORECAST
+   Its own panel under the early-repayment fee, sharing .schedule-section's
+   shell. Two cards hold one chart and one expandable table each; the panel
+   only renders when the mix has a contractual reset or an indexed track.
+   --------------------------------------------------------------------- */
+.forecast-section {
+  margin-top: 26px;
+}
+
+.forecast-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+/* Both cards stretch to the taller one, so a caption or a missing cost line
+   never leaves the pair at different heights. */
+.forecast-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 20px 12px;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-soft);
+}
+
+/* Side by side, the two cards share one set of row tracks, so the title,
+   lead, chart, caption and table all start on the same line even when a
+   translation wraps to two lines. Without this, the taller lead pushed only
+   its own card's legend, chart and table down (23px in English). Subgrid
+   keeps the outer 24px gap between cards while the rows themselves carry no
+   gap; the fields keep their own margins. */
+@supports (grid-template-rows: subgrid) {
+  @media (min-width: 1001px) {
+    .forecast-grid {
+      grid-template-rows: repeat(4, auto);
+      row-gap: 0;
+    }
+
+    .forecast-card {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+    }
+  }
+}
+
+.forecast-card h3 {
+  margin: 0 0 6px;
+  color: var(--calc-teal-dark);
+  font-size: 1.05rem;
+}
+
+.forecast-card-lead {
+  margin: 0 0 6px;
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.forecast-chart {
+  display: flex;
+  flex-direction: column;
+  padding-top: 6px;
+}
+
+.forecast-chart .chart-legend {
+  /* The three scenario names stay on one line. The row scrolls sideways on a
+     phone (invisible handle, same as the tables) instead of stacking. */
+  flex-wrap: nowrap;
+  gap: 6px 8px;
+  padding: 4px 0 12px;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.forecast-chart .chart-legend::-webkit-scrollbar {
+  display: none;
+}
+
+.forecast-chart .chart-legend-item {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .forecast-chart .chart-legend {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.forecast-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* The plot rule above would stretch a legend's line swatch to the full row
+   width and push its label onto a second line. Swatches keep their fixed
+   size; only the plot fills the card. */
+.forecast-chart .chart-swatch-line {
+  width: 18px;
+  height: 12px;
+  flex: none;
+}
+
+/* The forecast charts use the same tick size as the schedule chart at every
+   breakpoint. Wide screens need a larger viewBox font because the two cards
+   share one row; full-width layouts copy the schedule chart values. */
+.forecast-chart .chart-tick {
+  font-size: 17px;
+}
+
+.forecast-chart .chart-axis-title {
+  font-size: 17px;
+}
+
+@media (min-width: 1001px) {
+  .forecast-chart .chart-tick {
+    font-size: 28px;
+  }
+
+  .forecast-chart .chart-axis-title {
+    font-size: 21px;
+  }
+}
+
+.forecast-plot {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Rate-reset years: faint vertical guides behind the lines, subtle enough to
+   read as a marker without competing with the payment paths. */
+.forecast-reset-line {
+  stroke: var(--calc-teal);
+  stroke-width: 1;
+  stroke-dasharray: 2 6;
+  opacity: 0.28;
+}
+
+/* The year chosen OUTSIDE the chart (the prepayment date field): a solid guide
+   with a dot per series, so the pick stays visible without hovering. */
+.forecast-selected-line {
+  stroke: var(--calc-teal-dark);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 4;
+  opacity: 0.75;
+}
+
+.forecast-selected-dot {
+  /* Same treatment as the hover dots: a white ring that keeps its thickness
+     whatever the viewBox scales to. */
+  stroke: white;
+  stroke-width: 2.5px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.forecast-caption {
+  margin: 16px 0 8px;
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.forecast-empty {
+  margin: 8px 0 12px;
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* The exact figures under the chart, always visible: no collapse toggle, just
+   the table the chart plots. Same treatment as the schedule table - the card's
+   own surface and hairlines, not a white box of its own. */
+.forecast-table-block {
+  margin-top: 8px;
+}
+
+/* The viewport keeps the plot's height; the rows fill it exactly (see
+   useWholeRowTable in the component). */
+.forecast-table-scroll {
+  aspect-ratio: 900 / 520;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: transparent;
+  /* The row that ends at the scroll frame's bottom edge still carries its own
+     hairline; cover it so the table reads without a bottom rule at any scroll
+     position. */
+  box-shadow: inset 0 -1px 0 var(--calc-soft);
+}
+
+.forecast-table-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--calc-soft);
+}
+
+.forecast-table {
+  font-size: 0.85rem;
+}
+
+.forecast-table th,
+.forecast-table td {
+  padding: 8px 10px;
+}
+
+/* The starting row height. The forecast section measures it and stretches
+   the rows to fill the viewport exactly, so this only sets the count. */
+.forecast-table tbody th,
+.forecast-table tbody td {
+  padding-block: 7.75px;
+}
+
+/* Set by ForecastSection: same viewport, a whole number of rows inside it. */
+.forecast-table tbody tr {
+  height: var(--forecast-row-height, auto);
+}
+
+.forecast-table th {
+  white-space: normal;
+}
+
+/* The year cells are row headers, not column headers: they take the body
+   rows' hairline instead of the teal header rule, which otherwise draws a
+   colored line under every single year. */
+.forecast-table tbody th {
+  border-bottom: 1px solid var(--calc-line);
+}
+
+.forecast-table tbody tr:last-child>th,
+.forecast-table tbody tr:last-child>td {
+  border-bottom: 0;
+}
+
+/* Reset years line up with the chart's vertical guides. */
+.forecast-table tr.is-reset th,
+.forecast-table tr.is-reset td {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+}
+
+.forecast-disclaimer {
+  border-top: 1px solid var(--calc-line);
+  padding-top: 12px;
+}
+
+@media (max-width: 1000px) {
+  .forecast-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+
+  /* The aspect ratio ties the table to the narrow card width and leaves room
+     for only one or two rows, so phones get a fixed readable viewport that
+     still scrolls through every year. */
+  .forecast-table-scroll {
+    aspect-ratio: auto;
+    height: 320px;
+  }
+
+  .forecast-chart .chart-axis-title,
+  .forecast-chart .chart-axis-title-above {
+    font-size: 24px;
+  }
+
+  .forecast-chart .chart-legend {
+    gap: 6px 12px;
+    font-size: 0.78rem;
+  }
+
+  .forecast-table {
+    font-size: 0.8rem;
+  }
+
+  .forecast-table th,
+  .forecast-table td {
+    padding: 8px 6px;
+  }
+}
+
+.section-heading h2 {
+  margin-bottom: 25px;
+}
+
+#schedule-summary {
+  color: var(--calc-muted);
+  font-size: 1rem;
+  min-width: 0;
+  margin: 0 0 18px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  /* Hide the horizontal scrollbar thumb (wide tables still scroll by
+     wheel, touch and keyboard - same treatment as the vertical scrollbar
+     in .schedule-content .table-wrap below). */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+/* With the bar hidden, a focused scroller is the only sign of where the
+   keyboard went: the schedule tables and the compare payments table take the
+   same ring as the rates table (.rates-table-wrap:focus-visible below). */
+.table-wrap:focus-visible,
+.payments-table-scroll:focus-visible {
+  outline: 2px solid var(--soft-blue);
+  outline-offset: -2px;
+}
+
+/* Scrollable schedule table: cap the height so long schedules (30 years, or
+   the month-by-month view) scroll vertically instead of stretching the page.
+   The scrollbar handle itself stays hidden - the table still scrolls by
+   wheel, touch and keyboard (feedback request). The table keeps its own
+   natural height while the aside column stretches to match it. */
+.schedule-content .table-wrap {
+  align-self: start;
+  /* 530px fits one net extra ~48px row vs the original 480px cap; 598px
+     adds one more yearly row, enough extra visibility without letting the
+     table dominate the panel. */
+  max-height: 598px;
+  /* The combined table matches the payback asides column height instead
+     (set by ScheduleSection from the measured asides height). */
+}
+
+.schedule-content .schedule-total-table .table-wrap {
+  max-height: var(--schedule-asides-height, 598px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.schedule-content .table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wishlist panel list: hide the scrollbar handle - the list still scrolls
+   by wheel, touch and keyboard (same treatment as the schedule tables). */
+.wishlist-list {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.wishlist-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* Keep the header visible while scrolling through the rows. */
+.schedule-content .table-wrap thead th {
+  position: sticky;
+  top: 0;
+  background: var(--calc-field);
+  font-weight: 600;
+  z-index: 1;
+}
+
+.schedule-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 22px;
+  align-items: stretch;
+}
+
+/* With no schedule the aside column is hidden, so let the empty state own the
+   full panel width instead of sitting off-center beside an empty track. */
+.schedule-content.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.schedule-asides {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 12px;
+  /* Nudged below the table's top edge, so the aside column does not sit
+     flush against the corner of the panel. */
+  margin-block-start: 12px;
+}
+
+.schedule-asides-title {
+  color: var(--calc-teal-dark);
+  font-weight: 600;
+  text-align: center;
+  font-size: 0.95rem;
+  margin: 10px 0 4px;
+}
+
+.schedule-aside {
+  border-right: 3px solid var(--calc-teal);
+  background: var(--calc-soft);
+  text-align: center;
+  padding: 18px;
+}
+
+/* English (LTR): the accent line moves to the aside's left edge, facing
+   the table (Hebrew keeps it on the right). */
+:root[dir='ltr'] .schedule-aside {
+  border-right: 0;
+  border-left: 3px solid var(--calc-teal);
+}
+
+.schedule-aside p,
+.schedule-aside span {
+  color: var(--calc-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.schedule-aside strong {
+  display: block;
+  color: var(--calc-teal-dark);
+  font-size: 1.8rem;
+  line-height: 1.2;
+  margin: 8px 0;
+}
+
+/* Per-track payback card: one aside per track, name on top with the
+   amount · payback ratio underneath. These are a summary beside the table,
+   so they stay compact - the asides column stacks up to three of them plus
+   the cost donut. */
+.schedule-aside.schedule-aside-payback {
+  padding: 10px 12px;
+}
+
+.schedule-aside.schedule-aside-payback strong {
+  display: block;
+  color: var(--calc-teal-dark);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0 0 2px;
+}
+
+.schedule-aside.schedule-aside-payback span {
+  display: block;
+  color: var(--calc-ink);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* Total / per-track and yearly / monthly schedule view toggles. Equal-width
+   columns keep the two labels the same size ("משולב" is shorter than
+   "לפי מסלול"), so the control - and the table under it - never shifts when
+   the selected view changes. */
+.schedule-view-toggle,
+.schedule-granularity-toggle {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border: 1px solid var(--calc-line);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.schedule-granularity-toggle {
+  margin-inline-start: 10px;
+}
+
+.schedule-view-button {
+  padding: 9px 20px;
+  background: var(--calc-field);
+  border: 0;
+  border-inline-end: 1px solid var(--calc-line);
+  color: var(--calc-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.schedule-view-button:last-child {
+  border-inline-end: 0;
+}
+
+.schedule-view-button.active {
+  background: var(--calc-teal);
+  color: #fff;
+}
+
+.schedule-view-button:not(.active):hover {
+  background: var(--calc-soft-alt);
+}
+
+/* One yearly table per track (added Step 3). */
+.schedule-track+.schedule-track {
+  margin-top: 28px;
+}
+
+/* Combined view: reserve the per-track heading slot so both views place their
+   first table at the same y - toggling must not move the table below. */
+.schedule-total-table {
+  min-width: 0;
+}
+
+.schedule-total-heading {
+  visibility: hidden;
+}
+
+.schedule-track-heading {
+  color: var(--calc-teal-dark);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.schedule-track-heading-ratio {
+  color: var(--calc-muted);
+  font-weight: 500;
+  font-size: 0.9em;
+}
+
+.schedule-empty {
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* Empty schedule: a centered card with a chart icon, instead of a lone note
+   beside a header-only table and an empty donut. */
+.schedule-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 44px 20px;
+  background: var(--calc-paper);
+  border: 1px dashed var(--calc-line);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.schedule-empty-icon {
+  width: 46px;
+  height: 46px;
+  color: var(--calc-muted);
+  opacity: 0.65;
+  margin-bottom: 2px;
+}
+
+.schedule-empty-title {
+  margin: 0;
+  color: var(--calc-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.schedule-empty-body {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* Direction, not a fixed side: in English a table's headers and cells start at
+   the left, in Hebrew at the right. Every table-specific rule below uses the
+   same logical start, so the two locales mirror without per-table overrides. */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  white-space: nowrap;
+}
+
+th {
+  color: var(--calc-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--calc-teal);
+  /* The UA sheet centres `th`; headers follow the table's reading direction
+     instead (left in English, right in Hebrew). */
+  text-align: start;
+}
+
+td {
+  padding: 14px;
+  font-size: 0.95rem;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+/* The trailing two numeric columns (annual payment and balance) hold the
+   widest figures, so give them extra breathing room from the neighbouring
+   numbers. */
+.schedule-content th:nth-last-child(-n + 2),
+.schedule-content td:nth-last-child(-n + 2) {
+  padding-inline: 20px;
+}
+
+/* The last column (יתרה) keeps the extra outer gap toward the charts beside
+   the table, but its figures align with every other column instead of sitting
+   on the outer edge: right in Hebrew, left in English. `text-align: end` used
+   to push them toward the chart, which in Hebrew meant the left, so the
+   balance column read as the odd one out against the figures beside it. */
+.schedule-content th:last-child,
+.schedule-content td:last-child {
+  padding-inline: 20px 24px;
+  text-indent: 0;
+}
+
+tbody tr:hover {
+  background: var(--calc-soft);
+}
+
+/* No bottom rule under the last row of any table. */
+table tbody tr:last-child>th,
+table tbody tr:last-child>td {
+  border-bottom: 0;
+}
+
+.disclaimer {
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  margin: 25px 0 0;
+}
+
+.form-error {
+  min-height: 22px;
+  color: var(--danger-strong);
+  font-size: 0.9rem;
+  margin: 12px 0 0;
+}
+
+.autofix-button {
+  border: 1px dashed var(--calc-accent);
+  color: var(--calc-accent);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-top: 12px;
+  padding: 6px 12px;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.autofix-button:hover {
+  color: white;
+  background: var(--calc-accent);
+}
+
+.regulatory-note,
+.legal-note {
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.regulatory-note {
+  border-right: 3px solid var(--calc-accent);
+  margin: 25px 0 -10px;
+  padding: 8px 12px;
+  background: var(--calc-note);
+}
+
+.regulatory-note strong {
+  margin: 0 -5px 0 5px;
+}
+
+:root[dir='ltr'] .regulatory-note strong {
+  margin: 0 5px 0 -5px;
+}
+
+/* English (LTR): move the accent line to the left edge. */
+:root[dir='ltr'] .regulatory-note {
+  border-right: 0;
+  border-left: 3px solid var(--calc-accent);
+}
+
+.legal-note {
+  /* Push the disclaimer further off the table so it reads as separate
+     fine print instead of crowding the last visible row (request). */
+  margin-top: 64px;
+}
+
+.legal-note a {
+  color: var(--calc-accent);
+  text-decoration: underline;
+  transition: color 0.2s;
+}
+
+.legal-note a:hover {
+  color: var(--calc-teal-dark);
+}
+

@@ -1,0 +1,2575 @@
+/* ---------------------------------------------------------------------------
+   compare.css - Compare page styles.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* ===========================================================================
+   COMPARE PAGE (/compare) - side-by-side mortgage scenario comparison.
+   Reuses the calculator's field classes (input-group/input-wrap/mortgage-track)
+   and its theme tokens (--calc-*), so RTL mirroring and dark mode come from
+   the same machinery. Layout logic is direction-agnostic (logical properties
+   only) and switches table -> stacked cards at 1001px via useMediaQuery.
+=========================================================================== */
+.compare-shell {
+  /* Its original 1240px frame plus a little: wide enough for a two-card row and
+     the payments tables, without the full-width stretch. */
+  width: min(1280px, calc(100% - 40px));
+  /* Mirrors .calculator-shell: no pull-up into the full-viewport hero. */
+  margin: 0 auto 80px;
+  /* No z-index: the shell must NOT compete with the fixed chrome (see the
+     STACKING BANDS note). position: relative stays as the anchor for the
+     shell's absolute children (help tooltips, chart tooltips). */
+  position: relative;
+}
+
+/* Way back to the calculator (the page normally opens from there) - replaces
+   the link that used to sit in the shared card wearing the calculator's own
+   "compare mixes" label. */
+.compare-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  white-space: nowrap;
+  font-size: 0.95rem;
+  /* Hover affordance is the color shift plus the arrow nudge - no underline.
+     The nudge rides the `translate` property, which composes with the RTL
+     mirror's `transform` below instead of overwriting it. */
+  transition: color 160ms ease;
+}
+
+.compare-back:hover,
+.compare-back:focus-visible {
+  color: var(--calc-accent);
+}
+
+.compare-back-icon {
+  line-height: 1;
+  transition: translate 160ms ease;
+}
+
+.compare-back:hover .compare-back-icon {
+  /* The icon points toward the inline end (mirrored under RTL), so the nudge
+     follows its own pointing. `translate` applies in parent space, outside
+     the RTL mirror's `transform`, hence the explicit per-direction sign. */
+  translate: 3px 0;
+}
+
+/* "Back" points the way the layout reads: the arrow is mirrored under RTL,
+   where forward runs right-to-left - and its hover nudge flips with it. */
+:root[dir='rtl'] .compare-back-icon {
+  transform: scaleX(-1);
+}
+
+:root[dir='rtl'] .compare-back:hover .compare-back-icon {
+  translate: -3px 0;
+}
+
+/* A back link whose arrow LEADS the label points away from the copy on hover
+   (left in LTR, right under RTL), not into it like the trailing arrow above. */
+.compare-back:hover .compare-back-icon-leading {
+  translate: -3px 0;
+}
+
+:root[dir='rtl'] .compare-back:hover .compare-back-icon-leading {
+  translate: 3px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .compare-back,
+  .compare-back-icon {
+    transition: none;
+  }
+
+  /* Match the RTL hover rule's specificity so the nudge really dies in
+     Hebrew too, not just in LTR. */
+  .compare-back:hover .compare-back-icon,
+  :root[dir='rtl'] .compare-back:hover .compare-back-icon,
+  .compare-back:hover .compare-back-icon-leading,
+  :root[dir='rtl'] .compare-back:hover .compare-back-icon-leading {
+    translate: none;
+  }
+}
+
+/* Save control beside the way back: same quiet weight as the back link, with
+   a clear saved state once the comparison matches its stored snapshot. */
+.compare-shared-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.compare-save-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--calc-line);
+  border-radius: 8px;
+  color: var(--calc-teal-dark);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: transparent;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+/* The refinance entry beside the save control is an action, not a text link:
+   same box rhythm as the save button, but a filled teal face so the two read as
+   "save this" and "do something new" rather than one control and one caption. */
+.compare-action-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--calc-teal);
+  border-radius: 8px;
+  background: var(--calc-teal);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.compare-action-button:hover,
+.compare-action-button:focus-visible {
+  background: var(--calc-teal-deep);
+  border-color: var(--calc-teal-deep);
+  color: #fff;
+}
+
+.compare-action-button:focus-visible {
+  outline: 2px solid var(--calc-teal-dark);
+  outline-offset: 2px;
+}
+
+.compare-save-button:hover:not(:disabled),
+.compare-save-button:focus-visible {
+  color: var(--calc-accent);
+  border-color: var(--calc-accent);
+}
+
+.compare-save-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.compare-save-button.is-saved {
+  border-color: transparent;
+  color: var(--calc-muted);
+}
+
+/* The page-level save control at the side of the offer row: a square icon
+   button, since the plan name is chosen in its dialog. */
+.compare-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border: 1px solid var(--calc-line);
+  border-radius: 8px;
+  color: var(--calc-teal-dark);
+  background: transparent;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.compare-icon-button:hover:not(:disabled),
+.compare-icon-button:focus-visible {
+  color: var(--calc-accent);
+  border-color: var(--calc-accent);
+}
+
+.compare-icon-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* The offer card's remove action sits on the date line, so its
+   glyphs stay in step with the date's text size. Save stays teal; remove
+   stays muted until hovered. */
+.compare-icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 4px;
+  color: var(--calc-teal-dark);
+  font-size: 0.9375rem;
+  background: transparent;
+  transition: color 160ms ease;
+}
+
+.compare-icon-link:hover:not(:disabled),
+.compare-icon-link:focus-visible {
+  color: var(--calc-accent);
+}
+
+.compare-icon-link.is-danger {
+  color: var(--calc-muted);
+}
+
+.compare-icon-link.is-danger:hover:not(:disabled),
+.compare-icon-link.is-danger:focus-visible {
+  color: var(--danger);
+}
+
+.compare-icon-link:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.compare-save-placeholder {
+  visibility: hidden;
+  display: inline-block;
+  min-width: 118px;
+}
+
+.compare-save-notice {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.compare-save-notice.is-error {
+  color: var(--danger);
+}
+
+.compare-shared {
+  background: var(--calc-paper);
+  border: 1px solid rgba(8, 127, 120, 0.14);
+  box-shadow: 0 20px 55px rgba(22, 50, 53, 0.1);
+  padding: 26px 30px;
+  margin-bottom: 26px;
+}
+
+.compare-shared h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  color: var(--calc-ink);
+}
+
+/* Heading row: the section title and the way back to the calculator sit on
+   the same line, at opposite sides, flipping with direction. */
+.compare-shared-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 50px;
+}
+
+/* Seven fields (purpose, loan, property, capital, income, then the fixed
+   monthly/one-time expense pair). Every field is one equal cell: the card
+   holds as many columns as fit at a 262px minimum each, so all seven stay the
+   same width (a stray field is never stretched wider than its neighbours) and
+   each row starts at the reading edge. Fewer, wider columns as the card
+   narrows keep every select able to show its own text - the purpose picks need
+   ~260px in English once the 36px chevron padding is counted - down to one
+   field per line on a phone. */
+.compare-shared-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 262px), 1fr));
+  gap: 18px;
+}
+
+.compare-shared-grid>.input-group {
+  min-width: 0;
+}
+
+/* Transaction-cost fields in the shared card: the calculator's costs row
+   (realtor/lawyer percents + ₪ pairs, appraiser fee, renovation budget),
+   separated from the buyer-input grid above by a hairline so it reads as its
+   own group. Same column widths as the calculator's costs row: the paired
+   realtor/lawyer get the wider columns, the single-amount fields the narrower
+   ones. */
+.compare-fees {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-block-start: 20px;
+  padding-block-start: 16px;
+  border-block-start: 1px dashed var(--calc-line);
+}
+
+.compare-fees .input-wrap {
+  margin-top: 7px;
+}
+
+/* The paired realtor/lawyer inputs sit in one .fee-inputs grid whose own top
+   margin already spaces it from the label - zero the children's so the pair
+   lines up with the single-amount fields beside it (calculator parity). */
+.compare-fees .fee-inputs .input-wrap {
+  margin-top: 0;
+}
+
+.compare-fees .fee-vat-note-row {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 1100px) {
+  .compare-fees {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+
+  /* All four cost inputs share a row: each pair keeps its percent and ₪ amount
+     side by side (the percent's floor drops so the ₪ figure still holds its
+     digits in the narrow cell), with שמאי and שיפוצים paired on the row below. */
+  .compare-fees .fee-inputs {
+    grid-template-columns: minmax(72px, 1fr) minmax(0, 1.3fr);
+    gap: 6px;
+  }
+
+  /* Pinned pairs: שמאי and שיפוצים always share the row under the fee pair,
+     whatever the labels' content widths are. */
+  .compare-fees>.input-group:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .compare-fees>.input-group:nth-child(4) {
+    grid-column: 2;
+  }
+}
+
+.compare-editors {
+  margin-bottom: 26px;
+}
+
+.compare-editors-grid {
+  display: grid;
+  /* Wide screens can fit three cards; narrower screens keep a pair. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 20px;
+}
+
+.compare-scenario-editor {
+  min-inline-size: 0;
+  background: var(--calc-paper);
+  border: 1px solid rgba(8, 127, 120, 0.14);
+  box-shadow: 0 20px 55px rgba(22, 50, 53, 0.1);
+  padding: 20px 22px 22px;
+  height: 100%;
+}
+
+.compare-scenario-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.compare-scenario-name {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--calc-ink);
+  background: var(--calc-input-bg);
+  border: 1px solid var(--calc-line);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+
+/* אישור עקרוני approval date in a scenario column: the calculator's field +
+   validity chip, on one wrapping row between the term slider and the preset
+   buttons. Each mix carries its own date, so the row is per scenario. */
+/* Date and status stay in the same two-column row at every card width. */
+
+/* Shown once per track/cell row inside the TrackForm / compare track grid:
+ * - left: the statutory opening-fee line (פתיחת תיק משכנתא) wrapped under the
+ *         caption, right-aligned label and its portrait-body width (responsive).
+ * - right: the projected totals card (תרחיש) labeled as a scenario, not the
+ *          official ריבית כוללת חזויה.
+ */
+.joint-stat-row {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 20px;
+}
+
+.joint-stat-row>.input-group {
+  grid-column: span 1;
+}
+
+.joint-stat-row .stat-row-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.joint-stat-row .stat-row-cell .caption {
+  color: var(--calc-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.joint-stat-row .stat-row-cell .stat-label {
+  color: var(--calc-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.joint-stat-row .stat-row-cell .stat-value {
+  color: var(--calc-teal-dark);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.joint-stat-row .stat-row-cell .stat-note {
+  color: var(--calc-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 420px) {
+  .joint-stat-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.compare-offer-controls {
+  --compare-date-height: 37px;
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  column-gap: 8px;
+  row-gap: 12px;
+  margin: 0 0 12px;
+  min-width: 0;
+}
+
+.compare-approval-row {
+  display: contents;
+}
+
+.compare-approval-field {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  min-inline-size: 0;
+  /* Only presets size the shared columns; status text wraps within them. */
+  contain: inline-size;
+}
+
+.compare-approval-row .input-group {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+
+.compare-approval-row .input-wrap {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  block-size: var(--compare-date-height);
+  margin: 0;
+}
+
+.compare-approval-row .date-field {
+  inline-size: 14ch;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.compare-approval-row .compare-date-line {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  margin-block-start: 7px;
+}
+
+.compare-approval-row .rate-validity-chip {
+  display: flex;
+  align-items: center;
+  justify-self: start;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: var(--compare-date-height);
+  min-inline-size: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  padding: 2px 6px;
+}
+
+/* Preset mixes (תמהיל 1-4): the calculator's .preset-list/.preset-button
+   restyled for the scenario column with the same active treatment. The list
+   is a subgrid of .compare-offer-controls, so each button sits in one of the
+   columns the date field spans. */
+.compare-preset-list {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: grid;
+  grid-template-columns: subgrid;
+  margin: 0;
+}
+
+/* Below tablet width the four columns no longer fit; drop the shared grid and
+   let the presets wrap as they did before, with the date field back to its own
+   natural width. */
+@media (max-width: 800px) {
+  .compare-offer-controls {
+    display: block;
+  }
+
+  .compare-approval-row {
+    display: block;
+    margin-block-end: 12px;
+  }
+
+  .compare-preset-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.compare-preset-button {
+  border: 1px solid var(--calc-line);
+  color: var(--calc-muted);
+  background: var(--calc-field);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 6px 10px;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.compare-preset-button:hover,
+.compare-preset-button.active {
+  border-color: var(--calc-teal);
+  color: white;
+  background: linear-gradient(85deg, var(--calc-teal), var(--calc-accent));
+}
+
+.compare-icon-button {
+  border: 0;
+  background: transparent;
+  color: var(--calc-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 4px 6px;
+}
+
+.compare-icon-button:hover {
+  color: var(--danger);
+}
+
+/* Name and term share the header in either reading direction. */
+.compare-editor-cell {
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.compare-scenario-header {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding-block-end: 24px;
+  margin-block-end: 18px;
+  border-block-end: 1px solid var(--calc-line);
+}
+
+.compare-scenario-head {
+  flex-wrap: wrap;
+  gap: 4px;
+  padding-block-start: 36px;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.compare-scenario-name {
+  flex-basis: 100%;
+  inline-size: 100%;
+}
+
+/* Actions sit above the name at the card's reading edge. */
+.compare-scenario-actions {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.compare-term-row {
+  display: flex;
+  font-size: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--calc-ink);
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.compare-term-row>span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--calc-teal-dark);
+}
+
+.compare-term-row .term-slider-wrap {
+  /* Keep the labels above and align the slider with the scenario name input. */
+  order: 2;
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 44px;
+  margin-block-start: 8px;
+}
+
+.compare-term-row .slider-current {
+  /* Same geometry as the calculator's slider, but the shorter 44px row means
+     the bubble needs one notch less before it clears the row. */
+  top: 40px;
+}
+
+/* The calculator's fieldset is a 5-column row sized for its wide panel; a
+   comparison column is 300-610px wide, where those columns (plus the fields'
+   intrinsic width) pushed the whole fieldset - and its absolutely positioned
+   remove button - hundreds of pixels outside its card. Compact it to two
+   fluid columns with the intrinsic minimums switched off, and let the long
+   fields (track type, amount) take the full width while the rate sits beside
+   the amortization method it is priced on the other side of.
+
+   Every layout rule below is prefixed with .compare-shell because the
+   calculator's own track overrides (≤1000px six-column spans, ≤650px single
+   column) also match this fieldset: with a two-column grid their spans pushed
+   the grid into implicit columns, so the specificity has to win regardless of
+   the two blocks' order in this file. */
+/* Every field is one equal cell: [type | amount] over [rate | method], two
+   even inputs per row instead of full-width fields above a split row. Compact
+   padding/gap because four half-width fields read smaller than the old
+   full-width type/amount did. */
+.compare-shell .compare-track {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  --track-pad-inline: 12px;
+  padding: 20px var(--track-pad-inline) 12px;
+  margin-bottom: 12px;
+}
+
+/* Neutralize the calculator's own field placements (its six-column track
+   layout sets both grid-column and grid-row on the margin/method cells) that
+   otherwise leak onto these fieldsets - here every field just flows into the
+   next of the two equal columns. Without the grid-row reset the method cell
+   was pinned to row 1, pushing type/amount down and leaving the rate alone. */
+.compare-shell .compare-track .input-group {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+.compare-shell .compare-track .track-cell-reset {
+  grid-column: auto;
+  grid-row: auto;
+}
+
+/* Type/amount share the first row and rate/method the second, so the method
+   select keeps its chevron on the card's inline-end under the remove button.
+   A resettable track adds a fifth field: rate/reset share row two, then the
+   method spans both columns on row three instead of sitting alone. */
+.compare-shell .compare-track .track-cell-method {
+  grid-column: auto;
+}
+
+.compare-shell .compare-track .track-cell-reset+.track-cell-method {
+  grid-column: 1 / -1;
+}
+
+/* Keep the amortization method and both grace controls together in one row. */
+.compare-shell .compare-track .compare-track-term-options {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+  gap: 8px;
+  align-items: start;
+  min-inline-size: 0;
+}
+
+.compare-shell .compare-track .compare-track-term-options .track-cell-method {
+  grid-column: auto;
+}
+
+/* With a rate reset, keep the four controls in reading order in two pairs. */
+.compare-shell .compare-track .compare-track-term-options:has(.track-cell-reset) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.compare-shell .compare-track .compare-track-term-options .track-grace,
+.compare-shell .compare-track .compare-track-term-options .track-grace-body {
+  display: contents;
+}
+
+.compare-shell .compare-track .compare-track-term-options .input-group {
+  min-inline-size: 0;
+}
+
+.compare-shell .compare-track .compare-track-term-options .input-wrap span {
+  padding-inline: 6px;
+}
+
+.compare-shell .compare-track .compare-track-term-options .input-wrap input {
+  min-inline-size: 0;
+  padding-inline: 6px;
+}
+
+/* In the calculator below 1000px every field flows into the same two-column
+   grid, so no field sits alone on a full row: type/amount, years/rate,
+   method/margin, grace months/grace mode, and the optional reset select as
+   the last full-width row. The grace wrappers stay transparent to the parent
+   grid so each control occupies its own column. */
+@media (max-width: 1000px) {
+  .calculator-panel .mortgage-track .track-cell-method {
+    grid-column: auto;
+  }
+
+  .calculator-panel .mortgage-track .track-extra-row,
+  .calculator-panel .mortgage-track .track-extra-row:has(.track-cell-reset) {
+    display: contents;
+  }
+
+  .calculator-panel .mortgage-track .track-extra-row .track-grace,
+  .calculator-panel .mortgage-track .track-extra-row .track-grace-body {
+    display: contents;
+  }
+
+  .calculator-panel .mortgage-track .track-cell-reset {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Medium screens: fill every row. Tracks without a reset field have eight
+   fields, so four columns give two full rows. Tracks with the reset selector
+   have nine fields, so three columns give three full rows. */
+@media (min-width: 801px) and (max-width: 1000px) {
+  .calculator-panel .mortgage-track {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .calculator-panel .mortgage-track:has(.track-cell-reset) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .calculator-panel .mortgage-track .track-cell-reset {
+    grid-column: auto;
+  }
+}
+
+/*
+ * Phones below 480px: one field per line. Half a 360-420px panel leaves a
+ * track's long type option ("משתנה צמודה כל 5 שנים") ~82px of text room, so
+ * the select cut it to "משתנה צמ..."; the same squeeze left the ₪ side of a
+ * cost pair showing only its ₪. Stacked, every field gets the card's full
+ * width - the cost pairs keep their percent beside their amount, and every
+ * track field takes a row of its own.
+ */
+@media (max-width: 480px) {
+
+  .mortgage-track,
+  .compare-shell .compare-track {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The ≤1000px block's 6-column spans are only undone again below 400px, so
+     401-480px would otherwise place every field on a 3-column span of a
+     one-column grid (phantom columns, ~123px fields). */
+  .mortgage-track .input-group:nth-of-type(n) {
+    grid-column: auto;
+  }
+
+  .mortgage-track .track-extra-row,
+  .mortgage-track .track-extra-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mortgage-track .track-extra-row:has(.track-cell-reset) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .costs-row,
+  .compare-fees {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Undo the pinned cells from the ≤650px / ≤640px blocks: with one column
+     they would otherwise open a phantom second column and squeeze the pairs
+     beside it. */
+  .costs-row>.input-group:nth-child(3),
+  .costs-row>.input-group:nth-child(4),
+  .compare-fees>.input-group:nth-child(3),
+  .compare-fees>.input-group:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+
+  /* The pair is back to its desktop ratio: the percent keeps its 100px floor
+     and the ₪ amount takes the rest of the full-width cell. */
+  .costs-row .fee-inputs,
+  .compare-fees .fee-inputs {
+    grid-template-columns: minmax(100px, 1fr) minmax(0, 1.5fr);
+    gap: 10px;
+  }
+}
+
+/* The seeded default mix puts the long type label (English "Variable indexed
+   every 5 years") into the tightest 3-scenario column, where 1rem text needs
+   ~206px and 0.875rem still needs ~190px against ~185px of room (1024px with
+   three scenarios). Two steps down (13px) leaves ~9px of slack; the
+   calculator's own selects are untouched. */
+.compare-shell .select-wrap select {
+  font-size: 0.8125rem;
+}
+
+/* The ₪ / % / שנים suffixes keep the calculator's generous 15px inline padding,
+   which eats half of a ~130px phone column's text area. */
+.compare-track .input-wrap span {
+  padding: 0 10px;
+}
+
+/* Same anchoring rule as the calculator's track: the type / amount / method
+   fields all span the full width here, so their chevrons and the amount's ₪
+   share one inline-end column and the button lands above them. The suffix
+   keeps 10px of inline padding here (versus 8px in the calculator), so the
+   offset shifts by that much. top: 6px keeps it inside the fieldset's top
+   padding, level with the legend. */
+.compare-shell .compare-track .remove-track {
+  inset-inline-end: calc(var(--track-pad-inline) + 10px);
+  top: 6px;
+}
+
+/* One column below 480px: the first line is the type select, whose chevron
+   sits 22px in from the inline end, so the button re-centres on it in both
+   shells. Placed after the compare override so it wins at equal specificity. */
+@media (max-width: 480px) {
+
+  .mortgage-track .remove-track,
+  .compare-shell .compare-track .remove-track {
+    inset-inline-end: calc(var(--track-pad-inline) + 15px);
+  }
+}
+
+.compare-shell .compare-track legend {
+  padding: 0 6px;
+}
+
+/* The duplicate control rides the legend, inline after its text. */
+.compare-track legend .compare-duplicate {
+  margin-inline-start: 8px;
+  font-size: 0.95rem;
+}
+
+.compare-add-scenario {
+  display: block;
+  /* Clear of the scenario cards above it (it used to hug the grid). */
+  margin: 26px auto 0;
+  border: 1px solid var(--calc-line);
+  background: transparent;
+  color: var(--calc-teal-dark);
+  font: inherit;
+  font-weight: 700;
+  padding: 10px 26px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.compare-add-scenario:hover {
+  background: var(--calc-soft);
+}
+
+/* At the scenario cap the add control is replaced by an explanation, so the
+   limit is visible instead of the button silently disappearing. */
+.compare-add-scenario-cap {
+  margin: 26px auto 0;
+  max-width: 44ch;
+  text-align: center;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--calc-muted);
+}
+
+/* Results: one card per scenario, stacked full width. Each card is
+   self-contained (metrics, composition donut, its own chart and payments
+   table), so the mix reads top to bottom; the best-per-metric highlight is
+   kept per metric row. */
+.compare-results {
+  margin-bottom: 26px;
+}
+
+.compare-results-grid {
+  display: grid;
+  /* Match the editors so each result stays under its mix. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 20px;
+}
+
+.compare-result-card {
+  background: var(--calc-paper);
+  border: 1px solid rgba(8, 127, 120, 0.14);
+  box-shadow: 0 20px 55px rgba(22, 50, 53, 0.1);
+  padding: 20px 22px;
+  color: var(--calc-ink);
+  height: 100%;
+  /* Let the card shrink to its grid track so the payments table scrolls inside
+     `.payments-table-scroll` instead of widening the whole results grid. */
+  min-width: 0;
+  /* Column flex so the payments table can be pinned to the card's bottom
+     (`margin-top: auto` below): every card's table then starts at the same
+     height even when the metrics/status above differ. */
+  display: flex;
+  flex-direction: column;
+}
+
+.compare-result-card h2 {
+  margin: 0 0 14px;
+  min-height: 2.4em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 1.2rem;
+  color: var(--calc-teal-dark);
+}
+
+.compare-best-badge {
+  display: inline-block;
+  margin-inline-start: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--calc-teal);
+  border-radius: 999px;
+  padding: 2px 9px;
+  vertical-align: middle;
+}
+
+/* The recommended mix (cheapest cost of credit among the mixes that clear the
+   regulatory limits): a deep-teal ring around the whole card, plus the badge
+   in its title that names it and says why in one line. The ring is a
+   box-shadow, not a thicker border, so the marked card keeps its box and never
+   shifts the neighboring cards by a pixel. */
+.compare-result-card.is-best {
+  border-color: var(--calc-teal-dark);
+  box-shadow:
+    0 0 0 2px var(--calc-teal-dark),
+    0 20px 55px rgba(22, 50, 53, 0.1);
+}
+
+/* The badge borrows the same role: --calc-teal-dark is the deep teal on the
+   light card and brightens in dark mode, so the ink is --calc-paper, which
+   flips the other way. The pair stays legible in both themes (~8:1 light,
+   ~8:1 dark) instead of locking one theme's ink onto a flipping fill. The
+   nudge lifts it off the title's baseline, where middle alignment on the
+   larger 1.2rem heading left it reading low. */
+.compare-best-mix-badge {
+  display: inline-block;
+  position: relative;
+  inset-block-start: -0.18em;
+  margin-inline-start: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--calc-paper);
+  background: var(--calc-teal-dark);
+  border-radius: 999px;
+  padding: 2px 9px;
+  vertical-align: middle;
+}
+
+.compare-cheaper-badge {
+  background: var(--calc-accent);
+  color: #fff;
+}
+
+/* Baseline-versus-candidate cash flow: one card per compared mix, under the
+   result cards and above the trend charts. Deltas are signed from the
+   candidate's point of view (+ = better); the remaining balance is its own row
+   so a longer term cannot masquerade as savings. */
+.compare-cashflow {
+  margin-bottom: 26px;
+}
+
+.compare-cashflow h2 {
+  margin: 0 0 9px;
+  font-size: 1.25rem;
+  color: var(--calc-teal-dark);
+}
+
+.compare-cashflow-lead {
+  margin: 0 0 14px;
+  color: var(--calc-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.compare-cashflow-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+}
+
+.compare-cashflow-card {
+  min-width: 0;
+  padding: 18px 20px;
+  background: var(--calc-paper);
+  border: 1px solid rgba(8, 127, 120, 0.14);
+  box-shadow: 0 20px 55px rgba(22, 50, 53, 0.1);
+  color: var(--calc-ink);
+}
+
+.compare-cashflow-card h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  color: var(--calc-teal-dark);
+}
+
+/* The baseline card states the current mix's own figures, while the other
+   cards carry deltas. The dashed frame marks that difference without
+   introducing a second accent color. */
+.compare-cashflow-card-baseline {
+  border-style: dashed;
+}
+
+.compare-cashflow-card-baseline .compare-cashflow-metrics dd {
+  color: var(--calc-ink);
+}
+
+.compare-cashflow-metrics {
+  margin: 0;
+}
+
+.compare-cashflow-metrics>div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 36px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+.compare-cashflow-metrics dt {
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+}
+
+.compare-cashflow-metrics dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.compare-cashflow-metrics dd.is-positive {
+  color: var(--calc-accent);
+}
+
+.compare-cashflow-metrics dd.is-negative {
+  color: var(--danger);
+}
+
+.compare-cashflow-metrics dd.is-even {
+  color: var(--calc-muted);
+  font-weight: 600;
+}
+
+.compare-cashflow-break-even {
+  margin: 12px 0 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--calc-ink);
+}
+
+.compare-cashflow-note {
+  margin: 12px 0 0;
+  color: var(--calc-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.compare-status-list {
+  display: grid;
+  gap: 6px;
+  white-space: normal;
+}
+
+.compare-status {
+  display: block;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.compare-status.ok {
+  color: var(--calc-accent);
+}
+
+.compare-status.bad {
+  color: var(--danger);
+}
+
+.compare-status.muted {
+  color: var(--calc-muted);
+}
+
+/* Comparison trend charts: one line chart per metric, plotting every priced mix
+   so the differences read at a glance, under the full-width composition panel.
+   One shared legend, one color per mix. */
+.compare-trends {
+  margin-bottom: 26px;
+}
+
+.compare-trends h2 {
+  margin: 0 0 14px;
+  font-size: 1.25rem;
+  color: var(--calc-teal-dark);
+}
+
+.compare-trend-grid {
+  display: grid;
+  /* Two line charts per row; the composition panel spans both columns above
+     them (see .compare-trend-wide). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* Phone widths: a single column, so a chart never squeezes below ~320px. */
+@media (max-width: 720px) {
+  .compare-trend-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.compare-trend {
+  min-width: 0;
+  background: var(--calc-paper);
+  border: 1px solid rgba(8, 127, 120, 0.14);
+  box-shadow: 0 20px 55px rgba(22, 50, 53, 0.1);
+  padding: 16px 18px 10px;
+}
+
+/* The payment-composition panel leads the gallery across the full width; the
+   remaining panels fall two per row beneath it. */
+.compare-trend-wide {
+  grid-column: 1 / -1;
+}
+
+.compare-trend-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--calc-teal-dark);
+}
+
+/* Reserved row under every panel title (empty for the line metrics) so the
+   plots stay aligned across a row. Filled only by the stacked payment chart to
+   name its two segments. */
+.compare-trend-inline-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-height: 18px;
+  margin-bottom: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--calc-muted);
+}
+
+.compare-trend-inline-legend>span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* קרן is a solid fill, ריבית the same fill with diagonal stripes - the swatches
+   describe the encoding, so they are not tied to one mix's color. */
+.compare-trend-swatch-principal {
+  background: var(--calc-ink);
+}
+
+.compare-trend-swatch-interest {
+  background-color: var(--calc-soft);
+  background-image: repeating-linear-gradient(45deg,
+      var(--calc-ink) 0 1.5px,
+      transparent 1.5px 4.5px);
+}
+
+.compare-trend-swatch-indexation {
+  background: var(--cost-donut-indexation, #7b5cc4);
+}
+
+/* The cost panels' yearly bars take each mix's soft tint; the swatch stays
+   neutral so it describes the mark (a bar), not one mix. */
+.compare-trend-swatch-annual {
+  background: var(--calc-muted);
+  opacity: 0.45;
+  border-radius: 2px;
+}
+
+/* One visual language per metric so the five panels never read as copies:
+   balance is a filled area, cumulative paid a line with year dots, interest
+   pairs yearly bars with a dashed running-total line, indexation pairs annual
+   stems with a solid diamond-marked line, and the prepayment fee is a plain
+   line. */
+.compare-trend-line-dashed {
+  stroke-dasharray: 7 5;
+}
+
+.compare-trend-point {
+  fill: var(--calc-paper);
+  stroke-width: 2.5;
+}
+
+
+.compare-trend-legend {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--calc-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.compare-trend-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.compare-trend-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.compare-trend-plot {
+  position: relative;
+  min-height: 240px;
+}
+
+.compare-trend-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A gallery card with nothing to plot keeps its place and explains why, so a
+   mix change never makes the chart grid silently rearrange itself. */
+.compare-trend-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  margin: 0;
+  padding: 0 18px;
+  color: var(--calc-muted);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.compare-trend-gridline {
+  stroke: var(--calc-line);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.compare-trend-tick {
+  fill: var(--calc-ink);
+  font-weight: 700;
+  font-size: 13px;
+  text-anchor: middle;
+}
+
+.compare-trend-axis-title {
+  fill: var(--calc-teal-dark);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+/* The cost panels' right-hand axis title runs along the running-total ticks;
+   the left axis keeps the standard title. */
+.compare-trend-axis-title-side {
+  font-size: 11px;
+}
+
+/* Area metrics: a per-mix gradient under the line (color fading to
+   transparent), so overlapping mixes stay colorful instead of blending grey. */
+.compare-trend-area {
+  stroke: none;
+}
+
+/* Payment metric: stacked columns (see the bar rules below). */
+.compare-trend-bar {
+  stroke: none;
+}
+
+.compare-trend-bar-indexation {
+  fill: var(--cost-donut-indexation, #7b5cc4);
+}
+
+/* Interest panel: one yearly bar per mix, behind the running-total line. The
+   fill is the mix's soft tint (set inline), so the bar and the line read as
+   the same series on two scales. */
+.compare-trend-cost-bar {
+  stroke: none;
+}
+
+/* Indexation panel: the annual amount is a thin stem with a dot, not a bar,
+   so the two cost panels never read as copies. */
+.compare-trend-cost-stem {
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.compare-trend-cost-dot {
+  stroke: none;
+}
+
+/* The indexation running total carries one diamond per year; the paper-colored
+   outline keeps it legible where several mixes overlap. */
+.compare-trend-diamond {
+  stroke: var(--calc-paper);
+  stroke-width: 1.2;
+}
+
+/* Interior zero line for a composition whose net principal is negative. */
+.compare-trend-zero-line {
+  stroke: var(--calc-muted);
+  stroke-width: 1.2;
+  opacity: 0.55;
+}
+
+.compare-trend-tick-end {
+  text-anchor: end;
+}
+
+/* The cost panels' running-total labels sit to the right of the plot. */
+.compare-trend-tick-start {
+  text-anchor: start;
+}
+
+.compare-trend-line {
+  fill: none;
+  stroke-width: 2.75;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Rate scenarios: one no-change line per mix, with the +step and -step paths
+   as a shaded band around it. The fill is the mix color (set inline), kept
+   light enough that overlapping mixes still read as separate colors. */
+.compare-rate-band {
+  stroke: none;
+  fill-opacity: 0.16;
+}
+
+:root[data-theme='dark'] .compare-rate-band {
+  fill-opacity: 0.2;
+}
+
+/* The no-change path is the reference, so it sits a little heavier than the
+   two scenario paths used to. */
+.compare-rate-base {
+  stroke-width: 3;
+}
+
+/* A generic band swatch for the inline key; the mix colors are named in the
+   gallery's shared legend above. */
+.compare-rate-band-swatch {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.22;
+  flex: none;
+}
+
+/* Explains why a fixed, prime or fixed-indexed mix has no shaded range: only
+   contractual five-year resets are stepped, so those mixes' scenarios are
+   identical and the chart draws one line. */
+.compare-trend-note {
+  margin: 8px 0 4px;
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+/* Per-mix reset dates share the rate chart's reserved key row. Kept on one
+   wrapping line at wide widths and one item per line on a phone. */
+.compare-rate-mix-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--calc-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.compare-rate-mix-list li {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  padding: 2px 10px;
+  border: 1px solid var(--calc-line);
+  border-radius: 999px;
+  background: var(--calc-soft);
+}
+
+.compare-rate-mix-label {
+  font-weight: 700;
+}
+
+.compare-rate-mix-resets {
+  color: var(--calc-muted);
+}
+
+.compare-trend-dot {
+  fill: var(--calc-paper);
+  stroke-width: 2.5;
+}
+
+.compare-trend-guide {
+  stroke: var(--calc-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.compare-trend-tooltip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 3px;
+  background: var(--calc-paper);
+  border: 1px solid var(--calc-line);
+  border-radius: 6px;
+  padding: 9px 12px;
+  /* Same typographic voice as the Indexes/Markets hover tooltip
+     (.hover-tooltip-panel: Heebo, weight 500, line-height 1.5), one step
+     larger than the old 13px: the callout read cramped over the plot. */
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-family: 'Heebo', sans-serif;
+  line-height: 1.5;
+  color: var(--calc-ink);
+  pointer-events: none;
+  /* max-content keeps the callout the same width near either edge. With an
+     auto width, an absolutely positioned box shrinks to the room left of its
+     `left` anchor, so the composition rows wrapped smaller and smaller the
+     farther right the hovered year was. The cap lets a long row wrap on a
+     phone instead of overhanging the plot. */
+  width: max-content;
+  max-width: 100%;
+  white-space: normal;
+  z-index: 10;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.compare-trend-tooltip strong {
+  font-weight: 700;
+}
+
+.compare-trend-tooltip-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--calc-teal-dark);
+}
+
+/* The composition tooltip names three segments per mix, so it may wrap
+   instead of growing wider than the plot on a phone. */
+.compare-trend-tooltip-composition {
+  white-space: normal;
+  max-width: 100%;
+}
+
+.compare-trend-tooltip-composition .compare-trend-tooltip-row {
+  flex-wrap: wrap;
+}
+
+/* Track-mix donut above the payments table. The calculator's donut keeps its
+   side-by-side legend transform for the schedule band; inside a result card it
+   is centered and the legend becomes a plain stacked list under the ring. */
+.compare-mix-block {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--calc-line);
+}
+
+.mix-donut.compare-mix-donut-chart {
+  justify-items: center;
+  width: 100%;
+  gap: 10px;
+}
+
+.mix-donut.compare-mix-donut-chart svg {
+  width: 240px;
+  max-width: 100%;
+}
+
+/* Both overrides beat the calculator's own `.mix-legend` rules, including the
+   `:root[dir='ltr']` transform that shifts the legend beside the ring. The
+   legend block is centered under the ring, while each row is a two-column
+   grid so every color box sits on one vertical line and the text starts after
+   it. */
+.compare-mix-block .mix-legend,
+:root[dir='ltr'] .compare-mix-block .mix-legend {
+  direction: inherit;
+  transform: none;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.compare-mix-block .mix-legend-item {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+}
+
+.compare-mix-block .mix-legend-text {
+  text-align: start;
+}
+
+/* One-click repair under a scenario's error chip. */
+.compare-autofix {
+  justify-self: start;
+  margin-top: 10px;
+}
+
+.compare-trend-empty {
+  background: var(--calc-paper);
+  border: 1px dashed var(--calc-line);
+  border-radius: 8px;
+  padding: 28px 22px;
+  color: var(--calc-muted);
+  text-align: center;
+}
+
+.payments-table-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  color: var(--calc-teal-dark);
+}
+
+/* Yearly payments table, scrollable with an invisible scrollbar. Every card's
+   table gets the same fixed height (a whole number of rows) so the tables line
+   up across cards and no row is ever clipped mid-height. */
+.payments-table-block {
+  --payments-row-h: 34px;
+  /* Pinned to the card's bottom (the card is a column flex): every table lines
+     up across cards regardless of how much sits above it. The side gutters come
+     from the card's own 22px padding, so the bottom padding is 2px: 2 + the
+     card's 20px lands on the same 22px as the space beside the table. */
+  margin-top: auto;
+  /* 2px bottom + the card's 20px = the 22px side gutter, so the space under
+     the table matches the space beside it. */
+  padding: 28px 0 2px;
+  min-width: 0;
+}
+
+.payments-table-scroll {
+  height: calc(var(--payments-row-h) * 9);
+  overflow: auto;
+  border: 1px solid var(--calc-line);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.payments-table-scroll::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* Scrollable but with an invisible scrollbar (content scrolls, the thumb never
+   shows) - shared by the payments table and the "השאירו פרטים" contact modal. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.payments-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.68rem;
+}
+
+/* Figures start at the reading edge of their own column (right in Hebrew,
+   left in English), so a column's numbers sit directly under their label
+   instead of floating at the far side of an over-wide cell. This is what used
+   to leave a blank gap between the year and the payment column in RTL. */
+.payments-table th,
+.payments-table td {
+  height: var(--payments-row-h);
+  box-sizing: border-box;
+  /* Figures sit on the reading edge, so the column gap reads as one rhythm
+     instead of a ragged blank strip. 3px per side (not 4) keeps the tight
+     3-across card fitting now that the year column carries a wider gap. */
+  padding: 0 3px;
+  vertical-align: middle;
+  text-align: start;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--calc-line);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The year column only ever holds "שנה"/1-30: hug that content instead of
+   letting it absorb the table's spare width. The inline-end padding is the gap
+   to the monthly-payment column, which asked for more breathing room. */
+.payments-table thead th:first-child,
+.payments-table tbody th {
+  width: 1%;
+  padding-inline: 9px 20px;
+}
+
+/* 360px phones cannot carry the wider gap in five columns without the table
+   scrolling sideways; there the year column goes back to the snug gap. */
+@media (max-width: 374px) {
+
+  .payments-table thead th:first-child,
+  .payments-table tbody th {
+    padding-inline-end: 6px;
+  }
+}
+
+.payments-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--calc-soft);
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  /* Header labels share the figures' reading edge (right in RTL). */
+  text-align: start;
+  /* A stronger rule under the header row, so it reads as a header band rather
+     than one more striped row. */
+  border-bottom-color: var(--calc-teal);
+}
+
+.payments-table tbody th {
+  font-weight: 700;
+  color: var(--calc-ink);
+  text-align: start;
+}
+
+.payments-table tbody tr:hover {
+  background: var(--calc-soft);
+}
+
+.compare-card-metrics {
+  margin: 0 0 14px;
+}
+
+.compare-card-metrics>div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  /* Fixed row height so a "best" badge on one card never makes its rows (and
+     everything below them) sit taller than a card without one - the cards stay
+     row-for-row aligned. */
+  min-height: 40px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+.compare-card-metrics>div.best dd {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+}
+
+.compare-card-metrics dt {
+  color: var(--calc-muted);
+  font-size: 0.92rem;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.compare-card-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* The תמהיל summary can hold three long type names. It is allowed to wrap to a
+   second line, and EVERY card reserves that second line, so a long mix never
+   pushes one card's rows below its neighbours'. The full text stays visible. */
+.compare-card-metrics>div.compare-metric-mix {
+  min-height: 58px;
+}
+
+.compare-card-metrics>div.compare-metric-mix dd {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.compare-switcher {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.compare-switcher button {
+  flex: 1 1 auto;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-paper);
+  color: var(--calc-muted);
+  font: inherit;
+  font-weight: 700;
+  padding: 9px 14px;
+  border-radius: 5px;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.compare-switcher button.active {
+  background: var(--calc-teal);
+  border-color: var(--calc-teal);
+  color: #fff;
+}
+
+.compare-disclaimer {
+  margin: 18px 0 0;
+  color: var(--calc-muted);
+  font-size: 0.9rem;
+}
+
+/* Rate-scenario section: one compact chart in the trend gallery's own card,
+   with one color per mix and one stroke per reset path. The figures behind it
+   live in a screen-reader-only table (see RateScenarioChart), so the section
+   stays graph-only on screen. */
+
+/* The results-card explanation dialog on a short viewport (a laptop window,
+   a landscape phone): the explanation keeps its actions visible by stepping
+   the type and spacing down, instead of pushing the buttons past the scroll
+   box. */
+@media (max-height: 700px) {
+  [role='dialog'][data-testid='results-card-modal'] {
+    max-height: 80vh;
+    /* Nudged below dead centre, so a short window does not clip the
+       dialog's top against the hero or the browser chrome. */
+    top: calc(50% + 20px);
+  }
+
+  .results-card-modal-body {
+    padding: 20px 20px 16px;
+  }
+
+  .results-card-modal-body .results-card-modal-value {
+    font-size: 28px;
+  }
+
+  .results-card-modal-body .results-card-modal-title {
+    margin-top: 4px;
+    font-size: 17px;
+  }
+
+  .results-card-modal-body .results-card-modal-text {
+    margin-top: 8px;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .results-card-modal-body .results-card-modal-caption {
+    margin-top: 6px;
+    font-size: 13px;
+  }
+
+  .results-card-modal-body .results-card-modal-link {
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .results-card-modal-body .results-card-modal-wishlist,
+  .results-card-modal-body .results-card-modal-gotit {
+    margin-top: 6px;
+    padding-block: 6px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 500px) {
+
+  /* The hero's h1 is nowrap by default; "Mortgage mix comparison" is the
+     longest title on the site and overhung a 360px viewport by 23px. This page
+     only (see the compare-sub-header modifier on /compare). */
+  .compare-sub-header .text-box h1 {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 900px) {
+
+  /* The desktop editors grid drops to two ~350px columns here: tighten the
+     card padding and the gap so the compact track keeps its breathing room. */
+  .compare-editors-grid {
+    gap: 16px;
+  }
+
+  .compare-scenario-editor {
+    padding: 18px 16px;
+  }
+}
+
+@media (max-width: 800px) {
+
+  /* Mirrors .calculator-shell: the narrower phone gutter only; the shell
+     still starts below the hero instead of overlapping it. */
+  .compare-shell {
+    width: calc(100% - 24px);
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 650px) {
+  .compare-shared {
+    padding: 22px 18px;
+  }
+
+  .compare-shared h2 {
+    font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .compare-shared {
+    padding: 20px 16px;
+  }
+
+  .compare-scenario-editor {
+    padding: 16px 14px;
+  }
+
+  /* Every metric label and value stay on one row in every card, so the
+     cards line up row for row. */
+  .compare-card-metrics>div {
+    flex-wrap: nowrap;
+  }
+
+  .compare-card-metrics dt {
+    font-size: 0.82rem;
+    min-width: 0;
+  }
+
+  /* The תמהיל summary wraps under its label on a phone; its reserved two-line
+     height keeps the cards aligned there too. */
+  .compare-card-metrics>div.compare-metric-mix {
+    min-height: 0;
+  }
+}
+
+/* Calculator heading actions share the same quiet underlined styling. */
+.panel-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 50px;
+}
+
+/* Keep all three text actions aligned at the same height. */
+.panel-heading-actions .reset-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-bottom: 0;
+}
+
+.starting-actions>.my-mixes-menu-wrap {
+  flex: 0 1 auto;
+}
+
+.starting-actions>.my-mixes-menu-wrap>.calculate-button {
+  flex: 0 1 auto;
+  width: auto;
+  height: 38px;
+  margin-top: 0;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  gap: 6px;
+}
+
+.starting-actions>.my-mixes-menu-wrap>.calculate-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(8, 127, 120, 0.14);
+}
+
+/* On the narrow tiers the actions ride the term slider's line instead of
+   taking a line of their own; the slider gives up the width so the controls
+   (Show payments, saved mixes, save) fit beside it. The scoped selectors beat
+   the tier rules above that give the slider and the actions a full line. */
+@media (max-width: 650px) {
+  .starting-term-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    column-gap: 14px;
+    row-gap: 12px;
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  /* 90px is the floor: with three controls beside it the track still gets
+     ~120px at 503px and ~100px at 481px. */
+  .starting-term-actions>.term-slider {
+    flex: 1 1 120px;
+    min-width: 90px;
+    width: auto;
+    margin-block: 0;
+  }
+
+  /* Content-sized and shrinkable: a narrower viewport wraps the buttons
+     inside this cell instead of pushing the slider off the line. */
+  .starting-term-actions>.starting-actions {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* The three signed-in controls share the line with the slider. Compact them
+     and drop the saved-mixes count (the trigger still names the mixes; the
+     count is on the profile) so all three fit instead of wrapping under the
+     slider's value bubble. */
+  .starting-term-actions>.starting-actions .calculate-button {
+    padding: 8px 9px;
+    font-size: 0.8rem;
+  }
+
+  .starting-term-actions>.starting-actions [data-testid='save-mix-count'] {
+    display: none;
+  }
+}
+
+@media (min-width: 481px) and (max-width: 650px) {
+
+  /* One line, not two: the controls may shrink and wrap internally rather
+     than drop below the slider. */
+  .starting-term-actions {
+    flex-wrap: nowrap;
+  }
+
+  /* The year value bubble hangs below the track. With the slider sharing the
+     line with the action buttons, its overhang used to end 2px above the
+     row's divider; give it the same clearance the other tiers have. */
+  .starting-point,
+  .starting-point:has(.starting-approval-status) {
+    padding-bottom: 40px;
+  }
+}
+
+@media (max-width: 480px) {
+
+  /* Below this the three controls and a usable track cannot share a line, so
+     the slider and the actions keep their own full-width lines. */
+  .starting-term-actions>.term-slider {
+    flex: 1 1 100%;
+    min-width: 0;
+    /* Clear the value bubble hanging under the track before the actions. */
+    margin-block: 16px 24px;
+  }
+
+  .starting-term-actions>.starting-actions {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Average mortgage-rate page (Bank of Israel tables)
+   Logical properties keep the two tables reading correctly in Hebrew (RTL)
+   and English (LTR). The wide table scrolls inside its own wrapper; the page
+   itself never scrolls sideways.
+   --------------------------------------------------------------------------- */
+.rates-page {
+  inline-size: 90%;
+  max-inline-size: 1180px;
+  margin-block: 40px 60px;
+  margin-inline: auto;
+}
+
+.rates-current {
+  border-inline-start: 4px solid var(--soft-blue);
+  border-radius: 5px;
+  background: var(--surface-soft);
+}
+
+.rates-current-badge {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--soft-blue-background);
+  color: var(--ink);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rates-table-wrap {
+  inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface-card);
+  scrollbar-width: thin;
+}
+
+.rates-table-wrap:focus-visible {
+  outline: 2px solid var(--soft-blue);
+  outline-offset: 2px;
+}
+
+.rates-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+
+.rates-table-wrap::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.rates-table {
+  inline-size: 100%;
+  min-inline-size: 760px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.rates-table th,
+.rates-table td {
+  padding: 0.6rem 0.75rem;
+  border-block-end: 1px solid var(--line-soft);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.rates-table thead th {
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.rates-table tbody th {
+  font-weight: 600;
+}
+
+.rates-table tbody tr:last-child th,
+.rates-table tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+.rates-table tbody tr:hover {
+  background: var(--surface-soft);
+}
+
+.rates-current-row {
+  background: var(--surface-soft);
+}
+
+.rates-current-row th,
+.rates-current-row td {
+  font-weight: 700;
+}
+
+.rates-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep compact cards readable based on their own width, not the viewport. */
+@container (max-width: 500px) {
+
+  /* Type and amount take a full row in a narrow card: half of a ~430px track
+     leaves the type select 148px of text room, while the English label
+     "Variable indexed every 5 years" needs 176px and would be cut. */
+  .compare-shell .compare-track .track-cell-type,
+  .compare-shell .compare-track .track-cell-amount {
+    grid-column: 1 / -1;
+  }
+
+  .compare-shell .compare-track .compare-track-term-options {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.2fr);
+    gap: 5px;
+  }
+
+  .compare-offer-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .compare-preset-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+
+}
+
+/* Phones: the outer track stacks, but the method/grace/reset controls are a
+   nested grid of their own, so the ≤480px one-column rule never reached them.
+   Three columns of a ~284px track left the method select 47px of text room
+   ("ריבית בלבד" needs 61px) and the rate-reset select 84px against its 119px
+   label. Give every control the full row once the card is this narrow. */
+@media (max-width: 480px) {
+
+  .compare-shell .compare-track .compare-track-term-options,
+  .compare-shell .compare-track .compare-track-term-options:has(.track-cell-reset) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1000px) {
+  .compare-results-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1001px) and (max-width: 1160px) {
+
+  .compare-editors-grid,
+  .compare-results-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* On phones, use paired controls so values and select labels have room. Every
+   field flows in source order, including the optional reset selector, so a
+   reset track keeps the same tidy pair layout as every other mix. */
+@media (max-width: 800px) {
+
+  .calculator-panel .mortgage-track,
+  .calculator-panel .mortgage-track:has(.track-cell-reset) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .calculator-panel .mortgage-track .input-group {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .calculator-panel .mortgage-track .track-extra-row {
+    display: contents;
+  }
+
+  .calculator-panel .mortgage-track .track-extra-row .track-grace,
+  .calculator-panel .mortgage-track .track-extra-row .track-grace-body {
+    display: contents;
+  }
+
+  /* The optional reset selector is last in source order: give it the full row
+     instead of leaving the other half empty. */
+  .calculator-panel .mortgage-track .track-cell-reset {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Calculator navigation shares the account popover's surface without moving
+   the surrounding links when the disclosure opens. */
+nav#navbar .nav-calculators {
+  position: relative;
+}
+
+/* The whole label is the trigger now (a <button>), so it mirrors the
+   `#nav-list a` type scale itself instead of inheriting it. The underline is
+   the same `::after` block, which is why the button is a block box and the
+   word + chevron sit in an inline-flex label. */
+nav#navbar #nav-list .nav-calculators-trigger {
+  display: block;
+  padding: 10px;
+  padding-inline-end: 0;
+  margin-block-start: 10px;
+  font-size: 18px;
+  font-weight: bold;
+  text-transform: capitalize;
+  white-space: nowrap;
+  transition: all 0.5s;
+}
+
+nav#navbar #nav-list .nav-calculators-trigger::after {
+  content: '';
+  width: 0;
+  height: 2px;
+  display: block;
+  margin: 4px auto;
+  transition: all 0.5s;
+  background: var(--soft-white);
+}
+
+nav#navbar #nav-list .nav-calculators-trigger:hover::after {
+  width: 100%;
+}
+
+nav#navbar.links-dark #nav-list .nav-calculators-trigger::after {
+  background: var(--ink);
+}
+
+nav#navbar .nav-calculators-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+nav#navbar .nav-calculators-chevron {
+  inline-size: 11px;
+  position: relative;
+  inset-block-start: 2px;
+  transition: transform 150ms ease;
+}
+
+nav#navbar .nav-calculators-trigger[aria-expanded='true'] .nav-calculators-chevron {
+  transform: rotate(180deg);
+}
+
+nav#navbar .nav-calculators-trigger:focus-visible {
+  outline: 2px solid var(--soft-blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Selected page in the main nav: the same look as hovering it. The text
+   takes the --soft-blue hover accent and the underline stays at full width,
+   using whatever ink the slab gives the hover line. Covers the plain links
+   and the calculators trigger (active on any of its tool routes). */
+nav#navbar #nav-list a[aria-current='page'],
+nav#navbar #nav-list .nav-calculators-trigger[data-active='true'] {
+  color: var(--soft-blue);
+}
+
+/* The shop starts on its light page surface, so its active item keeps the
+   slab's ink instead of the hover accent; the underline still marks the
+   current page (see e2e/tests/ui/shop.spec.ts). */
+nav#navbar[data-site-area='shop'] #nav-list a[aria-current='page'] {
+  color: var(--ink);
+}
+
+nav#navbar #nav-list a[aria-current='page']::after,
+nav#navbar #nav-list .nav-calculators-trigger[data-active='true']::after {
+  width: 100%;
+}
+
+nav#navbar .nav-calculators-menu {
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  min-inline-size: 220px;
+}
+
+nav#navbar #nav-list .nav-calculators-menu a {
+  display: flex;
+  margin: 0;
+  padding: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+  transform: none;
+  transition: background-color 150ms ease;
+}
+
+nav#navbar #nav-list .nav-calculators-menu a::after {
+  display: none;
+}
+
+/* Selected tool row: the accent tint and --soft-blue text distinguish it
+   from a merely hovered row, which keeps the neutral surface hover. */
+nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] {
+  background: rgba(35, 170, 222, 0.12);
+  color: var(--soft-blue);
+  font-weight: 600;
+}
+
+nav#navbar #nav-list .nav-calculators-menu a[aria-current='page'] svg {
+  color: var(--soft-blue);
+}
+
+/* Wide-screen type scale, matching the `#nav-list a` rules above. */
+@media screen and (max-width: 1600px) and (min-width: 1201px) {
+  nav#navbar #nav-list .nav-calculators-trigger {
+    padding: 8px 4px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
+}
+
+@media screen and (max-width: 1250px) and (min-width: 1201px) {
+  nav#navbar #nav-list .nav-calculators-trigger {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 1200px) {
+
+  /* Inside the hamburger sheet the submenu is an inline accordion: it opens
+     in the sheet's flow and pushes the rows below it instead of floating a
+     card over them. display (not opacity/visibility) keeps the closed rows
+     from reserving height. */
+  /* The sheet centres each row as its own flex item, so this item must span
+     the sheet too: sized by its own content, it widened the moment the
+     accordion opened and the whole row jumped sideways. */
+  nav#navbar #nav-list .nav-calculators {
+    align-self: stretch;
+  }
+
+  nav#navbar #nav-list .nav-calculators-trigger {
+    /* Centred at its label's width inside the stretched row: the hover
+       underline stays under the words instead of spanning the whole sheet. */
+    width: fit-content;
+    margin-inline: auto;
+    color: var(--ink);
+    font-size: 21px;
+    white-space: normal;
+    text-align: center;
+    word-break: break-word;
+  }
+
+  nav#navbar #nav-list .nav-calculators-trigger::after {
+    background: var(--ink);
+  }
+
+  /* A card inset in the sheet rather than bare lines on its surface: the
+     tools read as one group, and the open row keeps a background of its own
+     instead of letting the sheet show straight through it. */
+  nav#navbar .nav-calculators-menu {
+    position: static;
+    inset: auto;
+    transform: none;
+    /* Laid out even while closed and clipped to nothing, so the card's height
+       can animate open. The rows the sheet distributes with space-evenly then
+       glide to their new places instead of jumping there in one frame. */
+    display: block;
+    /* Inset from the sheet's edges and capped on tablets, so the panel reads
+       as a card sitting on the sheet, not as a band across the viewport. */
+    width: calc(100% - 24px);
+    max-inline-size: 420px;
+    /* Physical height properties on purpose: Chrome does not transition the
+       logical max-block-size / padding-block aliases, so the card would snap. */
+    max-height: 0;
+    min-width: 0;
+    min-inline-size: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    margin-inline: auto;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-inline: 6px;
+    border: 0 solid var(--hairline);
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--surface-card);
+    box-shadow: none;
+    opacity: 0;
+    visibility: visible;
+  }
+
+  /* The card's own box is what moves, so every part of it animates together
+     (a bare max-height would leave the border and padding snapping in).
+     320px clears all five rows (calculator, compare, combined, refinance,
+     eligibility) with their padding at every text size the sheet renders; the
+     box stops at its content height before the eased maximum is reached.
+     Declared for the OPEN state too: the shared .nav-account-menu.open rule
+     would otherwise restore the popover's opacity/transform transition and
+     the height would snap open. */
+  nav#navbar .nav-calculators-menu,
+  nav#navbar .nav-calculators-menu.open {
+    transition:
+      max-height 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin-top 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      margin-bottom 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      padding-top 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      padding-bottom 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      border-width 320ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 200ms ease;
+  }
+
+  nav#navbar .nav-calculators-menu.open {
+    max-height: 320px;
+    margin-top: 10px;
+    margin-bottom: 4px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-width: 1px;
+    opacity: 1;
+  }
+
+  nav#navbar #nav-list .nav-calculators-menu a {
+    justify-content: center;
+    font-size: 18px;
+    padding: 12px 10px;
+    border-radius: 9px;
+  }
+
+  nav#navbar #nav-list .nav-calculators-menu a+a {
+    margin-block-start: 2px;
+  }
+}
+
+@media (max-width: 500px) {
+  nav#navbar #nav-list .nav-calculators-trigger {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  nav#navbar .nav-calculators-chevron,
+  nav#navbar .nav-calculators-menu {
+    transition: none;
+  }
+}
+
+/* Shop drawer + viewer transitions. Radix keeps a closed dialog mounted until
+   its exit animation ends, so both states can animate. The drawer enters from
+   its own inline end, which flips with the page direction. */
+@keyframes shop-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shop-overlay-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes shop-drawer-in-ltr {
+  from {
+    transform: translateX(100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes shop-drawer-in-rtl {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes shop-drawer-out-ltr {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes shop-drawer-out-rtl {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.shop-overlay[data-state='open'] {
+  animation: shop-overlay-in 220ms ease-out both;
+}
+
+.shop-overlay[data-state='closed'] {
+  animation: shop-overlay-out 180ms ease-in both;
+}
+
+.shop-drawer-ltr[data-state='open'] {
+  animation: shop-drawer-in-ltr 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shop-drawer-ltr[data-state='closed'] {
+  animation: shop-drawer-out-ltr 240ms ease-in both;
+}
+
+.shop-drawer-rtl[data-state='open'] {
+  animation: shop-drawer-in-rtl 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shop-drawer-rtl[data-state='closed'] {
+  animation: shop-drawer-out-rtl 240ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .shop-overlay,
+  .shop-drawer-ltr,
+  .shop-drawer-rtl {
+    animation-duration: 1ms !important;
+  }
+}
+

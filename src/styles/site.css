@@ -1,0 +1,1873 @@
+/* ---------------------------------------------------------------------------
+   site.css - Legacy main.css base: page surfaces, home sections, forms, modals, profile/auth surfaces and animations.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* ===========================================================================
+   main.css base (verbatim)
+=========================================================================== */
+html {
+  scroll-behavior: smooth;
+  /* A page that shrinks past the viewport (folding a long comment thread, for
+     one) would otherwise lose its vertical scrollbar and shift the whole
+     centred layout sideways. Reserving the gutter keeps every page still. */
+  scrollbar-gutter: stable;
+  /* Legacy set no line-height: Tailwind preflight's 1.5 inflates every input,
+     label and button vs the original metrics. UA `normal` restores them. */
+  line-height: normal;
+  /* The site never scrolls horizontally by design, but Windows font rendering
+     and zoom rounding can poke an element a fraction of a pixel past the
+     viewport and Chrome then shows a page-width scrollbar. Clip it. */
+  overflow-x: clip;
+}
+
+body {
+  scroll-behavior: smooth;
+  background: var(--surface-page);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  font-family: 'Lato', sans-serif;
+}
+
+*::selection {
+  color: var(--soft-black);
+  text-shadow: 5px 5px 5px var(--soft-blue);
+}
+
+/* Deliberately-dark chrome (the hero, the Indexes/Markets strips, the footer)
+   keeps LIGHT selected text even in light theme, where the default selection
+   ink above is near-black and disappears against these surfaces. */
+.sub-header ::selection,
+.indexes ::selection,
+.markets ::selection,
+.footer ::selection {
+  background-color: #2d4a48;
+  color: #eef5f3;
+  text-shadow: none;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: var(--soft-blue);
+}
+
+/* Inner scrollers (tables, chart legends, panels) keep scrolling by wheel,
+   touch and keyboard but never show a bar. The document's own scrollbar stays
+   visible, so the page still reads as scrollable at a glance. */
+html * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+.remove-highlight {
+  user-select: none;
+  -ms-user-select: none;
+  -moz-user-select: none;
+  -khtml-user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Mouse clicks should not paint a focus ring, but keyboard focus must stay
+   visible: the old blanket `outline: none !important` also hid the ring on
+   nav links, footer links, social icons and hero CTAs (WCAG 2.4.7). */
+.remove-highlight:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.remove-highlight:focus-visible {
+  outline: 2px solid var(--soft-blue);
+  outline-offset: 2px;
+}
+
+/* Inner scrollers (tables, chart legends, panels) keep scrolling by wheel,
+   touch and keyboard but never show a bar. The document's own scrollbar stays
+   visible, so the page still reads as scrollable at a glance. */
+html * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+/* Inner scrollers beneath the prepayment fee card's chart (the chart area
+   and its table) keep scrolling free but never show a bar. This is scoped to
+   the card so the page-level scrollbar and the other panels' scrollbars stay
+   visible. */
+.prepayment-chart-area * {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.prepayment-chart-area *::-webkit-scrollbar {
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.stop-scrolling {
+  overflow: hidden !important;
+}
+
+.spin {
+  animation: spin 1.5s infinite;
+}
+
+.scale {
+  animation: scale 1.5s infinite;
+}
+
+.fade-in {
+  /* The scroll reveal slides in from the inline START, so the offset is a
+     variable: -100% in LTR, +100% in RTL. Hardcoding -100% left the cards
+     parked off the LEFT edge on an RTL page, and overflow on that side is
+     scrollable in RTL - it grew the document's width by a whole card
+     (measured 612px at a 360px viewport). */
+  --reveal-from: -100%;
+  opacity: 0;
+  filter: blur(5px);
+  transform: translateX(var(--reveal-from));
+  transition:
+    opacity 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+:root[dir='rtl'] .fade-in {
+  --reveal-from: 100%;
+}
+
+.faded-in {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateX(0);
+}
+
+.faded-in:nth-child(1) {
+  transition-delay: 400ms;
+}
+
+.faded-in:nth-child(2) {
+  transition-delay: 250ms;
+}
+
+.faded-in:nth-child(3) {
+  transition-delay: 100ms;
+}
+
+#offline {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  z-index: 100;
+  display: none;
+  position: fixed;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--soft-white);
+  text-transform: capitalize;
+  background: var(--soft-red);
+  /* A little breathing room above and below the banner text. */
+  padding-block: 8px;
+}
+
+#offline.visible,
+#offline[style*='block'] {
+  display: block;
+}
+
+/* Keep the info icon and label together, centered as one unit. */
+.offline-content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+p {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+a {
+  text-decoration: none;
+}
+
+img {
+  border-radius: 5px;
+}
+
+.gradient-text-no-hover {
+  user-select: none;
+  background: var(--white-blue-gradient);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 1px 1px 1px var(--soft-white-background);
+}
+
+.gradient-text {
+  user-select: none;
+  background: var(--white-blue-gradient);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.gradient-text:hover {
+  animation: shine 1s;
+}
+
+.header {
+  width: 100%;
+  min-height: 100vh;
+  transition: all 1s;
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  background-image:
+    linear-gradient(var(--soft-black-background), var(--soft-black-background)),
+    url(/images/main-cover.jpg);
+}
+
+/* The home hero renders its photo as a separate layer that trails the pointer
+   slowly through --hero-x and --hero-y, which the page sets from the pointer
+   position. */
+.home-hero {
+  background-image: none;
+  overflow: hidden;
+}
+
+.home-hero-media {
+  background-image: url(/images/main-cover.jpg);
+  background-size: cover;
+  background-position: center;
+  transform: translate3d(
+      calc(var(--hero-x, 0) * 22px),
+      calc(var(--hero-y, 0) * 16px),
+      0
+    )
+    scale(1.08);
+  transition: transform 2400ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+/* Route entrance fallback for browsers without View Transitions: page
+   content fades in softly. Opacity only, so fixed elements inside the page
+   keep their containing block and the initial position never shifts. */
+.page-enter {
+  animation: page-enter 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Cross-fade route changes with the browser's View Transitions API. The old
+   page leaves quickly while the new one settles in, so there is never a blank
+   frame between pages. The snapshot pseudo-elements are composited outside
+   the layout, keeping fixed elements inside the page anchored. PageVT in the
+   locale root layouts is persistent across navigations, which is what lets
+   React start the view transition on route changes. */
+@supports (view-transition-name: none) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page-content-out) {
+  animation: page-content-out 160ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(.page-content-in) {
+  animation: page-content-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes page-content-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-content-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-media {
+    transform: scale(1.04);
+    transition: none;
+  }
+
+  .fade-in {
+    filter: none;
+    transform: none;
+    transition: none;
+  }
+
+  .page-enter {
+    animation: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+.sub-header {
+  width: 100%;
+  min-height: 100vh;
+  transition: all 1s;
+  position: relative;
+  text-align: center;
+  background-size: cover;
+  background-position: center;
+  color: var(--soft-white);
+  background-image:
+    linear-gradient(var(--soft-black-background), var(--soft-black-background)),
+    url(/images/sub-cover.jpg);
+}
+
+/* Contact page banner uses the shaking-hands image instead of the shared
+   sub-cover background. */
+.contact-sub-header {
+  background-image:
+    linear-gradient(var(--soft-black-background), var(--soft-black-background)),
+    url(/images/shaking-hands.jpg);
+}
+
+/* The articles index banner likewise swaps in its own picture; the shared
+   .sub-header still supplies the sizing, position and overlay. */
+.articles-sub-header {
+  background-image:
+    linear-gradient(var(--soft-black-background), var(--soft-black-background)),
+    url(/images/articles-cover.jpg);
+}
+
+/* PAGES WITHOUT A HERO BANNER
+
+   Content pages start with a 100vh hero (.header / .sub-header) that the fixed
+   chrome deliberately overlays. The auth and gated screens have no hero, so
+   they must start BELOW the chrome instead: the Indexes strip + the Markets
+   strip + the 100px navbar. Both strips publish their real rendered height
+   (they wrap, collapse to one marquee line, and the Indexes bar is absent
+   entirely until a CBS feed resolves), and the navbar clears exactly those two
+   heights, so summing them stays correct at every breakpoint. The extra 2rem
+   is breathing room between the navbar's bottom edge and the first element. */
+/* Default chrome heights match the fixed strips before their client effects
+   publish the measured values, so the navbar and page content do not jump
+   when those values arrive. */
+:root {
+  --indexes-height: 35px;
+  --markets-height: 35px;
+}
+
+@media screen and (min-width: 1201px) and (max-width: 1690px) {
+  :root {
+    --indexes-height: 55px;
+    --markets-height: 39px;
+  }
+}
+
+@media screen and (min-width: 1691px) {
+  :root {
+    --markets-height: 39px;
+  }
+}
+
+.below-chrome {
+  padding-top: calc(var(--indexes-height, 35px) + var(--markets-height, 35px) + 100px + 2rem);
+}
+
+/* Area shells (Step 31A): the client and professional workspaces do not render
+   the Indexes/Markets strips, so their fixed chrome is the navbar only. Zero
+   the strip-height variables inside those shells so .below-chrome clears the
+   navbar exactly, without changing the public or shop spacing. */
+main[data-site-area='client'],
+main[data-site-area='professional'] {
+  --indexes-height: 0px;
+  --markets-height: 0px;
+}
+
+/* The auth and gated screens fill the viewport. Their backdrop is a photo
+   banner, using the same dark overlay + cover treatment as .sub-header so the
+   card keeps its contrast over the image (.below-chrome keeps the card itself
+   clear of the fixed chrome). user-requested: mortgage-18.jpeg, renamed to
+   login-cover.jpg. */
+.auth-card {
+  border-color: var(--auth-card-border);
+  background-color: color-mix(in srgb, var(--surface-card) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+}
+
+/* A translucent dark wash instead of an opaque one, so the cover photo reads
+   through the page and the card sits on a glassy backdrop in both themes.
+   The wash is deliberately light: the photo and the white sheen carry the
+   glass look, and the card's own blur supplies the contrast. */
+.auth-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #0d1112;
+  background-size: cover;
+  background-position: center;
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.24), transparent 62%),
+    linear-gradient(rgba(9, 13, 15, 0.30), rgba(9, 13, 15, 0.46)),
+    url(/images/login-cover.jpg);
+}
+
+/* Frosted glass over the cover photo: the backdrop filter blurs the image
+   behind the page content, so the sign-in card sits on a soft, glassy field
+   instead of a sharp photo. The pseudo-element is painted above the page's
+   own background and below its content, hence the negative z-index plus the
+   parent's isolation. */
+.auth-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px) saturate(1.15);
+  backdrop-filter: blur(6px) saturate(1.15);
+}
+
+/* Quiet theme surfaces keep the profile's saved work in focus. */
+:root:not([data-theme='dark']) .profile-page,
+:root:not([data-theme='dark']) .profile-modal {
+  --surface-page: #f2f4f4;
+  --surface-soft: #eef1f1;
+}
+
+.profile-page {
+  background: var(--surface-page);
+}
+
+.profile-panel {
+  border-color: color-mix(in srgb, var(--line-soft) 45%, transparent);
+}
+
+.profile-library-panel {
+  min-block-size: 8rem;
+}
+
+.profile-library-panel>section>[role='status'],
+.profile-library-panel>section>p {
+  min-block-size: 2.5rem;
+  display: flex;
+  align-items: center;
+}
+
+.profile-library-panel>section>ul>li {
+  background: var(--surface-soft);
+  border-color: var(--line-soft);
+}
+
+/* The one-shot confetti after an email address is verified (the profile page is
+   opened with ?verified=1) is drawn by canvas-confetti from Confetti.tsx, which
+   creates and owns its own fixed, pointer-events-none canvas at z-index 60 (the
+   band below, above page content but under the chrome). Nothing is styled here. */
+
+/* "My mixes" sits beside the save button it feeds, as a quiet text link with
+   the running count in parentheses. Anchors need the underline suppressed,
+   since the button family beside it has none. */
+/* "My mixes" keeps the row's button shape and the save control's own text
+   weight, but sits on a transparent fill rather than the save button's
+   surface: it is a navigation shortcut rather than a write, so it stays the
+   quieter of the two without looking like a different kind of label. It fills
+   in on hover, so it still reads as pressable. */
+.calculate-button.my-mixes-trigger {
+  border: 1px solid var(--calc-line);
+  color: var(--calc-ink);
+  background: transparent;
+  background-image: none;
+  white-space: nowrap;
+}
+
+.calculate-button.my-mixes-trigger:hover {
+  background: var(--calc-field);
+}
+
+.my-mixes-menu-wrap {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.my-mixes-menu {
+  position: fixed;
+  z-index: 1200;
+  inline-size: min(300px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid var(--calc-line);
+  border-radius: 6px;
+  background: var(--calc-field);
+  box-shadow: 0 10px 28px rgba(15, 15, 15, 0.18);
+}
+
+.my-mixes-menu-list {
+  display: grid;
+  gap: 2px;
+  max-block-size: min(45vh, 280px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.my-mixes-menu-item,
+.my-mixes-menu-manage {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--calc-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.my-mixes-menu-item:hover,
+.my-mixes-menu-item:focus-visible,
+.my-mixes-menu-manage:hover,
+.my-mixes-menu-manage:focus-visible {
+  outline: none;
+  background: var(--calc-soft);
+}
+
+.my-mixes-menu-manage {
+  margin-block-start: 5px;
+  border-block-start: 1px solid var(--calc-line);
+  border-radius: 0;
+  color: var(--calc-teal-dark);
+}
+
+.my-mixes-menu-message {
+  padding: 8px 10px;
+  color: var(--calc-muted);
+  font-size: 0.85rem;
+  text-align: start;
+}
+
+/* The saved-card actions use the app's accent for the primary and a quiet
+   danger outline for the destructive one, instead of an ink fill that turned
+   into a glaring white slab in dark mode and a saturated red block. The teal
+   is the same accent as the modal confirm buttons, so a card action reads as
+   part of the same system. The text stays light in both themes; dark mode
+   darkens the teal fill so the white label keeps its contrast. */
+.saved-mix-load-button {
+  border: 1px solid var(--calc-teal);
+  color: #ffffff;
+  background: var(--calc-teal);
+  font-weight: 600;
+}
+
+.saved-mix-load-button:hover {
+  border-color: var(--calc-teal-dark);
+  background: var(--calc-teal-dark);
+}
+
+:root[data-theme='dark'] .saved-mix-load-button {
+  border-color: color-mix(in srgb, var(--calc-teal) 75%, #000000);
+  background: color-mix(in srgb, var(--calc-teal) 75%, #000000);
+}
+
+:root[data-theme='dark'] .saved-mix-load-button:hover {
+  border-color: color-mix(in srgb, var(--calc-teal) 65%, #000000);
+  background: color-mix(in srgb, var(--calc-teal) 65%, #000000);
+}
+
+/* Destructive, but not loud: the red stays in the text and border, and only a
+   faint tint appears on hover. Works in both themes because --danger is the
+   theme's own red. */
+.saved-mix-delete-button {
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  color: var(--danger);
+  background: transparent;
+  font-weight: 500;
+}
+
+.saved-mix-delete-button:hover {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+
+.saved-mix-delete-button:focus-visible {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+/* Non-destructive card actions (rename, duplicate). Outline only: the saved
+   comparison card used the delete style for these by mistake, which painted
+   them red. Roles flip with the theme, so the outline stays visible in both. */
+.saved-mix-secondary-button {
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  background: transparent;
+}
+
+.saved-mix-secondary-button:hover {
+  opacity: 0.75;
+}
+
+/* The saved-mix card renders the SAME donut as the calculator
+   (TrackMixDonut), centered with the term phrase below it, at a smaller size
+   and without the legend (the card lists the tracks as text beside it).
+   Scoped with two classes so it can shrink `.mix-donut svg`'s base width. */
+.saved-mix-donut {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.mix-donut.saved-mix-donut-chart {
+  justify-items: center;
+}
+
+.mix-donut.saved-mix-donut-chart svg {
+  width: 176px;
+  max-width: min(176px, 60vw);
+}
+
+.mix-donut.saved-mix-donut-chart .donut-empty {
+  stroke-width: 18;
+}
+
+/* The card renders the calculator ring smaller, so its labels step down too -
+   at full size they crowd the smaller circle. */
+.mix-donut.saved-mix-donut-chart .donut-center-label {
+  font-size: 12px;
+}
+
+.mix-donut.saved-mix-donut-chart .donut-center-value {
+  font-size: 14px;
+}
+
+.mix-donut.saved-mix-donut-chart .donut-slice-label {
+  font-size: 9.5px;
+}
+
+/* BUSY BUTTON SHEEN
+
+   A light sweep that crosses a button while its request is in flight, on top
+   of the spinner the button already shows. CSS-only instead of extra markup:
+   the sweep lives on the button's own ::after, so the button keeps its single
+   element and only needs a positioning context plus clipping. Tinted with
+   currentColor, so it reads as a highlight over the dark ink button (light
+   text) and as a soft shade over the light secondary buttons (ink text), and
+   flips with the theme either way. The band crosses the button's whole width
+   and clears both edges, so the loop never shows a hard edge. */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.28;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, currentColor 50%, transparent 70%);
+  transform: translateX(-140%) skewX(-18deg);
+  animation: btn-sheen 1100ms ease-in-out infinite;
+}
+
+@keyframes btn-sheen {
+  to {
+    transform: translateX(140%) skewX(-18deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  /* The spinner and the busy state already say "working"; the sweep is
+     decoration, so it is dropped rather than slowed. */
+  .btn-sheen::after {
+    animation: none;
+  }
+}
+
+/* HERO */
+
+.text-box {
+  top: 50%;
+  left: 50%;
+  display: flex;
+  position: absolute;
+  text-align: center;
+  flex-direction: column;
+  color: var(--soft-white);
+  text-transform: capitalize;
+  align-items: center !important;
+  transform: translate(-50%, -50%);
+}
+
+.text-box h1 {
+  font-size: 5em;
+  white-space: nowrap;
+}
+
+.text-box p {
+  width: 620px;
+  font-size: 2em;
+  margin: 10px 0 40px;
+  color: var(--soft-white);
+  white-space: nowrap;
+}
+
+.main-heading p {
+  font-size: 2.5em;
+  white-space: nowrap;
+}
+
+.sub-header h1,
+.sub-header p {
+  white-space: nowrap;
+}
+
+.sub-header h1 {
+  font-size: 3.4em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.sub-header p {
+  font-size: 1.15em;
+  font-weight: 500;
+}
+
+.hero-btn {
+  outline: none;
+  cursor: pointer;
+  font-size: 1.5em;
+  padding: 15px 35px;
+  position: relative;
+  border-radius: 5px;
+  transition: all 0.5s;
+  display: inline-block;
+  text-decoration: none;
+  background: transparent;
+  color: var(--soft-white);
+  text-transform: capitalize;
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--soft-white);
+  box-shadow: var(--black-shadow);
+}
+
+.btn-white {
+  background: transparent;
+  color: var(--soft-white);
+  box-shadow: var(--white-shadow);
+  border: 1px solid var(--soft-white);
+}
+
+.btn-white:hover {
+  color: var(--soft-black);
+  background: var(--soft-white);
+  box-shadow: var(--black-shadow);
+}
+
+.btn-blue {
+  background: transparent;
+  color: var(--soft-blue);
+  box-shadow: var(--blue-shadow);
+  border: 1px solid var(--soft-blue);
+}
+
+.btn-blue:hover {
+  color: var(--soft-white);
+  background: var(--soft-blue);
+  box-shadow: var(--white-shadow);
+}
+
+/* Used by the contact message modal's links, which sit on a light surface -
+   so this one flips with the theme (unlike .btn-white/.btn-blue, which only
+   ever render over the dark hero images). */
+.btn-black {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: var(--black-shadow);
+  border: 1px solid var(--line-strong);
+}
+
+.btn-black:hover {
+  color: var(--surface-card);
+  background: var(--ink);
+  box-shadow: var(--white-shadow);
+}
+
+.btn-green {
+  background: transparent;
+  color: var(--soft-green);
+  box-shadow: var(--green-shadow);
+  border: 1px solid var(--soft-green);
+}
+
+.btn-green:hover {
+  color: var(--soft-white);
+  background: var(--soft-green);
+  box-shadow: var(--white-shadow);
+}
+
+.btn-red {
+  background: transparent;
+  color: var(--soft-red);
+  box-shadow: var(--red-shadow);
+  border: 1px solid var(--soft-red);
+}
+
+.btn-red:hover {
+  color: var(--soft-white);
+  background: var(--soft-red);
+  box-shadow: var(--white-shadow);
+}
+
+.btn-orange {
+  background: transparent;
+  color: var(--soft-orange);
+  box-shadow: var(--orange-shadow);
+  border: 1px solid var(--soft-orange);
+}
+
+.btn-orange:hover {
+  color: var(--soft-white);
+  background: var(--soft-orange);
+  box-shadow: var(--white-shadow);
+}
+
+/* SCROLL-DOWN CUE
+
+   A small round chevron button pinned near the bottom edge of a hero banner
+   (.header / .sub-header), centered under the hero text. Clicking it
+   smooth-scrolls the first content section into view (the click handler
+   lives in ScrollCue.tsx). The chevron gently bounces on hover.
+
+   Like the hero buttons, it only ever renders over the dark hero banners,
+   so its literals are not theme tokens (see the hero button note above).
+   Centering is horizontal only; vertically it is translateY-offset from the
+   banner's bottom edge, which is direction-neutral, so nothing here flips
+   under RTL. */
+.scroll-cue {
+  left: 50%;
+  bottom: 26px;
+  z-index: 5;
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  font-size: 20px;
+  color: var(--soft-white);
+  cursor: pointer;
+  background: rgba(15, 15, 15, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  /* left: 50% pins the box's left edge at the hero's center; this shift
+     re-centers the box itself. Both axes are kept in every transform state
+     below, so the button never jumps horizontally on hover. */
+  transform: translate(-50%, 0);
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease;
+}
+
+.scroll-cue:hover {
+  background: rgba(15, 15, 15, 0.7);
+  transform: translate(-50%, 4px);
+}
+
+/* The chevron bounces on hover, over the button's own settle. */
+.scroll-cue:hover svg {
+  animation: scroll-cue-bounce 1.1s ease-in-out infinite;
+}
+
+@keyframes scroll-cue-bounce {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+/* Keyboard parity with the hero buttons: a bright ring in the site's blue,
+   never the UA default outline (which is invisible over the dark image). */
+.scroll-cue:focus-visible {
+  outline: 2px solid var(--soft-blue);
+  outline-offset: 2px;
+}
+
+/* The button's own hover transform is decorative; the chevron bounce too.
+   The smooth scrolling itself respects the OS preference separately in
+   ScrollCue.tsx. */
+@media (prefers-reduced-motion: reduce) {
+
+  .scroll-cue,
+  .scroll-cue:hover svg {
+    animation: none;
+    transition: none;
+  }
+
+  .scroll-cue,
+  .scroll-cue:hover {
+    transform: translate(-50%, 0);
+  }
+}
+
+/* courses */
+
+.course {
+  width: 80%;
+  margin: auto;
+  text-align: center;
+  padding-top: 50px;
+}
+
+.course h1 {
+  font-size: 2em;
+  font-weight: bold;
+}
+
+.course h2 {
+  margin: 10px 0;
+  font-weight: 600;
+  text-align: center;
+}
+
+.course-row {
+  margin-top: 5%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.course-col {
+  flex-basis: 30%;
+  margin-bottom: 5%;
+  padding: 20px 15px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  transition: 0.5s ease-in-out;
+  background: var(--white-blue-gradient);
+}
+
+.course-col:hover {
+  box-shadow: 0 5px 5px 0 var(--soft-black-background);
+}
+
+/* campus */
+
+.campus {
+  width: 80%;
+  margin: auto;
+  text-align: center;
+  padding-top: 100px;
+}
+
+.campus-row {
+  margin-top: 5%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.campus-col {
+  flex-basis: 30%;
+  margin-bottom: 5%;
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+.campus-col img {
+  width: 100%;
+  display: block;
+}
+
+.layer {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  background: transparent;
+  transition: 0.5s;
+}
+
+.layer:hover {
+  background: var(--soft-blue-background);
+}
+
+.layer h2 {
+  left: 50%;
+  bottom: 0;
+  opacity: 0;
+  width: 100%;
+  font-size: 2em;
+  font-weight: 600;
+  position: absolute;
+  color: var(--soft-white);
+  text-transform: capitalize;
+  transform: translateX(-50%);
+  transition: 0.5s;
+}
+
+.layer:hover h2 {
+  opacity: 1;
+  bottom: 50%;
+}
+
+/* facilities */
+
+.fac {
+  width: 80%;
+  margin: auto;
+  text-align: center;
+  padding-top: 100px;
+}
+
+.fac-row {
+  margin-top: 5%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.fac-col {
+  flex-basis: 30%;
+  margin-bottom: 5%;
+  border-radius: 10px;
+}
+
+.fac-col img {
+  width: 100%;
+  border-radius: 10px;
+}
+
+.fac-col h2 {
+  margin-top: 20px;
+  margin-bottom: 15px;
+}
+
+/* testimonials */
+
+.testi {
+  width: 80%;
+  margin: auto;
+  text-align: center;
+  padding-top: 100px;
+}
+
+.testi-row {
+  margin-top: 5%;
+  display: flex;
+  justify-content: space-between;
+}
+
+.testi-col {
+  padding: 10px;
+  display: flex;
+  flex-basis: 45%;
+  margin-bottom: 5%;
+  border-radius: 10px;
+  /* Logical: the quote reads from the page's start edge, so it is left in
+     English and right in Hebrew. */
+  text-align: start !important;
+  background: var(--soft-blue-background);
+}
+
+.testi-col img {
+  height: 50px;
+  /* The avatar sits at the start of the row and the gap to the quote is on
+     its inline end, so both mirror. */
+  margin-inline-start: 5px;
+  margin-inline-end: 30px;
+  border-radius: 50%;
+}
+
+.testi-col h3 {
+  margin-top: 15px;
+  text-align: start;
+}
+
+.testi-col .fas,
+.testi-col .far {
+  color: var(--ink);
+  margin-top: 15px;
+}
+
+/* action */
+
+.action {
+  width: 80%;
+  margin: 100px auto;
+  background-position: center;
+  background-size: cover;
+  border-radius: 10px;
+  text-align: center;
+  padding: 100px 0;
+  background-image:
+    linear-gradient(var(--soft-black-background), var(--soft-black-background)),
+    url(/images/banner2.jpg);
+}
+
+.action h1 {
+  padding: 0;
+  margin-bottom: 40px;
+  color: var(--soft-white);
+}
+
+/* modal */
+
+.modal {
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  width: 520px;
+  z-index: 9999;
+  position: fixed;
+  max-width: 92vw;
+  border-radius: 12px;
+  transition: all 0.5s;
+  background: var(--soft-white);
+  border: 2px solid var(--soft-blue);
+  box-shadow: 0 8px 22px 0 var(--soft-black-background);
+  transform: translate3d(0, 0, 0) translate(-50%, -50%) scale(0);
+  will-change: transform, opacity;
+}
+
+.modal.active {
+  transform: translate3d(0, 0, 0) translate(-50%, -50%) scale(1) rotate(360deg);
+  opacity: 1;
+}
+
+.modal-header {
+  display: flex;
+  padding: 14px 24px;
+  align-items: center;
+  text-transform: capitalize;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--soft-blue);
+}
+
+.modal-header .modal-close {
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-size: 28px;
+  font-weight: 600;
+  background: none;
+  transition: all 0.5s;
+  color: var(--ink);
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.modal-header .modal-close:hover {
+  background: var(--soft-black-background);
+}
+
+.modal-close:hover {
+  transform: rotate(90deg);
+  color: var(--soft-red) !important;
+}
+
+#modal-user {
+  font-weight: 600;
+  margin-bottom: 4px;
+  font-size: 1.15em;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.modal-body {
+  display: flex;
+  padding: 18px 28px 28px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-body .contact-col input,
+.modal-body .contact-col textarea {
+  margin-bottom: 12px !important;
+}
+
+/* Shared form polish: the React floating-label fields are used on the page
+   and inside the action modal, so both contexts retain one visual language. */
+.contact-col form {
+  margin: 0 50px 50px 0;
+}
+
+.contact-col form>.relative input,
+.contact-col form>.relative textarea {
+  width: 110% !important;
+  min-height: 0;
+  border-color: var(--line-strong) !important;
+  box-shadow: var(--black-shadow) !important;
+}
+
+.contact-col form>.relative input:focus,
+.contact-col form>.relative textarea:focus {
+  border-color: var(--line-strong) !important;
+  box-shadow: var(--black-shadow) !important;
+}
+
+.contact-col form>.relative {
+  margin-bottom: 5px;
+}
+
+.contact-col form>.relative label {
+  position: static;
+  transform: none;
+}
+
+.form-modal .contact-col form>.relative input,
+.form-modal .contact-col form>.relative textarea {
+  width: 110% !important;
+}
+
+@media (max-width: 1600px) {
+
+  .contact-col form>.relative input,
+  .contact-col form>.relative textarea,
+  #submit-form {
+    /* Full width so the button never overhangs the form column / divider. */
+    width: 100% !important;
+  }
+
+  .form-modal .contact-col form>.relative input,
+  .form-modal .contact-col form>.relative textarea,
+  .form-modal #submit-form {
+    width: 110% !important;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .contact-col form>.relative input,
+  .contact-col form>.relative textarea,
+  #submit-form {
+    /* Full width so the button never overhangs the form column / divider. */
+    width: 100% !important;
+    padding: 15px !important;
+  }
+
+  .contact-col form>.relative label {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 500px) {
+
+  .contact-col form>.relative input,
+  .contact-col form>.relative textarea,
+  #submit-form {
+    /* Full width so the button never overhangs the form column / divider. */
+    width: 100% !important;
+  }
+
+  .contact-col form>.relative label {
+    font-size: 15px;
+  }
+}
+
+/* The React action-form modal isn't `.form-modal`/`.contact-col`, so the legacy
+   `#submit-form` width rules (110–120% !important) above would blow the button
+   out of the dialog - keep it at 100% inside any dialog. */
+[role='dialog'] #submit-form {
+  width: 100% !important;
+}
+
+/* The action dialog is deliberately smaller than the standalone contact form
+   at every width: 380px wide (set in ActionFormModal), shorter fields and a
+   tighter rhythm, so the whole form including the send button stays in view
+   without the dialog dominating a laptop or a wide monitor. The compact sizes
+   apply at every width, not only under a breakpoint: 1024-1440px laptops and
+   tablets are the screens where the dialog was tallest relative to the page.
+   Scoped to the dialog only - the contact page form keeps its roomy spacing. */
+[data-testid='action-form-modal'] .field-island {
+  margin-bottom: 10px;
+}
+
+/* 40px instead of 50px, with the padding balanced so the 22px line box stays
+   centered. The resting floating label is positioned from the wrapper, not
+   the field, so it stays centered on the shorter field. */
+[data-testid='action-form-modal'] .field-island input {
+  height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+[data-testid='action-form-modal'] .field-island textarea {
+  min-height: 64px;
+}
+
+/* Callback chips block and the send button. */
+[data-testid='action-form-modal'] [data-testid='action-callback-times'] {
+  margin-bottom: 10px;
+}
+
+[data-testid='action-form-modal'] [data-testid='action-callback-times'] button {
+  padding-block: 6px;
+}
+
+[data-testid='action-form-modal'] [data-testid='action-callback-times'] button span:first-child {
+  font-size: 15px;
+}
+
+[data-testid='action-form-modal'] [data-testid='action-callback-times'] button span:last-child {
+  font-size: 12px;
+}
+
+[data-testid='action-form-modal'] #submit-form {
+  height: 40px;
+  margin-top: 20px;
+}
+
+/* The close control inherits the shared 44px AppModal target (see
+   AppModal.tsx). It used to be shrunk to 30px here for this short form, which
+   left it under the comfortable touch size - keep the shared size instead. */
+
+.saved-item-load-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 9.5rem;
+  min-block-size: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--calc-teal);
+  border-radius: 5px;
+  background: var(--calc-teal);
+  color: var(--surface-card);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  transition: background-color 150ms, border-color 150ms;
+}
+
+.saved-item-load-action:hover:not(:disabled) {
+  background: var(--calc-teal-dark);
+  border-color: var(--calc-teal-dark);
+}
+
+.saved-item-load-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.modal-actions {
+  display: flex;
+  /* Keep mixed-height actions on one baseline (a text link next to a padded
+     button used to sit low and look detached). */
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* Pair the confirmation actions on one baseline. The global calculate button
+   has a top margin, while reset-button is an underlined text link. */
+.term-confirm-actions .calculate-button,
+.term-confirm-actions .term-confirm-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 132px;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.term-confirm-actions .term-confirm-cancel {
+  border: 1px solid var(--calc-line);
+  background: var(--calc-paper);
+  color: var(--calc-ink);
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+}
+
+.term-confirm-actions .term-confirm-cancel:hover {
+  border-color: var(--calc-teal);
+  background: var(--calc-field);
+  color: var(--calc-teal-dark);
+}
+
+.term-confirm-actions :is(.term-confirm-cancel, .calculate-button):focus-visible {
+  outline: 2px solid var(--calc-teal);
+  outline-offset: 3px;
+}
+
+[role='dialog'][dir='rtl'] .modal-actions-reversed {
+  flex-direction: row-reverse;
+}
+
+.modal-body .contact-col {
+  margin-bottom: 0;
+}
+
+.modal-body p {
+  padding: 2px;
+  text-align: center;
+  line-height: 1.5;
+  font-size: 15px;
+}
+
+.modal-links {
+  text-align: center;
+  transition: all 0.5s;
+  padding: 14px 24px 20px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.modal-links .hero-btn {
+  margin: 0;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+/* action form modal */
+
+.form-modal {
+  top: 50%;
+  left: 50%;
+  opacity: 0;
+  z-index: 9999;
+  position: fixed;
+  width: min(560px, calc(100vw - 32px));
+  max-height: 90vh;
+  user-select: none;
+  overflow-y: auto;
+  border-radius: 20px;
+  transition: all 250ms;
+  background: var(--surface-modal);
+  border: 1px solid var(--soft-blue);
+  box-shadow: 0 20px 55px rgba(15, 15, 15, 0.28);
+  transform: translate3d(0, 0, 0) translate(-50%, -50%) scale(0);
+  will-change: transform, opacity;
+}
+
+.form-modal.active {
+  transform: translate3d(0, 0, 0) translate(-50%, -50%) scale(1);
+  opacity: 1;
+}
+
+.form-modal .modal-close {
+  float: left;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-size: 35px;
+  font-weight: 600;
+  background: none;
+  margin-top: 10px;
+  margin-left: 25px;
+  margin-right: 10px;
+  transition: all 0.5s;
+  color: var(--ink);
+}
+
+.form-modal-header {
+  display: flex;
+  text-align: right;
+  padding: 24px 28px 10px;
+  flex-direction: column;
+  text-transform: capitalize;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.form-modal-header h1 {
+  font-size: 30px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.form-modal-header p {
+  white-space: nowrap;
+  color: var(--soft-blue);
+  font-size: 17px;
+}
+
+.modal-links .socials,
+.modal-links .socials i,
+.modal-links .socials svg {
+  color: var(--ink);
+  background: var(--surface-card);
+  gap: 12px;
+}
+
+#overlay,
+.overlay {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  opacity: 0;
+  z-index: 999;
+  position: fixed;
+  pointer-events: none;
+  transition: all 0.5s;
+  backdrop-filter: blur(5px);
+  background: var(--soft-black-background);
+}
+
+#overlay.active,
+.overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Radix action-form modal - smooth open/close (fade + subtle pop). The
+   animations are applied from AppModal via Tailwind data-[state] classes;
+   only the keyframes live here. */
+@keyframes app-modal-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes app-modal-fade-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes app-modal-pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes app-modal-pop-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+}
+
+/* Desktop tier (>=1201px): the home hero was tuned for a very wide desktop, so
+   the headline, subtitle and CTA read one size too large on a 13-15" laptop -
+   and the tier used to stop at 1920px, leaving wide monitors on the oversized
+   scale. It now covers every desktop width. Scoped to .header so the smaller
+   sub-page banners and the <=1200px tiers are untouched. */
+@media (min-width: 1201px) {
+  .header .main-heading h1 {
+    font-size: 4em;
+  }
+
+  .header .main-heading p {
+    font-size: 2em;
+  }
+
+  .header .main-heading .hero-btn {
+    font-size: 1.25em;
+  }
+}
+
+@media (max-width: 1300px) {
+  .text-box {
+    top: 60%;
+    font-size: 12px;
+  }
+
+  .main-heading {
+    top: 55%;
+  }
+
+  .modal {
+    max-width: 400px;
+  }
+
+  #offline {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 770px) {
+  .text-box h1 {
+    font-size: 3rem;
+  }
+
+  .text-box p {
+    width: 450px;
+  }
+
+  .form-modal-header h1 {
+    font-size: 20px;
+  }
+
+  .form-modal-header p {
+    font-size: 15px;
+  }
+
+  .modal-body .submit-form,
+  .modal-body .form-input {
+    margin-left: 10px !important;
+  }
+}
+
+@media (max-width: 700px) {
+  .text-box h1 {
+    font-size: 2.5rem;
+  }
+
+  .main-heading p {
+    width: 350px;
+    font-size: 2em;
+  }
+
+  .hero-btn {
+    font-size: 1rem;
+  }
+
+  .contact-row,
+  .course-row,
+  .campus-row,
+  .testi-row,
+  .fac-row {
+    flex-direction: column;
+  }
+
+  .testi-col img {
+    margin-left: 0px;
+    margin-right: 15px;
+  }
+
+  .form-modal {
+    width: min(300px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+  }
+
+  .modal-body {
+    padding: 0 10px;
+  }
+
+  .form-modal-header h1 {
+    font-size: 20px;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+
+  .form-modal-header p {
+    font-size: 15px;
+    white-space: normal !important;
+    word-break: break-word;
+  }
+
+  .form-modal-header span {
+    width: 180px;
+  }
+
+  .form-header h1 {
+    font-size: 1.4em;
+  }
+
+  .form-header p {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+}
+
+@media (max-width: 500px) {
+  .hero-btn {
+    font-size: 1em;
+  }
+
+  .text-box h1 {
+    font-size: 2.5em;
+  }
+
+  .text-box p {
+    width: 300px;
+    font-size: 1em;
+  }
+
+  .main-heading p {
+    font-size: 1.5em;
+  }
+
+  .modal {
+    max-width: 290px;
+  }
+
+  .modal-title h2 {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  .modal-links .hero-btn {
+    padding: 5px;
+  }
+
+  .form-header h1 {
+    font-size: 1.3em;
+  }
+
+  .form-header p {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+
+  .contact-col form {
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .contact-col input,
+  .contact-col textarea,
+  .submit-form {
+    width: 100% !important;
+    max-width: 100%;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    display: block;
+    margin-bottom: 12px !important;
+  }
+}
+
+@media (max-height: 500px) {
+  .form-modal {
+    top: 60%;
+    overflow-y: auto;
+    height: 100%;
+  }
+}
+
+/* animations */
+
+@keyframes shine {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.fadeIn {
+  animation: fadeIn 3s;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes scale {
+  from {
+    transform: scale(0.5);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+

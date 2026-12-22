@@ -1,5 +1,6 @@
 import { getAuth } from './index'
 import { consumeRateLimit } from '../ratelimit'
+import { auditActor, recordAuditEvent } from '../audit/log'
 
 /**
  * Setting a password on an account that has none.
@@ -67,6 +68,12 @@ export async function setAccountPasswordFor(
 
   try {
     await auth.api.setPassword({ body: { newPassword }, headers: requestHeaders })
+    await recordAuditEvent({
+      ...auditActor(session.user),
+      action: 'account.password.set',
+      targetType: 'user',
+      targetId: session.user.id,
+    })
     return { ok: true }
   } catch (error) {
     const code = (error as { body?: { code?: string } })?.body?.code

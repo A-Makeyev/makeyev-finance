@@ -120,6 +120,55 @@ live in `src/config/siteConfig.ts` as typed constants.
 - **No auto-retry** of a send: a retry on a timeout would double an already-slow
   request, and nothing here is idempotent on the provider side.
 
+## Roles, ownership and audit (Step 31)
+
+### Role model
+
+| Role | How it is assigned | What it can do |
+| --- | --- | --- |
+| `client` (consumer) | Default for every new sign-up; also the fallback for a missing or invalid stored role. | Manage only its own private records, public content and shop preferences. Cannot enter `/advisor` or `/admin`. |
+| `advisor` | Set server-side on the user row (currently by a seed or database operation). | Everything a consumer can do, plus the `/advisor` CRM workspace. An advisor sees only cases assigned to them or explicitly shared with them, can accept a client share, manage the stage and next action, add/remove collaborators and add case notes. Access ends on the next request after a revocation or removal. |
+| `admin` (platform admin) | Set server-side on the user row; justified by live shop operations, public-comment moderation and CRM oversight. | Enter `/admin` and call its server actions: orders, refunds, products, stock, discount codes, subscriber broadcasts and review moderation. Soft-delete any public comment. Can view every CRM case and the saved mix linked to that case, and can create a case for a client. It is not a customer organization role and has no generic path to another user's financial profile, uploaded documents or saved mixes outside a case. |
+
+The role ladder is `client < advisor < admin` (`src/server/auth/roles.ts`). `roleSatisfies` is always an at-least check, and `toRole` maps a missing, unknown or forged value to `client`, never upward. Sign-up cannot set `role`: the Better Auth field uses `input: false`. Pages and server actions re-check the session server-side; `src/proxy.ts` is only an optimistic cookie redirect and is never the gate.
+
+**Organization admin** is still not defined: Step 36 added per-case sharing only, with no organization or membership collection. A platform admin can see every case, but there is no organization-wide advisor role. Future organization work must add explicit membership and per-organization authorization rather than widening this admin path.
+
+### Ownership enforcement
+
+- Every server-side data operation derives the caller from the request session (`getServerSession`) or the verified webhook/cron secret. No private query accepts a client-supplied user id or role.
+- Per-user collections filter every read, update and delete by the session user id. A malformed or foreign id answers `not_found` / `404` / empty list, so ids cannot be probed.
+- CRM cases are authorized per case, not by the client id alone: every read and write reloads the stored case and computes access from the client owner, assigned advisor, explicit collaborators and revoked status. Revocation, reassignment and collaborator removal are checked on the next request, so a removed advisor cannot keep working from a cached page.
+- Server actions re-check the session or `requireAdminSession` themselves because a server action is a public POST endpoint. Request bodies are parsed with strict Zod or pure parsers; unknown keys are rejected where the shape is user input.
+- Uploaded files follow the same boundary: refinance documents are private, owner-scoped, type-checked by magic bytes, served with `Cache-Control: private, no-store` and never logged; shop product/review images are public immutable image URLs, and review photo paths must match the URL pattern this app mints.
+- Public or token-authorized endpoints are limited to their purpose: public comment reads, aggregate shop analytics, product images, double opt-in price/stock alerts by token, guest checkout, PayPal webhook signature verification, and the `CRON_SECRET`-gated cron routes. Sensitive auth endpoints, saving and upload routes, and the public write routes that create records use the shared Mongo rate limiter.
+
+### Collection ownership and deletion policy
+
+| Collection | Owner key | Policy and account deletion |
+| --- | --- | --- |
+| `saved_mixes`, `saved_comparisons`, `saved_refinances` | `userId` | Private saved work. Purged on account deletion. |
+| `refinance_documents` | `userId` | Private uploaded bytes and metadata. Owner-only read/delete; purged on account deletion. |
+| `case_notes`, `support_tickets` | `userId` (+ `mixId` for notes) | Owner notes and the caller's tickets. `authorId` records which participant wrote a note; advisors and collaborators with case access may read and append notes on that case. Deleting a saved mix removes its notes; account deletion removes the owner's notes and notes authored by a deleted advisor. A shared case snapshot is captured only after explicit consent. |
+| `advisor_cases` | `clientUserId` + `assignedAdvisorId` / `collaborators` | Workflow case linking a client and one owned saved mix: stage, next action, assignment, explicit collaborators and visible history. No calculation state is copied; deal figures are read live from `saved_mixes` through the client id. Advisors see only assigned or shared cases; admin sees all. A case is removed with its saved mix, or when the client, assigned advisor or a collaborator account is deleted; a client or admin revocation sets `status: revoked` and hides the case from every advisor on the next request. |
+| `advisor_pipelines` | `userId` (unique, one document per advisor) | The advisor's configurable stage names and order. A stage still used by a non-revoked case cannot be removed. Purged on account deletion. |
+| `rate_expiry_alerts` | `userId` + unique `dedupeKey` | Delivery claims and sent records for rate-expiry digests. Purged on account deletion. |
+| `financial_profiles` | `userId` (unique, one document per user) | Private manual financial profile (mortgages, other loans, pension/retirement, insurance, property value, household income). Owner-only reads/writes/exports; unknown values stay `null`; provenance source is stamped `manual` by the server. Purged on account deletion. |
+| `shop_addresses`, `shop_wishlists`, `shop_discount_user_counts` | `userId` | Personal delivery addresses, wish list and per-user discount usage counters. Purged on account deletion. |
+| `shop_review_votes` | `voterKey` (`user:<id>` or `anon:<id>`) | A signed-in account's votes are removed as `user:<id>` on account deletion; guest browser keys are unrelated to an account. |
+| `article_comments`, `shop_reviews` | `userId`, public content | Retained as public thread/review history under the posted name, shown as coming from a deleted account. The owner can edit or soft-delete their own row; an admin can moderate. Comment content is cleared on soft delete; a review's text/photos are cleared on owner delete. |
+| `shop_orders`, `shop_discount_redemptions` | `userId` when signed in, plus buyer email for guest orders | Retained for financial/order record keeping; account deletion deliberately does not remove them. Retention rules are still an open shop decision. Signed-in buyers can claim matching guest orders only when the session email is verified. |
+| `shop_price_subscribers`, `shop_stock_notifications` | normalized email | Separate double opt-in email subscriptions with their own confirmation and unsubscribe tokens, not account-owned rows. They are not purged by user id; unsubscribe is the control. |
+| `audit_logs` | `actorId` (nullable) | Append-only operational audit trail. No email, free text, document or payment data; retained after account deletion by the opaque user id for security review. |
+| Admin-managed shop collections (`shop_products`, `shop_inventory`, `shop_discount_codes`, `shop_product_images`, analytics counters) | none / product slug | Global storefront data readable publicly where intended; writes only through admin-gated actions or server checkout. |
+
+### Schema validation, legacy reads and logs
+
+- Saved-mix, comparison and refinance snapshots are versioned and normalized on read (`normalizeRefinanceSnapshot`, saved-mix/comparison schemas), so older saved rows stay readable without a destructive migration. Indexes are created lazily and idempotently; the account-deletion purge covers every account-owned collection listed above.
+- `src/server/audit/log.ts` stores sensitive changes in `audit_logs`: fixed action names for account deletion and first-password set, financial-profile saves/deletes (per-section entry counts only), support-ticket creation (with whether a case was shared), shop order fulfilment/refunds, review moderation, stock changes, discount changes, product changes and subscriber broadcasts, and CRM case create/accept/stage/next-action/assignment/share/unshare/revoke/note plus pipeline updates (status, changed flags and stage counts only; never an email or note text). Its metadata sanitizer drops keys matching sensitive terms (`email`, `token`, `secret`, `body`, `note`, `reason`, `account`, `address`, `phone`, `file`, `card`, `iban`, ...), drops non-scalar values and caps keys and string lengths. Audit writes are best effort: a failure logs only the action name and error name and never blocks an already-completed refund or stock change.
+- Logs never include passwords, tokens, session cookies, uploaded file contents or card data. Duplicate-sign-up warnings mask the address through `src/lib/redact.ts` (`a***@example.com`); mail transport failures log only a short provider error code. Sensitive values are not put in audit metadata or error messages.
+- Negative access and policy tests include `tests/unit/accessPolicy.test.ts` (saved mixes/comparisons, private documents, addresses, wish lists, support tickets, reviews, comments, account-deletion purge, audit metadata and log masking) alongside the existing `authRoles`, `adminGuard`, `savedRefinanceRepo`, `caseNotesRepo`, `caseRoutes`, `supportTickets`, `shopReviews`, `shopReviewRoutes`, `shopWishlistRepo` and `shopOrderClaim` suites, and the Step 36 `crmSchema`, `crmRepo` and `crmRoutes` suites (role matrix, assigned/shared-only listing, immediate revocation and reassignment, collaborator removal, admin-only client lookup, strict input bounds, rate limits and audit calls).
+
 ## CI
 
 The pipeline runs fully mocked: e2e tests intercept the BOI/CBS feeds and the

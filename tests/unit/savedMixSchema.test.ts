@@ -8,6 +8,11 @@ import {
   PTI_MAX_THRESHOLD,
   PTI_MIN_THRESHOLD,
 } from '@/lib/amortization'
+import {
+  MAX_GOAL_AMOUNT,
+  emptyGoalProfile,
+  type GoalProfile,
+} from '@/lib/mortgageGoals'
 
 /**
  * The route handler re-validates everything a client sends, so these are the
@@ -247,6 +252,122 @@ describe('savedMixInputSchema scenario', () => {
     })
     expect(savedMixInputSchema.safeParse(withExpenses(MAX_OTHER_EXPENSES)).success).toBe(true)
     expect(savedMixInputSchema.safeParse(withExpenses(MAX_OTHER_EXPENSES + 1)).success).toBe(false)
+  })
+})
+
+describe('savedMixInputSchema goal profile', () => {
+  const scenario = {
+    startingAmountText: '1,000,000',
+    propertyValueText: '1,500,000',
+    capitalText: '400,000',
+    incomeText: '25,000',
+    purpose: 'first',
+    realtorPercentText: '',
+    lawyerPercentText: '1',
+    appraiserFeeText: '',
+    renovationAmountText: '50,000',
+    otherExpenses: [],
+    ptiThresholdPercent: 33,
+  }
+  const withGoal = (goalProfile: unknown) => ({
+    ...validMix,
+    scenario: { ...scenario, goalProfile },
+  })
+  const goalWith = (patch: Partial<GoalProfile>) => ({ ...emptyGoalProfile(), ...patch })
+
+  it('accepts a mix without a goal profile and stores no goal profile', () => {
+    const parsed = savedMixInputSchema.parse({ ...validMix, scenario })
+    expect(parsed.scenario?.goalProfile).toBeUndefined()
+  })
+
+  it('accepts a blank or a filled goal profile and keeps every field', () => {
+    const filled = goalWith({
+      occupancy: 'investment',
+      goal: 'keepReserve',
+      monthlyPaymentLimitText: '5,000',
+      payoffHorizonYearsText: '20',
+      cashReserveText: '100,000',
+      riskPreference: 'medium',
+      rental: {
+        monthlyRentText: '6,000',
+        vacancyPercentText: '5',
+        monthlyExpensesText: '400',
+        monthlyInsuranceText: '150',
+        otherMonthlyCostsText: '200',
+      },
+    })
+    expect(savedMixInputSchema.safeParse(withGoal(emptyGoalProfile())).success).toBe(true)
+    const parsed = savedMixInputSchema.parse(withGoal(filled))
+    expect(parsed.scenario?.goalProfile).toEqual(filled)
+  })
+
+  it('rejects unknown keys at the top level and inside the rental block', () => {
+    expect(savedMixInputSchema.safeParse(withGoal({ ...emptyGoalProfile(), surprise: 1 })).success).toBe(
+      false,
+    )
+    expect(
+      savedMixInputSchema.safeParse(
+        withGoal({
+          ...emptyGoalProfile(),
+          rental: { ...emptyGoalProfile().rental, surprise: '' },
+        }),
+      ).success,
+    ).toBe(false)
+  })
+
+  it('rejects unknown occupancy, goal and risk values', () => {
+    expect(savedMixInputSchema.safeParse(withGoal(goalWith({ occupancy: 'holiday' as never }))).success).toBe(false)
+    expect(savedMixInputSchema.safeParse(withGoal(goalWith({ goal: 'win' as never }))).success).toBe(false)
+    expect(savedMixInputSchema.safeParse(withGoal(goalWith({ riskPreference: 'extreme' as never }))).success).toBe(false)
+  })
+
+  it('requires the full rental block', () => {
+    const noRental: Record<string, unknown> = { ...emptyGoalProfile() }
+    delete noRental.rental
+    expect(savedMixInputSchema.safeParse(withGoal(noRental)).success).toBe(false)
+    const partialRental = {
+      vacancyPercentText: '',
+      monthlyExpensesText: '',
+      monthlyInsuranceText: '',
+      otherMonthlyCostsText: '',
+    }
+    expect(
+      savedMixInputSchema.safeParse(withGoal({ ...emptyGoalProfile(), rental: partialRental })).success,
+    ).toBe(false)
+  })
+
+  it('bounds goal amounts to 0..MAX_GOAL_AMOUNT in the calculator number format', () => {
+    const withLimit = (monthlyPaymentLimitText: string) =>
+      withGoal(goalWith({ monthlyPaymentLimitText }))
+    expect(savedMixInputSchema.safeParse(withLimit('')).success).toBe(true)
+    expect(savedMixInputSchema.safeParse(withLimit('0')).success).toBe(true)
+    expect(savedMixInputSchema.safeParse(withLimit(MAX_GOAL_AMOUNT.toLocaleString('en-US'))).success).toBe(true)
+    expect(savedMixInputSchema.safeParse(withLimit((MAX_GOAL_AMOUNT + 1).toLocaleString('en-US'))).success).toBe(false)
+    expect(savedMixInputSchema.safeParse(withLimit('-1')).success).toBe(false)
+    expect(savedMixInputSchema.safeParse(withLimit('1 500')).success).toBe(false)
+  })
+
+  it('bounds the vacancy percent to 0..100 inclusive', () => {
+    expect(
+      savedMixInputSchema.safeParse(
+        withGoal(goalWith({ rental: { ...emptyGoalProfile().rental, vacancyPercentText: '100' } })),
+      ).success,
+    ).toBe(true)
+    expect(
+      savedMixInputSchema.safeParse(
+        withGoal(goalWith({ rental: { ...emptyGoalProfile().rental, vacancyPercentText: '100.01' } })),
+      ).success,
+    ).toBe(false)
+  })
+
+  it('bounds the payoff horizon to whole years 1..MAX_YEARS', () => {
+    const withHorizon = (payoffHorizonYearsText: string) =>
+      withGoal(goalWith({ payoffHorizonYearsText }))
+    expect(savedMixInputSchema.safeParse(withHorizon('1')).success).toBe(true)
+    expect(savedMixInputSchema.safeParse(withHorizon(String(MAX_YEARS))).success).toBe(true)
+    expect(savedMixInputSchema.safeParse(withHorizon(`0`)).success).toBe(false)
+    expect(savedMixInputSchema.safeParse(withHorizon(String(MAX_YEARS + 1))).success).toBe(false)
+    expect(savedMixInputSchema.safeParse(withHorizon('12.5')).success).toBe(false)
   })
 })
 

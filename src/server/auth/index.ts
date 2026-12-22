@@ -26,6 +26,8 @@ import { duplicateSignUpError, signUpCollision } from './duplicateSignUp'
 import { isSocialSignIn, releaseOrphanedAccounts } from './orphanedAccounts'
 import { purgeUserData } from './deleteAccount'
 import { linkCommentsToAccount } from '../comments/repo'
+import { auditActor, recordAuditEvent } from '../audit/log'
+import { redactEmail } from '@/lib/redact'
 
 /**
  * The endpoint a mail sent before the code switch links to (see
@@ -179,8 +181,8 @@ async function createAuth() {
         if (collision.verified || !canReVerify) {
           // Kept as a security signal: a duplicate attempt is either someone who
           // forgot they registered or someone probing which addresses exist. The
-          // address is logged, never the password.
-          console.warn(`[auth] rejected duplicate sign-up for ${collision.email}`)
+          // address is masked, never the password.
+          console.warn(`[auth] rejected duplicate sign-up for ${redactEmail(collision.email)}`)
           throw duplicateSignUpError()
         }
 
@@ -193,7 +195,7 @@ async function createAuth() {
         // what makes the form show the "verification email has been sent to"
         // panel with its resend action.
         console.warn(
-          `[auth] re-sending verification for unverified sign-up on ${collision.email}`,
+          `[auth] re-sending verification for unverified sign-up on ${redactEmail(collision.email)}`,
         )
         await sendVerificationEmailFn(ctx, collision.user)
       }),
@@ -251,6 +253,13 @@ async function createAuth() {
           // scoped by anything but the id Better Auth hands over. Removes the
           // caller's private rows; comments stay (see ./deleteAccount).
           const removed = await purgeUserData(user.id)
+          await recordAuditEvent({
+            ...auditActor(user),
+            action: 'account.delete',
+            targetType: 'user',
+            targetId: user.id,
+            metadata: { removedRows: removed },
+          })
           console.log(`[auth] account deleted, removed ${removed} owned row(s)`)
         },
       },

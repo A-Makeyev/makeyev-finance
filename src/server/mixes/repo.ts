@@ -75,6 +75,17 @@ function ensureIndexes(): Promise<void> {
   return indexesEnsured
 }
 
+/** One of the caller's own mixes, or null when missing/foreign/malformed. */
+export async function findSavedMix(userId: string, id: string): Promise<SavedMix | null> {
+  if (!ObjectId.isValid(id)) return null
+  await ensureIndexes()
+  const db = await getDb()
+  const doc = await db
+    .collection<SavedMixDoc>(COLLECTION)
+    .findOne({ _id: new ObjectId(id), userId })
+  return doc ? toSavedMix(doc) : null
+}
+
 /** The caller's own mixes, newest first. */
 export async function listSavedMixes(userId: string): Promise<SavedMix[]> {
   await ensureIndexes()
@@ -184,6 +195,11 @@ export async function updateSavedMix(
 /**
  * Deletes one of the caller's own mixes. Returns false when the id is malformed
  * or belongs to someone else, so the caller cannot probe for other users' ids.
+ *
+ * Case notes belong to this mix and are removed with it: a note is only ever
+ * reachable through an owned mix, so a note left behind would be unreachable
+ * private data. Support tickets are independent snapshots and stay in the
+ * account's own ticket history.
  */
 export async function deleteSavedMix(userId: string, id: string): Promise<boolean> {
   if (!ObjectId.isValid(id)) return false
@@ -192,5 +208,9 @@ export async function deleteSavedMix(userId: string, id: string): Promise<boolea
   const result = await db
     .collection<SavedMixDoc>(COLLECTION)
     .deleteOne({ _id: new ObjectId(id), userId })
-  return result.deletedCount === 1
+  if (result.deletedCount !== 1) return false
+  await db.collection('case_notes').deleteMany({ userId, mixId: id })
+  // A shared advisor case points at this mix; removing the mix removes case access too.
+  await db.collection('advisor_cases').deleteMany({ clientUserId: userId, mixId: id })
+  return true
 }

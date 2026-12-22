@@ -8,6 +8,7 @@ import {
   type SubscriberActionState,
 } from '@/features/shop/subscriberForm'
 import { requireAdminSession } from '../auth/admin'
+import { auditActor, recordAuditEvent } from '../audit/log'
 import { canSendMail } from '../mail/config'
 import { getPriceSubscriberCounts } from './priceAlerts'
 import { sendPriceBroadcast } from './priceBroadcast'
@@ -56,6 +57,13 @@ export async function sendSubscribersEmailAction(
       image === null
         ? await sendPriceBroadcast(subject, message)
         : await sendPriceBroadcast(subject, message, { image })
+    await recordAuditEvent({
+      ...auditActor(access.session.user),
+      action: 'shop.subscribers.broadcast',
+      targetType: 'shop_subscribers',
+      targetId: 'price-alert-subscribers',
+      metadata: { sent: result.sent, failed: result.failed },
+    })
     revalidatePath('/admin/subscribers')
     revalidatePath('/en/admin/subscribers')
     if (result.sent === 0) {

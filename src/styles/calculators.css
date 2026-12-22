@@ -1,0 +1,2277 @@
+/* ---------------------------------------------------------------------------
+   calculators.css - Legacy calculator page styles and shared calculator controls.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+/* ===========================================================================
+   calculators.css (verbatim)
+=========================================================================== */
+
+.calculator-page {
+  background: var(--calc-page);
+  color: var(--calc-ink);
+  font-family: 'Heebo', sans-serif;
+}
+
+.calculator-shell {
+  /* Standard content width: the old 1120px frame plus a little (the content
+     stays readable on a wide screen and the charts do not balloon with the
+     viewport). The compare page keeps its own 1280px frame. */
+  width: min(1160px, calc(100% - 40px));
+  /* No pull-up into the hero: the hero covers the full viewport (like the
+     home page), so an overlap would paint the calculator panel on top of
+     the banner image. */
+  margin: 0 auto 80px;
+  /* No z-index: the shell must NOT compete with the fixed chrome (see the
+     STACKING BANDS note). position: relative stays as the anchor for the
+     shell's absolute children (help tooltips, chart tooltips). */
+  position: relative;
+}
+
+.calculator-panel,
+.schedule-section,
+.prepayment-section {
+  background: var(--calc-paper);
+  border: 1px solid rgba(8, 127, 120, 0.14);
+  box-shadow: 0 20px 55px rgba(22, 50, 53, 0.1);
+}
+
+.calculator-panel,
+.prepayment-section {
+  padding: 38px 44px 42px;
+}
+
+.panel-heading,
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.panel-heading h2,
+.section-heading h2 {
+  font-size: 1.8rem;
+  margin: 0 0 22px;
+}
+
+.reset-button {
+  border: 0;
+  color: var(--calc-muted);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  padding: 4px 0;
+  margin-bottom: 15px;
+  border-bottom: 1px solid currentColor;
+}
+
+.starting-point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  /* The same 18px column gap the limits row uses, so the space after the
+     approval date matches the space between the purpose and property fields. */
+  gap: 20px 18px;
+  padding-bottom: 24px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+/* Reserve room for the plain validity text below the date. Positioning keeps
+   the date input itself aligned with the loan amount. */
+.starting-point:has(.starting-approval-status) {
+  padding-bottom: 34px;
+}
+
+/* Keep wrapped controls below the message, with room for one text line. */
+@media (min-width: 801px) {
+  .starting-point:has(.starting-approval-status) {
+    row-gap: 32px;
+  }
+}
+
+/* Descendant, not direct child: the term slider is wrapped in
+   .starting-term-actions on the narrow tiers (see the end of the file), so a
+   child selector would drop its column layout there. */
+.starting-point label {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The term slider and the action controls share one sub-row on the narrow
+   tiers. Above them the wrapper dissolves, keeping both as flex items of the
+   starting row exactly as before. */
+.starting-term-actions {
+  display: contents;
+}
+
+/* אישור עקרוני approval date: the offer's date on the starting row, before
+   the loan amount. The date field keeps its intrinsic width; the validity
+   status hangs directly below the input, out of flow so it cannot lift the
+   date control away from the loan amount's baseline. */
+.starting-approval {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.starting-approval-status {
+  /* Reserve one text line before a date is entered. */
+  min-block-size: calc(0.8rem * 1.4);
+  position: absolute;
+  /* start = right in Hebrew, left in English, the same edge as the input */
+  inset-inline-start: 0;
+  inset-block-start: calc(100% + 6px);
+  margin-top: 2px;
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* A single line under the narrow date field; the chip may run past the field's
+   width, but it sits in the empty space below the row, never on another field. */
+.starting-approval-status .rate-validity-chip {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.starting-approval .rate-validity-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.starting-approval .input-wrap {
+  margin-top: 7px;
+}
+
+.starting-amount {
+  flex: 0 0 170px;
+}
+
+.term-slider {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.starting-actions {
+  flex: 0 0 auto;
+}
+
+/* The action buttons are 38px tall while the slider's control box is 50px, and
+   the row aligns on its bottom edge (flex-end). Lift the buttons by half the
+   difference so their center lands on the slider's track. Applies only while
+   the starting point is still one row - below 800px the actions get their own
+   full-width line. */
+@media (min-width: 801px) {
+  .starting-actions {
+    margin-bottom: 6px;
+  }
+}
+
+.limits-row {
+  display: grid;
+  /* Property value and capital hold the biggest numbers (7-8 digits once
+     thousand-separated), so they get at least as much room as income -
+     150px minimum keeps ~90px of text area after the ₪ suffix and padding,
+     enough for "10,000,000". The purpose select only needs its option text
+     (~220px), so its weight drops from 1.6fr to 1.3fr. */
+  grid-template-columns: minmax(220px, 1.3fr) minmax(150px, 1.05fr) minmax(150px, 1.05fr) minmax(130px,
+      0.85fr);
+  gap: 18px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--calc-line);
+}
+
+.limits-row .input-wrap,
+.limits-row .select-wrap {
+  margin-top: 7px;
+}
+
+/* The approval field keeps its own usable width inside the starting row, and
+   the column hugs the control: a fixed 220px basis left empty space between
+   the date box and the loan amount, since the field itself is narrower. */
+.rate-validity-field {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* The approval date is a masked text field showing dd/mm/yyyy, not a native
+   date control: the native control rewrites its segments while the year is
+   typed and draws its own locale-ordered fields. The field hugs its text in
+   both the calculator and the comparison. */
+.rate-validity-field .input-wrap {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+
+/* 14ch, not 11ch: the field is border-box, so 11ch left only ~73px for the
+   date once its 12px padding was taken off, and dd/mm/yyyy clipped its first
+   digits. 14ch fits the ten characters with room for the caret. */
+.rate-validity-field .date-field {
+  inline-size: 14ch;
+  max-inline-size: 100%;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* The native date control's calendar mark, restored as the masked field's
+   affordance. It is decorative: the value is typed, never picked, so it is
+   hidden from assistive tech and does not take the click. Sits at the inline
+   end beside the date, where every other field puts its suffix. */
+.date-field-icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline: 8px;
+  color: var(--calc-teal);
+  pointer-events: none;
+}
+
+/* The date value sits at the page's start edge, opposite the calendar mark,
+   like every other field puts its value opposite its suffix. The input keeps
+   dir="ltr" so dd/mm/yyyy and the caret stay left-to-right; only the alignment
+   follows the page, which is what dir="ltr" would otherwise override. */
+html[dir='rtl'] .date-field {
+  text-align: right;
+}
+
+html[dir='ltr'] .date-field {
+  text-align: left;
+}
+
+/* Impossible text stays visible so it can be corrected, but the field says it
+   is not a date: red ink and border, announced with aria-invalid. */
+.date-field[data-invalid='true'] {
+  color: var(--danger);
+}
+
+.input-wrap:has(.date-field[data-invalid='true']) {
+  border-color: var(--danger);
+}
+
+/* The status chip itself: colour carries the urgency. Shared with the compare
+   page's editor, so it lives on its own, not under .calculator-panel. */
+.rate-validity-chip {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  background: var(--calc-field);
+  color: var(--calc-muted);
+}
+
+.rate-validity-chip.valid {
+  color: var(--calc-accent);
+  border-color: var(--calc-accent);
+}
+
+.rate-validity-chip.expiring {
+  color: var(--rate-warn);
+  border-color: var(--rate-warn);
+}
+
+.rate-validity-chip.expired {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* Summary notes - the capital/closing-cost breakdown and the regulatory
+   warnings share one container (feedback request): a single uniform font
+   size, no yellow tint, and per-line status markers. Positive lines lead
+   with a green ✔️, negative lines with a red ❌, and general-info lines with
+   a muted 💡. The legacy "•" bullets are gone - each line carries exactly
+   one marker. Lines of the same status stay tightly packed; a status change
+   adds breathing room (group-start), so the list reads as good / bad / info
+   groups. */
+.summary-notes {
+  color: var(--calc-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+  margin-top: 12px;
+  white-space: pre-line;
+}
+
+.note-line {
+  display: block;
+}
+
+.note-line+.note-line {
+  margin-top: 4px;
+}
+
+.note-line.group-start {
+  margin-top: 14px;
+}
+
+.note-line.positive {
+  color: var(--calc-accent);
+}
+
+.note-line.negative {
+  color: var(--danger);
+}
+
+.note-line.info {
+  color: inherit;
+}
+
+/* Icons (✔️ ❌ 💡) differ in glyph width - give them a fixed box so every
+   line's text starts at the same point, regardless of the marker. */
+.note-line .note-icon {
+  display: inline-block;
+  width: 1.2em;
+  margin-inline-end: 0.6em;
+  text-align: center;
+}
+
+/* When nothing is wrong (no red ❌ lines), the good lines read green - but
+   the 💡 info lines always stay regular (never tinted green). */
+.summary-notes.all-good {
+  color: var(--calc-accent);
+}
+
+.summary-notes.all-good .note-line.info {
+  color: var(--calc-muted);
+}
+
+/* Purchase-tax ladder - the collapsible text breakdown of the 💡 tax line.
+   Collapsed by default so the terse summary stays clean; the table mirrors
+   itself in RTL/LTR (logical properties only) and uses the calculator's theme
+   roles. The band the value falls into carries .is-current - an accent border
+   top and bottom - rather than an inline marker that would crowd columns. */
+.tax-breakdown {
+  margin-top: 10px;
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+}
+
+.tax-breakdown>summary {
+  cursor: pointer;
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  inline-size: fit-content;
+}
+
+/* ---------------------------------------------------------------------
+   COLLAPSE CARET - shared by the purchase-tax breakdown and the prepayment
+   note.
+   The UA marker is a tall, thin triangle (10x18px at the block's 0.95rem) and
+   its glyph sits flush at the text edge, so it can never match the ⚠️/💡
+   glyphs in the summary notes above: the ⚠️'s ink is 16x15px, and the 💡 is
+   centred in a 1.2em cell (see .note-line .note-icon). Drawing the caret means
+   both can be matched exactly - one --caret-size knob, and the same 1.2em cell
+   centring the icons use, so the caret lands under them by construction.
+   --------------------------------------------------------------------- */
+.tax-breakdown>summary,
+.prepayment-note>summary {
+  /* The caret replaces the UA marker entirely. */
+  list-style: none;
+  /* Caret box, roughly square like the ⚠️'s ink: one knob for the size, and it
+     follows the 0.85rem narrow-screen step with the rest of the block. At the
+     block's 0.95rem it renders 0.75em = 11x10px, 0.85em = 12x12px, 0.9em =
+     13x12px, 1em = 15x14px, 1.1em = 16x16px: border widths snap to whole
+     pixels, so the width and the two block halves do not round together. */
+  --caret-size: 0.75em;
+}
+
+.collapse-caret {
+  display: inline-block;
+  inline-size: 0;
+  block-size: 0;
+  /* Centred in the notes' 1.2em icon cell, so the caret sits under the 💡/⚠️
+     above it instead of at the bare text edge. */
+  margin-inline: calc((1.2em - var(--caret-size)) / 2) 0.4em;
+  /* Closed: a triangle pointing toward inline-end - right in LTR, left in
+     RTL - which the logical border gives for free, no per-direction rule. */
+  border-block: calc(var(--caret-size) / 2) solid transparent;
+  border-inline-start: var(--caret-size) solid currentColor;
+  vertical-align: middle;
+  margin-top: -2px;
+}
+
+/* Open: point down. The box stays exactly the same size (the inline borders
+   take over the width the coloured one gave up), so toggling never shifts the
+   label. Down is down in both directions, so no direction rule here either. */
+.tax-breakdown[open]>summary .collapse-caret,
+.prepayment-note[open]>summary .collapse-caret {
+  border-block: 0;
+  border-inline: calc(var(--caret-size) / 2) solid transparent;
+  border-block-start: var(--caret-size) solid currentColor;
+}
+
+.tax-breakdown[open]>summary {
+  margin-block-end: 8px;
+}
+
+.tax-breakdown-table {
+  border-collapse: collapse;
+  /* Fixed layout + wrapping cells so the ladder never widens the panel on a
+     narrow phone (auto layout sizes columns to content and overflows). */
+  table-layout: fixed;
+  inline-size: 100%;
+  max-inline-size: 620px;
+}
+
+/* Percentage widths in source order (rate, range, taxable, tax); percentages
+   keep the mirror correct in RTL/LTR. */
+.tax-breakdown-table th:nth-child(1) {
+  inline-size: 16%;
+}
+
+.tax-breakdown-table th:nth-child(2) {
+  inline-size: 36%;
+}
+
+.tax-breakdown-table th:nth-child(3) {
+  inline-size: 24%;
+}
+
+.tax-breakdown-table th:nth-child(4) {
+  inline-size: 24%;
+}
+
+.tax-breakdown-table th,
+.tax-breakdown-table td {
+  padding: 14px 20px;
+  line-height: 1.5;
+  text-align: start;
+  overflow-wrap: anywhere;
+  border-block-end: 1px solid var(--calc-line);
+}
+
+.tax-breakdown-table thead th {
+  color: var(--calc-ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* The band the value falls into: a soft fill AND an accent border on both
+   block edges (2px so it wins over the 1px row dividers in the collapsed
+   table), so the row reads as highlighted and framed at once. The fill is
+   tuned down to ~40% strength so the row stands out via the frame and bold
+   text, not a heavy grey wash. */
+.tax-breakdown-table tbody tr.is-current th,
+.tax-breakdown-table tbody tr.is-current td {
+  background: color-mix(in srgb, var(--calc-line) 40%, transparent);
+  border-block: 2px solid var(--calc-accent);
+  color: var(--calc-ink);
+  font-weight: 700;
+}
+
+.tax-breakdown-table tfoot th,
+.tax-breakdown-table tfoot td {
+  color: var(--calc-ink);
+  font-weight: 700;
+}
+
+.tax-breakdown-table tfoot .tax-total-row th,
+.tax-breakdown-table tfoot .tax-total-row td {
+  border-block-end: none;
+}
+
+/* The מס לתשלום column: the money that actually adds up - the per-band tax
+   amounts and the total - carries the accent so it reads as the table's
+   payoff column at a glance. A th needs the class too; use :where() so the
+   highlight also applies when the current-row styles stack on a td. */
+.tax-breakdown-table th.tax-col,
+.tax-breakdown-table td.tax-col {
+  color: var(--calc-accent);
+  font-weight: 700;
+}
+
+/* The current band's row styles beat the per-cell accent only on background
+   and border (they target the row); the tax figure itself stays accent. */
+.tax-breakdown-table tbody tr.is-current td.tax-col {
+  color: var(--calc-accent);
+}
+
+/* Text for assistive tech only - keeps the visual table free of a marker tag
+   that would crowd the columns. */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 420px) {
+  .tax-breakdown {
+    font-size: 0.85rem;
+  }
+
+  .tax-breakdown-table th,
+  .tax-breakdown-table td {
+    padding: 10px 10px;
+  }
+}
+
+/* Transaction-cost inputs and the payment-to-income ceiling: a second
+   controls row under the regulatory limits row. Same input styling as
+   .limits-row (labels + input-wrap) but visually lighter - the fees are
+   market norms, not regulation, so the row is collapsed to a compact
+   grid that stacks on narrow screens. Logical properties only, so the
+   row mirrors itself in RTL and LTR. */
+.costs-row {
+  display: grid;
+  /* Realtor / lawyer each pair a percent + a ₪ sum inside one cell, so they
+     get the wide columns; the appraiser and renovations hold a single amount
+     each and get the narrower ones. */
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  padding-block-end: 20px;
+  margin-block-end: 20px;
+  border-block-end: 1px solid var(--calc-line);
+}
+
+.costs-row .input-wrap {
+  margin-top: 7px;
+}
+
+/* Realtor / lawyer: an editable percent paired with an editable ₪ amount
+   (VAT-inclusive) on one line. The percent column stays compact (percents
+   are short numbers) so the ₪ sum gets the lion's share of the width. The
+   ₪ side converts back into the percent so both fields always agree (the
+   percent stays canonical). The caption below the pair reminds that the ₪
+   figures include VAT. */
+.fee-inputs {
+  display: grid;
+  /* The percent gets a solid floor so its digits never clip against the %
+     suffix (a too-narrow column squeezes the input itself to a sliver),
+     while the ₪ sum still holds the larger share (formatGroupedNumber runs
+     longer, e.g. "50,000"). */
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 1.5fr);
+  gap: 10px;
+  margin-top: 7px;
+}
+
+/* Without a fee basis there is no ₪ mirror to pair - the lone percent gets
+   the full group width like the appraiser field. */
+.fee-inputs.percent-only {
+  grid-template-columns: 1fr;
+}
+
+.fee-inputs .input-wrap {
+  width: 100%;
+  margin-top: 0;
+}
+
+/* Why a typed lawyer fee snapped up: the ₪6,000 pre-VAT minimum took over.
+   Muted one-liner under the lawyer pair - an explanation, not an error. */
+.fee-floor-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--calc-muted);
+}
+
+.percent-wrap input {
+  min-width: 0;
+}
+
+.costs-row .input-wrap input::placeholder {
+  color: var(--calc-muted);
+  opacity: 0.75;
+}
+
+/* One shared caption for the whole costs row: every ₪ figure on it includes
+   18% VAT, so the reminder reads once instead of repeating under each fee
+   pair. It spans the full grid (row 2 of the costs-row) and sits at the
+   inline start. */
+.fee-vat-note {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  color: var(--calc-muted);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: start;
+}
+
+.fee-vat-note-row {
+  grid-column: 1 / -1;
+}
+
+/* The percent inputs reuse the money-input frame with a % suffix. */
+.percent-wrap span {
+  padding: 0 12px;
+  color: var(--calc-teal);
+  font-weight: 700;
+}
+
+/* Other-expenses repeater: each row is remove + labeled description +
+   labeled amount, and the "add expense" button rides the end of the last
+   row's line (inline-end: left in Hebrew, right in English). On narrow
+   screens the row wraps and the add button drops to its own line, still at
+   the inline end. Row order follows the document direction (delete leads:
+   right in Hebrew, left in English). */
+.expenses-block {
+  padding-block-end: 20px;
+  margin-block-end: 20px;
+  border-block-end: 1px solid var(--calc-line);
+}
+
+/* With no rows the block collapses entirely - the add button still needs
+   a visible home, so the block only hides when the markup also marks it
+   empty (no-expenses class), not via :empty. */
+.expenses-block.no-expenses {
+  padding-block-end: 0;
+  margin-block-end: 20px;
+  border-block-end: none;
+}
+
+.expense-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-block-end: 10px;
+}
+
+.expense-row .input-group {
+  flex: 1 1 0;
+  min-width: 120px;
+}
+
+.expense-row .input-group .input-wrap {
+  width: 100%;
+  margin-top: 7px;
+}
+
+.expense-row .expense-label-wrap input::placeholder {
+  color: var(--calc-muted);
+  opacity: 0.75;
+}
+
+.expense-label-wrap input {
+  text-align: start;
+}
+
+/* Expense rows slide+fade in on mount (add) and slide+fade out on removal
+   (the page keeps the row mounted through the exit animation and removes it
+   on animationend). Rows re-render in place while typing, so the animation
+   only plays once per mount - keys never change for existing rows. */
+@keyframes expense-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes expense-row-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.expense-row {
+  animation: expense-row-in 0.28s ease-out;
+}
+
+.expense-row.removing {
+  animation: expense-row-out 0.22s ease-in forwards;
+  pointer-events: none;
+}
+
+.expense-remove-button {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-field);
+  color: var(--calc-muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    transform 0.15s;
+}
+
+.expense-remove-button:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.expense-remove-button:active {
+  transform: scale(0.92);
+}
+
+/* The add button trails the row (last child) so it sits at the inline end -
+   left in Hebrew, right in English. The input groups absorb the free space,
+   and when the row wraps to its own line on phones the button drops below,
+   still at the inline end. */
+.expense-add-button {
+  flex: 0 0 auto;
+  /* When the row wraps on phones the button lands on its own line - the
+     auto margin keeps it at the inline end there too, matching the main
+     line. On the full row the input groups already absorb the free space,
+     so this margin is a no-op. */
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 43px;
+  box-sizing: border-box;
+  border: 1px dashed var(--calc-line);
+  background: transparent;
+  color: var(--calc-teal);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s,
+    background-color 0.2s,
+    transform 0.15s;
+}
+
+.expense-add-button:hover {
+  border-color: var(--calc-teal);
+  background: rgba(8, 127, 120, 0.06);
+}
+
+.expense-add-button:active {
+  transform: scale(0.96);
+}
+
+/* The add button's own line sits directly below the last expense row (it
+   reuses .expense-row for the same rhythm, gap and entrance animation).
+   The button leads the line at the inline START (right in Hebrew, left in
+   English), same side as the empty-state button - the shared auto margin is
+   overridden so it reads as a "start here" control, not a trailing one. */
+.expense-add-under-last {
+  margin-block-end: 10px;
+}
+
+.expense-add-under-last .expense-add-button {
+  margin-inline-start: 0;
+}
+
+/* Empty expenses: the lone add button sits at the inline START of its line
+   (right in Hebrew, left in English) - the shared auto margin that parks the
+   in-row button at the inline end is overridden so the empty state reads as
+   a plain "start here" control. */
+.expense-row.expense-add-row {
+  margin-block-end: 0;
+}
+
+.expense-row.expense-add-row .expense-add-button {
+  margin-inline-start: 0;
+}
+
+/* Reduced motion: no slide/fade for rows, and the remove button removes
+   instantly (the page checks the same media query before animating). */
+@media (prefers-reduced-motion: reduce) {
+
+  .expense-row,
+  .expense-row.removing {
+    animation: none;
+  }
+
+  .expense-add-button:active,
+  .expense-remove-button:active {
+    transform: none;
+  }
+}
+
+@media (max-width: 1160px) {
+
+  /* The costs row folds to two columns as soon as the shell starts shrinking
+     (the shell is min(1120px, 100% - 40px), so 1160px is its full width plus
+     the gutters). Four columns only hold while the panel is at its widest:
+     each fee pair then gets 293px, which leaves the ₪ amount a 125px field.
+     Narrower than that the percent hits its 100px floor and every further
+     pixel comes off the amount - at 940px it was down to 72px, hiding the
+     leading digits of amounts like "23,600". Folded to two columns the pair
+     has ~380px per cell and the amount keeps ~176px. */
+  .costs-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .expense-row .input-group {
+    flex-basis: 0;
+  }
+
+  /* Roomier single-column feel: with everything stacked, trim the trailing
+     bottom margin the last row left when the add button wrapped below it. */
+  .expense-row {
+    margin-block-end: 8px;
+  }
+}
+
+.starting-amount {
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  max-width: 230px;
+}
+
+.starting-amount .input-wrap {
+  max-width: 160px;
+  box-sizing: border-box;
+}
+
+.starting-calculate-button {
+  margin: 0;
+  align-self: end;
+  justify-self: start;
+  height: 50px;
+  box-sizing: border-box;
+}
+
+.term-slider {
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.term-slider-wrap {
+  display: flex;
+  align-items: center;
+  height: 50px;
+  /* Mirrors the .input-wrap gap (7px) above the starting-amount control so the
+     "משכנתא לתקופה בשנים" label sits level with the "סכום המשכנתא" label
+     (feedback request). */
+  margin-top: 7px;
+  box-sizing: border-box;
+  gap: 5px;
+}
+
+.slider-label {
+  font-size: 0.85rem;
+  color: var(--calc-ink);
+  font-weight: 800;
+  min-width: 24px;
+  text-align: center;
+}
+
+.term-slider-wrap input[type='range'] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.term-slider-wrap input[type='range']::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to left,
+      transparent 0%,
+      transparent var(--slider-start, 4.4%),
+      var(--calc-accent) var(--slider-start, 4.4%),
+      var(--calc-accent) var(--slider-fill, 50%),
+      var(--calc-line) var(--slider-fill, 50%),
+      var(--calc-line) var(--slider-end, 95.6%),
+      transparent var(--slider-end, 95.6%),
+      transparent 100%);
+}
+
+/* Legacy fill was hardcoded `to left` for the Hebrew RTL default (min on the
+   right). English is LTR (min on the left), so flip the gradient direction to
+   keep the teal fill growing from the min end toward the thumb. */
+:root[dir='ltr'] .term-slider-wrap input[type='range']::-webkit-slider-runnable-track {
+  background: linear-gradient(to right,
+      transparent 0%,
+      transparent var(--slider-start, 4.4%),
+      var(--calc-accent) var(--slider-start, 4.4%),
+      var(--calc-accent) var(--slider-fill, 50%),
+      var(--calc-line) var(--slider-fill, 50%),
+      var(--calc-line) var(--slider-end, 95.6%),
+      transparent var(--slider-end, 95.6%),
+      transparent 100%);
+}
+
+.term-slider-wrap input[type='range']::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--calc-accent);
+}
+
+.term-slider-wrap input[type='range']::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--calc-line);
+}
+
+.term-slider-wrap input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--calc-paper);
+  border-radius: 50%;
+  background: var(--calc-accent);
+  box-shadow: 0 2px 6px rgba(8, 127, 120, 0.4);
+  cursor: grab;
+  margin-top: -8px;
+}
+
+.term-slider-wrap input[type='range']::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+}
+
+.term-slider-wrap input[type='range']::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--calc-paper);
+  border-radius: 50%;
+  background: var(--calc-accent);
+  box-shadow: 0 2px 6px rgba(8, 127, 120, 0.4);
+  cursor: grab;
+}
+
+.term-slider-wrap input[type='range']::-moz-range-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+}
+
+/* Track wrapper + current-value bubble (feedback request): a positioned box
+   around the native range input whose bubbled `--slider-*` variables continue
+   to drive the legacy fill, plus a small chip just below the thumb showing the
+   selected number of years. JS sets `left` to the thumb's position. */
+.term-slider-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  /* Center the native range strip vertically so the "1"/"30" end labels sit
+     exactly on the slider line instead of below it (feedback request). */
+  display: flex;
+  align-items: center;
+}
+
+.slider-current {
+  position: absolute;
+  top: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--calc-teal-dark);
+  background: var(--calc-paper);
+  border: 1.4px solid var(--calc-line);
+}
+
+#tracks-list {
+  display: grid;
+  gap: 14px;
+}
+
+.preset-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--calc-ink);
+  font-weight: 700;
+  margin: 15px 0 10px;
+}
+
+.preset-heading small {
+  color: var(--calc-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.preset-button {
+  border: 1px solid var(--calc-line);
+  color: var(--calc-muted);
+  background: var(--calc-field);
+  cursor: pointer;
+  font: inherit;
+  padding: 8px 14px;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s;
+}
+
+.preset-button:hover,
+.preset-button.active {
+  border-color: var(--calc-teal);
+  color: white;
+  background: linear-gradient(85deg, var(--calc-teal), var(--calc-accent));
+}
+
+/* The dated sample quotes are a separate disclosure under the presets, not a
+   fifth preset: they load as unsaved work and are not the app's advice. */
+.sample-quotes {
+  border: 1px dashed var(--calc-line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-block: 12px 20px;
+}
+
+.sample-quotes>summary {
+  cursor: pointer;
+  color: var(--calc-teal-dark);
+  font-weight: 600;
+}
+
+.sample-quotes-note {
+  color: var(--calc-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  margin-block: 8px 0;
+}
+
+.sample-quotes-list {
+  list-style: none;
+  display: grid;
+  /* Three across on desktop and two on smaller screens. Every quote keeps one
+     column, so no card is wider than its peers; the twelve examples fill both
+     grids evenly instead of stretching an odd last card. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-start: 10px;
+  padding: 0;
+}
+
+.sample-quote-button {
+  width: 100%;
+  /* Equal outer columns keep the date at the button's exact center.
+     Grid order follows the language: bank at start, amount at end. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.2em minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  border: 1px solid var(--calc-line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: transparent;
+  color: var(--calc-ink);
+  cursor: pointer;
+  text-align: start;
+  /* Bank, date and amount stay on one line. The bank name is the only part
+     allowed to shrink (with an ellipsis) when the column is very tight. */
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.sample-quote-button:hover,
+.sample-quote-button:focus-visible {
+  border-color: var(--calc-teal);
+}
+
+.sample-quote-button.active {
+  border-color: var(--calc-teal);
+  color: white;
+  background: linear-gradient(85deg, var(--calc-teal), var(--calc-accent));
+}
+
+.sample-quote-button.active strong {
+  color: white;
+}
+
+.sample-quote-button strong {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--calc-teal-dark);
+  text-overflow: ellipsis;
+}
+
+.sample-quote-button span {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.sample-quote-button .sample-quote-date {
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  .sample-quotes-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .sample-quotes-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+
+  /* A 7-digit amount, the date and "Mizrahi Tefahot" just fit a 360px card;
+     trim the button's own padding and gaps so the bank name is not clipped. */
+  .sample-quote-button {
+    column-gap: 6px;
+    padding: 8px;
+  }
+}
+
+/* The track row's suffix sits at the field's far edge, opposite its value, but
+   with only a token gap: the box is sized for the longest value it takes, the
+   input gives up most of its padding on the suffix side, and the suffix keeps
+   a narrow padding of its own. */
+.mortgage-track .input-wrap input {
+  padding-inline-end: 6px;
+}
+
+.mortgage-track .input-wrap span {
+  padding-inline: 8px;
+}
+
+.mortgage-track {
+  display: grid;
+  /* Columns: type, amount, term, rate, schedule. Type keeps the widest share
+     because its options are the longest labels, but no longer the near-40%
+     it took when the schedule select lived on the row below. The numeric
+     fields are only as wide as their value plus the suffix at the far end;
+     the amount keeps the room a seven-digit figure needs. */
+  grid-template-columns: 1.45fr 1fr 1fr 0.9fr 1fr;
+  gap: 14px;
+  position: relative;
+  /* One step stronger than the fields' hairline so each track in the mix
+     reads as its own card. Mixed from theme tokens: light mode gets a darker
+     edge, dark mode a lighter one, instead of an edge that fades into paper. */
+  border: 1px solid color-mix(in srgb, var(--calc-line), var(--calc-ink) 16%);
+  /* The inline padding is also the anchor of the absolutely positioned
+     remove button (it stands on the main row's inline-end column), so
+     the narrow-screen overrides change this variable rather than the
+     shorthand alone - padding and button then move together instead of the
+     button drifting off the chevron. */
+  --track-pad-inline: 18px;
+  padding: 24px var(--track-pad-inline) 16px;
+  margin: 0;
+}
+
+/* Margin, the grace pair and (on variable tracks) the rate-update selector
+   share one row under the main fields. Three equal columns, four when the
+   conditional rate-update field is present, and it always takes the last
+   column. Equal fractions keep every input the same width as the panel
+   narrows, instead of a wider grace pair squeezing its neighbors. */
+.mortgage-track .track-extra-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.mortgage-track .track-extra-row:has(.track-cell-reset) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* The grace fields join the row directly rather than forming a nested pair. */
+.mortgage-track .track-extra-row .track-grace,
+.mortgage-track .track-extra-row .track-grace-body {
+  display: contents;
+}
+
+.mortgage-track legend {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  padding: 0 8px;
+}
+
+/* On the compare page grace is still a full-width pair of fields under the
+   track's main row (the calculator folds it into .track-extra-row above). */
+.compare-shell .compare-track .track-grace {
+  grid-column: 1 / -1;
+}
+
+.track-grace-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 480px) {
+  .track-grace-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mortgage-track.variable-limit-flag {
+  border-color: rgba(211, 47, 47, 0.6);
+}
+
+.mortgage-track.variable-limit-flag legend,
+.mortgage-track.variable-limit-flag .track-type {
+  color: var(--danger-strong);
+}
+
+.mortgage-track.variable-limit-flag legend::after {
+  content: ' *';
+  color: var(--danger-strong);
+  font-weight: 800;
+}
+
+/* Brief flash when a track's amount was re-balanced by the app (live
+   redistribution while typing or the add-track split), not by the user.
+   A translucent overlay pseudo-element whose OPACITY is the only animated
+   property - compositor-friendly (no per-frame repaints) and, since the
+   rest state (opacity 0) is visually identical to the unhighlighted
+   fieldset, the class can drop at any moment with no visible snap. */
+.mortgage-track::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border: 1px solid var(--calc-teal);
+  background: rgba(8, 127, 120, 0.05);
+  opacity: 0;
+}
+
+.mortgage-track.track-rebalanced::after {
+  animation: track-rebalance-flash 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes track-rebalance-flash {
+  0% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.remove-track {
+  position: absolute;
+  /* Centered exactly above the schedule select's chevron at the inline end
+     of the main row. The chevron is 18px wide plus its 8px box, so its
+     center sits 22px in from the edge; the button's inline end therefore
+     lands 15px in (see also the compare page's suffix-specific override).
+     Logical inset, so Hebrew RTL puts it on the left and English LTR on the
+     right without a dir override. */
+  inset-inline-end: calc(var(--track-pad-inline) + 15px);
+  top: 6px;
+  border: 0;
+  color: var(--calc-muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.add-track-button {
+  border: 1px dashed var(--calc-teal);
+  color: var(--calc-teal-dark);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  margin-top: 16px;
+  padding: 10px 15px;
+}
+
+.add-track-button:hover,
+.reset-button:hover {
+  color: var(--calc-accent-dark);
+}
+
+/* Reset is disabled only when there is genuinely nothing to clear - the label
+   stays dark enough to read. */
+.reset-button:disabled {
+  color: var(--calc-muted);
+  cursor: default;
+  pointer-events: none;
+}
+
+.input-group {
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Inline help tooltip ("?"): a toggle tip attached to a form label. The
+   trigger sits inside .label-help-row together with the label text, so text
+   and icon are one atomic inline row and the icon can never wrap to its own
+   line in the narrow grid columns of the track fieldset; the row flips sides
+   with the page direction without any override. The panel is absolutely
+   positioned below the icon, centered, then shifted by the component so it
+   never pokes out of the viewport at phone widths, and flips above the icon
+   when the below-side would overflow it. It is click/tap and keyboard
+   driven only - never hover - so it cannot flicker while the mouse simply
+   passes by, and it renders only while open. Colors reuse the calculator's
+   own theme-aware tokens, exactly like the chart tooltips' styles. */
+.label-help-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  /* The icon glues to the end of the text; the text itself may still wrap
+     inside the row when its column is narrow, but never strands the icon. */
+}
+
+.label-help-row .help-tooltip {
+  flex: none;
+}
+
+.help-tooltip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: baseline;
+}
+
+.help-tooltip-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--calc-line);
+  border-radius: 50%;
+  background: var(--calc-field);
+  color: var(--calc-muted);
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Heebo', sans-serif;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* Hover restyles ONLY when the pointer is over the 17px icon itself -
+   never near it: the hover handler lives on the button and the wrapper is
+   not hoverable, so passing the mouse through the label or the surrounding
+   area changes nothing. Gray border in every other state. */
+.help-tooltip-trigger:hover {
+  border-color: var(--calc-teal);
+  color: var(--calc-teal-dark);
+}
+
+.help-tooltip[data-open='true'] .help-tooltip-trigger {
+  border-color: var(--calc-teal);
+  color: var(--calc-teal-dark);
+}
+
+.help-tooltip-trigger:focus-visible {
+  /* Same soft focus ring the calculator's inputs use, so keyboard users
+     keep a visible focus indicator without touching the border. */
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(8, 127, 120, 0.12);
+}
+
+.help-tooltip-panel {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  /* Positioned by physical `left` + translate, like the chart tooltips; the
+     component shifts this transform to clamp inside the viewport. */
+  transform: translateX(-50%);
+  z-index: 1200;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-field);
+  color: var(--calc-ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: 'Heebo', sans-serif;
+  line-height: 1.5;
+  text-align: start;
+  box-shadow: 0 6px 18px rgba(15, 15, 15, 0.14);
+  /* The panel exists in the DOM only while open (the component renders it
+     conditionally), so no closed-panel box can block the form controls
+     underneath or push the page's scrollable overflow around. It fades in
+     on mount. */
+  display: block;
+  animation: help-tooltip-in 0.16s ease-out;
+}
+
+@keyframes help-tooltip-in {
+  from {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+.help-tooltip-panel.is-closing {
+  animation: help-tooltip-out 0.16s ease-in forwards;
+  pointer-events: none;
+}
+
+@keyframes help-tooltip-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  to {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .help-tooltip-panel {
+    animation: none;
+  }
+}
+
+/* Above-placement: the component flips the panel above the icon when the
+   below-side would overflow the viewport bottom (an off-screen panel is
+   neither hoverable nor clickable); the bridge flips with it. */
+.help-tooltip-panel.is-above {
+  top: auto;
+  bottom: calc(100% + 7px);
+}
+
+/* The hover bridge: covers the 7px gap between the icon and the panel so
+   moving the pointer across it stays one continuous hover inside the widget
+   (with the component's grace-delayed close) and the read-more link stays
+   reachable. Flips together with the panel's above-placement. */
+.help-tooltip-panel::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 0;
+  right: 0;
+  height: 8px;
+}
+
+.help-tooltip-panel.is-above::before {
+  top: auto;
+  bottom: -8px;
+}
+
+/* "Read more": its own line, no divider. As an inline-block it used to
+   share the last text line and its margin stretched that line's box, which
+   made the sentence's tail read as detached from the rest. */
+.help-tooltip-link {
+  display: block;
+  margin-top: 7px;
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.help-tooltip-link:hover {
+  color: var(--calc-teal);
+}
+
+/* Hover tooltip: the styled replacement for a native `title`. Rendered by
+   HoverTooltip.tsx, which PORTALS the panel to <body> and positions it with
+   fixed top/left - the Indexes/Markets strips clip their overflow, and a
+   <tr> cannot hold the panel as a child. The look deliberately mirrors
+   .help-tooltip-panel (same tokens/keyframes) so both read as one family. */
+.hover-tooltip-panel {
+  position: fixed;
+  z-index: 1200;
+  display: block;
+  width: max-content;
+  /* A two-line hint is authored with an explicit newline (e.g. the saved
+     comparison cap), not left to the panel width. */
+  white-space: pre-line;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-field);
+  color: var(--calc-ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-family: 'Heebo', sans-serif;
+  line-height: 1.5;
+  text-align: start;
+  box-shadow: 0 6px 18px rgba(15, 15, 15, 0.14);
+  /* The strips own their text selection; the portaled panel is outside them,
+     so it has to say so itself. */
+  user-select: none;
+  animation: help-tooltip-in 0.16s ease-out;
+}
+
+.hover-tooltip-panel.is-closing {
+  animation: help-tooltip-out 0.16s ease-in forwards;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hover-tooltip-panel {
+    animation: none;
+  }
+}
+
+.input-wrap {
+  display: flex;
+  /* Follow the page direction (RTL on the Hebrew calculator, LTR in
+     English) so field text reads left-to-right in English. */
+  direction: inherit;
+  align-items: center;
+  border: 1px solid var(--calc-line);
+  margin-top: 7px;
+  background: var(--calc-input-bg);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.input-wrap:focus-within {
+  box-shadow: 0 0 0 3px rgba(8, 127, 120, 0.12);
+  outline: none;
+}
+
+/* Hide native number arrows while preserving numeric validation and keyboard controls. */
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Numeric fields follow the surrounding language. */
+.input-wrap input[type='number'] {
+  direction: inherit;
+  text-align: start;
+}
+
+.input-wrap span {
+  padding: 0 15px;
+  color: var(--calc-teal);
+  font-weight: 700;
+}
+
+
+.calculator-panel input,
+.calculator-panel select,
+/* The compare page reuses .input-wrap / .select-wrap outside .calculator-panel,
+   so its fields need the same base sizing (fluid width, no UA border, panel
+   type). :where() keeps the compound at the calculator rule's own specificity,
+   so control-specific rules - .compare-scenario-name, the range input in
+   .term-slider-wrap - still win. */
+.compare-shell :where(input, select),
+.refinance-shell :where(input:not([type='radio']):not([type='checkbox']), select) {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--calc-ink);
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 12px;
+}
+
+/* On desktop the two columns share two rows: the top block (heading plus
+   its settings card) and the body (track list plus its add button). Subgrid
+   makes both track lists start on the same line even when one column's top
+   block is taller (saved-mix chips, an expanded document import), and keeps
+   the two outer cards the same height. The add button stays inside each
+   column's body, directly under its own track list. */
+@media (min-width: 1024px) {
+  .refinance-columns {
+    grid-template-rows: auto 1fr;
+    row-gap: 0;
+  }
+
+  .refinance-column {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+  }
+}
+
+/* Tracks stay fluid inside each column without letting a fieldset's default
+   minimum width push a column wider than its grid cell. */
+.refinance-track-list>fieldset {
+  min-width: 0;
+}
+
+/* The best-value proposal gets the same deep-teal ring as the compare page's
+   recommended mix. A ring (not a thicker border) keeps the card's box, so a
+   neighbouring card never shifts by a pixel. */
+.refinance-result-card.is-best {
+  border-color: var(--calc-teal-dark);
+  box-shadow: 0 0 0 2px var(--calc-teal-dark);
+}
+
+/* The metrics table keeps its own row rules; remove the global header rule
+   from its row headers so only the two rows read cleanly. */
+.refinance-metrics-table th,
+.refinance-metrics-table td {
+  border-bottom: 0;
+}
+
+/* The refinance results enter like the calculator's results cards: a short
+   fade and rise, each card 70ms after its predecessor via --result-index.
+   "both" holds the first frame through the delay and the last frame after. */
+.refinance-result-card {
+  animation: results-card-in 0.45s ease-out both;
+  animation-delay: calc(var(--result-index, 0) * 70ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refinance-result-card {
+    animation: none;
+  }
+}
+
+/* Proposal metrics are signed from the refinance page's point of view: lower
+   payments and less interest than the existing mortgage are the good case.
+   The tokens flip with the theme, like every other result colour. */
+.refinance-metric.is-positive {
+  color: var(--calc-accent);
+}
+
+.refinance-metric.is-negative {
+  color: var(--danger);
+}
+
+.refinance-metric.is-even {
+  color: var(--ink-muted);
+}
+
+/* Saved-plan loader bars. --surface-soft is darker than --surface-card in dark
+   mode, so those bars nearly vanished into the card; a low-alpha ink wash is a
+   light bar on the dark card and a soft grey bar on the white one. */
+.refinance-skeleton {
+  background-color: color-mix(in srgb, var(--ink-muted) 18%, transparent);
+}
+
+/* The small track-mix ring under the two headline result cards. It reuses the
+   compare card's centred stacking (ring above a compact legend) at a smaller
+   size, so both cards keep the same rhythm on desktop and mobile. */
+.refinance-mix-block {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+.mix-donut.refinance-mix-donut-chart {
+  justify-items: center;
+  width: 100%;
+  gap: 18px;
+}
+
+.mix-donut.refinance-mix-donut-chart svg {
+  width: 180px;
+  max-width: 100%;
+}
+
+.refinance-mix-block .mix-legend,
+:root[dir='ltr'] .refinance-mix-block .mix-legend {
+  direction: inherit;
+  transform: none;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.refinance-mix-block .mix-legend-item {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+}
+
+.refinance-mix-block .mix-legend-text {
+  text-align: start;
+}
+
+.calculator-panel input:disabled {
+  background: var(--calc-soft-muted);
+  color: var(--calc-muted);
+  cursor: not-allowed;
+}
+
+.select-wrap {
+  /* Mirrors .input-wrap so the select box aligns with the text fields:
+     block-level, same 43px height, no baseline overflow that used to lift
+     the field ~8px above the inputs. */
+  position: relative;
+  display: block;
+  height: 43px;
+  margin-top: 7px;
+}
+
+.select-wrap select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--calc-line);
+  background: var(--calc-input-bg);
+  height: 100%;
+  cursor: pointer;
+  padding: 0 12px 0 36px;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.select-wrap select:focus {
+  border-color: var(--calc-teal);
+  box-shadow: 0 0 0 3px rgba(8, 127, 120, 0.12);
+}
+
+.select-chevron {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--calc-muted);
+  border-bottom: 2px solid var(--calc-muted);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform 0.25s ease;
+  pointer-events: none;
+}
+
+.select-wrap.open .select-chevron {
+  transform: translateY(-30%) rotate(225deg);
+}
+
+/* English (LTR): move the chevron to the right edge and reserve padding for
+   it on the right instead of the left. */
+:root[dir='ltr'] .select-wrap select {
+  padding: 0 36px 0 12px;
+}
+
+:root[dir='ltr'] .select-chevron {
+  left: auto;
+  right: 18px;
+}
+
+.calculate-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: auto;
+  margin-top: 28px;
+  border: 0;
+  border-radius: 10px;
+  padding: 13px 22px;
+  color: white;
+  background: linear-gradient(85deg, var(--calc-teal), var(--calc-accent));
+  background-size: 200% auto;
+  background-position: 0% center;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  transition:
+    background-position 0.35s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.calculate-button span[aria-hidden='true'] {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.calculate-button:hover {
+  background-position: 100% center;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(8, 127, 120, 0.25);
+}
+
+.calculate-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.calculate-button:disabled:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* The starting-point cell holds the primary action and its peer, the save
+   control: two actions on the same mix, so they sit side by side in one row.
+   The container owns the gap, so the base button's own top margin is cleared
+   on both. flex-wrap is the honest fallback at ~360px - once two full labels
+   can no longer fit, the peer drops to its own line instead of clipping. */
+.starting-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.starting-actions>.calculate-button {
+  /* Content-sized, not grown: three controls sharing one line and each
+     stretching to fill it left the save button far wider than its label.
+     flex-shrink stays 1 so a narrow viewport still wraps the row rather than
+     overflowing it. */
+  flex: 0 1 auto;
+  width: auto;
+  margin-top: 0;
+  /* The action row is deliberately compact - three controls share the line
+     (Show payments, save, and the link to the saved mixes), so the base
+     calculate-button's generous padding and type would leave them oversized
+     next to the field row AND push the third one onto its own row. Higher
+     specificity than .starting-calculate-button, so it also overrides that
+     rule's heights. */
+  height: 38px;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  gap: 6px;
+  /* One line per label: a two-line button also made the row wrap. */
+  white-space: nowrap;
+}
+
+/* The cap and status lines are their own full-width rows, so they never
+   squeeze in beside the buttons and the link. */
+.starting-actions>.save-mix-notice {
+  flex-basis: 100%;
+}
+
+/* The save control reads as the same button family as Show payments - same
+   shape, padding and weight - with a secondary surface instead of duplicating
+   the primary emphasis. */
+.calculate-button.save-mix-button {
+  border: 1px solid var(--calc-line);
+  color: var(--calc-ink);
+  background: var(--calc-field);
+  background-size: auto;
+}
+
+.calculate-button.save-mix-button:hover {
+  background-position: 0% center;
+  box-shadow: 0 8px 18px rgba(8, 127, 120, 0.16);
+}
+
+/* "New mix" is the secondary action in the row (the save control stays the
+   last, primary one), so it keeps the button shape but drops the teal fill. */
+.calculate-button.new-mix-button {
+  color: var(--calc-teal-dark);
+  background: transparent;
+  background-image: none;
+  border: 1px solid var(--calc-line);
+}
+
+/* The row's shared hover lift/glow still applies; only the outline deepens. */
+.calculate-button.new-mix-button:hover {
+  border-color: var(--calc-teal-dark);
+}
+
+/* Which saved mix is in the editor, under the panel heading. Sized between
+   the heading and the input labels so it reads as a caption, and it sits
+   inside the heading column so the logical order flips with the direction. */
+.panel-mix-title {
+  margin: 0;
+  color: var(--calc-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.panel-mix-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -14px 0 22px;
+}
+
+.panel-mix-actions .new-mix-button {
+  width: auto;
+  margin-top: 0;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+}
+
+.panel-mix-title strong {
+  color: var(--calc-teal-dark);
+  font-weight: 600;
+}
+
+/* The action row lifts and glows less than the calculator's standalone CTAs:
+   up to three controls sit side by side there, and a 2px lift with a wide teal
+   glow on each made the row feel jumpy. One pixel and a tight shadow, scoped
+   to the row so every other calculate-button keeps its own. Placed before the
+   saved-state rule, which must stay completely flat. */
+.starting-actions>.calculate-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(8, 127, 120, 0.14);
+}
+
+/* The "saved" state: the save control's own footprint with a muted, checked
+   treatment, so the action row does not reflow when the mix goes clean. It is
+   a status rather than a button - there is nothing to write while the editor
+   matches the stored mix, and a control that does nothing would be worse than
+   saying so. */
+.calculate-button.save-mix-saved-state {
+  cursor: default;
+  border-style: dashed;
+  color: var(--calc-muted);
+  background: transparent;
+  background-image: none;
+}
+
+.calculate-button.save-mix-saved-state:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+/* The save control swaps its label for the in-flight one without ever changing
+   width, so nothing in the action row moves while a save runs. The idle label
+   keeps its box (invisible mid-save) and the saving state is positioned over
+   that box, which is why the width is the idle label's and only the idle
+   label's. Overflow is clipped rather than allowed to reach a neighbour. */
+.save-mix-label-swap {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.save-mix-label-swap-active {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* Reserves the save control's slot while the session is still loading. It
+   carries the real button classes and label, so it is exactly as wide and
+   tall as the button that replaces it; only its paint is hidden. */
+.save-mix-placeholder {
+  visibility: hidden;
+}
+
+.save-mix-notice {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--calc-muted);
+}
+
+.save-mix-notice.is-error {
+  color: var(--danger);
+}
+
+.results-layout {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+  align-items: stretch;
+}
+
+.results-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 132px;
+  padding: 18px 18px 16px;
+  background: var(--calc-field);
+  border: 1px solid var(--calc-line);
+  /* Cards fade in one by one - each starts 70ms after its predecessor via
+     the --card-index custom property set inline. "both" keeps a card
+     invisible until its delay passes, then holds the final state. */
+  animation: results-card-in 0.45s ease-out both;
+  animation-delay: calc(var(--card-index, 0) * 70ms);
+}
+
+/* The author display rule above would defeat the UA's [hidden] { display:
+   none } (author styles win over the UA stylesheet at any specificity), so
+   hidden cards must be re-hidden explicitly. */
+.results-card[hidden] {
+  display: none;
+}
+
+@keyframes results-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Collapse cascade: the entrance run backwards - same duration, same 70ms
+   steps, same drift, but the last card hides first ((12 - index) flips the
+   stagger order) so the grid closes in mirror image of how it opened. */
+.results-card.results-extra-out {
+  animation: results-card-out 0.45s ease-in both;
+  animation-delay: calc((12 - var(--card-index, 0)) * 70ms);
+}
+
+@keyframes results-card-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .results-card,
+  .results-card.results-extra-out {
+    animation: none;
+  }
+}
+
+/* "Show all" button - plain teal text in a card-sized but wider cell:
+   it spans the last two cells of the featured row (3 cards + button =
+   5 columns) and matches the card height. A full-width centered row
+   below the grid while expanded. */
+.results-toggle {
+  justify-self: stretch;
+  align-self: stretch;
+  grid-column: span 2;
+  border: none;
+  background: transparent;
+  color: var(--calc-teal-dark);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  padding: 10px 15px;
+  transition: color 0.2s ease;
+}
+
+.results-toggle:hover {
+  color: var(--calc-accent-dark);
+}
+
+/* While a card cascade plays the button is hidden (React toggles
+   .is-visible once the cascade ends) and stays unclickable while
+   invisible. The hide must be instant: the old base rule transitioned
+   opacity over 0.4s on removal too, so collapsing left the button
+   fading out for 400ms instead of vanishing (pointer-events is not
+   animatable, so it flipped immediately regardless). CSS takes the
+   transition from the destination state, so the base (hidden) rule gets
+   a 0s opacity transition - instant hide - while .is-visible restores
+   the smooth fade for showing. */
+.results-toggle {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0s linear,
+    color 0.2s ease;
+  /* If the toggle sits under a results card's focus rectangle the browser
+     lets it go at the screen edge instead. */
+}
+
+/* Confirmed: the toggle's reveal uses the 0.4s ease-out in .is-visible; the
+   hide is instant via the 0s in the base rule. */
+
+.results-toggle.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  /* Visible state restores the smooth fade; the delayed 0s transition in
+     the base rule would otherwise also delay showing (see there). */
+  transition:
+    opacity 0.4s ease-out,
+    color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-toggle {
+    opacity: 1;
+    pointer-events: auto;
+    transition: none;
+  }
+}
+
+/* Grid order moves the toggle after every card while the extras are on
+   the grid (expanded or still fading out) so the close cascade plays
+   without the grid re-flowing mid-animation. */
+.results-layout.all-visible .results-toggle {
+  order: 1;
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.results-card p {
+  color: var(--calc-ink);
+  /* dark ink, not muted - the bold label must read first */
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 10px 0 0;
+  line-height: 1.35;
+}
+
+.total-payment-label {
+  margin: 0;
+}
+
+.total-payment-text {
+  display: inline-block;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+
+.term-years-value {
+  display: inline;
+  /* The years figure takes the label's own ink (user request). It used to be
+     teal like the card's headline value, but inside a running phrase that read
+     as an unrelated second highlight in the middle of one sentence. */
+  color: inherit;
+  font-weight: 700;
+  font-size: inherit;
+  line-height: inherit;
+  vertical-align: baseline;
+  margin: 0 2px;
+}
+
+/* One value size for every card, primary included. The value leads the
+   card on its own single line, so all numbers top-align naturally. */
+.results-card strong {
+  display: block;
+  color: var(--calc-teal-dark);
+  font-size: 1.75rem;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.results-card>span {
+  display: block;
+  color: var(--calc-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+
+/* Inline % unit beside the average-rate value (nested, so the card's direct-
+   child >span rules don't apply). */
+.rate-unit {
+  display: inline;
+  color: inherit;
+  font-size: 0.6em;
+  font-weight: 700;
+  margin-inline-start: 2px;
+}
+
+/* Cards are <button>s that open an explanation dialog - Tailwind preflight
+   inherits font/colors but buttons center text by default, so pin the
+   alignment to the reading direction and mark the whole card clickable. */
+.results-card {
+  cursor: pointer;
+  text-align: start;
+  font: inherit;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.results-card:hover {
+  border-color: var(--calc-accent);
+  box-shadow: 0 6px 14px rgba(8, 127, 120, 0.15);
+}
+
+.results-card:focus-visible {
+  outline: 2px solid var(--calc-accent);
+  outline-offset: 2px;
+}
+
+.track-payback .track-payback-label {
+  color: var(--calc-teal-dark);
+  font-weight: 700;
+  margin-inline-end: 6px;
+}
+
+.primary-result {
+  background: linear-gradient(115deg,
+      var(--calc-teal-deep),
+      var(--calc-teal) 65%,
+      var(--calc-accent));
+  /* Light hairline so the border reads against the dark gradient. */
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* First card mirrors the other cards' hierarchy on the dark gradient:
+   bold white label reads first, softer mint caption below it. */
+.primary-result p {
+  color: white;
+  font-weight: 700;
+}
+
+.primary-result>span {
+  color: #d5ebe4;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.primary-result strong {
+  color: white;
+}
+
+/* The gradient headline card needs its own hover: a border recolor is
+   invisible against the gradient, so lift it with a deeper shadow and a
+   slight brighten instead of the white-card border treatment. */
+.primary-result:hover {
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 10px 22px rgba(8, 127, 120, 0.38);
+  filter: brightness(1.07) saturate(1.06);
+}
+

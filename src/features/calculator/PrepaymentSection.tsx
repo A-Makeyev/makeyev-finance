@@ -17,6 +17,7 @@ import {
 import { MAX_YEARS } from '@/lib/amortization'
 import { MoneyInput } from '@/components/ui/MoneyInput'
 import { PrepaymentPenaltyFacts } from '@/components/education/PrepaymentPenaltyFacts'
+import { buildPayoffPriority } from '@/lib/mixAnalysis'
 import {
   OPERATIONAL_FEE_CAP,
   cheapestPrepaymentOrder,
@@ -359,6 +360,14 @@ export function PrepaymentSection() {
     const row = rowById(id)
     return row ? t(`calculator.trackTypes.${row.type}`) : id
   }
+
+  /**
+   * Verified payoff-priority rows: balance, the fee already priced above,
+   * interest and indexation avoided at full payoff, the same cost over the
+   * prepayment panel's default five-year horizon, cash needed and the monthly
+   * payment removed. The order only ranks fee per shekel, never a winner.
+   */
+  const payoffPriority = buildPayoffPriority(rows, projectionTracks, prepayMonths, 60)
 
   /**
    * What the split does to each track, under both legal modes. Each track is
@@ -1137,6 +1146,64 @@ export function PrepaymentSection() {
                   </tfoot>
                 </table>
               </div>
+
+              {payoffPriority.rows.length > 0 && (
+                <div className="prepayment-priority" data-testid="prepayment-priority">
+                  <h3>{t('calculator.prepayment.priority.title')}</h3>
+                  <p className="prepayment-order-lead">
+                    {t('calculator.prepayment.priority.lead')}
+                  </p>
+                  <div className="table-wrap">
+                    <table className="prepayment-table">
+                      <thead>
+                        <tr>
+                          <th>{t('calculator.prepayment.priority.rank')}</th>
+                          <th>{t('calculator.prepayment.priority.track')}</th>
+                          <th>{t('calculator.prepayment.priority.balance')}</th>
+                          <th>{t('calculator.prepayment.priority.fee')}</th>
+                          <th>{t('calculator.prepayment.priority.avoided')}</th>
+                          <th>
+                            {t('calculator.prepayment.priority.horizon', {
+                              months: payoffPriority.horizonMonths,
+                            })}
+                          </th>
+                          <th>{t('calculator.prepayment.priority.cashNeeded')}</th>
+                          <th>{t('calculator.prepayment.priority.paymentRemoved')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {[...payoffPriority.rows]
+                          .sort((a, b) => a.rank - b.rank)
+                          .map((row) => (
+                            <tr key={row.id} data-testid={`prepayment-priority-${row.type}`}>
+                              <td>{row.rank}</td>
+                              <td>{t(`calculator.trackTypes.${row.type}`)}</td>
+                              <td className="prepayment-num">
+                                {formatCurrency(row.balance)}
+                              </td>
+                              <td className="prepayment-num">{formatCurrency(row.fee)}</td>
+                              <td className="prepayment-num">
+                                {formatCurrency(row.avoidedCost)}
+                              </td>
+                              <td className="prepayment-num">
+                                {formatCurrency(row.horizonInterestIndexation)}
+                              </td>
+                              <td className="prepayment-num">
+                                {formatCurrency(row.cashNeeded)}
+                              </td>
+                              <td className="prepayment-num">
+                                {formatCurrency(row.nextPayment)}
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <p className="prepayment-note-disclaimer">
+                    {t('calculator.prepayment.priority.disclaimer')}
+                  </p>
+                </div>
+              )}
 
               {/* Why the column above can read 0% everywhere: at the suggested
                   comparison rate there is simply no gap to discount. */}

@@ -449,11 +449,7 @@ test.describe('auth pages', () => {
     // footer is not rendered here at all (the other routes keep theirs).
     await expect(auth.footer).toHaveCount(0)
 
-    const shell = (await mockedPage.evaluate(`(() => {
-      const main = document.querySelector('main.auth-page')
-      const box = main.getBoundingClientRect()
-      return { height: Math.round(box.height), backdrop: getComputedStyle(main).backgroundImage }
-    })()`)) as { height: number; backdrop: string }
+    const shell = await auth.surfaceMetrics()
     // The photo backdrop covers the whole viewport...
     expect(shell.height).toBeGreaterThanOrEqual(900)
     expect(shell.backdrop).toContain('/images/login-cover.jpg')

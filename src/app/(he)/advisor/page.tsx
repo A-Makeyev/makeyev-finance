@@ -27,7 +27,7 @@ export default async function Page() {
 
   return (
     <LocaleShell>
-      <GatedArea area="advisor" email={session.user.email} />
+      <GatedArea area="advisor" email={session.user.email} role={role} />
     </LocaleShell>
   )
 }

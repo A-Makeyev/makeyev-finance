@@ -51,6 +51,8 @@ export class AuthPage {
   readonly resetResendExhausted: Locator
   readonly resetDone: Locator
   readonly footer: Locator
+  /** The full-bleed sign-in surface itself (not the shell's <main>). */
+  readonly surface: Locator
   readonly navLogin: Locator
   readonly navAccount: Locator
   readonly navAvatar: Locator
@@ -111,6 +113,7 @@ export class AuthPage {
     this.resetResendExhausted = page.getByTestId('auth-reset-resend-exhausted')
     this.resetDone = page.getByTestId('auth-reset-done')
     this.footer = page.locator('footer.footer')
+    this.surface = page.getByTestId('auth-page')
     this.navLogin = page.getByTestId('nav-login')
     this.navAccount = page.getByTestId('nav-account')
     this.navAvatar = page.getByTestId('nav-avatar')
@@ -128,6 +131,15 @@ export class AuthPage {
     this.gatedTitle = page.getByTestId('gated-title')
     this.gatedSession = page.getByTestId('gated-session')
     this.gatedSignOut = page.getByTestId('gated-sign-out')
+  }
+
+  /** Height and backdrop of the sign-in surface, read in the browser. */
+  async surfaceMetrics(): Promise<{ height: number; backdrop: string }> {
+    return (await this.page.evaluate(`(() => {
+      const node = document.querySelector('[data-testid="auth-page"]')
+      const box = node.getBoundingClientRect()
+      return { height: Math.round(box.height), backdrop: getComputedStyle(node).backgroundImage }
+    })()`)) as { height: number; backdrop: string }
   }
 
   /**

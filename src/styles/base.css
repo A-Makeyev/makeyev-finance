@@ -1,0 +1,41 @@
+/* ---------------------------------------------------------------------------
+   base.css - Tailwind entry directives and browser-default heading/strong sizes.
+   Loaded by globals.css in the explicit order listed there. Rules stay in
+   the original cascade order; keep new slices in globals.css, not here.
+--------------------------------------------------------------------------- */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===========================================================================
+   VERBATIM PORT of the legacy stylesheet stack, in original cascade order:
+   styles/loader.css → navigation.css → main.css → services.css →
+   contact.css → calculators.css.
+   Do NOT "modernize" values - this file is the pixel-parity contract with the
+   original site (see the migration correction pass).
+=========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   Browser-default heading sizes (Tailwind preflight strips them; the legacy
+   site relied on the UA stylesheet for bare h1/h2/h3/b/strong).
+--------------------------------------------------------------------------- */
+h1 {
+  font-size: 2em;
+  font-weight: bold;
+}
+
+h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+}
+
+h3 {
+  font-size: 1.17em;
+  font-weight: bold;
+}
+
+b,
+strong {
+  font-weight: bolder;
+}
+

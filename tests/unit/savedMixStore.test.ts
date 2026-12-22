@@ -8,6 +8,7 @@ import {
   type SavedTrackInput,
 } from '@/stores/calculatorStore'
 import { MAX_TRACKS } from '@/lib/amortization'
+import { emptyGoalProfile } from '@/lib/mortgageGoals'
 
 /**
  * The store side of saved mixes: loading one back in, and the unsaved-changes
@@ -360,5 +361,106 @@ describe('loaded mix identity (update in place)', () => {
     useCalculatorStore.getState().loadSavedMix([fixed('100,000', '30', '4.8')], 30, null, 'mix-1')
     useCalculatorStore.getState().markMixSaved()
     expect(useCalculatorStore.getState().loadedMixId).toBe('mix-1')
+  })
+})
+
+describe('goal profile in the saved scenario', () => {
+  const fixed = (amountText: string, yearsText: string, rateText: string): SavedTrackInput => ({
+    type: 'fixed',
+    amountText,
+    yearsText,
+    rateText,
+    method: 'spitzer',
+  })
+
+  const baseScenario: SavedMixScenario = {
+    startingAmountText: '1,200,000',
+    propertyValueText: '1,800,000',
+    capitalText: '600,000',
+    incomeText: '28,000',
+    purpose: 'first',
+    realtorPercentText: '2',
+    lawyerPercentText: '0.5',
+    appraiserFeeText: '1,500',
+    renovationAmountText: '50,000',
+    otherExpenses: [],
+    ptiThresholdPercent: 33,
+  }
+
+  it('omits the goal profile from the payload while it is untouched', () => {
+    const captured = serializeScenario(useCalculatorStore.getState())
+    expect('goalProfile' in captured).toBe(false)
+  })
+
+  it('captures an entered goal profile and marks the mix dirty', () => {
+    useCalculatorStore.getState().updateGoalProfile({
+      occupancy: 'investment',
+      monthlyPaymentLimitText: '5,000',
+    })
+    useCalculatorStore.getState().updateGoalRental({ monthlyRentText: '6,000' })
+    expect(isMixDirty(useCalculatorStore.getState())).toBe(true)
+
+    const captured = serializeScenario(useCalculatorStore.getState())
+    expect(captured.goalProfile?.occupancy).toBe('investment')
+    expect(captured.goalProfile?.monthlyPaymentLimitText).toBe('5,000')
+    expect(captured.goalProfile?.rental.monthlyRentText).toBe('6,000')
+  })
+
+  it('reloads the goal profile with the saved scenario and starts clean', () => {
+    const goalProfile = {
+      ...emptyGoalProfile(),
+      occupancy: 'investment' as const,
+      goal: 'shortestTerm' as const,
+      monthlyPaymentLimitText: '5,000',
+      payoffHorizonYearsText: '20',
+      cashReserveText: '80,000',
+      riskPreference: 'medium' as const,
+      rental: {
+        monthlyRentText: '6,000',
+        vacancyPercentText: '5',
+        monthlyExpensesText: '400',
+        monthlyInsuranceText: '150',
+        otherMonthlyCostsText: '200',
+      },
+    }
+    useCalculatorStore
+      .getState()
+      .loadSavedMix([fixed('250,000', '30', '4.8')], 30, { ...baseScenario, goalProfile })
+
+    const state = useCalculatorStore.getState()
+    expect(state.goalProfile).toEqual(goalProfile)
+    expect(isMixDirty(state)).toBe(false)
+  })
+
+  it('resets the goal profile when an older saved mix has none', () => {
+    useCalculatorStore.getState().updateGoalProfile({ occupancy: 'investment' })
+    useCalculatorStore
+      .getState()
+      .loadSavedMix([fixed('250,000', '30', '4.8')], 30, baseScenario)
+    expect(useCalculatorStore.getState().goalProfile.occupancy).toBe('ownerOccupied')
+    expect(useCalculatorStore.getState().goalProfile.monthlyPaymentLimitText).toBe('')
+  })
+
+  it('follows the purpose default while occupancy is still untouched', () => {
+    useCalculatorStore.getState().setPurpose('investment')
+    expect(useCalculatorStore.getState().goalProfile.occupancy).toBe('investment')
+    useCalculatorStore.getState().setPurpose('upgrade')
+    expect(useCalculatorStore.getState().goalProfile.occupancy).toBe('ownerOccupied')
+  })
+
+  it('keeps an explicit occupancy choice when the purpose changes', () => {
+    useCalculatorStore.getState().updateGoalProfile({ occupancy: 'investment' })
+    useCalculatorStore.getState().setPurpose('first')
+    expect(useCalculatorStore.getState().goalProfile.occupancy).toBe('investment')
+  })
+
+  it('clears the goal profile on reset and detach', () => {
+    useCalculatorStore.getState().updateGoalProfile({ cashReserveText: '50,000' })
+    useCalculatorStore.getState().reset()
+    expect(useCalculatorStore.getState().goalProfile.cashReserveText).toBe('')
+
+    useCalculatorStore.getState().updateGoalProfile({ cashReserveText: '50,000' })
+    useCalculatorStore.getState().detachMix()
+    expect(useCalculatorStore.getState().goalProfile.cashReserveText).toBe('')
   })
 })

@@ -1,6 +1,9 @@
+const inlineLocalImports = require('./scripts/postcss-inline-imports.cjs')
+
 module.exports = {
-  plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
-  },
+  plugins: [
+    inlineLocalImports,
+    require('tailwindcss')(),
+    require('autoprefixer')(),
+  ],
 }

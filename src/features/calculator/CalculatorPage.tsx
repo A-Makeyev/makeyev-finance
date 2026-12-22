@@ -5,7 +5,12 @@ import { setNavigationBlockGuard, useNavigate } from '@/router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { fetchPrimeRateSnapshot } from '@/services/boi'
-import { isMixDirty, useCalculatorStore } from '@/stores/calculatorStore'
+import {
+  isMixDirty,
+  serializeSavableTracks,
+  serializeScenario,
+  useCalculatorStore,
+} from '@/stores/calculatorStore'
 import { authClient } from '@/lib/auth-client'
 import { SaveMixButton } from '@/features/mixes/SaveMixButton'
 import { NewMixButton } from '@/features/mixes/NewMixButton'
@@ -27,8 +32,11 @@ import { SampleQuotesMenu } from './SampleQuotesMenu'
 import { TrackForm } from './TrackForm'
 import { ResultsCards } from './ResultsCards'
 import { ScheduleSection } from './ScheduleSection'
+import { ScenarioAnalysisSection } from './ScenarioAnalysisSection'
 import { PrepaymentSection } from './PrepaymentSection'
 import { ForecastSection } from './ForecastSection'
+import { GoalProfileSection } from './GoalProfileSection'
+import { ReportButton } from '@/features/reports/ReportButton'
 import { useCalculatorViewModel, type NoteLine } from './useCalculatorViewModel'
 
 /**
@@ -760,6 +768,11 @@ export function CalculatorPage() {
               )}
             </div>
 
+            {/* Goal profile (Step 34): optional occupancy and planning
+                constraints saved with the scenario. Collapsed by default, so
+                the calculator looks and behaves as before until it is used. */}
+            <GoalProfileSection />
+
             {/* Summary notes: the capital/closing-cost breakdown and the
                 regulatory warnings on one list, grouped good → bad → info */}
             <div
@@ -895,8 +908,24 @@ export function CalculatorPage() {
         </section>
 
         <div ref={resultsRef}>
+          <div className="mb-3 flex justify-end">
+            <ReportButton
+              getSource={() => {
+                const state = useCalculatorStore.getState()
+                return {
+                  kind: 'single',
+                  label: state.loadedMixLabel ?? '',
+                  tracks: serializeSavableTracks(state.tracks),
+                  scenario: serializeScenario(state),
+                }
+              }}
+              disabled={vm.snapshot.isEmpty || Boolean(store.error)}
+            />
+          </div>
           <ResultsCards />
         </div>
+
+        <ScenarioAnalysisSection />
 
         <ScheduleSection />
 

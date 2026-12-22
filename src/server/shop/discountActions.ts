@@ -13,6 +13,7 @@ import { isShopSlugFormat } from '@/features/shop/product'
 import { parseMoneyInput } from '@/features/shop/pricing'
 import type { DiscountActionState } from '@/features/shop/adminDiscount'
 import { requireAdminSession } from '../auth/admin'
+import { auditActor, recordAuditEvent } from '../audit/log'
 import {
   createShopDiscount,
   deleteShopDiscount,
@@ -106,6 +107,13 @@ export async function createDiscountAction(
       perUserLimit: perUserLimit.value,
       createdBy: access.session.user.email ?? null,
     })
+    await recordAuditEvent({
+      ...auditActor(access.session.user),
+      action: 'shop.discount.create',
+      targetType: 'shop_discount',
+      targetId: code,
+      metadata: { kind },
+    })
     revalidateAdminViews()
     return state(true, 'created')
   } catch (error) {
@@ -131,6 +139,12 @@ export async function deleteDiscountAction(
   try {
     const deleted = await deleteShopDiscount(id)
     if (!deleted) return state(false, 'not_found')
+    await recordAuditEvent({
+      ...auditActor(access.session.user),
+      action: 'shop.discount.delete',
+      targetType: 'shop_discount',
+      targetId: id,
+    })
     revalidateAdminViews()
     return state(true, 'deleted')
   } catch (error) {
@@ -156,6 +170,13 @@ export async function setDiscountActiveAction(
   try {
     const updated = await setShopDiscountActive(id, active)
     if (!updated) return state(false, 'not_found')
+    await recordAuditEvent({
+      ...auditActor(access.session.user),
+      action: 'shop.discount.set_active',
+      targetType: 'shop_discount',
+      targetId: id,
+      metadata: { active },
+    })
     revalidateAdminViews()
     return state(true, active ? 'resumed' : 'paused')
   } catch (error) {

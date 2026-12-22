@@ -84,6 +84,13 @@ import {
   parseAmountText,
 } from '@/lib/format'
 import { parseDateOnly } from '@/lib/rateValidity'
+import {
+  cloneGoalProfile,
+  emptyGoalProfile,
+  isGoalProfileUntouched,
+  occupancyForPurpose,
+  type GoalProfile,
+} from '@/lib/mortgageGoals'
 
 /** The statutory opening-fee cap is the field's starting value; 0 waives it. */
 
@@ -187,6 +194,12 @@ export interface SavedMixScenario {
    * or invalid value as "no date".
    */
   approvalDateText?: string
+  /**
+   * Optional goal profile (Step 34): occupancy, constraints and rental
+   * assumptions. Absent on mixes saved before it existed and on mixes where
+   * the user did not enter goals; both behave exactly as before.
+   */
+  goalProfile?: GoalProfile
 }
 
 /** Per-track payback metric (total repaid ÷ principal) for the results display. */
@@ -403,6 +416,12 @@ interface CalculatorData {
    */
   approvalDateText: string
   /**
+   * Step 34 goal profile: property occupancy and planning constraints. Kept
+   * alongside the scenario so a saved mix restores it, and omitted from a
+   * serialized scenario while it is still the untouched default.
+   */
+  goalProfile: GoalProfile
+  /**
    * Serialized tracks + term at the last save/load/reset, used to tell
    * whether the current mix has unsaved changes. Compared against the live
    * state via isMixDirty rather than mutated by every action.
@@ -446,6 +465,10 @@ export interface CalculatorActions {
   setCapitalBlur(): void
   setIncomeBlur(): void
   setPurpose(purpose: PropertyPurpose): void
+  /** Updates a top-level goal profile field (never the nested rental block). */
+  updateGoalProfile(patch: Partial<Omit<GoalProfile, 'rental'>>): void
+  /** Updates one rental assumption field of the goal profile. */
+  updateGoalRental(patch: Partial<GoalProfile['rental']>): void
   updateRealtorPercent(raw: string): string
   updateLawyerPercent(raw: string): string
   updateRealtorAmount(raw: string, caret: number | null): { text: string; caret: number | null }
@@ -608,6 +631,7 @@ export function serializeScenario(
     | 'otherExpenses'
     | 'ptiThresholdPercent'
     | 'approvalDateText'
+    | 'goalProfile'
   >,
 ): SavedMixScenario {
   return {
@@ -627,6 +651,38 @@ export function serializeScenario(
     })),
     ptiThresholdPercent: s.ptiThresholdPercent,
     approvalDateText: s.approvalDateText,
+    // Untouched goal defaults are omitted so a payload without goals stays
+    // byte-for-byte the same as before Step 34.
+    ...(s.goalProfile && !isGoalProfileUntouched(s.goalProfile)
+      ? { goalProfile: cloneGoalProfile(s.goalProfile) }
+      : {}),
+  }
+}
+
+/**
+ * Rebuilds a goal profile from stored data, filling any missing field with the
+ * blank default. A stored profile from an older or partial payload therefore
+ * never leaves a field undefined.
+ */
+function restoredGoalProfile(input: GoalProfile | undefined): GoalProfile {
+  const blank = emptyGoalProfile()
+  if (!input) return blank
+  return {
+    occupancy: input.occupancy ?? blank.occupancy,
+    goal: input.goal ?? blank.goal,
+    monthlyPaymentLimitText: input.monthlyPaymentLimitText ?? blank.monthlyPaymentLimitText,
+    payoffHorizonYearsText: input.payoffHorizonYearsText ?? blank.payoffHorizonYearsText,
+    cashReserveText: input.cashReserveText ?? blank.cashReserveText,
+    riskPreference: input.riskPreference ?? blank.riskPreference,
+    rental: {
+      monthlyRentText: input.rental?.monthlyRentText ?? blank.rental.monthlyRentText,
+      vacancyPercentText: input.rental?.vacancyPercentText ?? blank.rental.vacancyPercentText,
+      monthlyExpensesText: input.rental?.monthlyExpensesText ?? blank.rental.monthlyExpensesText,
+      monthlyInsuranceText:
+        input.rental?.monthlyInsuranceText ?? blank.rental.monthlyInsuranceText,
+      otherMonthlyCostsText:
+        input.rental?.otherMonthlyCostsText ?? blank.rental.otherMonthlyCostsText,
+    },
   }
 }
 
@@ -650,6 +706,7 @@ type PersistedMixSource = Pick<
   | 'otherExpenses'
   | 'ptiThresholdPercent'
   | 'approvalDateText'
+  | 'goalProfile'
 >
 
 /**
@@ -795,7 +852,7 @@ function percentTextFromAmount(percent: number): string {
 }
 
 /** PTI ceiling stays within the 20-40% window; NaN-safe default. */
-function clampPtiThreshold(percent: number): number {
+export function clampPtiThreshold(percent: number): number {
   if (!Number.isFinite(percent)) return PTI_DEFAULT_THRESHOLD * 100
   return Math.min(PTI_MAX_THRESHOLD * 100, Math.max(PTI_MIN_THRESHOLD * 100, percent))
 }
@@ -1349,6 +1406,7 @@ const initialData: CalculatorData = {
   ],
   ptiThresholdPercent: PTI_DEFAULT_THRESHOLD * 100,
   approvalDateText: '',
+  goalProfile: emptyGoalProfile(),
   mixBaseline: '',
   loadedMixId: null,
   loadedMixLabel: null,
@@ -1508,8 +1566,25 @@ export const useCalculatorStore = create<CalculatorStore>()(
 
     setPurpose: (purpose) => {
       set((s) => {
+        // While occupancy is still the default for the previous purpose, follow
+        // the purpose select; an explicit occupancy choice stays as entered.
+        if (s.goalProfile.occupancy === occupancyForPurpose(s.purpose)) {
+          s.goalProfile.occupancy = occupancyForPurpose(purpose)
+        }
         s.purpose = purpose
         recalculate(s)
+      })
+    },
+
+    updateGoalProfile: (patch) => {
+      set((s) => {
+        Object.assign(s.goalProfile, patch)
+      })
+    },
+
+    updateGoalRental: (patch) => {
+      set((s) => {
+        Object.assign(s.goalProfile.rental, patch)
       })
     },
 
@@ -1991,6 +2066,10 @@ export const useCalculatorStore = create<CalculatorStore>()(
         const savedApprovalDate = scenario?.approvalDateText ?? ''
         s.approvalDateText =
           parseDateOnly(savedApprovalDate) === null ? '' : savedApprovalDate.trim()
+        // Goal profile belongs to the saved offer: an older mix, or one saved
+        // without goals, starts from the blank default rather than carrying
+        // the previous offer's constraints forward.
+        s.goalProfile = restoredGoalProfile(scenario?.goalProfile)
         if (scenario) {
           // Restore the saved scenario verbatim: the user-entered text fields,
           // the choice fields, and the expenses (fresh ids). recalculate()
@@ -2039,8 +2118,9 @@ export const useCalculatorStore = create<CalculatorStore>()(
         s.loadedMixId = null
         s.loadedMixLabel = null
         // Detaching starts a fresh offer, so the previous offer's approval date
-        // must not linger on it.
+        // and goal profile must not linger on it.
         s.approvalDateText = ''
+        s.goalProfile = emptyGoalProfile()
       })
     },
 
@@ -2284,9 +2364,10 @@ export const useCalculatorStore = create<CalculatorStore>()(
         s.lawyerAmountHint = null
         s.lawyerFloorApplied = false
         s.ptiThresholdPercent = PTI_DEFAULT_THRESHOLD * 100
-        // The אישור עקרוני date belongs to one offer, so a reset drops it with
-        // the rest of the mix's work.
+        // The אישור עקרוני date and goal profile belong to one offer, so a
+        // reset drops them with the rest of the mix's work.
         s.approvalDateText = ''
+        s.goalProfile = emptyGoalProfile()
         s.scheduleExpanded = false
         s.activePreset = 'basket4'
         s.startingPointDirty = false

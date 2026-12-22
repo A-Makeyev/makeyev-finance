@@ -1,16 +1,18 @@
+import { isWorkspaceArea, siteAreaForPath } from '@/lib/siteAreas'
+
 /**
  * Routes that deliberately drop the site footer.
  *
  * - `/login`: a self-contained sign-in surface, a single card with nothing to
  *   scroll past.
- * - `/profile`: a full-height dark chrome panel that reads better with no page
- *   furniture underneath it.
+ * - `/profile` and the client/professional workspaces: full-height product
+ *   surfaces that read better without the public site footer underneath.
  *
  * `pathname` is the locale-stripped path (the router reports `/en/profile` as
  * `/profile`), so the rule never needs the locale prefix.
  */
 export function shouldHideFooter(pathname: string): boolean {
-  return pathname === '/login' || pathname === '/profile'
+  return pathname === '/login' || isWorkspaceArea(siteAreaForPath(pathname))
 }
 
 /**
@@ -35,12 +37,9 @@ export function shouldHideFooter(pathname: string): boolean {
  */
 export function navStartsSolid(pathname: string): boolean {
   return (
-    pathname === '/profile' ||
     pathname === '/refinance' ||
     pathname === '/combined' ||
-    pathname === '/shop' ||
-    pathname.startsWith('/shop/') ||
-    pathname === '/admin' ||
-    pathname.startsWith('/admin/')
+    // Every workspace and shop route opens on the plain page surface.
+    siteAreaForPath(pathname) !== 'public'
   )
 }

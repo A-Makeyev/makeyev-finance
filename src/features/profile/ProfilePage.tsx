@@ -30,6 +30,7 @@ import { SavedMixesSection } from '@/features/mixes/SavedMixesSection'
 import { SavedComparisonsSection } from '@/features/comparisons/SavedComparisonsSection'
 import { SavedRefinancesSection } from '@/features/refinances/SavedRefinancesSection'
 import { AddressBook } from '@/features/shop/AddressBook'
+import { FinancialProfileSection } from '@/features/finance/FinancialProfileSection'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { Confetti } from './Confetti'
 import { PurchaseHistory } from './PurchaseHistory'
@@ -588,6 +589,8 @@ export function ProfilePage({
         </section>
 
         <AddressBook addresses={addresses} />
+
+        <FinancialProfileSection />
 
         <section className={`mt-5 profile-library-panel ${CARD_CLASS}`}>
           <SavedMixesSection />

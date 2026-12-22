@@ -10,6 +10,7 @@ import {
 } from 'react-icons/fa'
 import { socialLinks } from '@/config/siteConfig'
 import { Link, usePathname } from '@/router'
+import type { SiteArea } from '@/lib/siteAreas'
 
 const SOCIAL_ENTRIES = [
   { key: 'envelope', hoverClass: 'email-fill', Icon: FaRegEnvelope },
@@ -39,30 +40,38 @@ export function SocialLinks({ variant = 'footer' }: { variant?: 'footer' | 'moda
   )
 }
 
-export function Footer() {
+export function Footer({ area = 'public' }: { area?: SiteArea }) {
   const { t } = useTranslation()
   const pathname = usePathname()
   const year = new Date().getFullYear()
 
   // Legacy parity: calculators.html was the only legacy page whose footer
   // links swapped Services and Articles - every other page (and the navbar)
-  // used Home · Services · Calculators · Articles · Contact.
+  // used Home · Services · Calculators · Articles · Contact. The shop keeps a
+  // product-focused footer with just the storefront, tools and contact links.
   const standardNav = [
     { to: '/services', label: t('nav.services') },
     { to: '/calculators', label: t('nav.calculators') },
     { to: '/articles', label: t('nav.articles') },
   ]
-  const footerNav = [
-    { to: '/', label: t('nav.home') },
-    ...(pathname === '/calculators'
+  const footerNav =
+    area === 'shop'
       ? [
-          { to: '/articles', label: t('nav.articles') },
-          { to: '/calculators', label: t('nav.calculators') },
-          { to: '/services', label: t('nav.services') },
+          { to: '/', label: t('nav.home') },
+          { to: '/shop', label: t('nav.shop') },
+          { to: '/contact', label: t('nav.contact') },
         ]
-      : standardNav),
-    { to: '/contact', label: t('nav.contact') },
-  ]
+      : [
+          { to: '/', label: t('nav.home') },
+          ...(pathname === '/calculators'
+            ? [
+                { to: '/articles', label: t('nav.articles') },
+                { to: '/calculators', label: t('nav.calculators') },
+                { to: '/services', label: t('nav.services') },
+              ]
+            : standardNav),
+          { to: '/contact', label: t('nav.contact') },
+        ]
 
   // Pin the footer to LTR, like the navbar: the chrome must read the same on
   // every page, so the Hebrew (RTL) pages keep the links and social icons in

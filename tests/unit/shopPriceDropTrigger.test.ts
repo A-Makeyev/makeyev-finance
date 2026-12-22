@@ -13,7 +13,12 @@ const discounts = vi.hoisted(() => ({ syncProductDiscounts: vi.fn() }))
 const priceNotify = vi.hoisted(() => ({ notifyPriceWatchers: vi.fn() }))
 const config = vi.hoisted(() => ({ getShopPricing: vi.fn() }))
 
+const audit = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/admin', () => auth)
+vi.mock('@/server/audit/log', async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  ...audit,
+}))
 vi.mock('@/server/shop/products', () => products)
 vi.mock('@/server/shop/images', () => images)
 vi.mock('@/server/shop/discounts', () => discounts)
@@ -57,7 +62,10 @@ beforeEach(() => {
   priceNotify.notifyPriceWatchers.mockReset()
   config.getShopPricing.mockReset()
 
-  auth.requireAdminSession.mockResolvedValue({ ok: true })
+  auth.requireAdminSession.mockResolvedValue({
+    ok: true,
+    session: { user: { id: 'admin-1', role: 'admin' } },
+  })
   config.getShopPricing.mockReturnValue(null)
   products.getProductDoc.mockResolvedValue({
     slug: SLUG,

@@ -50,11 +50,10 @@ export async function POST(request: Request) {
     })
     return NextResponse.json({ ok: true, ...summary }, { headers: NO_STORE })
   } catch (error) {
-    // Never echo order or buyer data; the reference is enough to investigate.
+    // Never echo order or buyer data; the error name keeps the log useful
+    // without risking a provider or database message that carries an address.
     console.error(
-      `[shop] reconcile sweep failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
+      `[shop] reconcile sweep failed: ${error instanceof Error ? error.name : 'unknown error'}`,
     )
     return NextResponse.json(
       { ok: false, error: 'failed' },

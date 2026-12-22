@@ -113,12 +113,12 @@ for (const theme of ['light', 'dark'] as const) {
       const layout = (await page.evaluate(
         `(() => {
           const box = (selector) => document.querySelector(selector).getBoundingClientRect()
-          const main = document.querySelector('main.auth-page')
+          const surface = document.querySelector('[data-testid="auth-page"]')
           return {
             navbarBottom: Math.round(box('[data-testid="navbar"]').bottom),
             headingTop: Math.round(box('h1').top),
             footers: document.querySelectorAll('footer.footer').length,
-            backdrop: getComputedStyle(main).backgroundImage,
+            backdrop: getComputedStyle(surface).backgroundImage,
             overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           }
         })()`,

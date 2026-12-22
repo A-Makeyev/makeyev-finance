@@ -5,7 +5,12 @@ const mailConfig = vi.hoisted(() => ({ canSendMail: vi.fn() }))
 const alerts = vi.hoisted(() => ({ getPriceSubscriberCounts: vi.fn() }))
 const broadcast = vi.hoisted(() => ({ sendPriceBroadcast: vi.fn() }))
 
+const audit = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/admin', () => auth)
+vi.mock('@/server/audit/log', async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  ...audit,
+}))
 vi.mock('@/server/mail/config', () => mailConfig)
 vi.mock('@/server/shop/priceAlerts', () => alerts)
 vi.mock('@/server/shop/priceBroadcast', () => broadcast)
@@ -29,7 +34,10 @@ beforeEach(() => {
   alerts.getPriceSubscriberCounts.mockReset()
   broadcast.sendPriceBroadcast.mockReset()
 
-  auth.requireAdminSession.mockResolvedValue({ ok: true })
+  auth.requireAdminSession.mockResolvedValue({
+    ok: true,
+    session: { user: { id: 'admin-1', role: 'admin' } },
+  })
   mailConfig.canSendMail.mockReturnValue(true)
   alerts.getPriceSubscriberCounts.mockResolvedValue({
     active: 12,

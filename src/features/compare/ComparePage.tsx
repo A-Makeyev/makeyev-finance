@@ -42,9 +42,14 @@ import { prepaymentFeeByYear } from '@/lib/prepaymentProjection'
 import { formatDateOnly, rateValidityStatus } from '@/lib/rateValidity'
 import { useAverageRates } from '@/services/rates'
 import { useMediaQuery } from '@/hooks/useScrolled'
-import { isComparisonDirty, useComparisonStore } from '@/stores/comparisonStore'
+import {
+  isComparisonDirty,
+  serializeComparisonSnapshot,
+  useComparisonStore,
+} from '@/stores/comparisonStore'
 import { SavedItemsMenu } from '@/components/ui/SavedItemsMenu'
 import { SaveComparisonButton } from '@/features/comparisons/SaveComparisonButton'
+import { ReportButton } from '@/features/reports/ReportButton'
 import { useSavedComparisons, type SavedComparison } from '@/features/comparisons/api'
 import {
   markPendingComparisonSave,
@@ -1226,6 +1231,21 @@ export function ComparePage() {
                   confirmTestId="load-comparison-confirm"
                 />
               )}
+              <ReportButton
+                className="compare-save-button"
+                disabled={!results.some((result) => !result.isEmpty)}
+                getSource={() => {
+                  const state = useComparisonStore.getState()
+                  return {
+                    kind: 'comparison',
+                    label: state.loadedComparisonLabel ?? '',
+                    snapshot: serializeComparisonSnapshot({
+                      shared: state.shared,
+                      scenarios: state.scenarios,
+                    }),
+                  }
+                }}
+              />
               <SaveComparisonButton />
               <Link className="compare-back" to="/calculators" data-testid="compare-back">
                 {/* The arrow is mirrored by the stylesheet under RTL, so "back"
