@@ -73,6 +73,7 @@ const NOTE = {
   id: 'note-1',
   mixId: 'mix-1',
   body: 'A note',
+  authorId: 'user-1',
   createdAt: new Date('2026-12-21T09:00:00Z'),
   updatedAt: new Date('2026-12-21T09:00:00Z'),
 }
@@ -139,6 +140,27 @@ describe('GET and POST /api/cases/[id]/notes', () => {
     expect(notes.listCaseNotes).toHaveBeenCalledWith('user-1', 'mix-1')
   })
 
+  it('marks another author note as read-only while the caller own note stays editable', async () => {
+    session.getServerSession.mockResolvedValue({ user: USER })
+    notes.listCaseNotes.mockResolvedValue([
+      NOTE,
+      { ...NOTE, id: 'note-2', body: 'Advisor note', authorId: 'advisor-1' },
+    ])
+
+    const response = await getNotes(
+      new NextRequest('https://app.test/api/cases/mix-1/notes'),
+      mixIdParams('mix-1'),
+    )
+
+    expect(response.status).toBe(200)
+    await expect(response.json()).resolves.toMatchObject({
+      notes: [
+        { id: 'note-1', canEdit: true },
+        { id: 'note-2', canEdit: false },
+      ],
+    })
+  })
+
   it('404s a mix that is missing or not owned', async () => {
     session.getServerSession.mockResolvedValue({ user: USER })
     notes.listCaseNotes.mockResolvedValue(null)
@@ -198,7 +220,19 @@ describe('GET and POST /api/cases/[id]/notes', () => {
       mixIdParams('mix-1'),
     )
     expect(created.status).toBe(201)
+    await expect(created.json()).resolves.toMatchObject({ note: { canEdit: true } })
     expect(notes.createCaseNote).toHaveBeenCalledWith('user-1', 'mix-1', 'A note')
+
+    notes.createCaseNote.mockResolvedValue({
+      ok: true,
+      note: { ...NOTE, authorId: 'advisor-1' },
+    })
+    const delegated = await postNote(
+      jsonRequest('https://app.test/api/cases/mix-1/notes', { body: 'Advisor note' }),
+      mixIdParams('mix-1'),
+    )
+    expect(delegated.status).toBe(201)
+    await expect(delegated.json()).resolves.toMatchObject({ note: { canEdit: false } })
 
     notes.createCaseNote.mockResolvedValue({ ok: false, reason: 'not_found' })
     const foreign = await postNote(
@@ -269,6 +303,31 @@ describe('PATCH and DELETE /api/case-notes/[id]', () => {
       mixIdParams('foreign'),
     )
     expect(missing.status).toBe(404)
+  })
+
+  it('rate-limits note editing and deletion before touching storage', async () => {
+    session.getServerSession.mockResolvedValue({ user: USER })
+    rate.consumeRateLimit.mockResolvedValue(false)
+
+    const patched = await patchNote(
+      jsonRequest('https://app.test/api/case-notes/note-1', { body: 'Edited' }, 'PATCH'),
+      mixIdParams('note-1'),
+    )
+    const deleted = await deleteNote(
+      new NextRequest('https://app.test/api/case-notes/note-1', { method: 'DELETE' }),
+      mixIdParams('note-1'),
+    )
+
+    expect(patched.status).toBe(429)
+    expect(deleted.status).toBe(429)
+    expect(rate.consumeRateLimit).toHaveBeenCalledWith({
+      bucket: 'case-notes',
+      key: 'user-1',
+      windowSeconds: 60,
+      max: 30,
+    })
+    expect(notes.updateCaseNote).not.toHaveBeenCalled()
+    expect(notes.deleteCaseNote).not.toHaveBeenCalled()
   })
 })
 
@@ -361,6 +420,36 @@ describe('GET and POST /api/support-tickets', () => {
 
     expect(response.status).toBe(404)
     await expect(response.json()).resolves.toEqual({ error: 'not_found' })
+    expect(tickets.createSupportTicket).not.toHaveBeenCalled()
+  })
+
+  it('rejects a shared case whose saved mix no longer computes', async () => {
+    session.getServerSession.mockResolvedValue({ user: USER })
+    mixes.findSavedMix.mockResolvedValue({
+      ...MIX,
+      tracks: [
+        {
+          type: 'fixed',
+          amountText: '0',
+          yearsText: 'x',
+          rateText: 'nope',
+          method: 'spitzer',
+        },
+      ],
+    })
+
+    const response = await postTicket(
+      jsonRequest('https://app.test/api/support-tickets', {
+        subject: 'Help',
+        body: 'Question',
+        includeCase: true,
+        mixId: 'mix-1',
+        consent: true,
+      }),
+    )
+
+    expect(response.status).toBe(400)
+    await expect(response.json()).resolves.toEqual({ error: 'case_invalid' })
     expect(tickets.createSupportTicket).not.toHaveBeenCalled()
   })
 

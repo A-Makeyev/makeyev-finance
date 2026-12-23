@@ -10,6 +10,10 @@ import { useSavedMixes } from '@/features/mixes/api'
 import { dealOverviewFromSavedMix } from '@/features/advisor/dealOverview'
 import { CaseNotesSection } from './CaseNotesSection'
 import { AdvisorSharePanel } from './AdvisorSharePanel'
+import { ClientTasksPanel } from '@/features/crm/ClientTasksPanel'
+import { ClientBankLettersPanel } from '@/features/crm/ClientBankLettersPanel'
+import { ClientDocumentsPanel } from '@/features/crm/ClientDocumentsPanel'
+import { DocumentLibraryPanel } from '@/features/crm/DocumentLibraryPanel'
 import { SupportTicketPanel } from './SupportTicketPanel'
 import { useState } from 'react'
 
@@ -115,6 +119,15 @@ export function DealWorkspace({ email, area = 'client' }: { email: string; area?
                 {t('caseWorkspace.legacyScenarioNote')}
               </p>
             )}
+            {!overview.valid && (
+              <p
+                role="alert"
+                data-testid="deal-overview-invalid"
+                className="mt-3 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-xs leading-relaxed text-ink"
+              >
+                {t('caseWorkspace.invalidMixWarning')}
+              </p>
+            )}
 
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
@@ -213,6 +226,20 @@ export function DealWorkspace({ email, area = 'client' }: { email: string; area?
       {area === 'client' && selected && (
         <AdvisorSharePanel key={`share-${selected.id}`} mixId={selected.id} mixLabel={selected.label} />
       )}
+
+      {area === 'client' && selected && (
+        <ClientTasksPanel key={`tasks-${selected.id}`} mixId={selected.id} />
+      )}
+
+      {area === 'client' && selected && (
+        <ClientDocumentsPanel key={`documents-${selected.id}`} mixId={selected.id} />
+      )}
+
+      {area === 'client' && selected && (
+        <ClientBankLettersPanel key={`bank-letters-${selected.id}`} mixId={selected.id} />
+      )}
+
+      <DocumentLibraryPanel isAdmin={false} />
 
       <SupportTicketPanel email={email} mix={selected} overview={overview} />
     </div>

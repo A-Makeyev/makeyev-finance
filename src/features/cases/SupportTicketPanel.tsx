@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaLifeRing, FaRegPaperPlane } from 'react-icons/fa'
 import type { PropertyPurpose } from '@/lib/amortization'
@@ -60,13 +60,18 @@ export function SupportTicketPanel({
   const [success, setSuccess] = useState<'sent' | 'saved' | null>(null)
 
   const tickets = data ?? []
-  const canShareCase = Boolean(mix && overview)
+  const canShareCase = Boolean(mix && overview && overview.valid)
+  const shareUnavailable = Boolean(mix && overview && !overview.valid)
   const sharedCaseActive = includeCase && canShareCase
 
-  const dateFormatter = new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    [i18n.language],
+  )
 
   const canSubmit =
     subject.trim() !== '' &&
@@ -113,7 +118,9 @@ export function SupportTicketPanel({
       setError(
         token === 'rate_limited'
           ? t('caseWorkspace.ticketRateLimited')
-          : t('caseWorkspace.ticketError'),
+          : token === 'case_invalid'
+            ? t('caseWorkspace.ticketShareUnavailable')
+            : t('caseWorkspace.ticketError'),
       )
     }
   }
@@ -207,6 +214,15 @@ export function SupportTicketPanel({
             {t('caseWorkspace.ticketEmailNote')}{' '}
             <span dir="ltr">{email}</span>
           </p>
+
+          {shareUnavailable && (
+            <p
+              data-testid="ticket-share-unavailable"
+              className="rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-xs leading-relaxed text-ink"
+            >
+              {t('caseWorkspace.ticketShareUnavailable')}
+            </p>
+          )}
 
           {success && (
             <p

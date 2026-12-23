@@ -2,6 +2,7 @@
 
 import * as Dialog from '@radix-ui/react-dialog'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 
 export interface AppModalProps {
@@ -42,6 +43,7 @@ export function AppModal({
   dir = 'ltr',
   contentClassName,
 }: AppModalProps) {
+  const { t } = useTranslation()
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal>
       <Dialog.Portal>
@@ -56,7 +58,7 @@ export function AppModal({
           )}
         >
           <Dialog.Close
-            aria-label="close"
+            aria-label={t('common.close')}
             data-testid={`${testId}-close`}
             className="absolute end-[8px] top-[2px] z-10 flex h-[44px] w-[44px] items-center justify-center cursor-pointer border-none bg-none text-[28px] font-semibold leading-none text-ink outline-none transition-[transform,color] duration-300 hover:rotate-90 hover:text-soft-red"
           >

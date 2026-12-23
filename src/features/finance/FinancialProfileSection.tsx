@@ -33,6 +33,7 @@ import {
 } from './profileForm'
 import {
   PROFILE_SECTION_KEYS,
+  type FinancialProfilePayload,
   type ProfileEntry,
   type ProfileSectionKey,
 } from './types'
@@ -70,6 +71,18 @@ function newEntryId(): string {
     const digit = char === 'x' ? value : (value & 0x3) | 0x8
     return digit.toString(16)
   })
+}
+
+/** Empty payload for an account whose first entry is about to be saved. */
+function emptyProfilePayload(): FinancialProfilePayload {
+  return {
+    mortgages: [],
+    otherLoans: [],
+    pensions: [],
+    insurances: [],
+    properties: [],
+    incomes: [],
+  }
 }
 
 function displayValue(field: FieldDef, value: unknown, t: TFunction, locale: string): string {
@@ -358,20 +371,23 @@ export function FinancialProfileSection() {
     setEditorError(null)
   }
 
+  function currentPayload(): FinancialProfilePayload {
+    return profile ? toProfilePayload(profile) : emptyProfilePayload()
+  }
+
   async function persistSection(section: ProfileSectionKey, entries: AnySectionEntry[]) {
-    if (!profile) return
-    await saveMutation.mutateAsync(withSection(toProfilePayload(profile), section, entries))
+    await saveMutation.mutateAsync(withSection(currentPayload(), section, entries))
   }
 
   async function submitEditor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!editor || !profile) return
+    if (!editor) return
     const result = draftToEntry(editor.section, editor.draft, editor.entryId ?? newEntryId())
     if (!result.ok) {
       setEditorError(t('financialProfile.invalid'))
       return
     }
-    const existing = toProfilePayload(profile)[editor.section] as AnySectionEntry[]
+    const existing = currentPayload()[editor.section] as AnySectionEntry[]
     const next = editor.entryId
       ? existing.map((item) => (item.id === editor.entryId ? result.entry : item))
       : [...existing, result.entry]
@@ -386,8 +402,8 @@ export function FinancialProfileSection() {
   }
 
   async function confirmDeleteEntry() {
-    if (!pendingDelete || !profile) return
-    const existing = toProfilePayload(profile)[pendingDelete.section] as AnySectionEntry[]
+    if (!pendingDelete) return
+    const existing = currentPayload()[pendingDelete.section] as AnySectionEntry[]
     try {
       await persistSection(
         pendingDelete.section,

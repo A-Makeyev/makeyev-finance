@@ -322,10 +322,12 @@ function ReviewCard({
 }
 
 function ReviewForm({
+  slug,
   initial,
   onCancel,
   onSave,
 }: {
+  slug: string
   initial?: ShopReviewView | null
   onCancel: () => void
   onSave: (input: {
@@ -362,6 +364,7 @@ function ReviewForm({
       for (const file of files.slice(0, room)) {
         const data = new FormData()
         data.append('file', file)
+        data.append('slug', slug)
         const response = await fetch('/api/shop/reviews/photos', {
           method: 'POST',
           body: data,
@@ -1070,12 +1073,17 @@ export function ShopReviews({ slug, state }: { slug: string; state: ShopReviewsS
 
         <div className="mt-8 min-w-0">
           <Fade show={mode === 'write'}>
-            <ReviewForm onCancel={() => setMode('idle')} onSave={saveReview} />
+            <ReviewForm
+              slug={slug}
+              onCancel={() => setMode('idle')}
+              onSave={saveReview}
+            />
           </Fade>
           <Fade show={mode === 'edit' && Boolean(own)}>
             {own && (
               <ReviewForm
                 key={own.id}
+                slug={slug}
                 initial={own}
                 onCancel={() => setMode('idle')}
                 onSave={saveReview}

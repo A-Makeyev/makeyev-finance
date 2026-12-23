@@ -68,7 +68,7 @@ function dateOnly() {
   return z
     .string()
     .max(MAX_DATE_LENGTH)
-    .refine((value) => parseDateOnly(value) !== null, {
+    .refine((value) => value === '' || parseDateOnly(value) !== null, {
       message: 'date must be a real YYYY-MM-DD date',
     })
 }

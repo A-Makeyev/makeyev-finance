@@ -90,7 +90,7 @@ export function buildSupportTicketEmail(
     rows.push(row('Net Monthly Income', formatIls(shared.income)))
     rows.push(row('Mortgage Amount', formatIls(shared.requestedLoan)))
     rows.push(row('First Monthly Payment', formatIls(shared.monthlyPayment)))
-    rows.push(row('Purpose', shared.purpose ?? 'not provided'))
+    rows.push(row('Purpose', escapeHtml(shared.purpose ?? 'not provided')))
     shared.tracks.forEach((track, index) => {
       rows.push(
         row(

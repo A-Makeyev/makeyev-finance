@@ -121,7 +121,7 @@ function round2(value: number): number {
 /** Blank or malformed -> null. Non-negative amount, else null. */
 export function parseGoalAmountText(text: string): number | null {
   const cleaned = text.replace(/[₪,\s]/g, '')
-  if (cleaned === '') return null
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return null
   const value = Number(cleaned)
   if (!Number.isFinite(value) || value < 0) return null
   return value
@@ -130,7 +130,7 @@ export function parseGoalAmountText(text: string): number | null {
 /** Blank or malformed -> null. Percent 0-100, else null. */
 export function parseGoalPercentText(text: string): number | null {
   const cleaned = text.replace(/\s/g, '').replace(',', '.')
-  if (cleaned === '') return null
+  if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return null
   const value = Number(cleaned)
   if (!Number.isFinite(value) || value < 0 || value > 100) return null
   return value

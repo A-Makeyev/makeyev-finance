@@ -30,14 +30,24 @@ const SECONDARY_BUTTON_CLASS = `inline-flex items-center justify-center gap-2 ro
 const PRIMARY_BUTTON_CLASS = `inline-flex items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface-soft px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-60`
 
 interface EditableStage {
+  /** Stable row key so reordering and removing never remount an input with stale state. */
+  key: string
   id: string | null
   /** null means "use the localized default label" for an untouched default stage. */
   name: string | null
   text: string
 }
 
+let newStageSequence = 0
+
+function emptyStage(): EditableStage {
+  newStageSequence += 1
+  return { key: `new-${newStageSequence}`, id: null, name: null, text: '' }
+}
+
 function toEditable(stage: PipelineStage, t: (key: string) => string): EditableStage {
   return {
+    key: `stage-${stage.id}`,
     id: stage.id,
     name: stage.name,
     text: stageLabel(stage.id, stage.name, t),
@@ -88,7 +98,7 @@ export function PipelineEditor() {
   }
 
   function addStage() {
-    setDraft((current) => [...current, { id: null, name: null, text: '' }])
+    setDraft((current) => [...current, emptyStage()])
     setSaved(false)
   }
 
@@ -158,7 +168,7 @@ export function PipelineEditor() {
           <ul className="flex flex-col gap-2">
             {draft.map((stage, index) => (
               <li
-                key={stage.id ?? `new-${index}`}
+                key={stage.key}
                 className="flex flex-col gap-2 rounded-xl border border-line-soft bg-surface-page p-3 sm:flex-row sm:items-center"
                 data-testid="crm-pipeline-row"
               >

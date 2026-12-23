@@ -360,11 +360,12 @@ export async function createAdvisorCase(
   if (isAdmin) {
     if (!input.clientEmail) return { ok: false, reason: 'client_not_found' }
     const client = await findCrmUserByEmail(input.clientEmail)
-    if (!client) return { ok: false, reason: 'client_not_found' }
+    if (!client || client.role !== 'client') return { ok: false, reason: 'client_not_found' }
     clientUserId = client.id
     status = 'active'
   } else {
     if (input.clientEmail) return { ok: false, reason: 'forbidden' }
+    if (actor.role !== 'client') return { ok: false, reason: 'forbidden' }
     if (input.consent !== true) return { ok: false, reason: 'consent_required' }
     clientUserId = actor.id
     status = 'pending'
@@ -844,7 +845,7 @@ export interface ClientMixOptions {
 /** Admin-only: finds a client account by email and lists labels of their saved mixes. */
 export async function findClientMixOptions(email: string): Promise<ClientMixOptions | null> {
   const user = await findCrmUserByEmail(email)
-  if (!user) return null
+  if (!user || user.role !== 'client') return null
   const mixes = await listSavedMixes(user.id)
   return {
     client: { email: user.email ?? normalizeEmail(email), name: user.name },

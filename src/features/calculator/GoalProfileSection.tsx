@@ -66,7 +66,7 @@ function sanitizePercent(raw: string): string {
 function sanitizeYears(raw: string): string {
   const digits = raw.replace(/[^0-9]/g, '').slice(0, 4)
   if (digits === '') return ''
-  return String(Math.min(MAX_YEARS, Math.max(1, Number(digits))))
+  return String(Math.min(MAX_YEARS, Number(digits)))
 }
 
 /**
@@ -361,9 +361,11 @@ export function GoalProfileSection() {
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">
-                    {t('calculator.goals.rentalVacancy', {
-                      percent: formatRatePercent(rental.vacancyPercent ?? 0),
-                    })}
+                    {rental.vacancyPercent === null
+                      ? t('calculator.goals.vacancyLabel')
+                      : t('calculator.goals.rentalVacancy', {
+                          percent: formatRatePercent(rental.vacancyPercent),
+                        })}
                   </dt>
                   <dd className="text-ink">
                     {rental.vacancyAllowance === null

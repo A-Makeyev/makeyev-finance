@@ -127,6 +127,41 @@ describe('explainTrack', () => {
     expect(explanation.capitalizedInterest).toBeGreaterThan(0)
   })
 
+  it('reports the normalized reset cadence and capped grace the engine applied', () => {
+    const fixed = explainTrack(track({ resetMonths: 24, graceMonths: -6 }))
+    expect(fixed).not.toBeNull()
+    if (!fixed) return
+    expect(fixed.resetMonths).toBe(0)
+    expect(fixed.graceMonths).toBe(0)
+    expect(fixed.factors).not.toContain('rateReset')
+    expect(fixed.factors).not.toContain('graceInterestOnly')
+
+    const variable = explainTrack(
+      track({
+        type: 'variable5y',
+        years: 2,
+        annualRatePercent: 4,
+        resetMonths: 17,
+        graceMonths: 18,
+        graceMode: 'fullDeferral',
+      }),
+    )
+    expect(variable).not.toBeNull()
+    if (!variable) return
+    expect(variable.resetMonths).toBe(60)
+    expect(variable.graceMonths).toBe(18)
+    expect(variable.factors).toContain('rateReset')
+    expect(variable.factors).toContain('graceFullDeferral')
+
+    const capped = explainTrack(
+      track({ years: 1, graceMonths: 24, graceMode: 'interestOnly' }),
+    )
+    expect(capped).not.toBeNull()
+    if (!capped) return
+    expect(capped.graceMonths).toBe(12)
+    expect(capped.factors).toContain('graceInterestOnly')
+  })
+
   it('returns null for an invalid track instead of guessing', () => {
     expect(explainTrack(track({ amount: 0 }))).toBeNull()
     expect(explainTrack(track({ years: 0 }))).toBeNull()
@@ -201,6 +236,13 @@ describe('buildTermAlternatives', () => {
     const alternatives = buildTermAlternatives([large], 30, null)
     expect(alternatives.reason).toBe('noPaymentLimit')
     expect(alternatives.lowerPayment?.firstPayment).toBeCloseTo(524.6654, 3)
+    expect(alternatives.shorterAffordable).toBeNull()
+  })
+
+  it('honours a zero payment limit instead of treating it as missing', () => {
+    const alternatives = buildTermAlternatives([large], 30, 0)
+    expect(alternatives.reason).toBe('noAffordableTerm')
+    expect(alternatives.paymentLimit).toBe(0)
     expect(alternatives.shorterAffordable).toBeNull()
   })
 

@@ -31,6 +31,9 @@ describe('goal profile text parsing', () => {
     expect(parseGoalAmountText('0')).toBe(0)
     expect(parseGoalAmountText('-100')).toBeNull()
     expect(parseGoalAmountText('abc')).toBeNull()
+    expect(parseGoalAmountText('0x10')).toBeNull()
+    expect(parseGoalAmountText('1e3')).toBeNull()
+    expect(parseGoalAmountText('0b10')).toBeNull()
     expect(parseGoalAmountText('12 345')).toBe(12345)
   })
 
@@ -41,6 +44,9 @@ describe('goal profile text parsing', () => {
     expect(parseGoalPercentText('5,5')).toBe(5.5)
     expect(parseGoalPercentText('100.01')).toBeNull()
     expect(parseGoalPercentText('-1')).toBeNull()
+    expect(parseGoalPercentText('0x10')).toBeNull()
+    expect(parseGoalPercentText('1e3')).toBeNull()
+    expect(parseGoalPercentText('0b10')).toBeNull()
   })
 
   it('bounds the payoff horizon to whole years 1..MAX_YEARS', () => {
@@ -50,6 +56,9 @@ describe('goal profile text parsing', () => {
     expect(parseGoalYearsText(String(MAX_YEARS + 1))).toBeNull()
     expect(parseGoalYearsText('12.5')).toBeNull()
     expect(parseGoalYearsText('ten')).toBeNull()
+    expect(parseGoalYearsText('0x10')).toBeNull()
+    expect(parseGoalYearsText('1e3')).toBeNull()
+    expect(parseGoalYearsText('0b10')).toBeNull()
   })
 })
 

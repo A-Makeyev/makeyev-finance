@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { isShopSlugFormat } from '@/features/shop/product'
 import { getServerSession } from '@/server/auth/session'
 import { consumeRateLimit } from '@/server/ratelimit'
 import { saveShopImage } from '@/server/shop/images'
+import { findReviewableShopOrder } from '@/server/shop/repo'
+import { hasOwnShopReview } from '@/server/shop/reviews'
 import { SHOP_REVIEW_PHOTO_RATE_LIMIT } from '@/server/shop/reviewSchema'
 
 /**
@@ -9,8 +12,9 @@ import { SHOP_REVIEW_PHOTO_RATE_LIMIT } from '@/server/shop/reviewSchema'
  *
  * The review itself is a JSON write, so photos go up first and the review body
  * carries only the returned paths (the schema rejects anything else). A session
- * is required, the size and image type are checked by the shared shop image
- * store, and the upload is rate-limited per user.
+ * is required, the uploader must be a verified buyer of the product or already
+ * own a review on it, the size and image type are checked by the shared shop
+ * image store, and the upload is rate-limited per user.
  */
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -35,14 +39,32 @@ export async function POST(request: NextRequest) {
   })
   if (!allowed) return json({ error: 'rate_limited' }, 429)
 
-  let file: FormDataEntryValue | null
+  let data: FormData
   try {
-    file = (await request.formData()).get('file')
+    data = await request.formData()
   } catch {
     return json({ error: 'invalid' }, 400)
   }
+  const file = data.get('file')
+  const slug = data.get('slug')
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_REVIEW_PHOTO_BYTES) {
     return json({ error: 'invalid' }, 400)
+  }
+  if (!isShopSlugFormat(slug)) return json({ error: 'invalid' }, 400)
+
+  try {
+    const [order, ownReview] = await Promise.all([
+      findReviewableShopOrder(session.user.id, slug),
+      hasOwnShopReview(slug, session.user.id),
+    ])
+    if (!order && !ownReview) return json({ error: 'not_eligible' }, 403)
+  } catch (error) {
+    console.error(
+      `[shop] review photo eligibility check failed: ${
+        error instanceof Error ? error.name : 'unknown error'
+      }`,
+    )
+    return json({ error: 'unavailable' }, 503)
   }
 
   try {

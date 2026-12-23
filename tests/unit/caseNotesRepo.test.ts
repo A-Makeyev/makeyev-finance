@@ -105,6 +105,35 @@ describe('case notes ownership and lifecycle', () => {
     expect(await deleteCaseNote('alice', 'not-an-object-id')).toBe(false)
   })
 
+  it('ignores the mix owner for notes authored by someone else, while legacy notes stay editable', async () => {
+    const mixId = await newMix('owner-author', 'Shared case')
+    const advisorNote = await createCaseNote('owner-author', mixId, 'Advisor note', 'advisor-1')
+    if (!advisorNote.ok) throw new Error('note create failed')
+
+    expect(advisorNote.note.authorId).toBe('advisor-1')
+    expect((await listCaseNotes('owner-author', mixId))?.map((note) => note.authorId)).toEqual([
+      'advisor-1',
+    ])
+    expect(await updateCaseNote('owner-author', advisorNote.note.id, 'Tampered')).toBeNull()
+    expect(await deleteCaseNote('owner-author', advisorNote.note.id)).toBe(false)
+
+    const legacy = await database.db!.collection('case_notes').insertOne({
+      userId: 'owner-author',
+      mixId,
+      body: 'Legacy note',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    const legacyId = legacy.insertedId.toHexString()
+    expect((await listCaseNotes('owner-author', mixId))?.map((note) => note.authorId)).toContain(
+      'owner-author',
+    )
+    expect((await updateCaseNote('owner-author', legacyId, 'Legacy edited'))?.body).toBe(
+      'Legacy edited',
+    )
+    expect(await deleteCaseNote('owner-author', legacyId)).toBe(true)
+  })
+
   it('deletes a note only for its owner', async () => {
     const mixId = await newMix('deleter')
     const created = await createCaseNote('deleter', mixId, 'To delete')

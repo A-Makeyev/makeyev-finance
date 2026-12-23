@@ -57,6 +57,15 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     return NextResponse.json({ error: 'unauthenticated' }, { status: 401, headers: NO_STORE })
   }
 
+  const allowed = await consumeRateLimit({
+    bucket: 'case-notes',
+    key: session.user.id,
+    ...CASE_NOTE_RATE_LIMIT,
+  })
+  if (!allowed) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: NO_STORE })
+  }
+
   const { id } = await params
   const deleted = await deleteCaseNote(session.user.id, id)
   if (!deleted) {

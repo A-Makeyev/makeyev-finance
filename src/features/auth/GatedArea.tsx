@@ -56,7 +56,7 @@ export function GatedArea({
                 {body}
               </p>
               <p className="mt-3 text-sm text-ink-muted" data-testid="gated-session">
-                {t('auth.signedInAs', { email })}
+                {t('auth.signedInAs')} <bdi dir="ltr">{email}</bdi>
               </p>
             </div>
             <button

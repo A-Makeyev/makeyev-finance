@@ -24,7 +24,8 @@ interface GeneratedReport {
 }
 
 function localeFromLanguage(language: string | undefined): ReportLocale {
-  return language && language.toLowerCase().startsWith('en') ? 'en' : 'he'
+  const base = language?.toLowerCase().split('-')[0]
+  return base === 'en' ? 'en' : 'he'
 }
 
 function ModuleCheckbox({

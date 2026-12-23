@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MongoClient, ObjectId, type Db } from 'mongodb'
+import { Collection, MongoClient, ObjectId, type Db } from 'mongodb'
 import { MongoMemoryServer } from 'mongodb-memory-server'
 
 const database = vi.hoisted(() => ({ db: null as Db | null }))
@@ -13,6 +13,7 @@ vi.mock('@/server/mail/client', () => ({ sendMail: mail.sendMail }))
 vi.mock('@/server/mail/config', () => ({ canSendMail: mail.canSendMail }))
 
 import {
+  CLAIM_TTL_MS,
   MAX_DELIVERY_ATTEMPTS,
   notifyRateExpiryAlerts,
 } from '@/server/notifications/rateAlerts'
@@ -201,6 +202,91 @@ describe('rate-expiry alert delivery', () => {
     const afterCap = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
     expect(afterCap).toEqual({ alerts: 1, sent: 0, failed: 0, skipped: 1 })
     expect(mail.sendMail).toHaveBeenCalledTimes(MAX_DELIVERY_ATTEMPTS)
+  })
+
+  it('marks an abandoned sending claim as failed once it is out of attempts', async () => {
+    const userId = await seedUser('user-stale', 'stale@example.test', { locale: 'en' })
+    await seedMix(userId, 'Abandoned offer', '2026-01-01')
+    mail.sendMail.mockRejectedValueOnce(new Error('provider down'))
+    await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
+
+    await database.db!.collection('rate_expiry_alerts').updateOne(
+      { userId },
+      {
+        $set: {
+          status: 'sending',
+          attempts: MAX_DELIVERY_ATTEMPTS,
+          claimedAt: new Date(NOW.getTime() - CLAIM_TTL_MS - 60_000),
+          failedAt: null,
+        },
+      },
+    )
+    mail.sendMail.mockReset()
+    mail.sendMail.mockResolvedValue(undefined)
+
+    const summary = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
+    expect(summary).toEqual({ alerts: 1, sent: 0, failed: 0, skipped: 1 })
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    const rows = await alertRows()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      status: 'failed',
+      attempts: MAX_DELIVERY_ATTEMPTS,
+    })
+    expect(rows[0].failedAt).toBeInstanceOf(Date)
+  })
+
+  it('keeps a sent digest counted when marking it sent fails', async () => {
+    const userId = await seedUser('user-mark-sent', 'sent@example.test', { locale: 'en' })
+    await seedMix(userId, 'Delivered offer', '2026-01-01')
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const updateSpy = vi
+      .spyOn(Collection.prototype, 'updateMany')
+      .mockRejectedValueOnce(new Error('bookkeeping failed'))
+    try {
+      const summary = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
+      expect(summary).toEqual({ alerts: 1, sent: 1, failed: 0, skipped: 0 })
+      expect(mail.sendMail).toHaveBeenCalledTimes(1)
+      expect(errorSpy).toHaveBeenCalled()
+      expect((await alertRows())[0].status).toBe('sending')
+
+      // The active claim blocks an immediate duplicate send.
+      const next = await notifyRateExpiryAlerts({
+        now: NOW.getTime() + 1_000,
+        origin: ORIGIN,
+      })
+      expect(next).toEqual({ alerts: 1, sent: 0, failed: 0, skipped: 1 })
+      expect(mail.sendMail).toHaveBeenCalledTimes(1)
+    } finally {
+      updateSpy.mockRestore()
+      errorSpy.mockRestore()
+    }
+  })
+
+  it('counts a failed digest even when marking it failed fails', async () => {
+    const userId = await seedUser('user-mark-failed', 'failed@example.test', { locale: 'en' })
+    await seedMix(userId, 'Undelivered offer', '2026-01-01')
+    mail.sendMail.mockRejectedValue(new Error('provider down'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const updateSpy = vi
+      .spyOn(Collection.prototype, 'updateMany')
+      .mockRejectedValueOnce(new Error('bookkeeping failed'))
+    try {
+      const summary = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
+      expect(summary).toEqual({ alerts: 1, sent: 0, failed: 1, skipped: 0 })
+      expect(errorSpy).toHaveBeenCalled()
+      expect((await alertRows())[0]).toMatchObject({ status: 'sending', attempts: 1 })
+
+      const next = await notifyRateExpiryAlerts({
+        now: NOW.getTime() + 1_000,
+        origin: ORIGIN,
+      })
+      expect(next).toEqual({ alerts: 1, sent: 0, failed: 0, skipped: 1 })
+      expect(mail.sendMail).toHaveBeenCalledTimes(1)
+    } finally {
+      updateSpy.mockRestore()
+      errorSpy.mockRestore()
+    }
   })
 
   it('does not fire from stale or invalid stored dates and dedupes sent records', async () => {

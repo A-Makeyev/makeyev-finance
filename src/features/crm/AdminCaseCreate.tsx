@@ -126,9 +126,13 @@ export function AdminCaseCreate({ onCreated }: { onCreated?: (caseId: string) =>
       {options && (
         <form onSubmit={onCreate} className="mt-4 border-t border-line-soft pt-4">
           <p className="text-sm font-medium text-ink" data-testid="crm-admin-client-found">
-            {options.client.name
-              ? `${options.client.name} · ${options.client.email}`
-              : options.client.email}
+            {options.client.name ? (
+              <>
+                {options.client.name} · <bdi dir="ltr">{options.client.email}</bdi>
+              </>
+            ) : (
+              <bdi dir="ltr">{options.client.email}</bdi>
+            )}
           </p>
           {options.mixes.length === 0 ? (
             <p className="mt-3 text-sm text-ink-muted" data-testid="crm-admin-no-mixes">

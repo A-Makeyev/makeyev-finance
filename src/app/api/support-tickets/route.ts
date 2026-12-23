@@ -72,14 +72,16 @@ export async function POST(request: Request) {
     if (!mix) {
       return NextResponse.json({ error: 'not_found' }, { status: 404, headers: NO_STORE })
     }
-    sharedCase = toSharedCaseSnapshot(
-      dealOverviewFromSavedMix({
-        id: mix.id,
-        label: mix.label,
-        tracks: mix.tracks,
-        scenario: mix.scenario,
-      }),
-    )
+    const overview = dealOverviewFromSavedMix({
+      id: mix.id,
+      label: mix.label,
+      tracks: mix.tracks,
+      scenario: mix.scenario,
+    })
+    if (!overview.valid) {
+      return NextResponse.json({ error: 'case_invalid' }, { status: 400, headers: NO_STORE })
+    }
+    sharedCase = toSharedCaseSnapshot(overview)
   }
 
   const ticket = await createSupportTicket(session.user.id, {

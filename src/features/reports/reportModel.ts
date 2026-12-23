@@ -136,6 +136,19 @@ export interface ReportAdvisorMetrics {
   totalIndexation: number
 }
 
+export interface ReportInputPresence {
+  propertyValue: boolean
+  capital: boolean
+  income: boolean
+  loanAmount: boolean
+  realtorPercent: boolean
+  lawyerPercent: boolean
+  appraiserFee: boolean
+  renovations: boolean
+  otherMonthly: boolean
+  oneTimeExpenses: boolean
+}
+
 export interface ReportInputsSummary {
   propertyValue: number
   capital: number
@@ -153,6 +166,8 @@ export interface ReportInputsSummary {
   closingCostsTotal: number | null
   transactionCostsTotal: number | null
   upfrontTotal: number | null
+  /** Which inputs the user actually typed; an explicit 0 is entered, not blank. */
+  entered: ReportInputPresence
 }
 
 export interface ReportScenario {
@@ -418,10 +433,15 @@ function advisorMetricsOf(result: ScenarioResult, monthlySchedule: ReportMonthRo
   }
 }
 
+function hasText(value: string | null | undefined): boolean {
+  return typeof value === 'string' && value.trim() !== ''
+}
+
 function inputsSummaryOf(
   inputs: SharedBuyerInputs,
   result: ScenarioResult,
   loanAmount: number,
+  entered: ReportInputPresence,
 ): ReportInputsSummary {
   return {
     propertyValue: parseAmountText(inputs.propertyValueText),
@@ -440,6 +460,7 @@ function inputsSummaryOf(
     closingCostsTotal: result.closingCosts?.total ?? null,
     transactionCostsTotal: result.transactionCosts?.total ?? null,
     upfrontTotal: result.upfrontTotal,
+    entered,
   }
 }
 
@@ -494,6 +515,21 @@ export function buildSingleMixReport(
   const inputs = savedScenarioInputs(source.scenario)
   const tracks = source.tracks.map((track, index) => reportTrackState(track, index))
   const result = computeScenario(tracks, inputs)
+  const raw = source.scenario
+  const presence: ReportInputPresence = {
+    propertyValue: hasText(raw?.propertyValueText),
+    capital: hasText(raw?.capitalText),
+    income: hasText(raw?.incomeText),
+    loanAmount: source.tracks.some((track) => hasText(track.amountText)),
+    realtorPercent: hasText(raw?.realtorPercentText),
+    lawyerPercent: hasText(raw?.lawyerPercentText),
+    appraiserFee: hasText(raw?.appraiserFeeText),
+    renovations: hasText(raw?.renovationAmountText),
+    otherMonthly: Boolean(raw?.otherExpenses.some((expense) => hasText(expense.amountText))),
+    oneTimeExpenses: Boolean(
+      raw?.otherExpenses.some((expense) => hasText(expense.oneTimeAmountText)),
+    ),
+  }
   const approvalDateText = source.scenario?.approvalDateText ?? ''
   const scenario = scenarioReportOf(1, source.label, result, tracks, approvalDateText, now)
   return {
@@ -503,7 +539,7 @@ export function buildSingleMixReport(
     label: source.label.trim(),
     options: resolved,
     assumptions: assumptionsOf(inputs.ptiThresholdPercent),
-    inputs: inputsSummaryOf(inputs, result, result.loanAmount),
+    inputs: inputsSummaryOf(inputs, result, result.loanAmount, presence),
     scenario,
   }
 }
@@ -521,6 +557,19 @@ export function buildComparisonReport(
   const resolved = resolveReportOptions(options)
   const snapshot = source.snapshot
   const inputs = comparisonSnapshotInputs(snapshot)
+  const sharedInput = snapshot.shared
+  const presence: ReportInputPresence = {
+    propertyValue: hasText(sharedInput.propertyValueText),
+    capital: hasText(sharedInput.capitalText),
+    income: hasText(sharedInput.incomeText),
+    loanAmount: hasText(sharedInput.mortgageSumText),
+    realtorPercent: hasText(sharedInput.realtorPercentText),
+    lawyerPercent: hasText(sharedInput.lawyerPercentText),
+    appraiserFee: hasText(sharedInput.appraiserFeeText),
+    renovations: hasText(sharedInput.renovationAmountText),
+    otherMonthly: sharedInput.otherExpenses.some((expense) => hasText(expense.monthlyText)),
+    oneTimeExpenses: sharedInput.otherExpenses.some((expense) => hasText(expense.oneTimeText)),
+  }
   const scenarios = snapshot.scenarios.map((scenario, index) => {
     const tracks = comparisonScenarioTracks(snapshot, index)
     const result = computeScenario(tracks, inputs)
@@ -583,6 +632,7 @@ export function buildComparisonReport(
       inputs,
       scenarios[0]?.result ?? computeScenario([], inputs),
       parseAmountText(snapshot.shared.mortgageSumText),
+      presence,
     ),
     scenarios,
     cashFlow,

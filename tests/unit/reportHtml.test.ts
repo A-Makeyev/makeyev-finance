@@ -7,8 +7,9 @@ import {
   type ComparisonReportSource,
   type SingleMixReportSource,
 } from '@/features/reports/reportModel'
-import { renderReportHtml } from '@/features/reports/reportHtml'
+import { escapeReportHtml, renderReportHtml } from '@/features/reports/reportHtml'
 import { formatDateOnly } from '@/lib/rateValidity'
+import { formatCurrency } from '@/lib/format'
 import type { SavedMixScenario, SavedTrackInput } from '@/stores/calculatorStore'
 import type { ComparisonSnapshot } from '@/stores/comparisonStore'
 
@@ -222,6 +223,52 @@ describe('report HTML rendering', () => {
         date: formatDateOnly('2026-01-25', 'he-IL'),
       }),
     )
+  })
+
+  it('shows explicit zero inputs as entered values rather than blank', () => {
+    const zeros: SavedMixScenario = {
+      ...scenario,
+      propertyValueText: '0',
+      capitalText: '0',
+      incomeText: '0',
+      realtorPercentText: '0',
+      lawyerPercentText: '0',
+      appraiserFeeText: '0',
+      renovationAmountText: '0',
+      otherExpenses: [{ label: 'Cleaning', amountText: '0', oneTimeAmountText: '0' }],
+    }
+    const model = buildSingleMixReport(single({ scenario: zeros }), { now: NOW })
+    expect(model.inputs.entered).toEqual({
+      propertyValue: true,
+      capital: true,
+      income: true,
+      loanAmount: true,
+      realtorPercent: true,
+      lawyerPercent: true,
+      appraiserFee: true,
+      renovations: true,
+      otherMonthly: true,
+      oneTimeExpenses: true,
+    })
+    const html = renderReportHtml(model, 'en')
+    expect(html).not.toContain(en.translation.reports.inputs.notEntered)
+    expect(html).toContain(formatCurrency(0))
+    expect(html).toContain('0%')
+  })
+
+  it('substitutes dollar-sign sequences in labels literally', () => {
+    const label = '$& $$ Deal'
+    const report = buildComparisonReport(comparison(2, [label, 'Second']), {
+      now: NOW,
+      includeAdvisorMetrics: true,
+    })
+    const html = renderReportHtml(report, 'en')
+    expect(html).toContain(
+      escapeReportHtml(
+        en.translation.reports.cashFlow.heading.replace('{{baseline}}', () => label),
+      ),
+    )
+    expect(html).not.toContain('{{baseline}}')
   })
 
   it('never renders NaN or Infinity for empty or error scenarios', () => {

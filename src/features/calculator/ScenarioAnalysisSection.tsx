@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCalculatorStore } from '@/stores/calculatorStore'
 import {
@@ -63,47 +64,55 @@ export function ScenarioAnalysisSection() {
   const purpose = useCalculatorStore((s) => s.purpose)
   const termYears = useCalculatorStore((s) => s.termYears)
 
-  const tracks: AnalysisTrack[] = vm.snapshot.scheduleTracks.map((track) => ({
-    amount: track.amount,
-    type: track.type,
-    years: track.years,
-    annualRatePercent: track.annualRatePercent,
-    method: track.method,
-    resetMonths: track.resetMonths,
-    graceMonths: track.graceMonths,
-    graceMode: track.graceMode,
-  }))
+  const analysis = useMemo(() => {
+    const tracks: AnalysisTrack[] = vm.snapshot.scheduleTracks.map((track) => ({
+      amount: track.amount,
+      type: track.type,
+      years: track.years,
+      annualRatePercent: track.annualRatePercent,
+      method: track.method,
+      resetMonths: track.resetMonths,
+      graceMonths: track.graceMonths,
+      graceMode: track.graceMode,
+    }))
 
-  if (vm.snapshot.isEmpty || tracks.length === 0) return null
+    if (vm.snapshot.isEmpty || tracks.length === 0) return null
 
-  const annualInflation = vm.snapshot.annualInflation || FALLBACK_INFLATION
-  const explanations: TrackExplanation[] = []
-  const methodComparisons: Array<{
-    index: number
-    type: TrackType
-    comparison: MethodComparison
-  }> = []
-  tracks.forEach((track, index) => {
-    const explanation = explainTrack(track, annualInflation)
-    if (explanation) explanations.push(explanation)
-    const comparison = compareRepaymentMethods(track, annualInflation)
-    if (comparison) methodComparisons.push({ index, type: track.type, comparison })
-  })
+    const annualInflation = vm.snapshot.annualInflation || FALLBACK_INFLATION
+    const explanations: TrackExplanation[] = []
+    const methodComparisons: Array<{
+      index: number
+      type: TrackType
+      comparison: MethodComparison
+    }> = []
+    tracks.forEach((track, index) => {
+      const explanation = explainTrack(track, annualInflation)
+      if (explanation) explanations.push(explanation)
+      const comparison = compareRepaymentMethods(track, annualInflation)
+      if (comparison) methodComparisons.push({ index, type: track.type, comparison })
+    })
 
-  const paymentLimit = parseGoalAmountText(goal.monthlyPaymentLimitText)
-  // While the goal profile is untouched, occupancy follows the purchase-purpose
-  // select (the same default the goal panel uses), so an older investment mix
-  // still gets the rental analysis.
-  const occupancy = isGoalProfileUntouched(goal)
-    ? occupancyForPurpose(purpose)
-    : goal.occupancy
-  const isInvestment = occupancy === 'investment'
-  const termAlternatives = isInvestment
-    ? null
-    : buildTermAlternatives(tracks, termYears, paymentLimit, annualInflation)
-  const rentalAnalysis = isInvestment
-    ? buildRentalAnalysis({ tracks, rental: goal.rental, annualInflation })
-    : null
+    const paymentLimit = parseGoalAmountText(goal.monthlyPaymentLimitText)
+    // While the goal profile is untouched, occupancy follows the purchase-purpose
+    // select (the same default the goal panel uses), so an older investment mix
+    // still gets the rental analysis.
+    const occupancy = isGoalProfileUntouched(goal)
+      ? occupancyForPurpose(purpose)
+      : goal.occupancy
+    const isInvestment = occupancy === 'investment'
+    const termAlternatives = isInvestment
+      ? null
+      : buildTermAlternatives(tracks, termYears, paymentLimit, annualInflation)
+    const rentalAnalysis = isInvestment
+      ? buildRentalAnalysis({ tracks, rental: goal.rental, annualInflation })
+      : null
+
+    return { annualInflation, explanations, methodComparisons, termAlternatives, rentalAnalysis }
+  }, [vm.snapshot, goal, purpose, termYears])
+
+  if (!analysis) return null
+  const { annualInflation, explanations, methodComparisons, termAlternatives, rentalAnalysis } =
+    analysis
 
   const factorLabel = (factor: TrackFactor, resetMonths: number): string => {
     switch (factor) {
@@ -197,8 +206,16 @@ export function ScenarioAnalysisSection() {
         <div className="mb-4" data-testid="method-comparison">
           <h3 className={HEADING}>{t('calculator.analysis.methodComparisonHeading')}</h3>
           <p className={`mt-1 ${MUTED}`}>{t('calculator.analysis.methodComparisonLead')}</p>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+          <div
+            className="mt-2 overflow-x-auto"
+            role="region"
+            aria-label={t('calculator.analysis.methodComparisonHeading')}
+            tabIndex={0}
+          >
+            <table
+              className="w-full min-w-[560px] text-sm"
+              aria-label={t('calculator.analysis.methodComparisonHeading')}
+            >
               <thead>
                 <tr className="border-b border-line-soft text-start text-xs text-ink-muted">
                   <th className="py-1 pe-3 text-start font-medium">
@@ -222,23 +239,22 @@ export function ScenarioAnalysisSection() {
                 </tr>
               </thead>
               <tbody>
-                {methodComparisons.map(({ index, type, comparison }) => (
-                  [
+                {methodComparisons.map(({ index, type, comparison }) => {
+                  const options = [
                     {
                       key: 'spitzer',
                       label: t('calculator.track.methodSpitzer'),
                       snapshot: comparison.spitzer,
-                      showTrack: true,
                     },
                     {
                       key: 'equalPrincipal',
                       label: t('calculator.track.methodEqualPrincipal'),
                       snapshot: comparison.equalPrincipal,
-                      showTrack: false,
                     },
-                  ].map(({ key, label, snapshot, showTrack }) => (
+                  ]
+                  return options.map(({ key, label, snapshot }, optionIndex) => (
                     <tr key={`${index}-${key}`} className="border-b border-line-soft">
-                      {showTrack && (
+                      {optionIndex === 0 && (
                         <td rowSpan={2} className="py-1 pe-3 align-top text-ink">
                           {t(`calculator.trackTypes.${type}`)}
                         </td>
@@ -254,7 +270,7 @@ export function ScenarioAnalysisSection() {
                       <td className="py-1 text-ink">{formatCurrency(snapshot.totalIndexation)}</td>
                     </tr>
                   ))
-                ))}
+                })}
               </tbody>
             </table>
           </div>
@@ -270,8 +286,16 @@ export function ScenarioAnalysisSection() {
             <p className={`mt-2 ${MUTED}`}>{t('calculator.analysis.noTracks')}</p>
           ) : (
             <>
-              <div className="mt-2 overflow-x-auto">
-                <table className="w-full min-w-[480px] text-sm">
+              <div
+                className="mt-2 overflow-x-auto"
+                role="region"
+                aria-label={t('calculator.analysis.termHeading')}
+                tabIndex={0}
+              >
+                <table
+                  className="w-full min-w-[480px] text-sm"
+                  aria-label={t('calculator.analysis.termHeading')}
+                >
                   <thead>
                     <tr className="border-b border-line-soft text-xs text-ink-muted">
                       <th className="py-1 pe-3 text-start font-medium">
@@ -364,8 +388,16 @@ export function ScenarioAnalysisSection() {
               {t('calculator.analysis.rentMissing')}
             </p>
           )}
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
+          <div
+            className="mt-2 overflow-x-auto"
+            role="region"
+            aria-label={t('calculator.analysis.rentalHeading')}
+            tabIndex={0}
+          >
+            <table
+              className="w-full min-w-[560px] text-sm"
+              aria-label={t('calculator.analysis.rentalHeading')}
+            >
               <thead>
                 <tr className="border-b border-line-soft text-xs text-ink-muted">
                   <th className="py-1 pe-3 text-start font-medium">
@@ -436,8 +468,16 @@ export function ScenarioAnalysisSection() {
           )}
           <div className="mt-3">
             <h4 className={HEADING}>{t('calculator.analysis.debtHeading')}</h4>
-            <div className="mt-1 max-h-64 overflow-auto rounded border border-line-soft">
-              <table className="w-full text-xs">
+            <div
+              className="mt-1 max-h-64 overflow-auto rounded border border-line-soft"
+              role="region"
+              aria-label={t('calculator.analysis.debtHeading')}
+              tabIndex={0}
+            >
+              <table
+                className="w-full text-xs"
+                aria-label={t('calculator.analysis.debtHeading')}
+              >
                 <thead className="sticky top-0 bg-surface-soft">
                   <tr className="text-ink-muted">
                     <th className="py-1 pe-3 text-start font-medium">

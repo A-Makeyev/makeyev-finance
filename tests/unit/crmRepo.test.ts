@@ -225,7 +225,7 @@ describe('client share, advisor acceptance and access boundaries', () => {
         { id: advisorId, role: 'advisor' },
         { mixId, advisorEmail: 'advisor@example.com', consent: true },
       ),
-    ).toEqual({ ok: false, reason: 'invalid_target' })
+    ).toEqual({ ok: false, reason: 'forbidden' })
 
     expect((await shareMix({ id: clientId, role: 'client' }, mixId, 'advisor@example.com')).ok).toBe(
       true,
@@ -266,6 +266,20 @@ describe('client share, advisor acceptance and access boundaries', () => {
     )
     expect(adminList.total).toBe(1)
     expect(adminList.cases[0].clientEmail).toBe('client@example.com')
+
+    // Admin-created cases must target a real client account, never an advisor or admin.
+    expect(
+      await createAdvisorCase(
+        { id: adminId, role: 'admin' },
+        { mixId, advisorEmail: 'advisor@example.com', clientEmail: 'advisor@example.com' },
+      ),
+    ).toEqual({ ok: false, reason: 'client_not_found' })
+    expect(
+      await createAdvisorCase(
+        { id: adminId, role: 'admin' },
+        { mixId, advisorEmail: 'advisor@example.com', clientEmail: 'admin@example.com' },
+      ),
+    ).toEqual({ ok: false, reason: 'client_not_found' })
   })
 })
 
@@ -280,6 +294,11 @@ describe('admin client mix lookup', () => {
       mixes: [{ id: mixId, label: 'Dana first home' }],
     })
     expect(await findClientMixOptions('missing@example.com')).toBeNull()
+
+    await seedUser(db, 'advisor@example.com', 'advisor', 'Avi')
+    await seedUser(db, 'admin@example.com', 'admin', 'Root')
+    expect(await findClientMixOptions('advisor@example.com')).toBeNull()
+    expect(await findClientMixOptions('admin@example.com')).toBeNull()
   })
 })
 

@@ -19,6 +19,7 @@ import {
   deleteShopReview,
   getShopReviewPage,
   getShopReviewSummaries,
+  hasOwnShopReview,
   hideShopReview,
   hideShopReviewsForOrder,
   listAdminShopReviews,
@@ -277,6 +278,97 @@ describe('review repository', () => {
         _id: new ObjectId(imageId),
       }),
     ).toBeNull()
+  })
+
+  it('reports whether the caller has a live review, including after delete and revive', async () => {
+    await insertPaidOrder('order-a', USER)
+    expect(await hasOwnShopReview(PRODUCT, USER)).toBe(false)
+    expect(await hasOwnShopReview(PRODUCT, '')).toBe(false)
+
+    const created = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 4, title: '', body: 'Good.', photos: [] },
+    )
+    if (!created.ok) throw new Error('review was not created')
+    expect(await hasOwnShopReview(PRODUCT, USER)).toBe(true)
+    expect(await hasOwnShopReview(PRODUCT, OTHER_USER)).toBe(false)
+    expect(await hasOwnShopReview(OTHER_PRODUCT, USER)).toBe(false)
+
+    expect(await deleteShopReview(created.review.id, USER)).toBe(true)
+    expect(await hasOwnShopReview(PRODUCT, USER)).toBe(false)
+
+    const revived = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: 'Back', body: 'Back again.', photos: [] },
+    )
+    expect(revived.ok).toBe(true)
+    expect(await hasOwnShopReview(PRODUCT, USER)).toBe(true)
+  })
+
+  it('releases a removed photo during an edit, keeping it while another review uses it', async () => {
+    const imageId = 'c'.repeat(24)
+    const photo = `/api/shop/images/${imageId}`
+    await insertImage(imageId)
+    await insertPaidOrder('order-a', USER)
+    await insertPaidOrder('order-b', OTHER_USER, OTHER_PRODUCT)
+    const first = await createShopReview(
+      PRODUCT,
+      USER,
+      'order-a',
+      { name: 'Reviewer', image: null },
+      { rating: 5, title: '', body: '', photos: [photo] },
+    )
+    const second = await createShopReview(
+      OTHER_PRODUCT,
+      OTHER_USER,
+      'order-b',
+      { name: 'Other', image: null },
+      { rating: 4, title: '', body: '', photos: [photo] },
+    )
+    if (!first.ok || !second.ok) throw new Error('review was not created')
+
+    expect(
+      await updateShopReview(first.review.id, USER, {
+        rating: 5,
+        title: 'Edited',
+        body: 'No photo now.',
+        photos: [],
+      }),
+    ).toBe(true)
+    expect(
+      await database.db!.collection('shop_product_images').findOne({
+        _id: new ObjectId(imageId),
+      }),
+    ).not.toBeNull()
+
+    expect(
+      await updateShopReview(second.review.id, OTHER_USER, {
+        rating: 4,
+        title: '',
+        body: 'Removed too.',
+        photos: [],
+      }),
+    ).toBe(true)
+    expect(
+      await database.db!.collection('shop_product_images').findOne({
+        _id: new ObjectId(imageId),
+      }),
+    ).toBeNull()
+
+    expect(
+      await updateShopReview('not-an-id', USER, {
+        rating: 4,
+        title: '',
+        body: '',
+        photos: [],
+      }),
+    ).toBe(false)
   })
 
   it('lets a buyer delete and then submit a new review', async () => {
@@ -579,6 +671,42 @@ describe('review likes and dislikes', () => {
     // An invalid star value does not hide the list.
     const all = await listAdminShopReviews(null, { rating: 7 })
     expect(all.total).toBe(2)
+  })
+
+  it('drops votes when a review is deleted, revived or soft-deleted', async () => {
+    const reviewId = await seedReview(USER, 'Dana')
+    const votes = () =>
+      database.db!.collection('shop_review_votes').countDocuments({ reviewId })
+
+    await voteShopReview(reviewId, 'anon:a', 'like')
+    await voteShopReview(reviewId, 'anon:b', 'dislike')
+    expect(await votes()).toBe(2)
+
+    expect(await deleteShopReview(reviewId, USER)).toBe(true)
+    expect(await votes()).toBe(0)
+
+    // Stale votes left on a deleted row cannot carry over to the revived review.
+    await database.db!.collection('shop_review_votes').insertOne({
+      reviewId,
+      voterKey: 'anon:stale',
+      value: 1,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+    const revived = await createShopReview(
+      PRODUCT,
+      USER,
+      `order-${USER}`,
+      { name: 'Dana', image: null },
+      { rating: 4, title: 'Again', body: 'Back.', photos: [] },
+    )
+    expect(revived.ok).toBe(true)
+    expect(await votes()).toBe(0)
+
+    await voteShopReview(reviewId, 'anon:c', 'like')
+    expect(await votes()).toBe(1)
+    expect(await softDeleteShopReview(reviewId, 'admin@example.test')).toBe(true)
+    expect(await votes()).toBe(0)
   })
 
   it('rejects a vote on a missing review and marks invalid ids', async () => {

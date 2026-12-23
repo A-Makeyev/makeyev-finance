@@ -124,6 +124,11 @@ export function explainTrack(
 
   const isVariable = isVariableType(track.type)
   const isIndexed = isIndexedType(track.type)
+  // Report the values the engine actually applied (normalized reset cadence,
+  // capped grace and accepted grace mode), not the raw caller input.
+  const resetMonths = result.resetMonths
+  const graceMonths = result.graceMonths
+  const graceMode = result.graceMode
   const paymentTrajectory: PaymentTrajectory =
     track.method === 'equalPrincipal'
       ? 'decreasing'
@@ -133,22 +138,22 @@ export function explainTrack(
 
   const factors: TrackFactor[] = []
   if (isVariable) factors.push('variableRate')
-  if (track.resetMonths > 0) factors.push('rateReset')
+  if (resetMonths > 0) factors.push('rateReset')
   if (isIndexed) factors.push('cpiIndexed')
-  if (track.graceMonths > 0) {
-    factors.push(track.graceMode === 'fullDeferral' ? 'graceFullDeferral' : 'graceInterestOnly')
+  if (graceMonths > 0) {
+    factors.push(graceMode === 'fullDeferral' ? 'graceFullDeferral' : 'graceInterestOnly')
   }
   if (track.method === 'equalPrincipal') factors.push('equalPrincipal')
 
   return {
     type: track.type,
     method: track.method,
-    years: track.years,
-    principal: track.amount,
-    annualRatePercent: track.annualRatePercent,
-    resetMonths: track.resetMonths,
-    graceMonths: track.graceMonths,
-    graceMode: track.graceMode,
+    years: result.years,
+    principal: result.principal,
+    annualRatePercent: result.annualRatePercent,
+    resetMonths,
+    graceMonths,
+    graceMode,
     isVariable,
     isIndexed,
     firstPayment: result.firstPayment,
@@ -272,7 +277,7 @@ export function buildTermAlternatives(
     Math.max(1, Number.isFinite(currentTermYears) ? Math.round(currentTermYears) : 1),
   )
   const limit =
-    paymentLimit !== null && Number.isFinite(paymentLimit) && paymentLimit > 0
+    paymentLimit !== null && Number.isFinite(paymentLimit) && paymentLimit >= 0
       ? paymentLimit
       : null
 

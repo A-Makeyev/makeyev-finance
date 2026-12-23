@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FieldError } from '@/components/ui/FieldError'
 import { FlipSelect } from '@/components/ui/FlipSelect'
@@ -17,6 +17,9 @@ import {
   useUpdateAdvisorCase,
   type AdvisorCaseDetail,
 } from './api'
+import { CaseBankLettersPanel } from './CaseBankLettersPanel'
+import { CaseDocumentsPanel } from './CaseDocumentsPanel'
+import { CaseTasksPanel } from './CaseTasksPanel'
 import { crmErrorKey } from './errors'
 import { stageLabel } from './stageLabels'
 
@@ -135,10 +138,14 @@ export function CaseDetailPanel({
   const isRevoked = detail.status === 'revoked'
   const overview = detail.mix ? dealOverviewFromSavedMix(detail.mix) : null
   const dirty = stageId !== detail.stageId || nextAction.trim() !== detail.nextAction
-  const dateFormatter = new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    [i18n.language],
+  )
   const notes = notesQuery.data ?? []
   const hasCurrentStage = detail.pipeline.some((stage) => stage.id === detail.stageId)
 
@@ -236,7 +243,7 @@ export function CaseDetailPanel({
               {detail.clientName ?? detail.clientEmail ?? t('crm.clientLabel')}
             </h2>
             {detail.clientName && detail.clientEmail && (
-              <p className="mt-0.5 text-sm text-ink-muted" dir="ltr">
+              <p className="mt-0.5 text-start text-sm text-ink-muted" dir="ltr">
                 {detail.clientEmail}
               </p>
             )}
@@ -303,6 +310,15 @@ export function CaseDetailPanel({
                 className="mt-3 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-xs leading-relaxed text-ink"
               >
                 {t('caseWorkspace.legacyScenarioNote')}
+              </p>
+            )}
+            {!overview.valid && (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border border-line-soft bg-surface-soft px-3 py-2 text-xs leading-relaxed text-ink"
+                data-testid="crm-deal-invalid"
+              >
+                {t('caseWorkspace.invalidMixWarning')}
               </p>
             )}
             <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -531,7 +547,7 @@ export function CaseDetailPanel({
                       )}
                     </p>
                     {collaborator.name && collaborator.email && (
-                      <p className="text-xs text-ink-muted" dir="ltr">
+                      <p className="text-start text-xs text-ink-muted" dir="ltr">
                         {collaborator.email}
                       </p>
                     )}
@@ -634,6 +650,12 @@ export function CaseDetailPanel({
           })}
         </ol>
       </section>
+
+      <CaseTasksPanel caseId={detail.id} pipeline={detail.pipeline} />
+
+      <CaseDocumentsPanel caseId={detail.id} />
+
+      <CaseBankLettersPanel caseId={detail.id} />
 
       <section className={SECTION_CLASS} data-testid="crm-case-notes">
         <h3 className="text-base font-semibold text-ink">{t('crm.notesHeading')}</h3>

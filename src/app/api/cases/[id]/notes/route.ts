@@ -32,7 +32,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!notes) {
     return NextResponse.json({ error: 'not_found' }, { status: 404, headers: NO_STORE })
   }
-  return NextResponse.json({ notes }, { headers: NO_STORE })
+  return NextResponse.json(
+    { notes: notes.map((note) => ({ ...note, canEdit: note.authorId === session.user.id })) },
+    { headers: NO_STORE },
+  )
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -65,5 +68,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!result.ok) {
     return NextResponse.json({ error: 'not_found' }, { status: 404, headers: NO_STORE })
   }
-  return NextResponse.json({ note: result.note }, { status: 201, headers: NO_STORE })
+  return NextResponse.json(
+    {
+      note: {
+        ...result.note,
+        canEdit: result.note.authorId === session.user.id,
+      },
+    },
+    { status: 201, headers: NO_STORE },
+  )
 }

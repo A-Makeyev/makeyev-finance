@@ -137,7 +137,7 @@ function parseText(raw: string, required: boolean): ParsedValue {
 
 function parseNumber(raw: string, kind: 'money' | 'percent'): ParsedValue {
   const cleaned = raw.replace(/[₪,\s]/g, '')
-  if (cleaned === '') return { ok: true, value: null }
+  if (cleaned === '') return { ok: false }
   if (!/^\d+(\.\d+)?$/.test(cleaned)) return { ok: false }
   const value = Number(cleaned)
   const max = kind === 'percent' ? MAX_PROFILE_RATE : MAX_PROFILE_AMOUNT
@@ -155,7 +155,9 @@ function parseOptionalDate(raw: string): ParsedValue {
 function parseField(field: FieldDef, raw: string): ParsedValue {
   if (field.kind === 'text') return parseText(raw, Boolean(field.required))
   if (field.kind === 'money' || field.kind === 'percent') {
-    if (raw.trim() === '' && field.required) return { ok: false }
+    // A truly blank field is "not entered" only when it is optional. A field
+    // holding just a currency sign or separators is malformed, not blank.
+    if (raw.trim() === '') return field.required ? { ok: false } : { ok: true, value: null }
     return parseNumber(raw, field.kind)
   }
   if (field.kind === 'date') return parseOptionalDate(raw)

@@ -174,7 +174,7 @@ export function AdvisorSharePanel({ mixId, mixLabel }: { mixId: string; mixLabel
               data-testid="advisor-share-row"
             >
               <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-ink" dir="ltr">
+                <p className="truncate text-start text-sm font-medium text-ink" dir="auto">
                   {share.advisorEmail ?? share.advisorName ?? t('caseWorkspace.share.unknownAdvisor')}
                 </p>
                 <p className="mt-0.5 text-xs text-ink-muted" data-testid="advisor-share-status">

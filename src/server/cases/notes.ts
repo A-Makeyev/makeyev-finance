@@ -99,7 +99,12 @@ export async function createCaseNote(
   return { ok: true, note: toCaseNote({ ...doc, _id: result.insertedId }) }
 }
 
-/** Edits one of the caller's own notes. Null when missing or not owned. */
+/**
+ * Edits one of the caller's own notes. Null when missing, not owned or
+ * authored by someone else. Notes written on a shared case keep the client's
+ * mix as their owner, so authorship is checked too; legacy rows without
+ * `authorId` belong to the mix owner.
+ */
 export async function updateCaseNote(
   userId: string,
   noteId: string,
@@ -111,20 +116,28 @@ export async function updateCaseNote(
   const updated = await db
     .collection<CaseNoteDoc>(COLLECTION)
     .findOneAndUpdate(
-      { _id: new ObjectId(noteId), userId },
+      {
+        _id: new ObjectId(noteId),
+        userId,
+        $or: [{ authorId: userId }, { authorId: { $exists: false } }],
+      },
       { $set: { body, updatedAt: new Date() } },
       { returnDocument: 'after' },
     )
   return updated ? toCaseNote(updated) : null
 }
 
-/** Deletes one of the caller's own notes. False when missing or not owned. */
+/** Deletes one of the caller's own notes. False when missing, not owned or authored by someone else. */
 export async function deleteCaseNote(userId: string, noteId: string): Promise<boolean> {
   if (!ObjectId.isValid(noteId)) return false
   await ensureIndexes()
   const db = await getDb()
   const result = await db
     .collection<CaseNoteDoc>(COLLECTION)
-    .deleteOne({ _id: new ObjectId(noteId), userId })
+    .deleteOne({
+      _id: new ObjectId(noteId),
+      userId,
+      $or: [{ authorId: userId }, { authorId: { $exists: false } }],
+    })
   return result.deletedCount === 1
 }

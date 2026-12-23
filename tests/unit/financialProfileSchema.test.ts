@@ -249,6 +249,49 @@ describe('financial profile form model', () => {
     ).toEqual({ ok: false, field: 'annualRatePercent' })
   })
 
+  it('treats truly blank optional numbers as null but rejects symbol or separator-only text', () => {
+    const draft = {
+      values: {
+        label: 'Home',
+        lender: '  ',
+        trackType: 'fixed',
+        balance: '1000',
+        annualRatePercent: '  ',
+        monthlyPayment: '   ',
+        resetDate: '',
+        endDate: '',
+      },
+      asOfDate: '',
+      lastVerifiedAt: '',
+    }
+    const parsed = draftToEntry('mortgages', draft, ID(1))
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) return
+    expect(parsed.entry).toMatchObject({
+      lender: null,
+      annualRatePercent: null,
+      monthlyPayment: null,
+      resetDate: null,
+      endDate: null,
+    })
+
+    for (const bad of ['₪', '₪,', ',']) {
+      expect(
+        draftToEntry('mortgages', { ...draft, values: { ...draft.values, balance: bad } }, ID(1)),
+      ).toEqual({ ok: false, field: 'balance' })
+      expect(
+        draftToEntry(
+          'mortgages',
+          { ...draft, values: { ...draft.values, annualRatePercent: bad } },
+          ID(1),
+        ),
+      ).toEqual({ ok: false, field: 'annualRatePercent' })
+    }
+    expect(
+      draftToEntry('mortgages', { ...draft, values: { ...draft.values, balance: '   ' } }, ID(1)),
+    ).toEqual({ ok: false, field: 'balance' })
+  })
+
   it('round-trips an entry through the draft and strips the source for saving', () => {
     const parsed = financialProfileInputSchema.parse(
       makeProfile({

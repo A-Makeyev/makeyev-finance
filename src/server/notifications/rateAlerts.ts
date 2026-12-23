@@ -137,6 +137,13 @@ export async function claimRateExpiryAlert(
 
   if (existing.status === 'sending') {
     if (existing.claimedAt.getTime() + CLAIM_TTL_MS > now) return null
+    if (existing.attempts >= MAX_DELIVERY_ATTEMPTS) {
+      await collection.updateOne(
+        { _id: existing._id, status: 'sending' },
+        { $set: { status: 'failed', failedAt: at, updatedAt: at } },
+      )
+      return null
+    }
     const reclaimed = await collection.findOneAndUpdate(
       { _id: existing._id, status: 'sending', claimedAt: existing.claimedAt },
       { $set: { status: 'sending', claimedAt: at, updatedAt: at }, $inc: { attempts: 1 } },
@@ -418,6 +425,7 @@ export async function notifyRateExpiryAlerts(
       })),
     })
 
+    let sendSucceeded = false
     try {
       await sendMail(
         {
@@ -428,18 +436,38 @@ export async function notifyRateExpiryAlerts(
         },
         options.transport,
       )
-      await markRateExpiryAlertsSent(
-        valid.map((entry) => entry.doc._id),
-        nowMs,
-      )
+      sendSucceeded = true
+    } catch {
+      sendSucceeded = false
+    }
+
+    if (sendSucceeded) {
+      // The email left the building: bookkeeping failure must not turn a
+      // delivered digest into a retryable failure and send it twice.
       summary.sent += valid.length
       delivered += 1
-    } catch {
-      await markRateExpiryAlertsFailed(
-        valid.map((entry) => entry.doc._id),
-        nowMs,
-      )
+      try {
+        await markRateExpiryAlertsSent(
+          valid.map((entry) => entry.doc._id),
+          nowMs,
+        )
+      } catch (error) {
+        console.error(
+          `[rate-alerts] mark sent failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+        )
+      }
+    } else {
       summary.failed += valid.length
+      try {
+        await markRateExpiryAlertsFailed(
+          valid.map((entry) => entry.doc._id),
+          nowMs,
+        )
+      } catch (error) {
+        console.error(
+          `[rate-alerts] mark failed failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+        )
+      }
     }
   }
 

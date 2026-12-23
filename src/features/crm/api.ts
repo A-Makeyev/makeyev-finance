@@ -364,3 +364,307 @@ export function useRevokeClientShare() {
     },
   })
 }
+
+export type CrmTaskStatus = 'open' | 'done' | 'cancelled'
+export type CrmTaskPriority = 'low' | 'normal' | 'high'
+export type CrmTaskReminderState =
+  | 'none'
+  | 'pending'
+  | 'sending'
+  | 'sent'
+  | 'failed'
+  | 'cancelled'
+
+export interface CrmTask {
+  id: string
+  caseId: string
+  title: string
+  notes: string | null
+  stageId: string | null
+  owner: { id: string; name: string | null; email: string | null } | null
+  dueAt: string | null
+  timeZone: string
+  locale: 'he' | 'en'
+  priority: CrmTaskPriority
+  status: CrmTaskStatus
+  remindAt: string | null
+  reminderState: CrmTaskReminderState
+  createdAt: string
+  updatedAt: string
+  completedAt: string | null
+  canManage: boolean
+}
+
+export interface CrmTaskWithCase extends CrmTask {
+  case: {
+    id: string
+    clientName: string | null
+    clientEmail: string | null
+    mixLabel: string | null
+  }
+}
+
+export interface CrmCaseTasks {
+  tasks: CrmTask[]
+  access: 'none' | 'client' | 'collaborator' | 'assignedAdvisor' | 'admin'
+  canManage: boolean
+}
+
+export interface CrmTaskList {
+  tasks: CrmTaskWithCase[]
+  page: number
+  pageSize: number
+  total: number
+  hasMore: boolean
+}
+
+export interface CrmTaskCounts {
+  open: number
+  overdue: number
+  dueSoon: number
+  completedLast30Days: number
+}
+
+export interface CrmWorkloadRow extends CrmTaskCounts {
+  advisorId: string
+  name: string | null
+  email: string | null
+}
+
+export interface CrmTaskWorkload {
+  personal: CrmTaskCounts
+  team: CrmWorkloadRow[]
+  scope: 'admin' | 'shared'
+}
+
+export interface CrmTaskTemplateItem {
+  title: string
+  notes?: string
+  dueOffsetDays: number
+  priority?: CrmTaskPriority
+  stageId?: string | null
+}
+
+export interface CrmTaskTemplate {
+  id: string
+  name: string
+  items: CrmTaskTemplateItem[]
+  updatedAt: string
+}
+
+export interface CrmTaskInput {
+  title: string
+  notes?: string | null
+  stageId?: string | null
+  ownerEmail?: string
+  dueAt?: string | null
+  remindAt?: string | null
+  priority?: CrmTaskPriority
+  timeZone?: string
+  locale?: 'he' | 'en'
+}
+
+export interface CrmTaskPatch {
+  title?: string
+  notes?: string | null
+  stageId?: string | null
+  ownerEmail?: string
+  dueAt?: string | null
+  remindAt?: string | null
+  priority?: CrmTaskPriority
+  status?: CrmTaskStatus
+  timeZone?: string
+  locale?: 'he' | 'en'
+}
+
+export interface CrmTaskListQuery {
+  filter: 'all' | 'overdue' | 'dueSoon' | 'open' | 'done'
+  page: number
+  pageSize: number
+}
+
+export const crmTaskKeys = {
+  caseTasks: (caseId: string) => ['crm', 'tasks', caseId] as const,
+  myTasks: (query: CrmTaskListQuery) =>
+    ['crm', 'my-tasks', query.filter, query.page, query.pageSize] as const,
+  workload: ['crm', 'workload'] as const,
+  templates: ['crm', 'task-templates'] as const,
+}
+
+export function useCaseTasks(caseId: string | null) {
+  return useQuery({
+    queryKey: crmTaskKeys.caseTasks(caseId ?? ''),
+    queryFn: () =>
+      jsonRequest<CrmCaseTasks>(
+        `/api/advisor-cases/${encodeURIComponent(caseId ?? '')}/tasks`,
+        'GET',
+      ),
+    enabled: Boolean(caseId),
+    staleTime: 5_000,
+  })
+}
+
+export function useCreateTask(caseId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: CrmTaskInput): Promise<CrmTask> => {
+      const result = await jsonRequest<{ task: CrmTask }>(
+        `/api/advisor-cases/${encodeURIComponent(caseId ?? '')}/tasks`,
+        'POST',
+        input,
+      )
+      return result.task
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.caseTasks(caseId ?? '') })
+      void queryClient.invalidateQueries({ queryKey: ['crm', 'my-tasks'] })
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.workload })
+    },
+  })
+}
+
+export function useUpdateTask(caseId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: { id: string } & CrmTaskPatch): Promise<CrmTask> => {
+      const { id, ...body } = payload
+      const result = await jsonRequest<{ task: CrmTask }>(
+        `/api/advisor-tasks/${encodeURIComponent(id)}`,
+        'PATCH',
+        body,
+      )
+      return result.task
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.caseTasks(caseId ?? '') })
+      void queryClient.invalidateQueries({ queryKey: ['crm', 'my-tasks'] })
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.workload })
+    },
+  })
+}
+
+export function useDeleteTask(caseId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      jsonRequest<{ ok: boolean }>(`/api/advisor-tasks/${encodeURIComponent(id)}`, 'DELETE'),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.caseTasks(caseId ?? '') })
+      void queryClient.invalidateQueries({ queryKey: ['crm', 'my-tasks'] })
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.workload })
+    },
+  })
+}
+
+export function useMyTasks(query: CrmTaskListQuery) {
+  return useQuery({
+    queryKey: crmTaskKeys.myTasks(query),
+    queryFn: () => {
+      const params = new URLSearchParams()
+      params.set('filter', query.filter)
+      params.set('page', String(query.page))
+      params.set('pageSize', String(query.pageSize))
+      return jsonRequest<CrmTaskList>(`/api/advisor-tasks?${params.toString()}`, 'GET')
+    },
+    staleTime: 10_000,
+  })
+}
+
+export function useTaskWorkload() {
+  return useQuery({
+    queryKey: crmTaskKeys.workload,
+    queryFn: () => jsonRequest<CrmTaskWorkload>('/api/advisor-workload', 'GET'),
+    staleTime: 10_000,
+  })
+}
+
+export function useTaskTemplates(enabled = true) {
+  return useQuery({
+    queryKey: crmTaskKeys.templates,
+    queryFn: async (): Promise<CrmTaskTemplate[]> => {
+      const result = await jsonRequest<{ templates: CrmTaskTemplate[] }>(
+        '/api/advisor-task-templates',
+        'GET',
+      )
+      return result.templates
+    },
+    enabled,
+    staleTime: 15_000,
+  })
+}
+
+export function useCreateTaskTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: { name: string; items: CrmTaskTemplateItem[] }) => {
+      const result = await jsonRequest<{ template: CrmTaskTemplate }>(
+        '/api/advisor-task-templates',
+        'POST',
+        input,
+      )
+      return result.template
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.templates })
+    },
+  })
+}
+
+export function useUpdateTaskTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: {
+      id: string
+      name: string
+      items: CrmTaskTemplateItem[]
+    }) => {
+      const { id, ...body } = payload
+      const result = await jsonRequest<{ template: CrmTaskTemplate }>(
+        `/api/advisor-task-templates/${encodeURIComponent(id)}`,
+        'PUT',
+        body,
+      )
+      return result.template
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.templates })
+    },
+  })
+}
+
+export function useDeleteTaskTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      jsonRequest<{ ok: boolean }>(
+        `/api/advisor-task-templates/${encodeURIComponent(id)}`,
+        'DELETE',
+      ),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.templates })
+    },
+  })
+}
+
+export function useApplyTaskTemplate(caseId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: {
+      templateId: string
+      timeZone?: string
+      locale?: 'he' | 'en'
+    }): Promise<number> => {
+      const result = await jsonRequest<{ taskCount: number }>(
+        `/api/advisor-cases/${encodeURIComponent(caseId ?? '')}/apply-template`,
+        'POST',
+        payload,
+      )
+      return result.taskCount
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.caseTasks(caseId ?? '') })
+      void queryClient.invalidateQueries({ queryKey: ['crm', 'my-tasks'] })
+      void queryClient.invalidateQueries({ queryKey: crmTaskKeys.workload })
+    },
+  })
+}

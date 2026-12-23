@@ -21,6 +21,8 @@ export interface MailMessage {
   replyTo?: string
   /** Inline image or files; only the admin broadcast currently attaches one. */
   attachments?: Attachment[]
+  /** Optional provider idempotency key so a retried send cannot deliver twice. */
+  idempotencyKey?: string
 }
 
 /**
@@ -47,7 +49,10 @@ export interface ResendTransportOptions {
   /** Fixed config for tests; defaults to the live env on every call. */
   config?: MailConfig
   /** Injected for tests; defaults to the official SDK client. */
-  sendEmail?: (payload: CreateEmailOptions) => Promise<CreateEmailResponse>
+  sendEmail?: (
+    payload: CreateEmailOptions,
+    options?: { idempotencyKey?: string },
+  ) => Promise<CreateEmailResponse>
 }
 
 /**
@@ -71,7 +76,13 @@ export function createResendTransport(options: ResendTransportOptions = {}): Mai
   const config = () => options.config ?? getMailConfig()
   const sendEmail =
     options.sendEmail ??
-    ((payload: CreateEmailOptions) => new Resend(config().RESEND_API_KEY).emails.send(payload))
+    ((
+      payload: CreateEmailOptions,
+      sendOptions?: { idempotencyKey?: string },
+    ) =>
+      sendOptions?.idempotencyKey
+        ? new Resend(config().RESEND_API_KEY).emails.send(payload, sendOptions)
+        : new Resend(config().RESEND_API_KEY).emails.send(payload))
 
   return {
     async send(message: MailMessage): Promise<void> {
@@ -95,7 +106,9 @@ export function createResendTransport(options: ResendTransportOptions = {}): Mai
 
       let response: CreateEmailResponse
       try {
-        response = await sendEmail(payload)
+        response = message.idempotencyKey
+          ? await sendEmail(payload, { idempotencyKey: message.idempotencyKey })
+          : await sendEmail(payload)
       } catch {
         throw new MailSendError('ECONNECTION', 'Resend could not be reached')
       }

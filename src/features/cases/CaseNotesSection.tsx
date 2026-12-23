@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaEdit, FaRegTrashAlt } from 'react-icons/fa'
 import { AppModal } from '@/components/ui/AppModal'
@@ -48,10 +48,14 @@ export function CaseNotesSection({ mixId }: { mixId: string }) {
 
   const notes = data ?? []
 
-  const dateFormatter = new Intl.DateTimeFormat(i18n.language, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    [i18n.language],
+  )
 
   async function onAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -178,8 +182,13 @@ export function CaseNotesSection({ mixId }: { mixId: string }) {
                     {edited && (
                       <span data-testid="case-note-edited">{t('caseWorkspace.noteEdited')}</span>
                     )}
+                    {note.canEdit === false && (
+                      <span data-testid="case-note-from-advisor">
+                        {t('caseWorkspace.noteFromAdvisor')}
+                      </span>
+                    )}
                   </div>
-                  {!editing && (
+                  {!editing && note.canEdit !== false && (
                     <div className="flex items-center gap-2">
                       <button
                         type="button"

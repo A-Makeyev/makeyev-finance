@@ -342,6 +342,16 @@ export async function getShopReviewPage(
   }
 }
 
+/** True when the caller already has a non-deleted review on this product. */
+export async function hasOwnShopReview(productId: string, userId: string): Promise<boolean> {
+  if (!productId || !userId) return false
+  await ensureIndexes()
+  const doc = await (await getDb())
+    .collection<ShopReviewDoc>(COLLECTION)
+    .findOne({ productId, userId, status: { $ne: 'deleted' } }, { projection: { _id: 1 } })
+  return doc !== null
+}
+
 export type CreateShopReviewResult =
   | { ok: true; review: ShopReviewView }
   | { ok: false; reason: 'already_reviewed' }
@@ -393,6 +403,10 @@ export async function createShopReview(
       { $set: doc },
     )
     if (result.modifiedCount !== 1) return { ok: false, reason: 'already_reviewed' }
+    // A revived review is a new review: drop votes cast on the deleted text.
+    await (await getDb())
+      .collection<ShopReviewVoteDoc>(VOTES_COLLECTION)
+      .deleteMany({ reviewId: existing._id.toHexString() })
     return {
       ok: true,
       review: toView({ ...doc, _id: existing._id }, userId, new Set(), true),
@@ -423,20 +437,26 @@ export async function updateShopReview(
   if (!ObjectId.isValid(id)) return false
   await ensureIndexes()
   const now = new Date()
-  const result = await (await getDb()).collection<ShopReviewDoc>(COLLECTION).updateOne(
-    { _id: new ObjectId(id), userId, status: { $ne: 'deleted' } },
-    {
-      $set: {
-        rating: input.rating,
-        title: input.title,
-        body: input.body,
-        photos: input.photos,
-        editedAt: now,
-        updatedAt: now,
+  const previous = await (await getDb())
+    .collection<ShopReviewDoc>(COLLECTION)
+    .findOneAndUpdate(
+      { _id: new ObjectId(id), userId, status: { $ne: 'deleted' } },
+      {
+        $set: {
+          rating: input.rating,
+          title: input.title,
+          body: input.body,
+          photos: input.photos,
+          editedAt: now,
+          updatedAt: now,
+        },
       },
-    },
-  )
-  return result.modifiedCount === 1
+      { returnDocument: 'before' },
+    )
+  if (!previous) return false
+  const kept = new Set(input.photos)
+  await releaseReviewPhotos((previous.photos ?? []).filter((url) => !kept.has(url)))
+  return true
 }
 
 /**
@@ -484,7 +504,12 @@ export async function deleteShopReview(id: string, userId: string): Promise<bool
       },
     )
   if (!deleted) return false
-  await releaseReviewPhotos(deleted.photos)
+  await Promise.all([
+    releaseReviewPhotos(deleted.photos),
+    (await getDb())
+      .collection<ShopReviewVoteDoc>(VOTES_COLLECTION)
+      .deleteMany({ reviewId: deleted._id.toHexString() }),
+  ])
   return true
 }
 
@@ -576,7 +601,12 @@ export async function softDeleteShopReview(
       },
     )
   if (!deleted) return false
-  await releaseReviewPhotos(deleted.photos)
+  await Promise.all([
+    releaseReviewPhotos(deleted.photos),
+    (await getDb())
+      .collection<ShopReviewVoteDoc>(VOTES_COLLECTION)
+      .deleteMany({ reviewId: deleted._id.toHexString() }),
+  ])
   return true
 }
 

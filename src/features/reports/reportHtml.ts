@@ -44,7 +44,8 @@ function lookup(source: unknown, path: string): unknown {
 
 function interpolate(template: string, params: Record<string, string | number> = {}): string {
   return Object.entries(params).reduce(
-    (result, [key, value]) => result.replaceAll(`{{${key}}}`, String(value)),
+    // A replacer function keeps `$&`, `$'` etc. in values literal.
+    (result, [key, value]) => result.replaceAll(`{{${key}}}`, () => String(value)),
     template,
   )
 }
@@ -99,16 +100,16 @@ function baselineLabelForRow(
   return baseline ? scenarioLabel(baseline, locale) : row.baselineLabel || `#${row.baselineIndex}`
 }
 
-function moneyOrNotEntered(value: number, locale: ReportLocale): string {
-  return value > 0 ? formatCurrency(value) : tr(locale, 'reports.inputs.notEntered')
+function moneyOrNotEntered(value: number, entered: boolean, locale: ReportLocale): string {
+  return entered ? formatCurrency(value) : tr(locale, 'reports.inputs.notEntered')
 }
 
 function moneyOrNotAvailable(value: number | null, locale: ReportLocale): string {
   return value === null ? tr(locale, 'reports.inputs.notAvailable') : formatCurrency(value)
 }
 
-function percentOrNotEntered(value: number, locale: ReportLocale): string {
-  return value > 0 ? percentText(value) : tr(locale, 'reports.inputs.notEntered')
+function percentOrNotEntered(value: number, entered: boolean, locale: ReportLocale): string {
+  return entered ? percentText(value) : tr(locale, 'reports.inputs.notEntered')
 }
 
 function section(heading: string, body: string, extraClass = ''): string {
@@ -195,36 +196,52 @@ function renderRateValidity(scenario: ReportScenario, locale: ReportLocale): str
 }
 
 function renderInputs(inputs: ReportInputsSummary, locale: ReportLocale, shared: boolean): string {
+  const entered = inputs.entered
   const rows: Array<[string, string]> = [
     [tr(locale, 'reports.inputs.purpose'), tr(locale, `reports.purposes.${inputs.purpose}`)],
-    [tr(locale, 'reports.inputs.propertyValue'), moneyOrNotEntered(inputs.propertyValue, locale)],
-    [tr(locale, 'reports.inputs.capital'), moneyOrNotEntered(inputs.capital, locale)],
-    [tr(locale, 'reports.inputs.income'), moneyOrNotEntered(inputs.income, locale)],
+    [
+      tr(locale, 'reports.inputs.propertyValue'),
+      moneyOrNotEntered(inputs.propertyValue, entered.propertyValue, locale),
+    ],
+    [
+      tr(locale, 'reports.inputs.capital'),
+      moneyOrNotEntered(inputs.capital, entered.capital, locale),
+    ],
+    [
+      tr(locale, 'reports.inputs.income'),
+      moneyOrNotEntered(inputs.income, entered.income, locale),
+    ],
     ...(shared
       ? ([
           [
             tr(locale, 'reports.inputs.loanAmount'),
-            moneyOrNotEntered(inputs.loanAmount, locale),
+            moneyOrNotEntered(inputs.loanAmount, entered.loanAmount, locale),
           ],
         ] as Array<[string, string]>)
       : []),
     [
       tr(locale, 'reports.inputs.realtorPercent'),
-      percentOrNotEntered(inputs.realtorPercent, locale),
+      percentOrNotEntered(inputs.realtorPercent, entered.realtorPercent, locale),
     ],
     [
       tr(locale, 'reports.inputs.lawyerPercent'),
-      percentOrNotEntered(inputs.lawyerPercent, locale),
+      percentOrNotEntered(inputs.lawyerPercent, entered.lawyerPercent, locale),
     ],
-    [tr(locale, 'reports.inputs.appraiserFee'), moneyOrNotEntered(inputs.appraiserFee, locale)],
-    [tr(locale, 'reports.inputs.renovations'), moneyOrNotEntered(inputs.renovations, locale)],
+    [
+      tr(locale, 'reports.inputs.appraiserFee'),
+      moneyOrNotEntered(inputs.appraiserFee, entered.appraiserFee, locale),
+    ],
+    [
+      tr(locale, 'reports.inputs.renovations'),
+      moneyOrNotEntered(inputs.renovations, entered.renovations, locale),
+    ],
     [
       tr(locale, 'reports.inputs.otherMonthly'),
-      moneyOrNotEntered(inputs.otherMonthly, locale),
+      moneyOrNotEntered(inputs.otherMonthly, entered.otherMonthly, locale),
     ],
     [
       tr(locale, 'reports.inputs.oneTimeExpenses'),
-      moneyOrNotEntered(inputs.oneTimeExpenses, locale),
+      moneyOrNotEntered(inputs.oneTimeExpenses, entered.oneTimeExpenses, locale),
     ],
     [tr(locale, 'reports.inputs.ptiThreshold'), percentText(inputs.ptiThresholdPercent)],
   ]

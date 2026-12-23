@@ -1,4 +1,6 @@
 import { getDb } from './mongo'
+import { deleteDocumentsForCases, deleteDocumentsForClient } from '../crm/documentsRepo'
+import { deleteBankLettersForCases, deleteBankLettersForClient } from '../crm/lettersRepo'
 
 /**
  * What deleting an account removes beyond the user row itself.
@@ -23,6 +25,11 @@ import { getDb } from './mongo'
  *  - `shop_review_votes`: the account's signed-in review votes, keyed by
  *    `voterKey: user:<id>` rather than `userId`.
  *  - `advisor_pipelines`: the advisor's configured CRM pipeline stages.
+ *  - `advisor_task_templates`: the advisor's own workflow task templates.
+ *  - `case_document_checklist` and `case_document_files`: private case
+ *    checklists and uploaded files. Files for cases removed with the account
+ *    and files where the account was the client are deleted; files uploaded by
+ *    a deleted advisor on another user's active case stay on that case.
  *
  * Advisor CRM cases are removed separately below: a case is removed when the
  * account is the client, the assigned advisor or a collaborator, because each
@@ -58,6 +65,7 @@ export const ACCOUNT_OWNED_COLLECTIONS = [
   'shop_wishlists',
   'shop_discount_user_counts',
   'advisor_pipelines',
+  'advisor_task_templates',
 ] as const
 
 /**
@@ -77,10 +85,34 @@ export async function purgeUserData(userId: string): Promise<number> {
     .collection('shop_review_votes')
     .deleteMany({ voterKey: `user:${userId}` })
   removed += votes.deletedCount ?? 0
-  const crmCases = await db.collection('advisor_cases').deleteMany({
+  const caseFilter = {
     $or: [{ clientUserId: userId }, { assignedAdvisorId: userId }, { collaborators: userId }],
-  })
+  }
+  const casesToRemove = await db
+    .collection<{ _id: unknown }>('advisor_cases')
+    .find(caseFilter, { projection: { _id: 1 } })
+    .toArray()
+  const removedCaseIds = casesToRemove.map((doc) => String(doc._id))
+  const crmCases = await db.collection('advisor_cases').deleteMany(caseFilter)
   removed += crmCases.deletedCount ?? 0
+  // Tasks die with their case, and tasks where the deleted account was the client.
+  const taskFilter =
+    removedCaseIds.length > 0
+      ? { $or: [{ caseId: { $in: removedCaseIds } }, { clientUserId: userId }] }
+      : { clientUserId: userId }
+  const crmTasks = await db.collection('advisor_tasks').deleteMany(taskFilter)
+  removed += crmTasks.deletedCount ?? 0
+  removed += await deleteDocumentsForCases(db, removedCaseIds)
+  removed += await deleteDocumentsForClient(db, userId)
+  removed += await deleteBankLettersForCases(db, removedCaseIds)
+  removed += await deleteBankLettersForClient(db, userId)
+  // Tasks the deleted advisor owned on another user's active case stay on the
+  // case, unassigned, with any pending reminder cancelled so no mail is queued.
+  const ownedTasks = await db.collection('advisor_tasks').updateMany(
+    { ownerId: userId },
+    { $set: { ownerId: null, reminderState: 'cancelled', reminderClaimedAt: null } },
+  )
+  removed += ownedTasks.modifiedCount ?? 0
   const authoredNotes = await db.collection('case_notes').deleteMany({ authorId: userId })
   removed += authoredNotes.deletedCount ?? 0
   return removed

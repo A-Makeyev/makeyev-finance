@@ -1,5 +1,7 @@
 import { ObjectId, type WithId } from 'mongodb'
 import { getDb } from '../auth/mongo'
+import { deleteDocumentsForCases } from '../crm/documentsRepo'
+import { deleteBankLettersForCases } from '../crm/lettersRepo'
 import { normalizeMixLabel } from './label'
 import {
   MAX_SAVED_MIXES,
@@ -210,7 +212,18 @@ export async function deleteSavedMix(userId: string, id: string): Promise<boolea
     .deleteOne({ _id: new ObjectId(id), userId })
   if (result.deletedCount !== 1) return false
   await db.collection('case_notes').deleteMany({ userId, mixId: id })
-  // A shared advisor case points at this mix; removing the mix removes case access too.
+  // A shared advisor case points at this mix; removing the mix removes case
+  // access too, and its advisor tasks are deleted with the case.
+  const cases = await db
+    .collection<{ _id: unknown }>('advisor_cases')
+    .find({ clientUserId: userId, mixId: id }, { projection: { _id: 1 } })
+    .toArray()
+  const caseIds = cases.map((doc) => String(doc._id))
   await db.collection('advisor_cases').deleteMany({ clientUserId: userId, mixId: id })
+  if (caseIds.length > 0) {
+    await db.collection('advisor_tasks').deleteMany({ caseId: { $in: caseIds } })
+    await deleteDocumentsForCases(db, caseIds)
+    await deleteBankLettersForCases(db, caseIds)
+  }
   return true
 }

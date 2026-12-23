@@ -15,6 +15,8 @@ import {
 import { CaseDetailPanel } from './CaseDetailPanel'
 import { PipelineEditor } from './PipelineEditor'
 import { AdminCaseCreate } from './AdminCaseCreate'
+import { TaskDashboard } from './TaskDashboard'
+import { DocumentLibraryPanel } from './DocumentLibraryPanel'
 import { stageLabel } from './stageLabels'
 import { crmErrorKey } from './errors'
 
@@ -101,7 +103,7 @@ export function AdvisorCrmWorkspace({
             <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-muted">
               {t('crm.subtitle')}
             </p>
-            <p className="mt-2 text-xs text-ink-muted" dir="ltr">
+            <p className="mt-2 text-start text-xs text-ink-muted" dir="ltr">
               {email}
             </p>
           </div>
@@ -129,7 +131,11 @@ export function AdvisorCrmWorkspace({
         </div>
       </section>
 
+      <TaskDashboard viewerEmail={email} />
+
       <PipelineEditor />
+
+      <DocumentLibraryPanel isAdmin={role === 'admin'} />
 
       {role === 'admin' && (
         <AdminCaseCreate
@@ -242,7 +248,7 @@ export function AdvisorCrmWorkspace({
                         </span>
                       </span>
                       {item.clientName && item.clientEmail && (
-                        <span className="truncate text-xs text-ink-muted" dir="ltr">
+                        <span className="truncate text-start text-xs text-ink-muted" dir="ltr">
                           {item.clientEmail}
                         </span>
                       )}

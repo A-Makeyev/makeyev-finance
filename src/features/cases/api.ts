@@ -15,6 +15,8 @@ export interface CaseNote {
   body: string
   createdAt: string
   updatedAt: string
+  /** False for notes written by an advisor on a shared case. */
+  canEdit?: boolean
 }
 
 export interface SupportTicket {
