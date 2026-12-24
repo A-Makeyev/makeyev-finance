@@ -2,6 +2,7 @@ import { ObjectId, type WithId } from 'mongodb'
 import { getDb } from '../auth/mongo'
 import { deleteDocumentsForCases } from '../crm/documentsRepo'
 import { deleteBankLettersForCases } from '../crm/lettersRepo'
+import { deleteSurveysForCases } from '../crm/surveysRepo'
 import { normalizeMixLabel } from './label'
 import {
   MAX_SAVED_MIXES,
@@ -224,6 +225,7 @@ export async function deleteSavedMix(userId: string, id: string): Promise<boolea
     await db.collection('advisor_tasks').deleteMany({ caseId: { $in: caseIds } })
     await deleteDocumentsForCases(db, caseIds)
     await deleteBankLettersForCases(db, caseIds)
+    await deleteSurveysForCases(db, caseIds)
   }
   return true
 }

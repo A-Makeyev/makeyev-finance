@@ -573,6 +573,15 @@ export function ShopProduct({
                   >
                     {t(section.body)}
                   </p>
+                  {section.key === 'returns' && (
+                    <Link
+                      to="/shop/cancellation"
+                      className="mt-2 inline-flex text-sm font-semibold text-ink underline underline-offset-4 hover:text-ink-muted"
+                      data-testid="shop-detail-returns-link"
+                    >
+                      {t('shop.cancellation.returnsLink')}
+                    </Link>
+                  )}
                 </details>
               ))}
             </div>

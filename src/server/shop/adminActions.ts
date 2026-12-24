@@ -9,7 +9,7 @@ import { MAX_RESTOCK_QUANTITY, isShopSize } from '@/features/shop/product'
 import { requireAdminSession } from '../auth/admin'
 import { auditActor, recordAuditEvent } from '../audit/log'
 import { getPayPalConfig } from './config'
-import { notifyShippedOrder } from './notify'
+import { notifyPaidOrder, notifyShippedOrder } from './notify'
 import { refundPayPalCapture } from './paypal'
 import {
   findShopOrderByReference,
@@ -102,6 +102,46 @@ export async function updateFulfillmentStatus(formData: FormData): Promise<void>
       )
     }
   }
+}
+
+/**
+ * Sends the buyer receipt from the admin order card, once.
+ *
+ * Used when the automatic receipt failed or was never sent. The order must be
+ * paid and still unmarked; once the mailer accepted a receipt the action is a
+ * no-op, so a double click cannot email the buyer twice. The explicit
+ * confirmation field and the session check are re-validated here because the
+ * form is not the gate. Only the order reference is audited.
+ */
+export async function resendOrderReceipt(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const referenceId = formData.get('referenceId')
+  if (typeof referenceId !== 'string' || referenceId.length === 0) {
+    throw new Error('[shop] missing order reference')
+  }
+  if (formData.get('confirm') !== 'yes') {
+    throw new Error('[shop] receipt confirmation required')
+  }
+
+  const order = await findShopOrderByReference(referenceId)
+  if (!order || order.status !== 'paid') throw new Error('[shop] paid order not found')
+  if (order.receiptNotifiedAt) return
+
+  const result = await notifyPaidOrder(referenceId)
+  if (result === 'not_found') throw new Error('[shop] paid order not found')
+  if (result !== 'sent') throw new Error('[shop] receipt could not be sent')
+
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.order.receipt',
+    targetType: 'shop_order',
+    targetId: referenceId,
+    metadata: { source: 'admin' },
+  })
+
+  revalidateAdminViews()
 }
 
 /**

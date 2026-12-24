@@ -181,6 +181,76 @@ describe('financial profile input schema', () => {
       incomes: 1,
     })
   })
+
+  it('keeps legacy insurance fields null and false, and validates the new policy fields', () => {
+    const legacy = financialProfileInputSchema.safeParse(
+      makeProfile({
+        insurances: [
+          {
+            id: ID(10),
+            label: 'Old policy',
+            provider: 'Insurer',
+            monthlyPremium: 120,
+            renewalDate: '2027-01-01',
+            provenance: {},
+          },
+        ],
+      }),
+    )
+    expect(legacy.success).toBe(true)
+    if (!legacy.success) return
+    expect(legacy.data.insurances[0]).toMatchObject({
+      policyType: null,
+      coverageAmount: null,
+      renewalReminder: false,
+    })
+
+    const full = financialProfileInputSchema.safeParse(
+      makeProfile({
+        insurances: [
+          {
+            id: ID(11),
+            label: 'Home policy',
+            provider: 'Insurer',
+            policyType: 'structure',
+            coverageAmount: 750000.126,
+            monthlyPremium: 90,
+            renewalDate: '2027-01-15',
+            renewalReminder: true,
+            provenance: {},
+          },
+        ],
+      }),
+    )
+    expect(full.success).toBe(true)
+    if (!full.success) return
+    expect(full.data.insurances[0]).toMatchObject({
+      policyType: 'structure',
+      coverageAmount: 750000.13,
+      renewalReminder: true,
+    })
+
+    const reminderWithoutDate = financialProfileInputSchema.safeParse(
+      makeProfile({
+        insurances: [
+          {
+            id: ID(12),
+            label: 'Home policy',
+            renewalReminder: true,
+            provenance: {},
+          },
+        ],
+      }),
+    )
+    expect(reminderWithoutDate.success).toBe(false)
+
+    const badPolicyType = financialProfileInputSchema.safeParse(
+      makeProfile({
+        insurances: [{ id: ID(13), label: 'Home policy', policyType: 'travel', provenance: {} }],
+      }),
+    )
+    expect(badPolicyType.success).toBe(false)
+  })
 })
 
 describe('financial profile form model', () => {
@@ -211,6 +281,7 @@ describe('financial profile form model', () => {
       annualRatePercent: 5.25,
       monthlyPayment: null,
       resetDate: '2027-06-30',
+      resetReminder: false,
       endDate: null,
       provenance: { asOfDate: '2026-12-01', lastVerifiedAt: null },
     })
@@ -332,5 +403,68 @@ describe('financial profile form model', () => {
         expect(draft.values[field.key]).toBeDefined()
       }
     }
+  })
+
+  it('builds insurance policy fields and requires a renewal date before enabling a reminder', () => {
+    const empty = emptyEntryDraft('insurances')
+    expect(empty.values.policyType).toBe('')
+    expect(empty.values.renewalReminder).toBe('false')
+
+    const base = {
+      values: {
+        ...empty.values,
+        label: 'Home policy',
+        provider: 'Insurer',
+        policyType: 'structure',
+        coverageAmount: '750000',
+        monthlyPremium: '90',
+        renewalDate: '2027-01-15',
+      },
+      asOfDate: '',
+      lastVerifiedAt: '',
+    }
+    const withoutReminder = draftToEntry('insurances', base, ID(20))
+    expect(withoutReminder.ok).toBe(true)
+    if (withoutReminder.ok) {
+      expect(withoutReminder.entry).toMatchObject({
+        policyType: 'structure',
+        coverageAmount: 750000,
+        renewalReminder: false,
+      })
+    }
+
+    const reminderWithoutDate = draftToEntry(
+      'insurances',
+      {
+        ...base,
+        values: { ...base.values, renewalDate: '', renewalReminder: 'true' },
+      },
+      ID(21),
+    )
+    expect(reminderWithoutDate).toEqual({ ok: false, field: 'renewalDate' })
+
+    const withReminder = draftToEntry(
+      'insurances',
+      { ...base, values: { ...base.values, renewalReminder: 'true' } },
+      ID(22),
+    )
+    expect(withReminder.ok).toBe(true)
+    if (withReminder.ok) {
+      expect(withReminder.entry).toMatchObject({
+        renewalDate: '2027-01-15',
+        renewalReminder: true,
+      })
+      const draft = entryToDraft('insurances', withReminder.entry)
+      expect(draft.values.renewalReminder).toBe('true')
+      expect(draft.values.policyType).toBe('structure')
+    }
+
+    const blankPolicyType = draftToEntry(
+      'insurances',
+      { ...base, values: { ...base.values, policyType: '' } },
+      ID(23),
+    )
+    expect(blankPolicyType.ok).toBe(true)
+    if (blankPolicyType.ok) expect(blankPolicyType.entry).toMatchObject({ policyType: null })
   })
 })

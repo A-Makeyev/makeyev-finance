@@ -13,7 +13,9 @@ import { AdvisorSharePanel } from './AdvisorSharePanel'
 import { ClientTasksPanel } from '@/features/crm/ClientTasksPanel'
 import { ClientBankLettersPanel } from '@/features/crm/ClientBankLettersPanel'
 import { ClientDocumentsPanel } from '@/features/crm/ClientDocumentsPanel'
+import { ClientSurveysPanel } from '@/features/crm/ClientSurveysPanel'
 import { DocumentLibraryPanel } from '@/features/crm/DocumentLibraryPanel'
+import { PartnerDirectoryPanel } from '@/features/partners/PartnerDirectoryPanel'
 import { SupportTicketPanel } from './SupportTicketPanel'
 import { useState } from 'react'
 
@@ -239,9 +241,15 @@ export function DealWorkspace({ email, area = 'client' }: { email: string; area?
         <ClientBankLettersPanel key={`bank-letters-${selected.id}`} mixId={selected.id} />
       )}
 
+      {area === 'client' && selected && (
+        <ClientSurveysPanel key={`surveys-${selected.id}`} mixId={selected.id} />
+      )}
+
       <DocumentLibraryPanel isAdmin={false} />
 
       <SupportTicketPanel email={email} mix={selected} overview={overview} />
+
+      {area === 'client' && <PartnerDirectoryPanel email={email} />}
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { getDb } from './mongo'
 import { deleteDocumentsForCases, deleteDocumentsForClient } from '../crm/documentsRepo'
 import { deleteBankLettersForCases, deleteBankLettersForClient } from '../crm/lettersRepo'
+import { deleteSurveysForCases, deleteSurveysForClient } from '../crm/surveysRepo'
+import { deleteApiIdempotencyForUser } from '../api/idempotencyRepo'
 
 /**
  * What deleting an account removes beyond the user row itself.
@@ -26,10 +28,25 @@ import { deleteBankLettersForCases, deleteBankLettersForClient } from '../crm/le
  *    `voterKey: user:<id>` rather than `userId`.
  *  - `advisor_pipelines`: the advisor's configured CRM pipeline stages.
  *  - `advisor_task_templates`: the advisor's own workflow task templates.
+ *  - `partner_referrals`: the account's own partner referral requests
+ *    (including withdrawn ones with their consent timestamp).
+ *  - `insurance_renewal_reminders`: opt-in insurance renewal reminder rows.
+ *  - `rate_subscriptions`, `rate_change_deliveries`: the account's opt-in
+ *    public rate-change subscriptions and their delivery claims.
+ *  - `alert_preferences`: the account's saved-offer expiry alert preference
+ *    and unsubscribe token.
+ *  - `mortgage_reset_reminders`: the account's opt-in mortgage reset rows.
  *  - `case_document_checklist` and `case_document_files`: private case
  *    checklists and uploaded files. Files for cases removed with the account
  *    and files where the account was the client are deleted; files uploaded by
  *    a deleted advisor on another user's active case stay on that case.
+ *  - `case_surveys` and `case_survey_responses`: feedback surveys and answers.
+ *    Surveys for cases removed with the account and surveys where the account
+ *    was the client are deleted; a survey created by a deleted advisor on
+ *    another user's active case stays with the opaque creator id.
+ *  - `api_credentials` and `api_idempotency_keys`: scoped API credentials
+ *    owned by the account and any cached idempotent API responses for them.
+ *    Revoking or deleting the account invalidates its keys on the next request.
  *
  * Advisor CRM cases are removed separately below: a case is removed when the
  * account is the client, the assigned advisor or a collaborator, because each
@@ -66,6 +83,13 @@ export const ACCOUNT_OWNED_COLLECTIONS = [
   'shop_discount_user_counts',
   'advisor_pipelines',
   'advisor_task_templates',
+  'partner_referrals',
+  'insurance_renewal_reminders',
+  'rate_subscriptions',
+  'rate_change_deliveries',
+  'alert_preferences',
+  'mortgage_reset_reminders',
+  'api_credentials',
 ] as const
 
 /**
@@ -77,6 +101,8 @@ export async function purgeUserData(userId: string): Promise<number> {
   if (!userId) return 0
   const db = await getDb()
   let removed = 0
+  // Idempotency rows reference credential ids, so clear them first.
+  removed += await deleteApiIdempotencyForUser(db, userId)
   for (const name of ACCOUNT_OWNED_COLLECTIONS) {
     const result = await db.collection(name).deleteMany({ userId })
     removed += result.deletedCount ?? 0
@@ -106,6 +132,8 @@ export async function purgeUserData(userId: string): Promise<number> {
   removed += await deleteDocumentsForClient(db, userId)
   removed += await deleteBankLettersForCases(db, removedCaseIds)
   removed += await deleteBankLettersForClient(db, userId)
+  removed += await deleteSurveysForCases(db, removedCaseIds)
+  removed += await deleteSurveysForClient(db, userId)
   // Tasks the deleted advisor owned on another user's active case stay on the
   // case, unassigned, with any pending reminder cancelled so no mail is queued.
   const ownedTasks = await db.collection('advisor_tasks').updateMany(

@@ -1,6 +1,8 @@
+import { siteOrigin } from '@/config/siteUrl'
 import type { MailTransport } from '../mail/client'
 import { sendMail } from '../mail/client'
 import { canSendMail } from '../mail/config'
+import { buildCancellationEmail } from '../mail/shopCancellation'
 import { buildReceiptEmail } from '../mail/shopReceipt'
 import { buildShippedEmail } from '../mail/shopOrder'
 import { getProductDoc } from './products'
@@ -91,8 +93,9 @@ export async function notifyPaidOrder(
     return 'skipped'
   }
 
+  const locale = order.locale === 'en' ? 'en' : 'he'
   const content = buildReceiptEmail({
-    locale: order.locale === 'en' ? 'en' : 'he',
+    locale,
     referenceId: order.referenceId,
     items: await Promise.all(
       order.items.map(async (item) => ({
@@ -106,6 +109,7 @@ export async function notifyPaidOrder(
     discount: order.discount?.amount ?? 0,
     discountCode: order.discount?.code ?? null,
     total: order.total,
+    cancelUrl: `${siteOrigin()}/${locale === 'en' ? 'en/' : ''}shop/cancellation`,
   })
 
   try {
@@ -116,5 +120,42 @@ export async function notifyPaidOrder(
   }
 
   await markShopOrderReceiptNotified(order.referenceId)
+  return 'sent'
+}
+
+/**
+ * Emails the buyer a confirmation that an online cancellation notice was
+ * received. Called after the notice is stored on the order; a missing mail
+ * setup or provider failure is reported, never thrown, and the notice stays
+ * recorded. The buyer address comes from the paid order, never the form.
+ */
+export async function notifyCancellationReceived(
+  referenceId: string,
+  receivedAt: Date,
+  transport?: MailTransport,
+): Promise<PaidNotificationResult> {
+  const order = await findShopOrderByReference(referenceId)
+  if (!order || order.status !== 'paid') return 'not_found'
+
+  const to = order.buyerEmail?.trim()
+  if (!to || !EMAIL_PATTERN.test(to)) return 'skipped'
+  if (!canSendMail()) {
+    console.warn('[shop] cancellation confirmation skipped: mail is not configured')
+    return 'skipped'
+  }
+
+  const content = buildCancellationEmail({
+    locale: order.locale === 'en' ? 'en' : 'he',
+    referenceId: order.referenceId,
+    receivedAt,
+  })
+
+  try {
+    await sendMail({ to, ...content }, transport)
+  } catch {
+    // sendMail already logged a short, secret-free code.
+    return 'skipped'
+  }
+
   return 'sent'
 }

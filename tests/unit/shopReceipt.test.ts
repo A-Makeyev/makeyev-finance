@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { buildReceiptEmail } from '@/server/mail/shopReceipt'
+import { SITE } from '@/config/siteConfig'
 
 const items = [
   { name: 'Stonks Only Go Up', size: 'M', quantity: 2, unitPrice: 89 },
   { name: 'Bought the Dip', size: 'XL', quantity: 1, unitPrice: 89 },
 ]
+
+const EN_CANCEL = 'https://shop.test/en/shop/cancellation'
+const HE_CANCEL = 'https://shop.test/shop/cancellation'
 
 describe('buildReceiptEmail', () => {
   it('renders every line and the stored amounts', () => {
@@ -14,6 +18,7 @@ describe('buildReceiptEmail', () => {
       items,
       shipping: 15,
       total: 282,
+      cancelUrl: EN_CANCEL,
     })
 
     expect(content.subject).toContain('ref-1')
@@ -42,6 +47,7 @@ describe('buildReceiptEmail', () => {
       discount: 26.7,
       discountCode: 'STONKS10',
       total: 255.3,
+      cancelUrl: EN_CANCEL,
     })
 
     expect(content.text).toContain('Discount (STONKS10)')
@@ -56,6 +62,7 @@ describe('buildReceiptEmail', () => {
       items,
       shipping: 15,
       total: 282,
+      cancelUrl: HE_CANCEL,
     })
 
     expect(content.html).toContain('dir="rtl"')
@@ -71,6 +78,7 @@ describe('buildReceiptEmail', () => {
       items,
       shipping: 0,
       total: 267,
+      cancelUrl: EN_CANCEL,
     })
     const hebrew = buildReceiptEmail({
       locale: 'he',
@@ -78,6 +86,7 @@ describe('buildReceiptEmail', () => {
       items,
       shipping: 0,
       total: 267,
+      cancelUrl: HE_CANCEL,
     })
 
     expect(english.text).toContain('Shipping: Free')
@@ -92,6 +101,7 @@ describe('buildReceiptEmail', () => {
       items: [{ name: '<b>Design</b>', size: '<M>', quantity: 1, unitPrice: 89 }],
       shipping: 0,
       total: 89,
+      cancelUrl: 'https://shop.test/"<script>',
     })
 
     expect(content.html).not.toContain('<script>')
@@ -99,5 +109,39 @@ describe('buildReceiptEmail', () => {
     expect(content.html).toContain('&lt;b&gt;Design&lt;/b&gt;')
     expect(content.html).toContain('&lt;ref&gt;')
     expect(content.html).toContain('&lt;M&gt;')
+    expect(content.html).toContain('https://shop.test/&quot;&lt;script&gt;')
+  })
+
+  it('includes the cancellation link, channels and details the notice needs', () => {
+    const english = buildReceiptEmail({
+      locale: 'en',
+      referenceId: 'ref-1',
+      items,
+      shipping: 15,
+      total: 282,
+      cancelUrl: EN_CANCEL,
+    })
+    const hebrew = buildReceiptEmail({
+      locale: 'he',
+      referenceId: 'ref-1',
+      items,
+      shipping: 15,
+      total: 282,
+      cancelUrl: HE_CANCEL,
+    })
+
+    expect(english.html).toContain(`href="${EN_CANCEL}"`)
+    expect(english.text).toContain(`Send a cancellation notice on the site: ${EN_CANCEL}`)
+    expect(english.text).toContain('14 days')
+    expect(english.text).toContain(SITE.emailMain)
+    expect(english.text).toContain(SITE.phoneDisplay)
+    expect(english.text).toContain(SITE.address)
+    expect(english.text).toContain('full name and ID number')
+
+    expect(hebrew.html).toContain(`href="${HE_CANCEL}"`)
+    expect(hebrew.text).toContain(`שליחת הודעת ביטול באתר: ${HE_CANCEL}`)
+    expect(hebrew.text).toContain('14 ימים')
+    expect(hebrew.text).toContain(SITE.emailMain)
+    expect(hebrew.text).toContain('שם מלא ומספר תעודת זהות')
   })
 })

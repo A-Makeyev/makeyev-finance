@@ -42,6 +42,7 @@ const INPUT: FinancialProfileInput = {
       annualRatePercent: 5.1,
       monthlyPayment: null,
       resetDate: null,
+      resetReminder: false,
       endDate: null,
       provenance: { asOfDate: '2026-12-01', lastVerifiedAt: null },
     },
@@ -134,5 +135,35 @@ describe('financial profile repository', () => {
     await purgeUserData('purge-me')
     expect(await getFinancialProfile('purge-me')).toBeNull()
     expect(await getFinancialProfile('stay')).not.toBeNull()
+  })
+
+  it('normalizes legacy insurance records missing the Step 40 fields on read', async () => {
+    await database.db!.collection('financial_profiles').insertOne({
+      userId: 'legacy-user',
+      mortgages: [],
+      otherLoans: [],
+      pensions: [],
+      insurances: [
+        {
+          id: ID1,
+          label: 'Old policy',
+          provider: 'Insurer',
+          monthlyPremium: 120,
+          renewalDate: '2027-01-01',
+          provenance: { source: 'manual', asOfDate: null, lastVerifiedAt: null },
+        },
+      ],
+      properties: [],
+      incomes: [],
+      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    })
+    const loaded = await getFinancialProfile('legacy-user')
+    expect(loaded?.insurances[0]).toMatchObject({
+      label: 'Old policy',
+      policyType: null,
+      coverageAmount: null,
+      renewalReminder: false,
+    })
   })
 })

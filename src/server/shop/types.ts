@@ -79,6 +79,21 @@ export interface ShopDiscountDoc {
   createdBy: string | null
 }
 
+/**
+ * One cancellation notice sent through the online cancellation page.
+ *
+ * Section 14I(c) of the Consumer Protection Law requires the notice to state
+ * the buyer's name and ID number, so both are kept with the notice. They are
+ * shown only to admins, tied to the order and never written to the audit log.
+ */
+export interface ShopCancellationRequest {
+  receivedAt: Date
+  name: string
+  idNumber: string
+  reason: string | null
+  locale: 'he' | 'en'
+}
+
 export type ShopOrderStatus = 'created' | 'capturing' | 'paid' | 'failed'
 
 /**
@@ -136,6 +151,8 @@ export interface ShopOrderDoc {
   refundedAt?: Date | null
   /** The admin account that issued the refund. */
   refundedBy?: string | null
+  /** Online cancellation notices for this order, oldest first. */
+  cancellationRequests?: ShopCancellationRequest[]
   buyerEmail: string | null
   shippingAddress: ShopShippingAddress | null
   createdAt: Date

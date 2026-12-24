@@ -7,6 +7,7 @@ import { requireAdminSession } from '@/server/auth/admin'
 import { searchPaidShopOrders } from '@/server/shop/repo'
 import { parseAdminOrderSearch } from '@/server/shop/orderSearch'
 import { getAdminProductDocs } from '@/server/shop/products'
+import { canSendMail } from '@/server/mail/config'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -53,6 +54,7 @@ export default async function Page({
         total={result.total}
         pageSize={result.pageSize}
         productNames={productNames}
+        mailConfigured={canSendMail()}
         now={Date.now()}
       />
     </LocaleShell>

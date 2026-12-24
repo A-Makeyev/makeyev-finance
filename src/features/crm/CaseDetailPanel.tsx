@@ -20,6 +20,7 @@ import {
 import { CaseBankLettersPanel } from './CaseBankLettersPanel'
 import { CaseDocumentsPanel } from './CaseDocumentsPanel'
 import { CaseTasksPanel } from './CaseTasksPanel'
+import { CaseSurveysPanel } from './CaseSurveysPanel'
 import { crmErrorKey } from './errors'
 import { stageLabel } from './stageLabels'
 
@@ -656,6 +657,8 @@ export function CaseDetailPanel({
       <CaseDocumentsPanel caseId={detail.id} />
 
       <CaseBankLettersPanel caseId={detail.id} />
+
+      <CaseSurveysPanel caseId={detail.id} />
 
       <section className={SECTION_CLASS} data-testid="crm-case-notes">
         <h3 className="text-base font-semibold text-ink">{t('crm.notesHeading')}</h3>

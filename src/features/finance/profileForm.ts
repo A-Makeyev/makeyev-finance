@@ -1,4 +1,5 @@
 import { TRACK_TYPES, type TrackType } from '@/lib/amortization'
+import { INSURANCE_POLICY_TYPES } from '@/lib/insurancePolicies'
 import { parseDateOnly } from '@/lib/rateValidity'
 import {
   PROFILE_SECTION_KEYS,
@@ -20,7 +21,7 @@ import {
  * authority and rejects anything invalid on its own.
  */
 
-export type FieldKind = 'text' | 'money' | 'percent' | 'date' | 'select'
+export type FieldKind = 'text' | 'money' | 'percent' | 'date' | 'select' | 'boolean'
 
 export type EntryFieldKey =
   | 'label'
@@ -33,8 +34,12 @@ export type EntryFieldKey =
   | 'endDate'
   | 'monthlyContribution'
   | 'provider'
+  | 'policyType'
+  | 'coverageAmount'
   | 'monthlyPremium'
   | 'renewalDate'
+  | 'renewalReminder'
+  | 'resetReminder'
   | 'estimatedValue'
   | 'monthlyNetAmount'
   | 'asOfDate'
@@ -73,6 +78,7 @@ export const SECTION_FIELDS: Record<ProfileSectionKey, readonly FieldDef[]> = {
     PERCENT_FIELD('annualRatePercent'),
     MONEY_FIELD('monthlyPayment'),
     DATE_FIELD('resetDate'),
+    { key: 'resetReminder', kind: 'boolean' },
     DATE_FIELD('endDate'),
   ],
   otherLoans: [
@@ -90,8 +96,11 @@ export const SECTION_FIELDS: Record<ProfileSectionKey, readonly FieldDef[]> = {
   insurances: [
     TEXT_FIELD('label', true),
     TEXT_FIELD('provider'),
+    { key: 'policyType', kind: 'select', options: INSURANCE_POLICY_TYPES },
+    MONEY_FIELD('coverageAmount'),
     MONEY_FIELD('monthlyPremium'),
     DATE_FIELD('renewalDate'),
+    { key: 'renewalReminder', kind: 'boolean' },
   ],
   properties: [TEXT_FIELD('label', true), MONEY_FIELD('estimatedValue', true)],
   incomes: [TEXT_FIELD('label', true), MONEY_FIELD('monthlyNetAmount', true)],
@@ -106,7 +115,9 @@ export interface EntryDraft {
 export function emptyEntryDraft(section: ProfileSectionKey): EntryDraft {
   const values: Partial<Record<EntryFieldKey, string>> = {}
   for (const field of SECTION_FIELDS[section]) {
-    values[field.key] = field.kind === 'select' ? (field.options?.[0] ?? '') : ''
+    if (field.kind === 'boolean') values[field.key] = 'false'
+    else if (field.kind === 'select') values[field.key] = field.required ? (field.options?.[0] ?? '') : ''
+    else values[field.key] = ''
   }
   return { values, asOfDate: '', lastVerifiedAt: '' }
 }
@@ -117,7 +128,8 @@ export function entryToDraft(section: ProfileSectionKey, entry: SectionEntry<Pro
   const values: Partial<Record<EntryFieldKey, string>> = {}
   for (const field of SECTION_FIELDS[section]) {
     const value = source[field.key]
-    values[field.key] = value == null ? '' : String(value)
+    if (field.kind === 'boolean') values[field.key] = value === true ? 'true' : 'false'
+    else values[field.key] = value == null ? '' : String(value)
   }
   return {
     values,
@@ -126,7 +138,7 @@ export function entryToDraft(section: ProfileSectionKey, entry: SectionEntry<Pro
   }
 }
 
-type ParsedValue = { ok: true; value: string | number | null } | { ok: false }
+type ParsedValue = { ok: true; value: string | number | boolean | null } | { ok: false }
 
 function parseText(raw: string, required: boolean): ParsedValue {
   const trimmed = raw.trim()
@@ -161,6 +173,12 @@ function parseField(field: FieldDef, raw: string): ParsedValue {
     return parseNumber(raw, field.kind)
   }
   if (field.kind === 'date') return parseOptionalDate(raw)
+  if (field.kind === 'boolean') {
+    if (raw === 'true') return { ok: true, value: true }
+    if (raw === 'false' || raw === '') return { ok: true, value: false }
+    return { ok: false }
+  }
+  if (raw === '' && !field.required) return { ok: true, value: null }
   if (!field.options?.includes(raw)) return { ok: false }
   return { ok: true, value: raw }
 }
@@ -180,6 +198,20 @@ export function draftToEntry<S extends ProfileSectionKey>(
     const parsed = parseField(field, draft.values[field.key] ?? '')
     if (!parsed.ok) return { ok: false, field: field.key }
     entry[field.key] = parsed.value
+  }
+  if (
+    (section as ProfileSectionKey) === 'insurances' &&
+    entry.renewalReminder === true &&
+    typeof entry.renewalDate !== 'string'
+  ) {
+    return { ok: false, field: 'renewalDate' }
+  }
+  if (
+    (section as ProfileSectionKey) === 'mortgages' &&
+    entry.resetReminder === true &&
+    typeof entry.resetDate !== 'string'
+  ) {
+    return { ok: false, field: 'resetDate' }
   }
   const asOf = parseOptionalDate(draft.asOfDate)
   if (!asOf.ok) return { ok: false, field: 'asOfDate' }

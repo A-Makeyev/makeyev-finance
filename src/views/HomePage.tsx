@@ -14,6 +14,7 @@ import {
 } from 'react-icons/fa'
 import { Reveal } from '@/components/layout/Reveal'
 import { ScrollCue } from '@/components/layout/ScrollCue'
+import { SITE } from '@/config/siteConfig'
 import { Link } from '@/router'
 import { ActionFormModal } from '@/features/contact/ActionFormModal'
 import { type ShopDesign } from '@/features/shop/product'
@@ -325,6 +326,61 @@ export function HomePage({
               </div>
 
               <HomeShopTeaser designs={shopDesigns} unitPrice={shopUnitPrice} />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/*
+        cancellation link: section 14I(b) of the Consumer Protection Law
+        requires a dedicated, prominent link on the main page for sending a
+        cancellation notice, with the other cancellation ways and the details
+        the notice must include next to it (section 14I(e)-(f)).
+      */}
+      <section
+        className="relative overflow-hidden pb-16 sm:pb-20"
+        aria-labelledby="home-cancellation"
+      >
+        <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+          <Reveal className="rounded-2xl border border-line-soft bg-surface-card p-6 shadow-[0_18px_50px_-34px_rgba(15,23,42,0.55)] sm:p-8">
+            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <span
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-soft-orange/15 text-soft-orange"
+                    aria-hidden
+                  >
+                    <FaUndo className="h-4 w-4" />
+                  </span>
+                  <h2
+                    id="home-cancellation"
+                    className="text-xl font-bold text-ink sm:text-2xl"
+                  >
+                    {t('shop.cancellation.homeTitle')}
+                  </h2>
+                </div>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {t('shop.cancellation.homeBody')}
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-muted">
+                  {t('shop.cancellation.homeChannels', {
+                    email: SITE.emailMain,
+                    phone: SITE.phoneDisplay,
+                    address: SITE.address,
+                  })}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                  {t('shop.cancellation.homeDetails')}
+                </p>
+              </div>
+              <Link
+                to="/shop/cancellation"
+                className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-surface-page transition-all duration-200 hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card lg:self-center"
+                data-testid="home-cancellation-link"
+              >
+                {t('shop.cancellation.homeLink')}
+                <Arrow className="h-3 w-3" aria-hidden />
+              </Link>
             </div>
           </Reveal>
         </div>

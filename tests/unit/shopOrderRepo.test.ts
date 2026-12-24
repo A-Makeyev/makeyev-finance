@@ -6,6 +6,7 @@ import type { ShopOrderDoc } from '@/server/shop/types'
 const database = vi.hoisted(() => ({ db: null as Db | null }))
 vi.mock('@/server/auth/mongo', () => ({ getDb: async () => database.db! }))
 import {
+  addShopCancellationRequest,
   findShopOrderByPaypalId,
   findShopOrderByReference,
   insertShopOrder,
@@ -355,5 +356,57 @@ describe('admin fulfilment store', () => {
     const found = await searchPaidShopOrders({ query: 'match' })
     expect(found.orders.map((item) => item.referenceId)).toEqual(['paid-match'])
     expect(found.total).toBe(1)
+  })
+
+  it('appends cancellation notices to a paid order oldest first', async () => {
+    await insertShopOrder(paid('cancel-paid', '2026-11-01T09:00:00Z'))
+    const first = {
+      receivedAt: new Date('2026-12-24T09:00:00Z'),
+      name: 'Dana Levi',
+      idNumber: '012345678',
+      reason: null,
+      locale: 'he' as const,
+    }
+    const second = {
+      ...first,
+      receivedAt: new Date('2026-12-25T09:00:00Z'),
+      reason: 'Second notice',
+    }
+
+    expect(await addShopCancellationRequest('cancel-paid', first)).toBe(true)
+    expect(await addShopCancellationRequest('cancel-paid', second)).toBe(true)
+    expect((await findShopOrderByReference('cancel-paid'))?.cancellationRequests).toEqual([
+      first,
+      second,
+    ])
+  })
+
+  it('refuses a cancellation notice for an unpaid, missing or refunded order', async () => {
+    await insertShopOrder(order({ referenceId: 'cancel-unpaid', status: 'created' }))
+    await insertShopOrder(paid('cancel-refunded', '2026-11-01T09:00:00Z'))
+    await markShopOrderRefunded('cancel-refunded', {
+      refundId: 'REFUND-CANCEL',
+      status: 'COMPLETED',
+      amount: 104,
+      currency: 'ILS',
+      byEmail: 'admin@example.com',
+    })
+    const notice = {
+      receivedAt: new Date('2026-12-24T09:00:00Z'),
+      name: 'Dana Levi',
+      idNumber: '012345678',
+      reason: null,
+      locale: 'he' as const,
+    }
+
+    expect(await addShopCancellationRequest('cancel-unpaid', notice)).toBe(false)
+    expect(await addShopCancellationRequest('cancel-missing', notice)).toBe(false)
+    expect(await addShopCancellationRequest('cancel-refunded', notice)).toBe(false)
+    expect(
+      (await findShopOrderByReference('cancel-unpaid'))?.cancellationRequests,
+    ).toBeUndefined()
+    expect(
+      (await findShopOrderByReference('cancel-refunded'))?.cancellationRequests,
+    ).toBeUndefined()
   })
 })

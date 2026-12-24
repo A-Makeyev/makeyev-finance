@@ -31,7 +31,11 @@ function fill(template: string, values: Record<string, string>): string {
 
 describe('rate-expiry email', () => {
   it('renders the expiring mail in English with dates, action and link', () => {
-    const content = buildRateExpiryEmail({ locale: 'en', alerts: [expiring] })
+    const content = buildRateExpiryEmail({
+      locale: 'en',
+      alerts: [expiring],
+      unsubscribeUrl: 'https://site.test/api/rate-alerts/unsubscribe?token=t1',
+    })
     const issue = formatDateOnly(expiring.issueDate, 'en-US')
     const expiry = formatDateOnly(expiring.expiryDate, 'en-US')
     const copy = en.translation.rateAlerts.email
@@ -53,7 +57,11 @@ describe('rate-expiry email', () => {
   })
 
   it('renders the expired mail in Hebrew RTL and escapes user labels and URLs', () => {
-    const content = buildRateExpiryEmail({ locale: 'he', alerts: [expired] })
+    const content = buildRateExpiryEmail({
+      locale: 'he',
+      alerts: [expired],
+      unsubscribeUrl: 'https://site.test/api/rate-alerts/unsubscribe?token=t2',
+    })
     const issue = formatDateOnly(expired.issueDate, 'he-IL')
     const expiry = formatDateOnly(expired.expiryDate, 'he-IL')
     const copy = he.translation.rateAlerts.email
@@ -72,7 +80,11 @@ describe('rate-expiry email', () => {
   })
 
   it('uses the mixed subject when the digest contains both stages', () => {
-    const content = buildRateExpiryEmail({ locale: 'en', alerts: [expiring, expired] })
+    const content = buildRateExpiryEmail({
+      locale: 'en',
+      alerts: [expiring, expired],
+      unsubscribeUrl: 'https://site.test/api/rate-alerts/unsubscribe?token=t3',
+    })
     expect(content.subject).toBe(en.translation.rateAlerts.email.subjectMixed)
     expect(content.html).toContain('First home')
     expect(content.html).toContain('Bank &lt;A&gt;')
@@ -89,6 +101,7 @@ describe('rate-expiry email', () => {
           link: 'https://site.test/?x="><script>alert(1)</script>',
         },
       ],
+      unsubscribeUrl: 'https://site.test/api/rate-alerts/unsubscribe?token=t4',
     })
     expect(content.html).not.toContain('<script>')
     expect(content.html).toContain('&lt;script&gt;')

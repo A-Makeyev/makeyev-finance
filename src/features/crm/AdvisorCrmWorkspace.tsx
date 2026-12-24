@@ -16,7 +16,9 @@ import { CaseDetailPanel } from './CaseDetailPanel'
 import { PipelineEditor } from './PipelineEditor'
 import { AdminCaseCreate } from './AdminCaseCreate'
 import { TaskDashboard } from './TaskDashboard'
+import { ReportsPanel } from './ReportsPanel'
 import { DocumentLibraryPanel } from './DocumentLibraryPanel'
+import { AdminPartnersPanel } from '@/features/partners/AdminPartnersPanel'
 import { stageLabel } from './stageLabels'
 import { crmErrorKey } from './errors'
 
@@ -133,9 +135,13 @@ export function AdvisorCrmWorkspace({
 
       <TaskDashboard viewerEmail={email} />
 
+      <ReportsPanel />
+
       <PipelineEditor />
 
       <DocumentLibraryPanel isAdmin={role === 'admin'} />
+
+      {role === 'admin' && <AdminPartnersPanel />}
 
       {role === 'admin' && (
         <AdminCaseCreate

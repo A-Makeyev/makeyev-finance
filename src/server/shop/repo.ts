@@ -5,7 +5,7 @@ import {
   type ShopFulfillmentStatus,
 } from '@/features/shop/fulfillment'
 import { getDb } from '../auth/mongo'
-import type { ShopOrderDoc, ShopOrderPaidDetails } from './types'
+import type { ShopCancellationRequest, ShopOrderDoc, ShopOrderPaidDetails } from './types'
 import {
   ADMIN_ORDERS_PAGE_SIZE,
   MAX_ADMIN_ORDER_QUERY_LENGTH,
@@ -407,6 +407,29 @@ export async function setShopOrderFulfillment(
         fulfillmentHistory: { status: update.status, at, byEmail: update.byEmail },
       },
     },
+  )
+  return result.matchedCount > 0
+}
+
+/**
+ * Appends one online cancellation notice to a PAID order that is not refunded.
+ *
+ * The notice is stored on the order so it shares the order's admin access and
+ * retention. Returns false when no matching order exists, so a forged or stale
+ * reference cannot attach a notice.
+ */
+export async function addShopCancellationRequest(
+  referenceId: string,
+  notice: ShopCancellationRequest,
+): Promise<boolean> {
+  await ensureIndexes()
+  const result = await (await getDb()).collection<ShopOrderDoc>(COLLECTION).updateOne(
+    {
+      referenceId,
+      status: 'paid',
+      $or: [{ refundId: { $exists: false } }, { refundId: null }],
+    },
+    { $push: { cancellationRequests: notice } },
   )
   return result.matchedCount > 0
 }

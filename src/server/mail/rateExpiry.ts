@@ -25,6 +25,7 @@ export interface RateExpiryEmailAlert {
 export interface RateExpiryEmailParams {
   locale: 'he' | 'en'
   alerts: RateExpiryEmailAlert[]
+  unsubscribeUrl: string
 }
 
 export interface RateExpiryEmailContent {
@@ -94,6 +95,7 @@ export function buildRateExpiryEmail(params: RateExpiryEmailParams): RateExpiryE
     `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(copy.heading)}</h1>`,
     `<p style="margin: 0 0 16px; font-size: 14px;">${escapeHtml(copy.intro)}</p>`,
     ...blocks.map((block) => block.html),
+    `<p style="margin: 16px 0 0; font-size: 13px;"><a href="${escapeHtml(params.unsubscribeUrl)}" rel="noopener noreferrer">${escapeHtml(copy.unsubscribeLink)}</a></p>`,
     `<p style="margin: 20px 0 0; font-size: 12px; color: #777777;">${escapeHtml(copy.footer)}</p>`,
     '</div>',
   ].join('')
@@ -104,6 +106,8 @@ export function buildRateExpiryEmail(params: RateExpiryEmailParams): RateExpiryE
     copy.intro,
     '',
     ...blocks.map((block) => block.text),
+    '',
+    `${copy.unsubscribeLink}: ${params.unsubscribeUrl}`,
     '',
     copy.footer,
   ].join('\n\n')

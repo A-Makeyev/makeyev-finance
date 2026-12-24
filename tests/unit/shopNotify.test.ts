@@ -15,7 +15,11 @@ vi.mock('@/server/mail/client', () => mail)
 vi.mock('@/server/mail/config', () => mailConfig)
 vi.mock('@/server/shop/products', () => products)
 
-import { notifyPaidOrder, notifyShippedOrder } from '@/server/shop/notify'
+import {
+  notifyCancellationReceived,
+  notifyPaidOrder,
+  notifyShippedOrder,
+} from '@/server/shop/notify'
 import { buildShippedEmail } from '@/server/mail/shopOrder'
 
 function order(overrides: Partial<ShopOrderDoc> = {}): ShopOrderDoc {
@@ -176,6 +180,19 @@ describe('notifyPaidOrder', () => {
     expect(message.text).toContain('Thank you for shopping')
   })
 
+  it('adds the cancellation link in the buyer language to the receipt', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ locale: 'en' }))
+    expect(await notifyPaidOrder('ref-1')).toBe('sent')
+    expect(mail.sendMail.mock.calls[0][0].text).toContain('/en/shop/cancellation')
+
+    mail.sendMail.mockClear()
+    repo.findShopOrderByReference.mockResolvedValue(order({ locale: 'he' }))
+    expect(await notifyPaidOrder('ref-1')).toBe('sent')
+    const hebrew = mail.sendMail.mock.calls[0][0].text
+    expect(hebrew).toContain('/shop/cancellation')
+    expect(hebrew).not.toContain('/en/shop/cancellation')
+  })
+
   it('is idempotent once the receipt was sent', async () => {
     repo.findShopOrderByReference.mockResolvedValue(
       order({ receiptNotifiedAt: new Date('2026-11-02T10:31:00Z') }),
@@ -218,6 +235,65 @@ describe('notifyPaidOrder', () => {
 
     expect(await notifyPaidOrder('ref-1')).toBe('skipped')
     expect(repo.markShopOrderReceiptNotified).not.toHaveBeenCalled()
+  })
+})
+
+describe('notifyCancellationReceived', () => {
+  const receivedAt = new Date('2026-12-24T09:15:00Z')
+
+  beforeEach(() => {
+    repo.findShopOrderByReference.mockReset()
+    mail.sendMail.mockReset()
+    mailConfig.canSendMail.mockReset()
+    repo.findShopOrderByReference.mockResolvedValue(order())
+    mail.sendMail.mockResolvedValue(undefined)
+    mailConfig.canSendMail.mockReturnValue(true)
+  })
+
+  it('emails the stored buyer in the order language', async () => {
+    expect(await notifyCancellationReceived('ref-1', receivedAt)).toBe('sent')
+
+    expect(mail.sendMail).toHaveBeenCalledTimes(1)
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.to).toBe('buyer@example.com')
+    expect(message.subject).toContain('ביטול')
+    expect(message.text).toContain('ref-1')
+    expect(message.text).toContain('14')
+    expect(message.html).toContain('dir="rtl"')
+  })
+
+  it('uses English when the order is English', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ locale: 'en' }))
+
+    expect(await notifyCancellationReceived('ref-1', receivedAt)).toBe('sent')
+    const message = mail.sendMail.mock.calls[0][0]
+    expect(message.subject).toContain('Cancellation notice received')
+    expect(message.html).toContain('dir="ltr"')
+    expect(message.text).toContain('14 days')
+  })
+
+  it('does nothing for an unpaid or unknown order', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ status: 'created' }))
+    expect(await notifyCancellationReceived('ref-1', receivedAt)).toBe('not_found')
+
+    repo.findShopOrderByReference.mockResolvedValue(null)
+    expect(await notifyCancellationReceived('ref-404', receivedAt)).toBe('not_found')
+
+    expect(mail.sendMail).not.toHaveBeenCalled()
+  })
+
+  it('skips a missing address, missing mail setup and a provider failure', async () => {
+    repo.findShopOrderByReference.mockResolvedValue(order({ buyerEmail: 'not-an-address' }))
+    expect(await notifyCancellationReceived('ref-1', receivedAt)).toBe('skipped')
+
+    repo.findShopOrderByReference.mockResolvedValue(order())
+    mailConfig.canSendMail.mockReturnValue(false)
+    expect(await notifyCancellationReceived('ref-1', receivedAt)).toBe('skipped')
+
+    mailConfig.canSendMail.mockReturnValue(true)
+    mail.sendMail.mockRejectedValue(new Error('provider down'))
+    expect(await notifyCancellationReceived('ref-1', receivedAt)).toBe('skipped')
+    expect(mail.sendMail).toHaveBeenCalledTimes(1)
   })
 })
 

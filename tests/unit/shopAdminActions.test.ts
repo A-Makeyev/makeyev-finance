@@ -6,7 +6,10 @@ const repo = vi.hoisted(() => ({
   findShopOrderByReference: vi.fn(),
   markShopOrderRefunded: vi.fn(),
 }))
-const notify = vi.hoisted(() => ({ notifyShippedOrder: vi.fn() }))
+const notify = vi.hoisted(() => ({
+  notifyShippedOrder: vi.fn(),
+  notifyPaidOrder: vi.fn(),
+}))
 const stock = vi.hoisted(() => ({
   addStock: vi.fn(),
   removeStock: vi.fn(),
@@ -45,6 +48,7 @@ import {
   hideShopReviewAction,
   refundShopOrder,
   removeStockUnit,
+  resendOrderReceipt,
   restockSize,
   unhideShopReviewAction,
   updateFulfillmentStatus,
@@ -266,6 +270,104 @@ describe('refundShopOrder', () => {
     await expect(
       refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
     ).rejects.toThrow('could not be marked refunded')
+  })
+})
+
+describe('resendOrderReceipt', () => {
+  const paidOrder = {
+    referenceId: 'ref-1',
+    status: 'paid',
+    receiptNotifiedAt: null,
+  }
+
+  beforeEach(() => {
+    auth.requireAdminSession.mockReset()
+    repo.findShopOrderByReference.mockReset()
+    notify.notifyPaidOrder.mockReset()
+    audit.recordAuditEvent.mockReset()
+    cache.revalidatePath.mockReset()
+    auth.requireAdminSession.mockResolvedValue({
+      ok: true,
+      session: { user: { id: 'admin-1', email: 'admin@example.com', role: 'admin' } },
+    })
+    repo.findShopOrderByReference.mockResolvedValue(paidOrder)
+    notify.notifyPaidOrder.mockResolvedValue('sent')
+  })
+
+  it('refuses a non-admin caller before reading the order', async () => {
+    auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
+
+    await expect(
+      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('admin access required')
+    expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
+    expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
+  })
+
+  it('requires a reference and an explicit confirmation', async () => {
+    await expect(resendOrderReceipt(form({ confirm: 'yes' }))).rejects.toThrow(
+      'missing order reference',
+    )
+    await expect(resendOrderReceipt(form({ referenceId: 'ref-1' }))).rejects.toThrow(
+      'receipt confirmation required',
+    )
+    expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
+    expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
+  })
+
+  it('refuses a missing or unpaid order', async () => {
+    repo.findShopOrderByReference.mockResolvedValueOnce(null)
+    await expect(
+      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('paid order not found')
+
+    repo.findShopOrderByReference.mockResolvedValueOnce({ ...paidOrder, status: 'created' })
+    await expect(
+      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('paid order not found')
+    expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
+  })
+
+  it('sends one receipt, audits the reference and refreshes both locales', async () => {
+    await resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' }))
+
+    expect(notify.notifyPaidOrder).toHaveBeenCalledWith('ref-1')
+    expect(audit.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'shop.order.receipt',
+        targetType: 'shop_order',
+        targetId: 'ref-1',
+        metadata: { source: 'admin' },
+      }),
+    )
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
+  })
+
+  it('does not send again when the receipt was already accepted', async () => {
+    repo.findShopOrderByReference.mockResolvedValue({
+      ...paidOrder,
+      receiptNotifiedAt: new Date('2026-11-04T09:00:00Z'),
+    })
+
+    await resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' }))
+    expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
+    expect(audit.recordAuditEvent).not.toHaveBeenCalled()
+    expect(cache.revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it('reports a failed send without audit or refresh', async () => {
+    notify.notifyPaidOrder.mockResolvedValue('skipped')
+    await expect(
+      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('receipt could not be sent')
+    expect(audit.recordAuditEvent).not.toHaveBeenCalled()
+    expect(cache.revalidatePath).not.toHaveBeenCalled()
+
+    notify.notifyPaidOrder.mockResolvedValue('not_found')
+    await expect(
+      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).rejects.toThrow('paid order not found')
   })
 })
 

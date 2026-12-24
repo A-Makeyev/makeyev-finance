@@ -1,3 +1,4 @@
+import { SITE } from '@/config/siteConfig'
 import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { formatCurrency, formatSignedCurrency } from '@/lib/format'
@@ -30,6 +31,8 @@ export interface ReceiptEmailParams {
   /** The code, shown next to the discount row when one was used. */
   discountCode?: string | null
   total: number
+  /** Absolute link to the dedicated online cancellation page in the order language. */
+  cancelUrl: string
 }
 
 export interface ReceiptEmailContent {
@@ -91,6 +94,21 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
       `<td style="${cell}">${escapeHtml(value)}</td></tr>`,
   )
 
+  const cancelLink = escapeHtml(params.cancelUrl)
+  const cancelChannels = interpolate(copy.cancellationChannels, {
+    email: escapeHtml(SITE.emailMain),
+    phone: escapeHtml(SITE.phoneDisplay),
+    address: escapeHtml(SITE.address),
+  })
+  const cancellationHtml = [
+    `<h2 style="font-size: 17px; margin: 20px 0 8px;">${escapeHtml(copy.cancellationTitle)}</h2>`,
+    `<p style="margin: 0 0 8px;">${escapeHtml(copy.cancellationIntro)}</p>`,
+    `<p style="margin: 0 0 8px;"><a href="${cancelLink}" rel="noopener noreferrer">${escapeHtml(copy.cancellationLinkLabel)}</a></p>`,
+    `<p style="margin: 0 0 8px;">${cancelChannels}</p>`,
+    `<p style="margin: 0 0 8px;">${escapeHtml(copy.cancellationDetails)}</p>`,
+    `<p style="margin: 0;">${escapeHtml(copy.cancellationRefund)}</p>`,
+  ].join('')
+
   const html = [
     `<div dir="${direction}" style="font-family: Arial, sans-serif; color: #18293C;">`,
     `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(copy.heading)}</h1>`,
@@ -104,6 +122,7 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
       '</tr></thead>',
     `<tbody>${[...itemRows, ...summaryRows].join('')}</tbody>`,
     '</table>',
+    cancellationHtml,
     `<p style="margin: 16px 0 0;">${escapeHtml(copy.closing)}</p>`,
     '</div>',
   ].join('')
@@ -127,6 +146,17 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
       : []),
     `${copy.shippingLabel}: ${shippingText}`,
     `${copy.totalLabel}: ${formatCurrency(params.total)}`,
+    '',
+    copy.cancellationTitle,
+    copy.cancellationIntro,
+    `${copy.cancellationLinkLabel}: ${params.cancelUrl}`,
+    interpolate(copy.cancellationChannels, {
+      email: SITE.emailMain,
+      phone: SITE.phoneDisplay,
+      address: SITE.address,
+    }),
+    copy.cancellationDetails,
+    copy.cancellationRefund,
     '',
     copy.closing,
   ]

@@ -9,10 +9,20 @@ const repo = vi.hoisted(() => ({
   deleteFinancialProfile: vi.fn(),
 }))
 const audit = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }))
+const partnersRepo = vi.hoisted(() => ({
+  syncInsuranceReminders: vi.fn(),
+  clearInsuranceReminders: vi.fn(),
+}))
+const mortgageRepo = vi.hoisted(() => ({
+  syncMortgageResetReminders: vi.fn(),
+  clearMortgageResetReminders: vi.fn(),
+}))
 
 vi.mock('@/server/auth/session', () => session)
 vi.mock('@/server/ratelimit', () => rate)
 vi.mock('@/server/profile/repo', () => repo)
+vi.mock('@/server/partners/repo', () => partnersRepo)
+vi.mock('@/server/alerts/mortgageRepo', () => mortgageRepo)
 vi.mock('@/server/audit/log', async (importOriginal) => ({
   ...((await importOriginal()) as object),
   ...audit,
@@ -77,6 +87,10 @@ beforeEach(() => {
   repo.getFinancialProfile.mockResolvedValue(null)
   repo.saveFinancialProfile.mockResolvedValue(SAVED)
   repo.deleteFinancialProfile.mockResolvedValue(true)
+  partnersRepo.syncInsuranceReminders.mockResolvedValue(undefined)
+  partnersRepo.clearInsuranceReminders.mockResolvedValue(0)
+  mortgageRepo.syncMortgageResetReminders.mockResolvedValue(undefined)
+  mortgageRepo.clearMortgageResetReminders.mockResolvedValue(0)
   audit.recordAuditEvent.mockResolvedValue(undefined)
 })
 
@@ -152,6 +166,11 @@ describe('PUT /api/financial-profile', () => {
     const response = await putProfile(putRequest(INPUT))
     expect(response.status).toBe(200)
     expect(repo.saveFinancialProfile).toHaveBeenCalledWith('user-1', expect.any(Object))
+    expect(partnersRepo.syncInsuranceReminders).toHaveBeenCalledWith('user-1', SAVED.insurances)
+    expect(mortgageRepo.syncMortgageResetReminders).toHaveBeenCalledWith(
+      'user-1',
+      SAVED.mortgages,
+    )
     expect(repo.saveFinancialProfile.mock.calls[0][1].mortgages[0]).not.toHaveProperty(
       'provenance.source',
     )
@@ -178,6 +197,31 @@ describe('PUT /api/financial-profile', () => {
     expect(JSON.stringify(record.metadata)).not.toContain('Home mortgage')
     expect(JSON.stringify(record.metadata)).not.toContain('900000')
   })
+
+  it('keeps the saved profile when the reminder sync fails and logs only the error name', async () => {
+    session.getServerSession.mockResolvedValue({ user: USER })
+    partnersRepo.syncInsuranceReminders.mockRejectedValueOnce(
+      new Error('sync failed for owner@example.test'),
+    )
+    mortgageRepo.syncMortgageResetReminders.mockRejectedValueOnce(
+      new Error('mortgage sync failed for owner@example.test'),
+    )
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    try {
+      const response = await putProfile(putRequest(INPUT))
+      expect(response.status).toBe(200)
+      expect(audit.recordAuditEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'profile.update' }),
+      )
+      expect(mortgageRepo.syncMortgageResetReminders).toHaveBeenCalledWith(
+        'user-1',
+        SAVED.mortgages,
+      )
+      expect(errorLog.mock.calls.flat().join(' ')).not.toContain('owner@example.test')
+    } finally {
+      errorLog.mockRestore()
+    }
+  })
 })
 
 describe('DELETE /api/financial-profile', () => {
@@ -192,14 +236,20 @@ describe('DELETE /api/financial-profile', () => {
     let response = await deleteProfile()
     expect(response.status).toBe(200)
     expect(repo.deleteFinancialProfile).toHaveBeenCalledWith('user-1')
+    expect(partnersRepo.clearInsuranceReminders).toHaveBeenCalledWith('user-1')
+    expect(mortgageRepo.clearMortgageResetReminders).toHaveBeenCalledWith('user-1')
     expect(audit.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'profile.delete', targetId: 'user-1' }),
     )
 
     audit.recordAuditEvent.mockClear()
+    partnersRepo.clearInsuranceReminders.mockClear()
+    mortgageRepo.clearMortgageResetReminders.mockClear()
     repo.deleteFinancialProfile.mockResolvedValue(false)
     response = await deleteProfile()
     expect(response.status).toBe(200)
+    expect(partnersRepo.clearInsuranceReminders).not.toHaveBeenCalled()
+    expect(mortgageRepo.clearMortgageResetReminders).not.toHaveBeenCalled()
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
   })
 })

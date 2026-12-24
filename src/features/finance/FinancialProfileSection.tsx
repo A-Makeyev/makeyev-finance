@@ -89,8 +89,13 @@ function displayValue(field: FieldDef, value: unknown, t: TFunction, locale: str
   if (field.kind === 'money' && typeof value === 'number') return formatCurrency(value)
   if (field.kind === 'percent' && typeof value === 'number') return `${formatRatePercent(value)}%`
   if (field.kind === 'date' && typeof value === 'string') return formatDateOnly(value, locale)
+  if (field.kind === 'boolean') {
+    return t(value === true ? 'financialProfile.reminderOn' : 'financialProfile.reminderOff')
+  }
   if (field.kind === 'select' && typeof value === 'string') {
-    const key = `calculator.trackTypes.${value}`
+    const namespace =
+      field.key === 'policyType' ? 'financialProfile.policyTypes' : 'calculator.trackTypes'
+    const key = `${namespace}.${value}`
     const label = t(key)
     return label === key ? value : label
   }
@@ -109,6 +114,37 @@ function FieldInput({
   const { t } = useTranslation()
   const id = `finance-field-${field.key}`
   const label = t(`financialProfile.fields.${field.key}`)
+  if (field.kind === 'boolean') {
+    return (
+      <label
+        htmlFor={id}
+        className="flex items-start gap-2 rounded-lg border border-line-soft bg-surface-soft p-3 text-sm text-ink"
+      >
+        <input
+          id={id}
+          type="checkbox"
+          checked={value === 'true'}
+          onChange={(event) => onChange(event.target.checked ? 'true' : 'false')}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-soft-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card"
+          data-testid={id}
+        />
+        <span className="min-w-0">
+          <span className="block text-xs font-medium text-ink">{label}</span>
+          {(field.key === 'renewalReminder' || field.key === 'resetReminder') && (
+            <span className="mt-0.5 block text-xs leading-relaxed text-ink-muted">
+              {t(
+                field.key === 'renewalReminder'
+                  ? 'financialProfile.fields.renewalReminderHint'
+                  : 'financialProfile.fields.resetReminderHint',
+              )}
+            </span>
+          )}
+        </span>
+      </label>
+    )
+  }
+  const selectNamespace =
+    field.key === 'policyType' ? 'financialProfile.policyTypes' : 'calculator.trackTypes'
   return (
     <label className="block text-xs font-medium text-ink-muted" htmlFor={id}>
       <span className="mb-1 flex flex-wrap items-center gap-1">
@@ -135,9 +171,12 @@ function FieldInput({
           testId={id}
           className={INPUT_CLASS}
         >
+          {!field.required && (
+            <option value="">{t('financialProfile.notEntered')}</option>
+          )}
           {(field.options ?? []).map((option) => (
             <option key={option} value={option}>
-              {t(`calculator.trackTypes.${option}`)}
+              {t(`${selectNamespace}.${option}`)}
             </option>
           ))}
         </FlipSelect>

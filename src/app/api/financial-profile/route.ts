@@ -15,6 +15,14 @@ import {
   financialProfileInputSchema,
   profileEntryCounts,
 } from '@/server/profile/schema'
+import {
+  clearInsuranceReminders,
+  syncInsuranceReminders,
+} from '@/server/partners/repo'
+import {
+  clearMortgageResetReminders,
+  syncMortgageResetReminders,
+} from '@/server/alerts/mortgageRepo'
 
 /**
  * The signed-in user's financial profile.
@@ -71,6 +79,20 @@ export async function PUT(request: NextRequest) {
   }
 
   const profile = await saveFinancialProfile(session.user.id, parsed.data)
+  try {
+    await syncInsuranceReminders(session.user.id, profile.insurances)
+  } catch (error) {
+    console.error(
+      `[insurance-reminders] sync failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+    )
+  }
+  try {
+    await syncMortgageResetReminders(session.user.id, profile.mortgages)
+  } catch (error) {
+    console.error(
+      `[mortgage-reminders] sync failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+    )
+  }
   await recordAuditEvent({
     ...auditActor(session.user),
     action: 'profile.update',
@@ -87,6 +109,20 @@ export async function DELETE() {
 
   const removed = await deleteFinancialProfile(session.user.id)
   if (removed) {
+    try {
+      await clearInsuranceReminders(session.user.id)
+    } catch (error) {
+      console.error(
+        `[insurance-reminders] clear failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+      )
+    }
+    try {
+      await clearMortgageResetReminders(session.user.id)
+    } catch (error) {
+      console.error(
+        `[mortgage-reminders] clear failed: ${error instanceof Error ? error.name : 'unknown error'}`,
+      )
+    }
     await recordAuditEvent({
       ...auditActor(session.user),
       action: 'profile.delete',

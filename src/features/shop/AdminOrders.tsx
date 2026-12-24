@@ -7,7 +7,7 @@ import { AdminShell } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { formatCurrency } from '@/lib/format'
 import { MAX_ADMIN_ORDER_QUERY_LENGTH } from '@/server/shop/orderSearch'
-import { refundShopOrder, updateFulfillmentStatus } from '@/server/shop/adminActions'
+import { refundShopOrder, resendOrderReceipt, updateFulfillmentStatus } from '@/server/shop/adminActions'
 import { formatShippingAddress, type AdminOrderView } from './adminOrder'
 import {
   orderUrgency,
@@ -28,6 +28,7 @@ export function AdminOrders({
   total,
   pageSize,
   productNames,
+  mailConfigured,
   now,
 }: {
   orders: AdminOrderView[]
@@ -36,6 +37,8 @@ export function AdminOrders({
   total: number
   pageSize: number
   productNames: Record<string, string>
+  /** Server-side mail configuration; hides the receipt resend when mail is off. */
+  mailConfigured: boolean
   /** Server clock in ms, so urgency is the same in every render. */
   now: number
 }) {
@@ -329,6 +332,97 @@ export function AdminOrders({
                         </dd>
                       </div>
                     </dl>
+
+                    <div
+                      className="rounded-lg border border-line-soft bg-surface-soft/40 p-3"
+                      data-testid="admin-order-receipt"
+                    >
+                      <p className="text-sm font-semibold text-ink">
+                        {t('shop.admin.receiptTitle')}
+                      </p>
+                      {order.receiptNotifiedAt ? (
+                        <p
+                          className="mt-1 text-sm text-ink-muted"
+                          data-testid="admin-order-receipt-sent"
+                        >
+                          {t('shop.admin.receiptSentAt', {
+                            date: dateFormatter.format(new Date(order.receiptNotifiedAt)),
+                          })}
+                        </p>
+                      ) : !mailConfigured ? (
+                        <p
+                          className="mt-1 text-sm text-ink-muted"
+                          data-testid="admin-order-receipt-disabled"
+                        >
+                          {t('shop.admin.receiptMailDisabled')}
+                        </p>
+                      ) : (
+                        <form action={resendOrderReceipt} className="mt-2 space-y-2">
+                          <input type="hidden" name="referenceId" value={order.referenceId} />
+                          <p className="text-sm leading-relaxed text-ink-muted">
+                            {t('shop.admin.receiptIntro')}
+                          </p>
+                          <label className="flex items-start gap-2 text-sm text-ink">
+                            <input
+                              type="checkbox"
+                              name="confirm"
+                              value="yes"
+                              required
+                              className="mt-0.5"
+                              data-testid="admin-order-receipt-confirm"
+                            />
+                            <span>{t('shop.admin.receiptConfirm')}</span>
+                          </label>
+                          <button
+                            type="submit"
+                            className="inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft"
+                            data-testid="admin-order-receipt-button"
+                          >
+                            {t('shop.admin.receiptAction')}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+
+                    {order.cancellationRequests.length > 0 && (
+                      <div
+                        className="rounded-lg border border-danger/40 bg-danger/5 p-3"
+                        data-testid="admin-order-cancellation"
+                      >
+                        <p className="text-sm font-semibold text-ink">
+                          {t('shop.admin.cancellationTitle')}
+                        </p>
+                        <p className="mt-1 text-sm leading-relaxed text-ink-muted">
+                          {t('shop.admin.cancellationHint')}
+                        </p>
+                        <ul className="mt-2 space-y-2 text-sm text-ink">
+                          {order.cancellationRequests.map((notice, index) => (
+                            <li
+                              key={`${notice.receivedAt}-${index}`}
+                              className="space-y-0.5 border-t border-line-soft pt-2 first:border-t-0 first:pt-0"
+                              data-testid="admin-order-cancellation-item"
+                            >
+                              <p className="text-ink-muted">
+                                {t('shop.admin.cancellationReceivedAt', {
+                                  date: dateFormatter.format(new Date(notice.receivedAt)),
+                                })}
+                              </p>
+                              <p>{t('shop.admin.cancellationName', { name: notice.name })}</p>
+                              <p>
+                                {t('shop.admin.cancellationIdLabel', {
+                                  idNumber: notice.idNumber,
+                                })}
+                              </p>
+                              {notice.reason && (
+                                <p className="whitespace-pre-wrap break-words">
+                                  {t('shop.admin.cancellationReason', { reason: notice.reason })}
+                                </p>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
                     <div className="text-base">
                       <p className="text-ink-muted">{t('shop.admin.shipTo')}</p>

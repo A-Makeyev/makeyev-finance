@@ -4,6 +4,8 @@ import {
   type FinancialProfile,
   type FinancialProfileBody,
   type FinancialProfileInput,
+  type InsuranceRecord,
+  type MortgageRecord,
 } from './schema'
 
 /**
@@ -26,12 +28,35 @@ interface FinancialProfileDoc extends FinancialProfileBody {
   updatedAt: Date
 }
 
+/** Fills fields added in later steps on records saved before that schema. */
+function normalizeMortgage(entry: MortgageRecord): MortgageRecord {
+  const legacy = entry as MortgageRecord & { resetReminder?: boolean }
+  return {
+    ...entry,
+    resetReminder: legacy.resetReminder === true,
+  }
+}
+
+function normalizeInsurance(entry: InsuranceRecord): InsuranceRecord {
+  const legacy = entry as InsuranceRecord & {
+    policyType?: InsuranceRecord['policyType']
+    coverageAmount?: InsuranceRecord['coverageAmount']
+    renewalReminder?: InsuranceRecord['renewalReminder']
+  }
+  return {
+    ...entry,
+    policyType: legacy.policyType ?? null,
+    coverageAmount: legacy.coverageAmount ?? null,
+    renewalReminder: legacy.renewalReminder === true,
+  }
+}
+
 function toProfile(doc: FinancialProfileDoc): FinancialProfile {
   return {
-    mortgages: doc.mortgages,
+    mortgages: (doc.mortgages ?? []).map(normalizeMortgage),
     otherLoans: doc.otherLoans,
     pensions: doc.pensions,
-    insurances: doc.insurances,
+    insurances: (doc.insurances ?? []).map(normalizeInsurance),
     properties: doc.properties,
     incomes: doc.incomes,
     updatedAt: doc.updatedAt,
@@ -105,6 +130,37 @@ export async function saveFinancialProfile(
     await update()
   }
   return { ...body, updatedAt: now }
+}
+
+/**
+ * Turns off one mortgage's reset reminder inside the saved profile after a
+ * one-click email unsubscribe. Returns whether a saved entry changed. The
+ * caller scopes `userId` to the account that owns the reminder row.
+ */
+export async function turnOffMortgageResetReminder(
+  userId: string,
+  entryId: string,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  if (!userId || !entryId) return false
+  await ensureIndexes()
+  const db = await getDb()
+  const collection = db.collection<FinancialProfileDoc>(COLLECTION)
+  const doc = await collection.findOne({ userId })
+  if (!doc) return false
+  const profile = toProfile(doc)
+  let changed = false
+  const mortgages = profile.mortgages.map((entry) => {
+    if (entry.id !== entryId || entry.resetReminder !== true) return entry
+    changed = true
+    return { ...entry, resetReminder: false }
+  })
+  if (!changed) return false
+  await collection.updateOne(
+    { _id: doc._id },
+    { $set: { mortgages, updatedAt: new Date(nowMs) } },
+  )
+  return true
 }
 
 /** Removes the caller's profile. False when there was nothing to remove. */

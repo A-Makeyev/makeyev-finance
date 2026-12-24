@@ -11,6 +11,14 @@ export interface AdminFulfillmentEventView {
   byEmail: string | null
 }
 
+/** One online cancellation notice, with its date as an ISO string. */
+export interface AdminCancellationRequestView {
+  receivedAt: string
+  name: string
+  idNumber: string
+  reason: string | null
+}
+
 /**
  * The plain shape the admin table renders.
  *
@@ -39,6 +47,8 @@ export interface AdminOrderView {
   carrier: string | null
   trackingNumber: string | null
   shippedNotifiedAt: string | null
+  /** Set after the mailer accepted the buyer receipt; null until then. */
+  receiptNotifiedAt: string | null
   /** Set once PayPal accepted a full refund. */
   refundId: string | null
   refundStatus: string | null
@@ -46,6 +56,8 @@ export interface AdminOrderView {
   refundCurrency: string | null
   refundedAt: string | null
   refundedBy: string | null
+  /** Online cancellation notices for this order, oldest first. */
+  cancellationRequests: AdminCancellationRequestView[]
 }
 
 /**
@@ -95,12 +107,19 @@ export function toAdminOrderView(order: ShopOrderDoc): AdminOrderView {
     carrier: order.carrier ?? null,
     trackingNumber: order.trackingNumber ?? null,
     shippedNotifiedAt: order.shippedNotifiedAt?.toISOString() ?? null,
+    receiptNotifiedAt: order.receiptNotifiedAt?.toISOString() ?? null,
     refundId: order.refundId ?? null,
     refundStatus: order.refundStatus ?? null,
     refundAmount: order.refundAmount ?? null,
     refundCurrency: order.refundCurrency ?? null,
     refundedAt: order.refundedAt?.toISOString() ?? null,
     refundedBy: order.refundedBy ?? null,
+    cancellationRequests: (order.cancellationRequests ?? []).map((notice) => ({
+      receivedAt: notice.receivedAt.toISOString(),
+      name: notice.name,
+      idNumber: notice.idNumber,
+      reason: notice.reason,
+    })),
   }
 }
 

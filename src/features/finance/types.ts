@@ -1,4 +1,5 @@
 import type { TrackType } from '@/lib/amortization'
+import type { InsurancePolicyType } from '@/lib/insurancePolicies'
 
 /**
  * Client-side shape of the consumer financial profile. Mirrors the server
@@ -31,6 +32,7 @@ export interface MortgageEntry extends EntryBase {
   annualRatePercent: number | null
   monthlyPayment: number | null
   resetDate: string | null
+  resetReminder: boolean
   endDate: string | null
 }
 
@@ -48,8 +50,11 @@ export interface PensionEntry extends EntryBase {
 
 export interface InsuranceEntry extends EntryBase {
   provider: string | null
+  policyType: InsurancePolicyType | null
+  coverageAmount: number | null
   monthlyPremium: number | null
   renewalDate: string | null
+  renewalReminder: boolean
 }
 
 export interface PropertyEntry extends EntryBase {

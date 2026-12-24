@@ -74,3 +74,56 @@ jobs:
             --header "Authorization: Bearer $CRON_SECRET" \
             --max-time 120 \
             "$SITE_URL/api/cron/task-reminders"
+
+      # Runs even if an earlier call failed, so opt-in insurance renewal
+      # reminders are swept on every hourly run independently of the rest.
+      - name: Send insurance renewal reminders
+        if: always()
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::SITE_URL variable or CRON_SECRET secret is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --max-time 120 \
+            "$SITE_URL/api/cron/insurance-reminders"
+
+      # Verified public rate-change subscriptions and personal mortgage reset
+      # reminders are independent sweeps, so each still runs if an earlier step
+      # failed. Both require the same CRON_SECRET.
+      - name: Send verified rate-change alerts
+        if: always()
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::SITE_URL variable or CRON_SECRET secret is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --max-time 120 \
+            "$SITE_URL/api/cron/rate-subscriptions"
+
+      - name: Send mortgage reset reminders
+        if: always()
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::warning::SITE_URL variable or CRON_SECRET secret is not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --max-time 120 \
+            "$SITE_URL/api/cron/mortgage-reminders"

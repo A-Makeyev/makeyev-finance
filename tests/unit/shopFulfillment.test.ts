@@ -151,15 +151,26 @@ describe('admin order view', () => {
       carrier: 'Israel Post',
       trackingNumber: 'IL123',
       shippedNotifiedAt: '2026-11-03T12:01:00.000Z',
+      receiptNotifiedAt: null,
       refundId: null,
       refundStatus: null,
       refundAmount: null,
       refundCurrency: null,
       refundedAt: null,
       refundedBy: null,
+      cancellationRequests: [],
     })
     expect(view).not.toHaveProperty('paypalCaptureId')
     expect(view).not.toHaveProperty('userId')
+  })
+
+  it('exposes the receipt timestamp as an ISO string when it exists', () => {
+    expect(toAdminOrderView(order()).receiptNotifiedAt).toBeNull()
+    expect(
+      toAdminOrderView(
+        order({ receiptNotifiedAt: new Date('2026-11-02T10:31:00Z') }),
+      ).receiptNotifiedAt,
+    ).toBe('2026-11-02T10:31:00.000Z')
   })
 
   it('keeps the design name of an order stored before names were saved as empty', () => {
@@ -208,6 +219,45 @@ describe('admin order view', () => {
 
   it('falls back to the creation date for an order without a paid timestamp', () => {
     expect(toAdminOrderView(order({ paidAt: null })).paidAt).toBe('2026-11-01T08:00:00.000Z')
+  })
+
+  it('exposes cancellation notices with ISO dates and keeps them admin-only', () => {
+    const view = toAdminOrderView(
+      order({
+        cancellationRequests: [
+          {
+            receivedAt: new Date('2026-12-24T09:15:00Z'),
+            name: 'Dana Levi',
+            idNumber: '012345678',
+            reason: 'Wrong size',
+            locale: 'he',
+          },
+          {
+            receivedAt: new Date('2026-12-24T10:00:00Z'),
+            name: 'Dana Levi',
+            idNumber: '012345678',
+            reason: null,
+            locale: 'he',
+          },
+        ],
+      }),
+    )
+
+    expect(view.cancellationRequests).toEqual([
+      {
+        receivedAt: '2026-12-24T09:15:00.000Z',
+        name: 'Dana Levi',
+        idNumber: '012345678',
+        reason: 'Wrong size',
+      },
+      {
+        receivedAt: '2026-12-24T10:00:00.000Z',
+        name: 'Dana Levi',
+        idNumber: '012345678',
+        reason: null,
+      },
+    ])
+    expect(toAdminOrderView(order()).cancellationRequests).toEqual([])
   })
 
   it('joins the address and drops missing parts', () => {

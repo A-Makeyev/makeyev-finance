@@ -18,6 +18,10 @@ import {
   notifyRateExpiryAlerts,
 } from '@/server/notifications/rateAlerts'
 import { purgeUserData } from '@/server/auth/deleteAccount'
+import {
+  getOrCreateAlertPreference,
+  updateAlertPreference,
+} from '@/server/alerts/repo'
 import { en } from '@/i18n/en'
 import { formatDateOnly } from '@/lib/rateValidity'
 
@@ -40,6 +44,7 @@ beforeEach(async () => {
     database.db!.collection('saved_mixes').deleteMany({}),
     database.db!.collection('saved_comparisons').deleteMany({}),
     database.db!.collection('rate_expiry_alerts').deleteMany({}),
+    database.db!.collection('alert_preferences').deleteMany({}),
   ])
   mail.sendMail.mockReset()
   mail.canSendMail.mockReset()
@@ -370,6 +375,29 @@ describe('rate-expiry alert delivery', () => {
     const next = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN, limit: 1 })
     expect(next.sent).toBe(1)
     expect(mail.sendMail).toHaveBeenCalledTimes(2)
+  })
+
+  it('honours the saved-offer preference and includes a one-click unsubscribe link', async () => {
+    const userId = await seedUser('user-1', 'owner@example.test', { locale: 'en' })
+    await seedMix(userId, 'First home', '2026-01-01')
+    await updateAlertPreference(userId, false, NOW.getTime())
+
+    const off = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
+    expect(off).toEqual({ alerts: 1, sent: 0, failed: 0, skipped: 1 })
+    expect(mail.sendMail).not.toHaveBeenCalled()
+    expect(await alertRows()).toHaveLength(0)
+
+    await updateAlertPreference(userId, true, NOW.getTime())
+    const preference = await getOrCreateAlertPreference(userId, NOW.getTime(), 'en')
+    const on = await notifyRateExpiryAlerts({ now: NOW.getTime(), origin: ORIGIN })
+    expect(on).toEqual({ alerts: 1, sent: 1, failed: 0, skipped: 0 })
+    const message = mail.sendMail.mock.calls[0][0] as { html: string; text: string }
+    expect(message.html).toContain(
+      `${ORIGIN}/api/rate-alerts/unsubscribe?token=${preference.unsubscribeToken}`,
+    )
+    expect(message.text).toContain(
+      `${ORIGIN}/api/rate-alerts/unsubscribe?token=${preference.unsubscribeToken}`,
+    )
   })
 
   it('purges delivery records when the account is deleted', async () => {

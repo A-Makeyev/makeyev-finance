@@ -59,6 +59,7 @@ export function Footer({ area = 'public' }: { area?: SiteArea }) {
       ? [
           { to: '/', label: t('nav.home') },
           { to: '/shop', label: t('nav.shop') },
+          { to: '/shop/cancellation', label: t('shop.cancellation.title') },
           { to: '/contact', label: t('nav.contact') },
         ]
       : [

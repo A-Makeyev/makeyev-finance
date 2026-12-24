@@ -34,6 +34,12 @@ const ERROR_KEYS: Record<string, string> = {
   not_approved: 'crm.errors.notApproved',
   link_not_found: 'crm.errors.linkNotFound',
   event_limit: 'crm.errors.eventLimit',
+  survey_limit: 'crm.errors.surveyLimit',
+  locked: 'crm.errors.surveyLocked',
+  already_responded: 'crm.errors.alreadyResponded',
+  closed: 'crm.errors.surveyClosed',
+  missing_required: 'crm.errors.missingRequired',
+  invalid_answer: 'crm.errors.invalidAnswer',
 }
 
 /** Turns a server error token (or any thrown value) into an i18n key. */

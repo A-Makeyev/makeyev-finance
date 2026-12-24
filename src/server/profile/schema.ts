@@ -1,6 +1,10 @@
 import { z } from 'zod'
 import { TRACK_TYPES, type TrackType } from '@/lib/amortization'
 import { parseDateOnly } from '@/lib/rateValidity'
+import {
+  INSURANCE_POLICY_TYPES,
+  type InsurancePolicyType,
+} from '@/lib/insurancePolicies'
 
 /**
  * Validation for the consumer financial profile (Step 32).
@@ -30,6 +34,9 @@ export const MAX_PROFILE_RATE = 100
 export const MAX_LABEL_LENGTH = 60
 export const MAX_PROVIDER_LENGTH = 60
 export const MAX_DATE_LENGTH = 10
+
+/** Policy types for an insurance record (Step 40). Null on legacy entries. */
+export { INSURANCE_POLICY_TYPES, type InsurancePolicyType }
 
 /** Writes to the profile are a deliberate action; the endpoint gets a budget. */
 export const FINANCIAL_PROFILE_RATE_LIMIT = { windowSeconds: 60, max: 30 } as const
@@ -131,6 +138,11 @@ const entryBase = {
   provenance: provenanceInputSchema,
 }
 
+const optionalFlag = z
+  .boolean()
+  .nullish()
+  .transform((value) => value === true)
+
 export const mortgageInputSchema = z
   .object({
     ...entryBase,
@@ -140,9 +152,19 @@ export const mortgageInputSchema = z
     annualRatePercent: optionalRate,
     monthlyPayment: optionalMoney,
     resetDate: optionalDate,
+    resetReminder: optionalFlag,
     endDate: optionalDate,
   })
   .strict()
+  .superRefine((value, ctx) => {
+    if (value.resetReminder && !value.resetDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'reset_date_required_for_reminder',
+        path: ['resetDate'],
+      })
+    }
+  })
 
 export const otherLoanInputSchema = z
   .object({
@@ -162,14 +184,31 @@ export const pensionInputSchema = z
   })
   .strict()
 
+const optionalPolicyType = z
+  .enum(INSURANCE_POLICY_TYPES)
+  .nullish()
+  .transform((value) => value ?? null)
+
 export const insuranceInputSchema = z
   .object({
     ...entryBase,
     provider: optionalText(MAX_PROVIDER_LENGTH),
+    policyType: optionalPolicyType,
+    coverageAmount: optionalMoney,
     monthlyPremium: optionalMoney,
     renewalDate: optionalDate,
+    renewalReminder: optionalFlag,
   })
   .strict()
+  .superRefine((value, ctx) => {
+    if (value.renewalReminder && !value.renewalDate) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'renewal_date_required_for_reminder',
+        path: ['renewalDate'],
+      })
+    }
+  })
 
 export const propertyInputSchema = z
   .object({

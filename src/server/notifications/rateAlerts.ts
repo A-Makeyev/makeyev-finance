@@ -5,6 +5,7 @@ import { canSendMail } from '../mail/config'
 import { sendMail, type MailTransport } from '../mail/client'
 import { isEmailLike } from '../mail/contact'
 import { buildRateExpiryEmail } from '../mail/rateExpiry'
+import { getOrCreateAlertPreference } from '../alerts/repo'
 import {
   dueRateExpiryAlerts,
   revalidateRateExpiryAlert,
@@ -385,6 +386,11 @@ export async function notifyRateExpiryAlerts(
       summary.skipped += due.length
       continue
     }
+    const preference = await getOrCreateAlertPreference(group.userId, nowMs, contact.locale)
+    if (!preference.offerExpiryEmails) {
+      summary.skipped += due.length
+      continue
+    }
 
     const claimed: Array<{ doc: WithId<RateAlertClaimDoc>; alert: RateExpiryAlert }> = []
     for (const alert of due) {
@@ -423,6 +429,7 @@ export async function notifyRateExpiryAlerts(
         daysRemaining: alert.daysRemaining,
         link: profileLink(origin, contact.locale, alert.kind),
       })),
+      unsubscribeUrl: `${origin}/api/rate-alerts/unsubscribe?token=${encodeURIComponent(preference.unsubscribeToken)}`,
     })
 
     let sendSucceeded = false
