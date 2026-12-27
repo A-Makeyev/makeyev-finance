@@ -10,18 +10,20 @@ import {
 import { requireAdminSession } from '../auth/admin'
 import { auditActor, recordAuditEvent } from '../audit/log'
 import { canSendMail } from '../mail/config'
-import { getPriceSubscriberCounts } from './priceAlerts'
-import { sendPriceBroadcast } from './priceBroadcast'
+import { getMarketingConsentCounts } from './marketing'
+import { sendMarketingBroadcast } from './marketingBroadcast'
 
 /**
- * Emails one manual message to every confirmed price-alert subscriber.
+ * Emails one manual marketing message to every address with active marketing
+ * consent.
  *
  * Reachable by anyone on the internet, so it authorizes the session itself and
- * validates both fields. Only confirmed rows are read by the sender, so a
- * pending or unsubscribed address is never mailed, and every mail carries that
- * address's own unsubscribe link. The message is plain text written by the
- * admin; no HTML is accepted. An optional PNG/JPEG image is attached and shown
- * inline, with its type and size checked here rather than in the browser.
+ * validates both fields. Only active marketing consent rows are read by the
+ * sender; price-alert rows are never used, and every mail carries that
+ * address's own withdrawal link plus the advertisement label required by
+ * section 30A. The message is plain text written by the admin; no HTML is
+ * accepted. An optional PNG/JPEG image is attached and shown inline, with its
+ * type and size checked here rather than in the browser.
  */
 export async function sendSubscribersEmailAction(
   _previous: SubscriberActionState,
@@ -47,7 +49,7 @@ export async function sendSubscribersEmailAction(
   }
   if (!canSendMail()) return { ...EMPTY_SUBSCRIBER_ACTION_STATE, message: 'unconfigured' }
 
-  const counts = await getPriceSubscriberCounts().catch(() => null)
+  const counts = await getMarketingConsentCounts().catch(() => null)
   if (!counts || counts.active === 0) {
     return { ...EMPTY_SUBSCRIBER_ACTION_STATE, message: 'empty' }
   }
@@ -55,13 +57,13 @@ export async function sendSubscribersEmailAction(
   try {
     const result =
       image === null
-        ? await sendPriceBroadcast(subject, message)
-        : await sendPriceBroadcast(subject, message, { image })
+        ? await sendMarketingBroadcast(subject, message)
+        : await sendMarketingBroadcast(subject, message, { image })
     await recordAuditEvent({
       ...auditActor(access.session.user),
-      action: 'shop.subscribers.broadcast',
-      targetType: 'shop_subscribers',
-      targetId: 'price-alert-subscribers',
+      action: 'shop.marketing.broadcast',
+      targetType: 'shop_marketing_consents',
+      targetId: 'marketing-list',
       metadata: { sent: result.sent, failed: result.failed },
     })
     revalidatePath('/admin/subscribers')

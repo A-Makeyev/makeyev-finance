@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ requireAdminSession: vi.fn() }))
 const mailConfig = vi.hoisted(() => ({ canSendMail: vi.fn() }))
-const alerts = vi.hoisted(() => ({ getPriceSubscriberCounts: vi.fn() }))
-const broadcast = vi.hoisted(() => ({ sendPriceBroadcast: vi.fn() }))
+const alerts = vi.hoisted(() => ({ getMarketingConsentCounts: vi.fn() }))
+const broadcast = vi.hoisted(() => ({ sendMarketingBroadcast: vi.fn() }))
 
 const audit = vi.hoisted(() => ({ recordAuditEvent: vi.fn() }))
 vi.mock('@/server/auth/admin', () => auth)
@@ -12,8 +12,8 @@ vi.mock('@/server/audit/log', async (importOriginal) => ({
   ...audit,
 }))
 vi.mock('@/server/mail/config', () => mailConfig)
-vi.mock('@/server/shop/priceAlerts', () => alerts)
-vi.mock('@/server/shop/priceBroadcast', () => broadcast)
+vi.mock('@/server/shop/marketing', () => alerts)
+vi.mock('@/server/shop/marketingBroadcast', () => broadcast)
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { sendSubscribersEmailAction } from '@/server/shop/subscriberActions'
@@ -31,20 +31,20 @@ function form(fields: Record<string, string> = {}): FormData {
 beforeEach(() => {
   auth.requireAdminSession.mockReset()
   mailConfig.canSendMail.mockReset()
-  alerts.getPriceSubscriberCounts.mockReset()
-  broadcast.sendPriceBroadcast.mockReset()
+  alerts.getMarketingConsentCounts.mockReset()
+  broadcast.sendMarketingBroadcast.mockReset()
 
   auth.requireAdminSession.mockResolvedValue({
     ok: true,
     session: { user: { id: 'admin-1', role: 'admin' } },
   })
   mailConfig.canSendMail.mockReturnValue(true)
-  alerts.getPriceSubscriberCounts.mockResolvedValue({
+  alerts.getMarketingConsentCounts.mockResolvedValue({
     active: 12,
     pending: 2,
-    unsubscribed: 1,
+    withdrawn: 1,
   })
-  broadcast.sendPriceBroadcast.mockResolvedValue({ claimed: 12, sent: 12, failed: 0 })
+  broadcast.sendMarketingBroadcast.mockResolvedValue({ claimed: 12, sent: 12, failed: 0 })
 })
 
 describe('sendSubscribersEmailAction', () => {
@@ -54,7 +54,7 @@ describe('sendSubscribersEmailAction', () => {
     const state = await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())
 
     expect(state.message).toBe('forbidden')
-    expect(broadcast.sendPriceBroadcast).not.toHaveBeenCalled()
+    expect(broadcast.sendMarketingBroadcast).not.toHaveBeenCalled()
   })
 
   it('rejects a subject or a message that is out of bounds', async () => {
@@ -74,7 +74,7 @@ describe('sendSubscribersEmailAction', () => {
       (await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form({ message: 'hi' })))
         .message,
     ).toBe('invalid_message')
-    expect(broadcast.sendPriceBroadcast).not.toHaveBeenCalled()
+    expect(broadcast.sendMarketingBroadcast).not.toHaveBeenCalled()
   })
 
   it('requires the confirmation box', async () => {
@@ -84,7 +84,7 @@ describe('sendSubscribersEmailAction', () => {
     )
 
     expect(state.ok).toBe(false)
-    expect(broadcast.sendPriceBroadcast).not.toHaveBeenCalled()
+    expect(broadcast.sendMarketingBroadcast).not.toHaveBeenCalled()
   })
 
   it('reports mail that is not configured', async () => {
@@ -93,20 +93,20 @@ describe('sendSubscribersEmailAction', () => {
     expect(
       (await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())).message,
     ).toBe('unconfigured')
-    expect(broadcast.sendPriceBroadcast).not.toHaveBeenCalled()
+    expect(broadcast.sendMarketingBroadcast).not.toHaveBeenCalled()
   })
 
   it('reports an empty list without sending', async () => {
-    alerts.getPriceSubscriberCounts.mockResolvedValue({
+    alerts.getMarketingConsentCounts.mockResolvedValue({
       active: 0,
       pending: 3,
-      unsubscribed: 0,
+      withdrawn: 0,
     })
 
     expect(
       (await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())).message,
     ).toBe('empty')
-    expect(broadcast.sendPriceBroadcast).not.toHaveBeenCalled()
+    expect(broadcast.sendMarketingBroadcast).not.toHaveBeenCalled()
   })
 
   it('sends the trimmed message and reports the count', async () => {
@@ -115,15 +115,27 @@ describe('sendSubscribersEmailAction', () => {
       form({ subject: '  Sale this week  ' }),
     )
 
-    expect(broadcast.sendPriceBroadcast).toHaveBeenCalledWith(
+    expect(broadcast.sendMarketingBroadcast).toHaveBeenCalledWith(
       'Sale this week',
       'Everything is 20 percent off.',
     )
     expect(state).toEqual({ ok: true, message: 'sent', sent: 12, failed: 0 })
   })
 
+  it('records an audit event with counts only', async () => {
+    await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())
+
+    expect(audit.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'shop.marketing.broadcast',
+        targetType: 'shop_marketing_consents',
+        metadata: { sent: 12, failed: 0 },
+      }),
+    )
+  })
+
   it('does not report success when every send failed', async () => {
-    broadcast.sendPriceBroadcast.mockResolvedValue({ claimed: 12, sent: 0, failed: 12 })
+    broadcast.sendMarketingBroadcast.mockResolvedValue({ claimed: 12, sent: 0, failed: 12 })
 
     const state = await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())
 

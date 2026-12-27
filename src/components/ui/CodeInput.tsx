@@ -20,8 +20,10 @@ import { applyCodeInput } from '@/lib/codeInput'
  */
 
 /** One square box: big centred character on a themed field. */
-const BOX_CLASS =
-  'h-12 w-12 rounded-lg border border-line-strong bg-surface-page text-center text-xl font-semibold text-ink outline-none transition-colors hover:border-ink focus:border-ink focus-visible:ring-2 focus-visible:ring-soft-blue'
+const BOX_BASE_CLASS =
+  'rounded-lg border border-line-strong bg-surface-page text-center font-semibold text-ink outline-none transition-colors hover:border-ink focus:border-ink focus-visible:ring-2 focus-visible:ring-soft-blue'
+/** Default size and type scale, replaced as a whole when `boxClassName` is given. */
+const BOX_DEFAULT_CLASS = 'h-12 w-12 text-xl'
 
 export function CodeInput({
   value,
@@ -61,7 +63,7 @@ export function CodeInput({
   autoCapitalize?: 'off' | 'none' | 'characters'
   /** Box names are `code-1`, `code-2`, ... unless a caller needs a prefix. */
   namePrefix?: string
-  /** Appended to each box's class. */
+  /** Replaces the default box size and type classes (h-12 w-12 text-xl). */
   boxClassName?: string
   /**
    * A caller that refills the field from outside (a freshly re-sent code can
@@ -102,7 +104,7 @@ export function CodeInput({
   }
 
   return (
-    <div role="group" aria-label={ariaLabel} className="flex flex-wrap justify-center gap-2" dir="ltr">
+    <div role="group" aria-label={ariaLabel} className="flex flex-wrap justify-center gap-1.5" dir="ltr">
       {Array.from({ length }, (_, index) => (
         <input
           key={index}
@@ -122,7 +124,11 @@ export function CodeInput({
           aria-invalid={invalid || undefined}
           data-testid={testId}
           data-code-index={index}
-          className={boxClassName ? `${BOX_CLASS} ${boxClassName}` : BOX_CLASS}
+          className={
+            boxClassName
+              ? `${BOX_BASE_CLASS} ${boxClassName}`
+              : `${BOX_BASE_CLASS} ${BOX_DEFAULT_CLASS}`
+          }
           value={value[index] ?? ''}
           onChange={(event) => onInput(index, event.target.value)}
           onKeyDown={(event) => onKeyDown(index, event)}

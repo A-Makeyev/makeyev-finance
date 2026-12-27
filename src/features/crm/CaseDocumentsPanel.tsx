@@ -484,7 +484,7 @@ export function CaseDocumentsPanel({
         })}
       </ul>
 
-      {data && data.generalFiles.length > 0 && (
+      {data && (data.generalFiles.length > 0 || canUpload) && (
         <div className="mt-5 border-t border-line-soft pt-4" data-testid="case-document-general">
           <p className="text-xs font-medium text-ink-muted">{t('documents.filesHeading')}</p>
           {renderFiles(data.generalFiles)}

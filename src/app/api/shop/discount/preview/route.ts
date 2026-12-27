@@ -7,6 +7,7 @@ import { parseShopOrderRequest, shopSubtotal } from '@/features/shop/order'
 import { getServerSession } from '@/server/auth/session'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 import {
   evaluateShopDiscount,
   getShopDiscount,
@@ -48,12 +49,9 @@ export async function POST(request: Request) {
     if (!perUser) return fail(429, 'rate_limited')
   }
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail(400, 'invalid')
-  }
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (!read.ok) return fail(read.status, read.error)
+  const body = read.value
 
   const catalogue = await getStorefrontDesigns().catch(() => [])
   const known = new Map(catalogue.map((design) => [design.slug, design]))

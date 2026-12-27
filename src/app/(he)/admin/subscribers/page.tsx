@@ -7,6 +7,7 @@ import {
   getPriceSubscriberCounts,
   listPriceSubscribers,
 } from '@/server/shop/priceAlerts'
+import { getMarketingConsentCounts, listMarketingConsents } from '@/server/shop/marketing'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -29,10 +30,21 @@ export default async function Page() {
     unsubscribed: 0,
   }))
   const subscribers = await listPriceSubscribers(500).catch(() => [])
+  const marketingCounts = await getMarketingConsentCounts().catch(() => ({
+    active: 0,
+    pending: 0,
+    withdrawn: 0,
+  }))
+  const marketingSubscribers = await listMarketingConsents(500).catch(() => [])
 
   return (
     <LocaleShell>
-      <AdminSubscribers counts={counts} subscribers={subscribers} />
+      <AdminSubscribers
+        counts={counts}
+        subscribers={subscribers}
+        marketingCounts={marketingCounts}
+        marketingSubscribers={marketingSubscribers}
+      />
     </LocaleShell>
   )
 }

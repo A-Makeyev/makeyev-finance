@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { shopPath } from '@/server/shop/origin'
 import { getServerSession } from '@/server/auth/session'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
+import { clientIp } from '@/server/contact/request'
+import { consumeRateLimit } from '@/server/ratelimit'
 import {
   unsubscribePriceAlerts,
   unsubscribePriceAlertsByEmail,
@@ -20,6 +23,19 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
+  const allowed = await consumeRateLimit({
+    bucket: 'shop-price-alerts-token',
+    key: clientIp(request.headers),
+    windowSeconds: 600,
+    max: 30,
+  })
+  if (!allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'rate_limited' },
+      { status: 429, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+
   const token = request.nextUrl.searchParams.get('token') ?? ''
   const result = await unsubscribePriceAlerts(token).catch(() => null)
   const locale = result ?? 'he'
@@ -32,13 +48,26 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: Request) {
-  let token = ''
-  try {
-    const body = (await request.json()) as { token?: unknown }
-    if (typeof body?.token === 'string') token = body.token
-  } catch {
-    // An empty body is valid for a signed-in buyer with no local token.
+  const allowed = await consumeRateLimit({
+    bucket: 'shop-price-alerts-token',
+    key: clientIp(request.headers),
+    windowSeconds: 600,
+    max: 30,
+  })
+  if (!allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'rate_limited' },
+      { status: 429, headers: { 'Cache-Control': 'no-store' } },
+    )
   }
+
+  let token = ''
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (read.ok && typeof read.value === 'object' && read.value !== null) {
+    const body = read.value as { token?: unknown }
+    if (typeof body.token === 'string') token = body.token
+  }
+  // An empty or malformed body is valid for a signed-in buyer with no local token.
 
   if (token.length > 0) {
     const locale = await unsubscribePriceAlerts(token).catch(() => null)

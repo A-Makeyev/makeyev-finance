@@ -1,4 +1,5 @@
 import type { ShopFulfillmentEvent, ShopOrderDoc, ShopShippingAddress } from '@/server/shop/types'
+import { refundProgress } from './refund'
 import {
   DEFAULT_FULFILLMENT_STATUS,
   type ShopFulfillmentStatus,
@@ -34,6 +35,16 @@ export interface AdminOrderItemView {
   unitPrice: number
 }
 
+/** One accepted refund, with its date as an ISO string for the client boundary. */
+export interface AdminRefundView {
+  refundId: string
+  status: string
+  amount: number
+  currency: string
+  refundedAt: string | null
+  byEmail: string | null
+}
+
 export interface AdminOrderView {
   referenceId: string
   items: AdminOrderItemView[]
@@ -49,13 +60,18 @@ export interface AdminOrderView {
   shippedNotifiedAt: string | null
   /** Set after the mailer accepted the buyer receipt; null until then. */
   receiptNotifiedAt: string | null
-  /** Set once PayPal accepted a full refund. */
+  /** Set once the order is fully refunded. */
   refundId: string | null
   refundStatus: string | null
   refundAmount: number | null
   refundCurrency: string | null
   refundedAt: string | null
   refundedBy: string | null
+  /** Every accepted refund, oldest first; older full refunds are synthesized. */
+  refunds: AdminRefundView[]
+  refundedTotal: number
+  remainingRefundable: number
+  fullyRefunded: boolean
   /** Online cancellation notices for this order, oldest first. */
   cancellationRequests: AdminCancellationRequestView[]
 }
@@ -86,7 +102,40 @@ function historyOf(order: ShopOrderDoc): AdminFulfillmentEventView[] {
   return []
 }
 
+/**
+ * Normalizes stored partial refunds and older whole-order full refunds into
+ * one display list. A legacy order can carry only the order-level refund
+ * fields, so one synthetic entry is shown for it.
+ */
+function refundsOf(order: ShopOrderDoc): AdminRefundView[] {
+  const stored = order.refunds ?? []
+  if (stored.length > 0) {
+    return stored.map((refund) => ({
+      refundId: refund.refundId,
+      status: refund.status,
+      amount: refund.amount,
+      currency: refund.currency,
+      refundedAt: refund.refundedAt.toISOString(),
+      byEmail: refund.byEmail,
+    }))
+  }
+  if (!order.refundId) return []
+  return [
+    {
+      refundId: order.refundId,
+      status: order.refundStatus ?? 'UNKNOWN',
+      amount: order.refundAmount ?? order.total,
+      currency: order.refundCurrency ?? order.currency,
+      refundedAt: order.refundedAt?.toISOString() ?? null,
+      byEmail: order.refundedBy ?? null,
+    },
+  ]
+}
+
 export function toAdminOrderView(order: ShopOrderDoc): AdminOrderView {
+  const refunds = refundsOf(order)
+  const progress = refundProgress(order.total, refunds)
+  const fullyRefunded = Boolean(order.refundId) || progress.fullyRefunded
   return {
     referenceId: order.referenceId,
     items: order.items.map((item) => ({
@@ -114,6 +163,10 @@ export function toAdminOrderView(order: ShopOrderDoc): AdminOrderView {
     refundCurrency: order.refundCurrency ?? null,
     refundedAt: order.refundedAt?.toISOString() ?? null,
     refundedBy: order.refundedBy ?? null,
+    refunds,
+    refundedTotal: progress.refunded,
+    remainingRefundable: fullyRefunded ? 0 : progress.remaining,
+    fullyRefunded,
     cancellationRequests: (order.cancellationRequests ?? []).map((notice) => ({
       receivedAt: notice.receivedAt.toISOString(),
       name: notice.name,

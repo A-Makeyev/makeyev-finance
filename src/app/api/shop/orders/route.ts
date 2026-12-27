@@ -17,6 +17,7 @@ import {
 import { getServerSession } from '@/server/auth/session'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
+import { CHECKOUT_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import {
   evaluateShopDiscount,
@@ -85,12 +86,9 @@ export async function POST(request: Request) {
   })
   if (!allowed) return fail(429, 'rate_limited')
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail(400, 'invalid')
-  }
+  const read = await readJsonBody(request, CHECKOUT_JSON_MAX_BYTES)
+  if (!read.ok) return fail(read.status, read.error)
+  const body = read.value
 
   // The delivery address is required for every order, guest or signed in. The
   // browser sends it nested under `checkout`; accept that shape and the flat

@@ -20,6 +20,10 @@ describe('security headers', () => {
     expect(headers['X-Content-Type-Options']).toBe('nosniff')
     expect(headers['Referrer-Policy']).toBe('strict-origin-when-cross-origin')
     expect(headers['X-Frame-Options']).toBe('DENY')
+    expect(headers['Permissions-Policy']).toBe(
+      'camera=(), microphone=(), geolocation=(), payment=()',
+    )
+    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin-allow-popups')
   })
 
   it('adds HSTS only in production', () => {
@@ -32,6 +36,14 @@ describe('security headers', () => {
 
   it('keeps the baseline free of Content-Security-Policy', () => {
     expect(values({ NODE_ENV: 'production' })['Content-Security-Policy']).toBeUndefined()
+  })
+
+  it('sends the new headers in production too', () => {
+    const headers = values({ NODE_ENV: 'production' })
+    expect(headers['Permissions-Policy']).toBe(
+      'camera=(), microphone=(), geolocation=(), payment=()',
+    )
+    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin-allow-popups')
   })
 })
 

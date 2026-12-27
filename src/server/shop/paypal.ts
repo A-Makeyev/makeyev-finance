@@ -322,6 +322,10 @@ export async function capturePayPalOrder(
 export interface RefundPayPalCaptureInput {
   config: PayPalConfig
   captureId: string
+  /** Amount to refund in ILS. Must be positive and no more than the capture. */
+  amount: number
+  /** Unique PayPal-Request-Id for this attempt, so a retry returns the same refund. */
+  requestId: string
   fetchImpl?: FetchLike
 }
 
@@ -333,17 +337,23 @@ export interface PayPalRefundResult {
 }
 
 /**
- * Refunds the full captured amount. Partial refunds are deliberately not
- * exposed: the shop prices one order as a whole, and a partial amount is a
- * product decision rather than a default.
+ * Refunds an explicit amount of the captured payment through PayPal.
  *
- * The request id is derived from the capture, so a double click or a retry
- * after a dropped response asks PayPal for the same refund instead of a second
- * one. PayPal returns the original result for a repeated id.
+ * Partial refunds are supported by sending the amount in the request body.
+ * The caller supplies a request id that is unique per attempt, so a double
+ * click or a retry after a dropped response asks PayPal for the same refund
+ * instead of a second one. PayPal returns the original result for a repeated
+ * id.
  */
 export async function refundPayPalCapture(
   input: RefundPayPalCaptureInput,
 ): Promise<PayPalRefundResult> {
+  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+    throw new Error('invalid_paypal_refund_amount')
+  }
+  if (typeof input.requestId !== 'string' || input.requestId.length === 0) {
+    throw new Error('missing_paypal_refund_request_id')
+  }
   const fetchImpl = input.fetchImpl ?? fetch
   const response = await paypalFetch(
     input.config,
@@ -351,9 +361,13 @@ export async function refundPayPalCapture(
     `/v2/payments/captures/${encodeURIComponent(input.captureId)}/refund`,
     {
       method: 'POST',
-      headers: { 'PayPal-Request-Id': `refund-${input.captureId}` },
-      // An empty body asks PayPal for the full remaining amount.
-      body: '{}',
+      headers: { 'PayPal-Request-Id': input.requestId },
+      body: JSON.stringify({
+        amount: {
+          value: formatPayPalAmount(input.amount),
+          currency_code: 'ILS',
+        },
+      }),
     },
   )
   if (!response.ok) throw new PayPalError(response.status)

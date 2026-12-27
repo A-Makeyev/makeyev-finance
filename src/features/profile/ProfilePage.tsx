@@ -35,7 +35,7 @@ import { AlertsPanel } from '@/features/alerts/AlertsPanel'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
 import { Confetti } from './Confetti'
 import { PurchaseHistory } from './PurchaseHistory'
-import type { PurchaseHistoryItemView } from './purchaseHistoryView'
+import type { PurchaseHistoryOrderView } from './purchaseHistoryView'
 import { RepliesSection } from './RepliesSection'
 import type { Role } from '@/server/auth/roles'
 
@@ -133,7 +133,7 @@ export function ProfilePage({
   hasPassword,
   justVerified = false,
   addresses,
-  purchaseItems,
+  purchaseOrders,
 }: {
   name: string
   email: string
@@ -142,7 +142,7 @@ export function ProfilePage({
   /** The buyer's saved delivery addresses, already scoped to this user. */
   addresses: SavedAddressView[]
   /** Paid purchase lines, already scoped to this user on the server. */
-  purchaseItems: PurchaseHistoryItemView[]
+  purchaseOrders: PurchaseHistoryOrderView[]
   /**
    * Whether this account can be proved with a password. Resolved on the server
    * (src/server/auth/accounts) because it decides whether the delete modal
@@ -611,7 +611,7 @@ export function ProfilePage({
           <RepliesSection />
         </section>
 
-        <PurchaseHistory items={purchaseItems} />
+        <PurchaseHistory orders={purchaseOrders} />
       </div>
 
       <AppModal
@@ -775,8 +775,9 @@ export function ProfilePage({
                 namePrefix="delete-code"
                 // A touch narrower than the reset code's four boxes: six of
                 // them plus the modal's padding have to fit a 360px phone on
-                // one row (6x40 + 5x8 gaps = 280, inside the ~283px that
-                // 92vw minus p-6 leaves). Group wraps as a last resort.
+                // one row (6x40 + 5x6 gaps = 270, inside the 279px that 92vw
+                // minus the 4px border and p-6 leaves). Group wraps as a last
+                // resort.
                 boxClassName="h-11 w-10 text-lg"
               />
               <span className="text-center text-xs text-ink-muted">

@@ -233,4 +233,31 @@ describe('price alert links', () => {
     expect(response.status).toBe(401)
     expect(storage.unsubscribePriceAlertsByEmail).not.toHaveBeenCalled()
   })
+
+  it('rate-limits token confirm and unsubscribe links by IP', async () => {
+    rate.consumeRateLimit.mockResolvedValue(false)
+
+    expect((await confirm(link('confirm', 'confirm-1'))).status).toBe(429)
+    expect((await unsubscribe(link('unsubscribe', 'unsub-1'))).status).toBe(429)
+    expect(
+      (
+        await unsubscribePost(
+          new Request('https://shop.test/api/shop/price-alerts/unsubscribe', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ token: 'unsub-1' }),
+          }),
+        )
+      ).status,
+    ).toBe(429)
+
+    expect(rate.consumeRateLimit).toHaveBeenCalledWith({
+      bucket: 'shop-price-alerts-token',
+      key: '203.0.113.9',
+      windowSeconds: 600,
+      max: 30,
+    })
+    expect(storage.confirmPriceAlert).not.toHaveBeenCalled()
+    expect(storage.unsubscribePriceAlerts).not.toHaveBeenCalled()
+  })
 })

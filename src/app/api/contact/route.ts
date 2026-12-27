@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 import { EMAIL_REGEX } from '@/features/contact/validation'
 import { consumeRateLimit } from '@/server/ratelimit'
 import { sendMail } from '@/server/mail/client'
@@ -31,12 +32,9 @@ function fail(status: number, error: string) {
 }
 
 export async function POST(request: Request) {
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail(400, 'invalid')
-  }
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (!read.ok) return fail(read.status, read.error)
+  const body = read.value
 
   const parsed = parseContactRequest(body)
   if (!parsed) return fail(400, 'invalid')

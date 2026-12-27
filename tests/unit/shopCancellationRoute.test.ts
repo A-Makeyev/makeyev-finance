@@ -90,6 +90,9 @@ describe('POST /api/shop/cancellation', () => {
 
   it('rejects malformed JSON and invalid fields before touching the store', async () => {
     expect((await POST(request('{not json', true))).status).toBe(400)
+    const oversized = await POST(request(`{"name":"${'x'.repeat(17000)}"}`, true))
+    expect(oversized.status).toBe(413)
+    expect(await oversized.json()).toEqual({ ok: false, error: 'too_large' })
 
     const invalid = [
       { ...VALID, name: 'A' },

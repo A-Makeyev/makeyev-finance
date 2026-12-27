@@ -4,7 +4,7 @@ const auth = vi.hoisted(() => ({ requireAdminSession: vi.fn() }))
 const repo = vi.hoisted(() => ({
   setShopOrderFulfillment: vi.fn(),
   findShopOrderByReference: vi.fn(),
-  markShopOrderRefunded: vi.fn(),
+  recordShopOrderRefund: vi.fn(),
 }))
 const notify = vi.hoisted(() => ({
   notifyShippedOrder: vi.fn(),
@@ -150,126 +150,252 @@ describe('updateFulfillmentStatus', () => {
 })
 
 describe('refundShopOrder', () => {
+  const attemptId = 'attempt-12345678'
+  const requestId = 'refund-CAPTURE-1-attempt-12345678'
+  const refundForm = (fields: Record<string, string> = {}) =>
+    form({
+      referenceId: 'ref-1',
+      confirm: 'yes',
+      amount: '50',
+      attemptId,
+      ...fields,
+    })
   const paidOrder = {
     referenceId: 'ref-1',
     status: 'paid',
     paypalCaptureId: 'CAPTURE-1',
     refundId: null,
+    refunds: [],
     total: 148,
     currency: 'ILS',
+  }
+  const previousRefund = {
+    refundId: 'REFUND-0',
+    status: 'COMPLETED',
+    amount: 48,
+    currency: 'ILS',
+    requestId: 'refund-CAPTURE-1-attempt-older12',
+    refundedAt: new Date('2026-12-20T09:00:00Z'),
+    byEmail: 'admin@example.com',
   }
 
   beforeEach(() => {
     auth.requireAdminSession.mockReset()
     repo.findShopOrderByReference.mockReset()
-    repo.markShopOrderRefunded.mockReset()
+    repo.recordShopOrderRefund.mockReset()
     paypal.refundPayPalCapture.mockReset()
     config.getPayPalConfig.mockReset()
     cache.revalidatePath.mockReset()
     reviewStore.hideShopReviewsForOrder.mockReset()
+    audit.recordAuditEvent.mockReset()
     auth.requireAdminSession.mockResolvedValue({
       ok: true,
       session: { user: { email: 'admin@example.com' } },
     })
     repo.findShopOrderByReference.mockResolvedValue(paidOrder)
-    repo.markShopOrderRefunded.mockResolvedValue(true)
+    repo.recordShopOrderRefund.mockResolvedValue({
+      ok: true,
+      fullyRefunded: false,
+      alreadyRecorded: false,
+    })
     reviewStore.hideShopReviewsForOrder.mockResolvedValue(1)
     config.getPayPalConfig.mockReturnValue({ clientId: 'id', clientSecret: 'secret' })
     paypal.refundPayPalCapture.mockResolvedValue({
       id: 'REFUND-1',
       status: 'COMPLETED',
-      amount: 148,
+      amount: 50,
       currency: 'ILS',
     })
   })
 
   it('refuses a non-admin caller before reading the order', async () => {
     auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
-    await expect(
-      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('admin access required')
+    await expect(refundShopOrder(refundForm())).rejects.toThrow(
+      'admin access required',
+    )
     expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
   })
 
-  it('requires an explicit confirmation and a reference', async () => {
-    await expect(refundShopOrder(form({ confirm: 'yes' }))).rejects.toThrow(
+  it('requires a reference, confirmation, attempt id and valid positive amount', async () => {
+    await expect(refundShopOrder(refundForm({ referenceId: '' }))).rejects.toThrow(
       'missing order reference',
     )
-    await expect(refundShopOrder(form({ referenceId: 'ref-1' }))).rejects.toThrow(
+    await expect(refundShopOrder(refundForm({ confirm: '' }))).rejects.toThrow(
       'refund confirmation required',
     )
+    await expect(refundShopOrder(refundForm({ attemptId: 'short' }))).rejects.toThrow(
+      'invalid refund request id',
+    )
+    for (const invalid of ['', '0', '-5', '50.123', 'abc']) {
+      await expect(refundShopOrder(refundForm({ amount: invalid }))).rejects.toThrow(
+        'invalid refund amount',
+      )
+    }
+    expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
   })
 
   it('refuses an unpaid order or one without a capture id', async () => {
     repo.findShopOrderByReference.mockResolvedValueOnce({ ...paidOrder, status: 'created' })
-    await expect(
-      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('paid order not found')
+    await expect(refundShopOrder(refundForm())).rejects.toThrow('paid order not found')
 
     repo.findShopOrderByReference.mockResolvedValueOnce({
       ...paidOrder,
       paypalCaptureId: null,
     })
-    await expect(
-      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('no capture to refund')
+    await expect(refundShopOrder(refundForm())).rejects.toThrow('no capture to refund')
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
   })
 
-  it('refunds the full capture and records it once', async () => {
-    await refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' }))
+  it('issues a partial refund with an explicit amount and per-attempt idempotency key', async () => {
+    await refundShopOrder(refundForm({ amount: '50' }))
 
     expect(paypal.refundPayPalCapture).toHaveBeenCalledWith({
       config: { clientId: 'id', clientSecret: 'secret' },
       captureId: 'CAPTURE-1',
+      amount: 50,
+      requestId,
     })
-    expect(repo.markShopOrderRefunded).toHaveBeenCalledWith('ref-1', {
+    expect(repo.recordShopOrderRefund).toHaveBeenCalledWith('ref-1', {
       refundId: 'REFUND-1',
       status: 'COMPLETED',
-      amount: 148,
+      amount: 50,
       currency: 'ILS',
+      requestId,
       byEmail: 'admin@example.com',
     })
+    expect(reviewStore.hideShopReviewsForOrder).not.toHaveBeenCalled()
+    expect(audit.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'shop.order.refund',
+        targetId: 'ref-1',
+        metadata: { refundStatus: 'COMPLETED', fullyRefunded: false },
+      }),
+    )
     expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
     expect(cache.revalidatePath).toHaveBeenCalledWith('/en/admin/orders')
-    expect(reviewStore.hideShopReviewsForOrder).toHaveBeenCalledWith('ref-1')
   })
 
-  it('is a no-op for an order that already carries a refund', async () => {
+  it('hides reviews only when cumulative refunds complete the full total', async () => {
     repo.findShopOrderByReference.mockResolvedValue({
       ...paidOrder,
-      refundId: 'REFUND-1',
+      refunds: [previousRefund],
+    })
+    paypal.refundPayPalCapture.mockResolvedValue({
+      id: 'REFUND-2',
+      status: 'COMPLETED',
+      amount: 100,
+      currency: 'ILS',
+    })
+    repo.recordShopOrderRefund.mockResolvedValue({
+      ok: true,
+      fullyRefunded: true,
+      alreadyRecorded: false,
     })
 
-    await refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' }))
+    await refundShopOrder(refundForm({ amount: '100' }))
+
+    expect(paypal.refundPayPalCapture).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 100, requestId }),
+    )
+    expect(repo.recordShopOrderRefund).toHaveBeenCalledWith(
+      'ref-1',
+      expect.objectContaining({ amount: 100, requestId }),
+    )
+    expect(reviewStore.hideShopReviewsForOrder).toHaveBeenCalledWith('ref-1')
+    expect(audit.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: { refundStatus: 'COMPLETED', fullyRefunded: true },
+      }),
+    )
+  })
+
+  it('refuses an amount above the remaining unrefunded total', async () => {
+    repo.findShopOrderByReference.mockResolvedValue({
+      ...paidOrder,
+      refunds: [previousRefund],
+    })
+    await expect(refundShopOrder(refundForm({ amount: '100.01' }))).rejects.toThrow(
+      'refund amount exceeds remaining',
+    )
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
-    expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+    expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
+  })
+
+  it('is a no-op for an order that is already fully refunded', async () => {
+    repo.findShopOrderByReference.mockResolvedValue({
+      ...paidOrder,
+      refundId: 'REFUND-0',
+    })
+
+    await refundShopOrder(refundForm())
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+    expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
     // A retry still reconciles reviews left published by an earlier failure.
     expect(reviewStore.hideShopReviewsForOrder).toHaveBeenCalledWith('ref-1')
   })
 
+  it('treats a repeated partial attempt id as a no-op', async () => {
+    repo.findShopOrderByReference.mockResolvedValue({
+      ...paidOrder,
+      refunds: [
+        {
+          ...previousRefund,
+          requestId,
+        },
+      ],
+    })
+
+    await refundShopOrder(refundForm({ amount: '25' }))
+    expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
+    expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
+    expect(reviewStore.hideShopReviewsForOrder).not.toHaveBeenCalled()
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/admin/orders')
+  })
+
+  it('falls back to the requested amount and order currency when PayPal omits them', async () => {
+    paypal.refundPayPalCapture.mockResolvedValue({
+      id: 'REFUND-3',
+      status: 'PENDING',
+      amount: null,
+      currency: null,
+    })
+
+    await refundShopOrder(refundForm({ amount: '25.50' }))
+    expect(repo.recordShopOrderRefund).toHaveBeenCalledWith(
+      'ref-1',
+      expect.objectContaining({
+        amount: 25.5,
+        currency: 'ILS',
+        status: 'PENDING',
+      }),
+    )
+  })
+
   it('refuses when PayPal is not configured and leaves the order untouched', async () => {
     config.getPayPalConfig.mockReturnValue(null)
-    await expect(
-      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('PayPal is not configured')
+    await expect(refundShopOrder(refundForm())).rejects.toThrow('PayPal is not configured')
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
-    expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+    expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
   })
 
   it('does not record a refund when PayPal refuses or the store write fails', async () => {
     paypal.refundPayPalCapture.mockRejectedValueOnce(new Error('paypal down'))
-    await expect(
-      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('paypal down')
-    expect(repo.markShopOrderRefunded).not.toHaveBeenCalled()
+    await expect(refundShopOrder(refundForm())).rejects.toThrow('paypal down')
+    expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
+    expect(audit.recordAuditEvent).not.toHaveBeenCalled()
 
-    repo.markShopOrderRefunded.mockResolvedValueOnce(false)
-    await expect(
-      refundShopOrder(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('could not be marked refunded')
+    repo.recordShopOrderRefund.mockResolvedValueOnce({
+      ok: false,
+      fullyRefunded: false,
+      alreadyRecorded: false,
+    })
+    await expect(refundShopOrder(refundForm())).rejects.toThrow(
+      'could not be marked refunded',
+    )
+    expect(audit.recordAuditEvent).not.toHaveBeenCalled()
+    expect(reviewStore.hideShopReviewsForOrder).not.toHaveBeenCalled()
   })
 })
 

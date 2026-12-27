@@ -94,6 +94,20 @@ export interface ShopCancellationRequest {
   locale: 'he' | 'en'
 }
 
+/** One accepted PayPal refund on an order, partial or full. */
+export interface ShopOrderRefund {
+  /** PayPal's refund id. */
+  refundId: string
+  status: string
+  /** Amount in ILS returned by PayPal, or the requested amount if omitted. */
+  amount: number
+  currency: string
+  /** The PayPal-Request-Id sent for this attempt. */
+  requestId: string
+  refundedAt: Date
+  byEmail: string | null
+}
+
 export type ShopOrderStatus = 'created' | 'capturing' | 'paid' | 'failed'
 
 /**
@@ -151,6 +165,12 @@ export interface ShopOrderDoc {
   refundedAt?: Date | null
   /** The admin account that issued the refund. */
   refundedBy?: string | null
+  /**
+   * Individual accepted refunds, oldest first. Older orders have one full
+   * refund recorded only in the fields above; partial orders leave the
+   * order-level full-refund fields unset until the cumulative total is reached.
+   */
+  refunds?: ShopOrderRefund[]
   /** Online cancellation notices for this order, oldest first. */
   cancellationRequests?: ShopCancellationRequest[]
   buyerEmail: string | null

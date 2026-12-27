@@ -4,15 +4,16 @@ import { type Locator, type Page } from '@playwright/test'
  * Page object for /profile (and its /en mirror). Selectors live here, never
  * inline in a spec, so a markup change is one fix.
  *
- * The identity-dependent assertions need a real session in the database,
- * which the e2e suite deliberately does not create (see the gated-area specs),
- * so the specs here exercise the gate and the account-menu entry; the
- * selectors for the signed-in body are kept ready for when a seeded session
- * fixture exists.
+ * The identity-dependent assertions use the `signedIn` fixture (a throwaway
+ * account created through the public sign-up endpoint, see
+ * e2e/fixtures/session.ts), so the same object serves both the gate tests and
+ * the signed-in profile tests.
  */
 export class ProfilePage {
   readonly page: Page
   readonly root: Locator
+  /** The page-level wrapper that carries the language direction. */
+  readonly shell: Locator
   readonly name: Locator
   readonly email: Locator
   readonly role: Locator
@@ -55,10 +56,37 @@ export class ProfilePage {
   /** The set-a-password flow (accounts created through Google). */
   readonly openSetPassword: Locator
   readonly setPasswordHint: Locator
+  /** Saved delivery addresses. */
+  readonly addresses: Locator
+  readonly addressList: Locator
+  /** Order-level purchase history. */
+  readonly purchaseHistory: Locator
+  readonly purchaseSearch: Locator
+  readonly purchaseStatusFilter: Locator
+  readonly purchaseCards: Locator
+  readonly purchaseEmpty: Locator
+  readonly purchaseOrderTotal: Locator
+  readonly purchaseDiscount: Locator
+  readonly purchaseTracking: Locator
+  readonly purchaseRefunds: Locator
+  readonly purchaseNotice: Locator
+  readonly purchaseHelp: Locator
+  readonly purchaseCancellationLink: Locator
+  /** Rate-change and offer-expiry alerts panel. */
+  readonly alerts: Locator
+  readonly alertsEmpty: Locator
+  readonly alertsForm: Locator
+  readonly alertThreshold: Locator
+  readonly alertConsent: Locator
+  readonly alertSubscribe: Locator
+  readonly alertsStatus: Locator
+  readonly alertRows: Locator
+  readonly alertUnsubscribeButtons: Locator
 
   constructor(page: Page) {
     this.page = page
     this.root = page.getByTestId('profile-page')
+    this.shell = page.locator('div.profile-page')
     this.name = page.getByTestId('profile-name')
     this.email = page.getByTestId('profile-email')
     this.role = page.getByTestId('profile-role')
@@ -97,10 +125,45 @@ export class ProfilePage {
     this.deleteError = page.getByTestId('profile-delete-error')
     this.openSetPassword = page.getByTestId('open-set-password')
     this.setPasswordHint = page.getByTestId('set-password-hint')
+    this.addresses = page.getByTestId('profile-addresses')
+    this.addressList = page.getByTestId('profile-address-list')
+    this.purchaseHistory = page.getByTestId('profile-purchase-history')
+    this.purchaseSearch = page.getByTestId('profile-purchase-search')
+    this.purchaseStatusFilter = page.getByTestId('profile-purchase-status')
+    this.purchaseCards = page.getByTestId('profile-purchase-card')
+    this.purchaseEmpty = page.getByTestId('profile-purchase-empty')
+    this.purchaseOrderTotal = page.getByTestId('profile-purchase-order-total')
+    this.purchaseDiscount = page.getByTestId('profile-purchase-discount')
+    this.purchaseTracking = page.getByTestId('profile-purchase-tracking')
+    this.purchaseRefunds = page.getByTestId('profile-purchase-refunds')
+    this.purchaseNotice = page.getByTestId('profile-purchase-notice')
+    this.purchaseHelp = page.getByTestId('profile-purchase-help')
+    this.purchaseCancellationLink = page.getByTestId('profile-purchase-cancellation-link')
+    this.alerts = page.getByTestId('profile-alerts')
+    this.alertsEmpty = page.getByTestId('alerts-empty')
+    this.alertsForm = page.getByTestId('alerts-subscribe-form')
+    this.alertThreshold = page.getByTestId('alert-threshold')
+    this.alertConsent = page.getByTestId('alert-consent')
+    this.alertSubscribe = page.getByTestId('alert-subscribe')
+    this.alertsStatus = page.getByTestId('alerts-status')
+    this.alertRows = page.locator('[data-testid^="alert-subscription-"]')
+    this.alertUnsubscribeButtons = page.locator('button[data-testid^="alert-unsubscribe-"]')
   }
 
   async goto(path = '/profile'): Promise<void> {
     await this.page.goto(path)
+  }
+
+  /** Fills the purchase history search box (it filters on each keystroke). */
+  async searchPurchases(query: string): Promise<void> {
+    await this.purchaseSearch.fill(query)
+  }
+
+  /** Submits a rate-change alert subscription with the given threshold. */
+  async subscribeRateAlert(threshold: string): Promise<void> {
+    await this.alertThreshold.fill(threshold)
+    await this.alertConsent.check()
+    await this.alertSubscribe.click()
   }
 
   /**

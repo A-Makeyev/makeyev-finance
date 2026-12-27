@@ -7,13 +7,14 @@ const database = vi.hoisted(() => ({ db: null as Db | null }))
 vi.mock('@/server/auth/mongo', () => ({ getDb: async () => database.db! }))
 import {
   addShopCancellationRequest,
+  findReviewableShopOrder,
   findShopOrderByPaypalId,
   findShopOrderByReference,
   insertShopOrder,
   listPaidShopOrders,
   listStaleUnpaidOrders,
   markShopOrderPaid,
-  markShopOrderRefunded,
+  recordShopOrderRefund,
   searchPaidShopOrders,
   STALE_UNPAID_ORDER_MS,
   markShopOrderShippedNotified,
@@ -315,36 +316,144 @@ describe('admin fulfilment store', () => {
     ])
   })
 
-  it('records a full refund once and keeps the first record on a retry', async () => {
+  it('records partial refunds once, keeps history and marks the order full at the total', async () => {
     await insertShopOrder(
-      paid('refund-1', '2026-11-01T09:00:00Z', { paypalCaptureId: 'CAPTURE-1' }),
+      paid('refund-1', '2026-11-01T09:00:00Z', { paypalCaptureId: 'CAPTURE-1', total: 104 }),
     )
 
-    const refund = {
+    const first = {
       refundId: 'REFUND-1',
       status: 'COMPLETED',
-      amount: 104,
+      amount: 40,
       currency: 'ILS',
+      requestId: 'refund-CAPTURE-1-attempt-1',
       byEmail: 'admin@example.com',
     }
-    expect(await markShopOrderRefunded('refund-1', refund)).toBe(true)
-    expect(await findShopOrderByReference('refund-1')).toMatchObject({
+    expect(await recordShopOrderRefund('refund-1', first)).toEqual({
+      ok: true,
+      fullyRefunded: false,
+      alreadyRecorded: false,
+    })
+    const partial = await findShopOrderByReference('refund-1')
+    expect(partial?.refundId).toBeUndefined()
+    expect(partial?.refunds).toHaveLength(1)
+    expect(partial?.refunds?.[0]).toMatchObject({
       refundId: 'REFUND-1',
+      status: 'COMPLETED',
+      amount: 40,
+      currency: 'ILS',
+      requestId: 'refund-CAPTURE-1-attempt-1',
+      byEmail: 'admin@example.com',
+    })
+    expect(partial?.refunds?.[0].refundedAt).toBeInstanceOf(Date)
+
+    // The same attempt or the same PayPal refund id is not recorded twice.
+    expect(
+      await recordShopOrderRefund('refund-1', {
+        ...first,
+        refundId: 'REFUND-2',
+      }),
+    ).toEqual({
+      ok: true,
+      fullyRefunded: false,
+      alreadyRecorded: true,
+    })
+    expect(
+      await recordShopOrderRefund('refund-1', {
+        ...first,
+        requestId: 'refund-CAPTURE-1-attempt-2',
+      }),
+    ).toEqual({
+      ok: true,
+      fullyRefunded: false,
+      alreadyRecorded: true,
+    })
+    expect((await findShopOrderByReference('refund-1'))?.refunds).toHaveLength(1)
+
+    expect(
+      await recordShopOrderRefund('refund-1', {
+        ...first,
+        refundId: 'REFUND-2',
+        requestId: 'refund-CAPTURE-1-attempt-2',
+        amount: 64,
+      }),
+    ).toEqual({
+      ok: true,
+      fullyRefunded: true,
+      alreadyRecorded: false,
+    })
+    const full = await findShopOrderByReference('refund-1')
+    expect(full).toMatchObject({
+      refundId: 'REFUND-2',
       refundStatus: 'COMPLETED',
       refundAmount: 104,
       refundCurrency: 'ILS',
       refundedBy: 'admin@example.com',
     })
+    expect(full?.refundedAt).toBeInstanceOf(Date)
+    expect(full?.refunds?.map((refund) => refund.amount)).toEqual([40, 64])
 
-    // A retried request with a different provider id must not overwrite the
-    // first refund record.
+    // A further attempt on an already full order is not appended.
     expect(
-      await markShopOrderRefunded('refund-1', { ...refund, refundId: 'REFUND-2' }),
-    ).toBe(true)
-    expect((await findShopOrderByReference('refund-1'))?.refundId).toBe('REFUND-1')
+      await recordShopOrderRefund('refund-1', {
+        ...first,
+        refundId: 'REFUND-3',
+        requestId: 'refund-CAPTURE-1-attempt-3',
+        amount: 1,
+      }),
+    ).toEqual({
+      ok: true,
+      fullyRefunded: true,
+      alreadyRecorded: false,
+    })
+    expect((await findShopOrderByReference('refund-1'))?.refunds).toHaveLength(2)
 
-    await insertShopOrder(order({ referenceId: 'unpaid-refund' }))
-    expect(await markShopOrderRefunded('unpaid-refund', refund)).toBe(false)
+    await insertShopOrder(order({ referenceId: 'unpaid-refund', total: 104 }))
+    expect(await recordShopOrderRefund('unpaid-refund', first)).toEqual({
+      ok: false,
+      fullyRefunded: false,
+      alreadyRecorded: false,
+    })
+  })
+
+  it('keeps a partially refunded order reviewable until the total is refunded', async () => {
+    await insertShopOrder(
+      order({
+        referenceId: 'review-partial',
+        userId: 'user-1',
+        status: 'paid',
+        paypalCaptureId: 'CAPTURE-REVIEW',
+        total: 104,
+        items: [{ productId: 'product-1', size: 'M', quantity: 1, unitPrice: 89 }],
+        holdExpiresAt: null,
+        paidAt: new Date('2026-11-01T09:00:00Z'),
+      }),
+    )
+    expect(await findReviewableShopOrder('user-1', 'product-1')).toEqual({
+      referenceId: 'review-partial',
+    })
+
+    await recordShopOrderRefund('review-partial', {
+      refundId: 'REFUND-PART',
+      status: 'COMPLETED',
+      amount: 50,
+      currency: 'ILS',
+      requestId: 'refund-CAPTURE-REVIEW-attempt-1',
+      byEmail: 'admin@example.com',
+    })
+    expect(await findReviewableShopOrder('user-1', 'product-1')).toEqual({
+      referenceId: 'review-partial',
+    })
+
+    await recordShopOrderRefund('review-partial', {
+      refundId: 'REFUND-FULL',
+      status: 'COMPLETED',
+      amount: 54,
+      currency: 'ILS',
+      requestId: 'refund-CAPTURE-REVIEW-attempt-2',
+      byEmail: 'admin@example.com',
+    })
+    expect(await findReviewableShopOrder('user-1', 'product-1')).toBeNull()
   })
 
   it('never lists an unpaid order, even when it matches the query', async () => {
@@ -384,13 +493,16 @@ describe('admin fulfilment store', () => {
   it('refuses a cancellation notice for an unpaid, missing or refunded order', async () => {
     await insertShopOrder(order({ referenceId: 'cancel-unpaid', status: 'created' }))
     await insertShopOrder(paid('cancel-refunded', '2026-11-01T09:00:00Z'))
-    await markShopOrderRefunded('cancel-refunded', {
-      refundId: 'REFUND-CANCEL',
-      status: 'COMPLETED',
-      amount: 104,
-      currency: 'ILS',
-      byEmail: 'admin@example.com',
-    })
+    expect(
+      await recordShopOrderRefund('cancel-refunded', {
+        refundId: 'REFUND-CANCEL',
+        status: 'COMPLETED',
+        amount: 104,
+        currency: 'ILS',
+        requestId: 'refund-CAPTURE-1-attempt-cancel',
+        byEmail: 'admin@example.com',
+      }),
+    ).toMatchObject({ ok: true, fullyRefunded: true })
     const notice = {
       receivedAt: new Date('2026-12-24T09:00:00Z'),
       name: 'Dana Levi',

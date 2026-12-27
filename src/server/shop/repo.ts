@@ -4,8 +4,14 @@ import {
   ORDER_URGENT_AFTER_MS,
   type ShopFulfillmentStatus,
 } from '@/features/shop/fulfillment'
+import { refundProgress } from '@/features/shop/refund'
 import { getDb } from '../auth/mongo'
-import type { ShopCancellationRequest, ShopOrderDoc, ShopOrderPaidDetails } from './types'
+import type {
+  ShopCancellationRequest,
+  ShopOrderDoc,
+  ShopOrderPaidDetails,
+  ShopOrderRefund,
+} from './types'
 import {
   ADMIN_ORDERS_PAGE_SIZE,
   MAX_ADMIN_ORDER_QUERY_LENGTH,
@@ -472,45 +478,101 @@ export async function markShopOrderReceiptNotified(referenceId: string): Promise
 export interface ShopRefundUpdate {
   refundId: string
   status: string
-  amount: number | null
-  currency: string | null
+  amount: number
+  currency: string
+  requestId: string
   /** The admin who issued the refund; stored for the record. */
   byEmail: string | null
 }
 
+export interface ShopRefundRecordResult {
+  /** False when the order is missing or not paid. */
+  ok: boolean
+  fullyRefunded: boolean
+  /** True when the same attempt or refund id was already recorded. */
+  alreadyRecorded: boolean
+}
+
 /**
- * Stores an accepted full refund on a paid order, once.
+ * Appends an accepted refund to a paid order, once per attempt or refund id.
  *
- * The filter requires `refundId` to be absent, so two admins (or a double
- * click) cannot overwrite the first refund record. A concurrent retry that
- * finds the record already written reports success, because PayPal's
- * idempotency key makes it the same refund.
+ * The update is atomic on the order document, so two admins (or a double
+ * click with the same request id) cannot record the same refund twice. When
+ * the cumulative recorded amount reaches the order total, the legacy
+ * order-level refund fields are filled atomically once, which also marks the
+ * order fully refunded for review eligibility and cancellation checks.
  */
-export async function markShopOrderRefunded(
+export async function recordShopOrderRefund(
   referenceId: string,
   refund: ShopRefundUpdate,
-): Promise<boolean> {
+): Promise<ShopRefundRecordResult> {
   await ensureIndexes()
   const collection = (await getDb()).collection<ShopOrderDoc>(COLLECTION)
-  const result = await collection.updateOne(
-    { referenceId, status: 'paid', refundId: { $exists: false } },
+  const at = new Date()
+  const record: ShopOrderRefund = {
+    refundId: refund.refundId,
+    status: refund.status,
+    amount: refund.amount,
+    currency: refund.currency,
+    requestId: refund.requestId,
+    refundedAt: at,
+    byEmail: refund.byEmail,
+  }
+  const pushed = await collection.updateOne(
     {
-      $set: {
-        refundId: refund.refundId,
-        refundStatus: refund.status,
-        refundAmount: refund.amount,
-        refundCurrency: refund.currency,
-        refundedAt: new Date(),
-        refundedBy: refund.byEmail,
-      },
+      referenceId,
+      status: 'paid',
+      $and: [
+        { $or: [{ refundId: { $exists: false } }, { refundId: null }] },
+        { 'refunds.requestId': { $ne: refund.requestId } },
+        { 'refunds.refundId': { $ne: refund.refundId } },
+      ],
     },
+    { $push: { refunds: record } },
   )
-  if (result.matchedCount > 0) return true
-  const existing = await collection.findOne(
-    { referenceId },
-    { projection: { refundId: 1 } },
+  if (pushed.matchedCount > 0) {
+    const updated = await collection.findOne({ referenceId })
+    const progress = refundProgress(updated?.total ?? 0, updated?.refunds ?? [])
+    if (progress.fullyRefunded) {
+      await collection.updateOne(
+        {
+          referenceId,
+          status: 'paid',
+          $or: [{ refundId: { $exists: false } }, { refundId: null }],
+        },
+        {
+          $set: {
+            refundId: refund.refundId,
+            refundStatus: refund.status,
+            refundAmount: progress.refunded,
+            refundCurrency: refund.currency,
+            refundedAt: at,
+            refundedBy: refund.byEmail,
+          },
+        },
+      )
+    }
+    return {
+      ok: true,
+      fullyRefunded: progress.fullyRefunded,
+      alreadyRecorded: false,
+    }
+  }
+
+  const existing = await collection.findOne({ referenceId })
+  if (!existing || existing.status !== 'paid') {
+    return { ok: false, fullyRefunded: false, alreadyRecorded: false }
+  }
+  const duplicate = (existing.refunds ?? []).some(
+    (entry) => entry.requestId === refund.requestId || entry.refundId === refund.refundId,
   )
-  return Boolean(existing?.refundId)
+  const alreadyFull = Boolean(existing.refundId)
+  return {
+    ok: duplicate || alreadyFull,
+    fullyRefunded:
+      alreadyFull || refundProgress(existing.total, existing.refunds ?? []).fullyRefunded,
+    alreadyRecorded: duplicate,
+  }
 }
 
 export async function markShopOrderPaid(

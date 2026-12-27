@@ -258,7 +258,7 @@ describe('capturePayPalOrder', () => {
 })
 
 describe('refundPayPalCapture', () => {
-  it('asks for the full refund with a capture-derived idempotency key', async () => {
+  it('refunds an explicit amount with the supplied idempotency key', async () => {
     const calls: Array<{ url: string; init?: RequestInit }> = []
     const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).endsWith('/v1/oauth2/token')) {
@@ -268,13 +268,15 @@ describe('refundPayPalCapture', () => {
       return jsonResponse({
         id: 'REFUND-1',
         status: 'COMPLETED',
-        amount: { currency_code: 'ILS', value: '104.00' },
+        amount: { currency_code: 'ILS', value: '50.50' },
       })
     })
 
     const result = await refundPayPalCapture({
       config: { ...config, clientId: 'refund-client' },
       captureId: 'CAPTURE-1',
+      amount: 50.5,
+      requestId: 'refund-CAPTURE-1-attempt-12345678',
       fetchImpl,
     })
     const refundCall = calls[0]
@@ -282,16 +284,43 @@ describe('refundPayPalCapture', () => {
     expect(result).toEqual({
       id: 'REFUND-1',
       status: 'COMPLETED',
-      amount: 104,
+      amount: 50.5,
       currency: 'ILS',
     })
     expect(refundCall?.url).toBe(
       'https://api-m.sandbox.paypal.com/v2/payments/captures/CAPTURE-1/refund',
     )
-    expect(refundCall?.init?.body).toBe('{}')
+    expect(JSON.parse(String(refundCall?.init?.body))).toEqual({
+      amount: { value: '50.50', currency_code: 'ILS' },
+    })
     expect(
       (refundCall?.init?.headers as Record<string, string>)['PayPal-Request-Id'],
-    ).toBe('refund-CAPTURE-1')
+    ).toBe('refund-CAPTURE-1-attempt-12345678')
+  })
+
+  it('refuses an invalid amount or missing idempotency key before calling PayPal', async () => {
+    const fetchImpl = vi.fn()
+    for (const invalid of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      await expect(
+        refundPayPalCapture({
+          config,
+          captureId: 'CAPTURE-1',
+          amount: invalid,
+          requestId: 'refund-CAPTURE-1-attempt-12345678',
+          fetchImpl,
+        }),
+      ).rejects.toThrow('invalid_paypal_refund_amount')
+    }
+    await expect(
+      refundPayPalCapture({
+        config,
+        captureId: 'CAPTURE-1',
+        amount: 1,
+        requestId: '',
+        fetchImpl,
+      }),
+    ).rejects.toThrow('missing_paypal_refund_request_id')
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('throws a PayPalError when PayPal refuses the refund', async () => {
@@ -300,6 +329,8 @@ describe('refundPayPalCapture', () => {
       refundPayPalCapture({
         config: { ...config, clientId: 'refund-refused-client' },
         captureId: 'CAPTURE-2',
+        amount: 10,
+        requestId: 'refund-CAPTURE-2-attempt-12345678',
         fetchImpl,
       }),
     ).rejects.toBeInstanceOf(PayPalError)

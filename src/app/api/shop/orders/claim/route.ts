@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from '@/server/auth/session'
 import { claimGuestShopOrders } from '@/server/shop/repo'
+import { consumeRateLimit } from '@/server/ratelimit'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -11,6 +12,15 @@ export async function POST() {
   const session = await getServerSession()
   if (!session) {
     return NextResponse.json({ error: 'unauthenticated' }, { status: 401, headers: NO_STORE })
+  }
+  const allowed = await consumeRateLimit({
+    bucket: 'shop-order-claim',
+    key: session.user.id,
+    windowSeconds: 3600,
+    max: 10,
+  })
+  if (!allowed) {
+    return NextResponse.json({ error: 'rate_limited' }, { status: 429, headers: NO_STORE })
   }
   const email = session.user.email
   const emailVerified = (session.user as { emailVerified?: unknown }).emailVerified === true

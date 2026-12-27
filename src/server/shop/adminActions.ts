@@ -1,11 +1,18 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { checkText } from '@/lib/moderation'
 import {
   isShopFulfillmentStatus,
   parseShopTracking,
 } from '@/features/shop/fulfillment'
 import { MAX_RESTOCK_QUANTITY, isShopSize } from '@/features/shop/product'
+import {
+  isRefundAttemptId,
+  parseRefundAmount,
+  refundProgress,
+  refundRequestId,
+} from '@/features/shop/refund'
 import { requireAdminSession } from '../auth/admin'
 import { auditActor, recordAuditEvent } from '../audit/log'
 import { getPayPalConfig } from './config'
@@ -13,7 +20,7 @@ import { notifyPaidOrder, notifyShippedOrder } from './notify'
 import { refundPayPalCapture } from './paypal'
 import {
   findShopOrderByReference,
-  markShopOrderRefunded,
+  recordShopOrderRefund,
   setShopOrderFulfillment,
 } from './repo'
 import { addStock, getStockSnapshot, removeStock } from './stock'
@@ -25,6 +32,13 @@ import {
   softDeleteShopReview,
   unhideShopReview,
 } from './reviews'
+import {
+  answerShopQuestion,
+  hideShopQuestion,
+  softDeleteShopQuestion,
+  unhideShopQuestion,
+} from './questions'
+import { shopQuestionAnswerSchema } from './questionSchema'
 
 /** Both locales read the same documents, so both pages are refreshed. */
 function revalidateAdminViews(): void {
@@ -37,10 +51,25 @@ function revalidateAdminReviewViews(): void {
   revalidatePath('/en/admin/reviews')
 }
 
+function revalidateAdminQuestionViews(): void {
+  revalidatePath('/admin/questions')
+  revalidatePath('/en/admin/questions')
+  revalidatePath('/admin/inbox')
+  revalidatePath('/en/admin/inbox')
+}
+
 function reviewIdFrom(formData: FormData): string {
   const id = formData.get('id')
   if (typeof id !== 'string' || id.length === 0) {
     throw new Error('[shop] missing review id')
+  }
+  return id
+}
+
+function questionIdFrom(formData: FormData): string {
+  const id = formData.get('id')
+  if (typeof id !== 'string' || id.length === 0) {
+    throw new Error('[shop] missing question id')
   }
   return id
 }
@@ -145,15 +174,17 @@ export async function resendOrderReceipt(formData: FormData): Promise<void> {
 }
 
 /**
- * Refunds the full captured amount through PayPal, once.
+ * Refunds part or all of the captured amount through PayPal.
  *
- * Full refunds only, and no automatic restock: money and physical stock are
- * separate decisions, and a returned shirt is added back with the existing
- * stock form when it actually arrives. The action authorizes the session
- * itself, requires an explicit confirmation field, and only touches a paid
- * order with a stored capture id. PayPal's refund request id is derived from
- * the capture id, so a retry cannot refund twice; once the order carries a
- * refund id the action is a no-op.
+ * The admin enters an ILS amount up to the remaining unrefunded total. The
+ * action authorizes the session itself, requires an explicit confirmation
+ * field and a per-attempt request id from the rendered form, and only touches
+ * a paid order with a stored capture id. The hidden attempt id makes a double
+ * click or a retry of the same form send PayPal the same idempotency key; an
+ * already-recorded attempt is a no-op. Once the cumulative refunds reach the
+ * order total the order becomes fully refunded and is treated like the old
+ * full-refund flow (the legacy full-refund fields are set and reviews are
+ * hidden). Partial refunds leave reviews and stock unchanged.
  */
 export async function refundShopOrder(formData: FormData): Promise<void> {
   const access = await requireAdminSession()
@@ -166,17 +197,33 @@ export async function refundShopOrder(formData: FormData): Promise<void> {
   if (formData.get('confirm') !== 'yes') {
     throw new Error('[shop] refund confirmation required')
   }
+  const attemptId = formData.get('attemptId')
+  if (!isRefundAttemptId(attemptId)) throw new Error('[shop] invalid refund request id')
+  const amount = parseRefundAmount(formData.get('amount'))
+  if (amount === null) throw new Error('[shop] invalid refund amount')
 
   const order = await findShopOrderByReference(referenceId)
   if (!order || order.status !== 'paid') throw new Error('[shop] paid order not found')
-  if (order.refundId) {
-    // Already refunded: a repeated submission is not an error, but it still
-    // reconciles any review that a failed earlier cleanup left published.
+
+  const refunds = order.refunds ?? []
+  const progress = refundProgress(order.total, refunds)
+  const requestId = order.paypalCaptureId
+    ? refundRequestId(order.paypalCaptureId, attemptId)
+    : null
+
+  if (order.refundId || progress.fullyRefunded) {
+    // Already fully refunded: a repeated submission is not an error, but it
+    // still reconciles any review a failed earlier cleanup left published.
     await hideShopReviewsForOrder(referenceId).catch(() => undefined)
     revalidateAdminViews()
     return
   }
-  if (!order.paypalCaptureId) throw new Error('[shop] order has no capture to refund')
+  if (requestId && refunds.some((refund) => refund.requestId === requestId)) {
+    revalidateAdminViews()
+    return
+  }
+  if (!order.paypalCaptureId || !requestId) throw new Error('[shop] order has no capture to refund')
+  if (amount > progress.remaining) throw new Error('[shop] refund amount exceeds remaining')
 
   const config = getPayPalConfig()
   if (!config) throw new Error('[shop] PayPal is not configured')
@@ -184,34 +231,42 @@ export async function refundShopOrder(formData: FormData): Promise<void> {
   const refund = await refundPayPalCapture({
     config,
     captureId: order.paypalCaptureId,
+    amount,
+    requestId,
   })
-  const saved = await markShopOrderRefunded(referenceId, {
+  const recorded = await recordShopOrderRefund(referenceId, {
     refundId: refund.id,
     status: refund.status,
-    amount: refund.amount,
-    currency: refund.currency,
+    amount: refund.amount !== null && refund.amount > 0 ? refund.amount : amount,
+    currency: refund.currency ?? order.currency,
+    requestId,
     byEmail: access.session.user.email ?? null,
   })
-  if (!saved) throw new Error('[shop] order could not be marked refunded')
+  if (!recorded.ok) throw new Error('[shop] order could not be marked refunded')
 
   await recordAuditEvent({
     ...auditActor(access.session.user),
     action: 'shop.order.refund',
     targetType: 'shop_order',
     targetId: referenceId,
-    metadata: { refundStatus: refund.status },
+    metadata: {
+      refundStatus: refund.status,
+      fullyRefunded: recorded.fullyRefunded,
+    },
   })
 
   // The refund is already recorded. A review-store failure must not make the
   // admin think the money was not returned, so it is logged and reconciled by
   // a repeat of this action.
-  await hideShopReviewsForOrder(referenceId).catch((error: unknown) => {
-    console.error(
-      `[shop] refunded-order review hide failed: ${
-        error instanceof Error ? error.message : 'unknown error'
-      }`,
-    )
-  })
+  if (recorded.fullyRefunded) {
+    await hideShopReviewsForOrder(referenceId).catch((error: unknown) => {
+      console.error(
+        `[shop] refunded-order review hide failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      )
+    })
+  }
 
   revalidateAdminViews()
 }
@@ -268,6 +323,93 @@ export async function deleteShopReviewAction(formData: FormData): Promise<void> 
     targetId: id,
   })
   revalidateAdminReviewViews()
+}
+
+/**
+ * Stores or replaces the store's reply to a product question. Admin-only.
+ * The reply passes the same text filter as other public text, and the audit
+ * record carries only the question id and whether the reply was edited.
+ */
+export async function answerShopQuestionAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const id = questionIdFrom(formData)
+  const parsed = shopQuestionAnswerSchema.safeParse({ body: formData.get('body') })
+  if (!parsed.success) throw new Error('[shop] invalid answer')
+
+  const verdict = checkText(parsed.data.body)
+  if (!verdict.ok) throw new Error('[shop] answer blocked by moderation')
+
+  const result = await answerShopQuestion(
+    id,
+    access.session.user.email ?? null,
+    parsed.data.body,
+  )
+  if (result === 'not_found') throw new Error('[shop] question not found')
+
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.question.answer',
+    targetType: 'shop_question',
+    targetId: id,
+    metadata: { edited: result === 'edited' },
+  })
+  revalidateAdminQuestionViews()
+}
+
+/** Hides a published question from the storefront. Admin-only. */
+export async function hideShopQuestionAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const id = questionIdFrom(formData)
+  const rawReason = formData.get('reason')
+  const reason = typeof rawReason === 'string' ? rawReason.trim().slice(0, 200) : ''
+  const hidden = await hideShopQuestion(id, access.session.user.email ?? null, reason)
+  if (!hidden) throw new Error('[shop] published question not found')
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.question.hide',
+    targetType: 'shop_question',
+    targetId: id,
+    metadata: { flagged: reason.length > 0 },
+  })
+  revalidateAdminQuestionViews()
+}
+
+/** Restores a hidden question to the storefront. Admin-only. */
+export async function unhideShopQuestionAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const id = questionIdFrom(formData)
+  const restored = await unhideShopQuestion(id)
+  if (!restored) throw new Error('[shop] hidden question not found')
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.question.unhide',
+    targetType: 'shop_question',
+    targetId: id,
+  })
+  revalidateAdminQuestionViews()
+}
+
+/** Soft-deletes a question, clearing its public text and answer. Admin-only. */
+export async function deleteShopQuestionAction(formData: FormData): Promise<void> {
+  const access = await requireAdminSession()
+  if (!access.ok) throw new Error('[shop] admin access required')
+
+  const id = questionIdFrom(formData)
+  const deleted = await softDeleteShopQuestion(id)
+  if (!deleted) throw new Error('[shop] question not found')
+  await recordAuditEvent({
+    ...auditActor(access.session.user),
+    action: 'shop.question.delete',
+    targetType: 'shop_question',
+    targetId: id,
+  })
+  revalidateAdminQuestionViews()
 }
 
 /**

@@ -50,6 +50,7 @@ export class ShopPage {
   readonly checkoutPostalCode: Locator
   readonly bagTitle: Locator
   readonly bagEmpty: Locator
+  readonly bagMarketing: Locator
   readonly wishlistTitle: Locator
   readonly wishlistEmpty: Locator
   readonly wishlistPriceAlert: Locator
@@ -128,6 +129,7 @@ export class ShopPage {
     this.checkoutPostalCode = page.getByTestId('shop-checkout-postalCode')
     this.bagTitle = page.getByTestId('shop-bag-title')
     this.bagEmpty = page.getByTestId('shop-bag-empty')
+    this.bagMarketing = page.getByTestId('shop-marketing')
     this.wishlistTitle = page.getByTestId('shop-wishlist-title')
     this.wishlistEmpty = page.getByTestId('shop-wishlist-empty')
     this.wishlistPriceAlert = page.getByTestId('shop-wishlist-price-alert-modal')

@@ -9,6 +9,7 @@ import { useShopHydrated, useShopState } from './cartStore'
 import { FadeList } from '@/components/ui/Fade'
 import { ProductCard } from './ProductCard'
 import { ShopPriceAlert } from './ShopPriceAlert'
+import { ShopMarketing } from './ShopMarketing'
 import {
   forgetPriceAlertStatus,
   hasSeenPriceAlertPrompt,
@@ -26,6 +27,9 @@ const NOTICE_KEYS = {
   confirmed: 'shop.stockNotify.confirmed',
   unsubscribed: 'shop.stockNotify.unsubscribed',
   price_unsubscribed: 'shop.priceAlert.unsubscribed',
+  marketing_confirmed: 'shop.marketing.confirmed',
+  marketing_unsubscribed: 'shop.marketing.unsubscribed',
+  marketing_invalid: 'shop.marketing.invalid',
   invalid: 'shop.stockNotify.invalid',
 } as const
 
@@ -158,6 +162,7 @@ export function ShopWishlist({
                 : null
           }
         />
+        <ShopMarketing ready={stockNotifyReady} />
       </AppModal>
     </div>
   )

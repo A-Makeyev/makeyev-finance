@@ -153,8 +153,8 @@ export function AdvisorCrmWorkspace({
         />
       )}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <section className={`${SECTION_CLASS} lg:col-span-1`} data-testid="crm-case-list">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <section className={`${SECTION_CLASS} min-w-0 lg:col-span-1`} data-testid="crm-case-list">
           <h3 className="text-lg font-semibold text-ink">{t('crm.listHeading')}</h3>
 
           <form onSubmit={onSearch} className="mt-3 flex flex-col gap-2">
@@ -254,7 +254,7 @@ export function AdvisorCrmWorkspace({
                         </span>
                       </span>
                       {item.clientName && item.clientEmail && (
-                        <span className="truncate text-start text-xs text-ink-muted" dir="ltr">
+                        <span className="block min-w-0 truncate text-start text-xs text-ink-muted" dir="ltr">
                           {item.clientEmail}
                         </span>
                       )}
@@ -305,7 +305,7 @@ export function AdvisorCrmWorkspace({
           </div>
         </section>
 
-        <div className="lg:col-span-2">
+        <div className="min-w-0 lg:col-span-2">
           {!selectedCaseId && (
             <section className={`${SECTION_CLASS} text-sm text-ink-muted`} data-testid="crm-detail-prompt">
               <p>{t('crm.selectCasePrompt')}</p>

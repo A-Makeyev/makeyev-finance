@@ -6,6 +6,7 @@ import {
 import { recordAuditEvent } from '@/server/audit/log'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 import { notifyCancellationReceived } from '@/server/shop/notify'
 import { addShopCancellationRequest, findShopOrderByReference } from '@/server/shop/repo'
 
@@ -43,12 +44,9 @@ export async function POST(request: Request) {
   })
   if (!allowed) return fail(429, 'rate_limited')
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail(400, 'invalid')
-  }
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (!read.ok) return fail(read.status, read.error)
+  const body = read.value
 
   const parsed = parseShopCancellationRequest(body)
   if (!parsed) return fail(400, 'invalid')

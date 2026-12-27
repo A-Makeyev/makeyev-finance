@@ -3,6 +3,7 @@ import { clientIp } from '@/server/contact/request'
 import { normalizeReviewVoterId } from '@/features/shop/reviews'
 import { getServerSession } from '@/server/auth/session'
 import { consumeRateLimit } from '@/server/ratelimit'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 import { SHOP_REVIEW_VOTE_RATE_LIMIT } from '@/server/shop/reviewSchema'
 import { voteShopReview } from '@/server/shop/reviews'
 
@@ -28,12 +29,9 @@ export async function POST(
 ) {
   const session = await getServerSession()
 
-  let payload: unknown
-  try {
-    payload = await request.json()
-  } catch {
-    return json({ error: 'invalid' }, 400)
-  }
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (!read.ok) return json({ error: read.error }, read.status)
+  const payload = read.value
   if (typeof payload !== 'object' || payload === null) return json({ error: 'invalid' }, 400)
   const body = payload as { value?: unknown; voterId?: unknown }
   const rawValue = body.value

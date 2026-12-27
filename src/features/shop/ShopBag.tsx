@@ -41,6 +41,7 @@ import { PayPalMark } from './PayPalMark'
 import { useFindShopDesign, useShopDesigns } from './ShopCatalogContext'
 import { ShopImage } from './ShopImage'
 import { ShopPriceAlert } from './ShopPriceAlert'
+import { ShopMarketing } from './ShopMarketing'
 import {
   forgetPriceAlertStatus,
   rememberPriceAlertStatus,
@@ -96,6 +97,14 @@ export function ShopBag({
       : notify === 'price_unsubscribed'
         ? 'unsubscribed'
         : priceAlertStatus
+  const marketingNotice =
+    notify === 'marketing_confirmed'
+      ? t('shop.marketing.confirmed')
+      : notify === 'marketing_unsubscribed'
+        ? t('shop.marketing.unsubscribed')
+        : notify === 'marketing_invalid'
+          ? t('shop.marketing.invalid')
+          : null
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [addressError, setAddressError] = useState<string | null>(null)
@@ -237,6 +246,16 @@ export function ShopBag({
             data-testid="shop-canceled"
           >
             {t('shop.canceled')}
+          </p>
+        )}
+
+        {marketingNotice && (
+          <p
+            className="mt-5 rounded-xl border border-line-soft bg-surface-card px-4 py-3 text-base text-ink"
+            role="status"
+            data-testid="shop-marketing-notice"
+          >
+            {marketingNotice}
           </p>
         )}
 
@@ -614,6 +633,7 @@ export function ShopBag({
                   initialStatus={effectivePriceAlertStatus}
                   embedded
                 />
+                <ShopMarketing ready={priceNotifyReady} />
               </div>
             </aside>
           </div>

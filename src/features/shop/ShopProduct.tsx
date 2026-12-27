@@ -30,6 +30,8 @@ import { ProductCard } from './ProductCard'
 import { ProductGallery } from './ProductGallery'
 import { ShopRatingSummary, ShopReviews } from './ShopReviews'
 import { useShopReviews } from './useShopReviews'
+import { ShopQuestions } from './ShopQuestions'
+import { useShopQuestions } from './useShopQuestions'
 import { PayPalMark } from './PayPalMark'
 import { ShareButton } from './ShareButton'
 import { ShopSizeNotify } from './ShopSizeNotify'
@@ -67,6 +69,7 @@ export function ShopProduct({
   const state = useShopState()
   const { data: session } = authClient.useSession()
   const reviews = useShopReviews(design.slug, design.rating ?? null)
+  const questions = useShopQuestions(design.slug)
   const [size, setSize] = useState<ShopSize | ''>('')
   const [quantity, setQuantity] = useState(1)
   const [error, setError] = useState<string | null>(null)
@@ -613,6 +616,7 @@ export function ShopProduct({
           </div>
         )}
         <ShopReviews slug={design.slug} state={reviews} />
+        <ShopQuestions slug={design.slug} state={questions} />
         <section className="mt-16">
           <h2 className="text-xl font-bold tracking-tight text-ink">{t('shop.relatedTitle')}</h2>
           <ul className="mt-5 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-4 lg:gap-x-6">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FieldError } from '@/components/ui/FieldError'
 import { FlipSelect } from '@/components/ui/FlipSelect'
@@ -130,6 +130,16 @@ function LetterCard({
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+
+  // The card keeps its key when the server letter changes, so the saved or
+  // approved notice survives the refetch. Sync the edited fields here so a
+  // regenerate still replaces the old draft text.
+  useEffect(() => {
+    setRecipient(letter.recipient)
+    setSubject(letter.subject)
+    setBody(letter.body)
+    setOfficialLinkId(letter.officialLink?.id ?? '')
+  }, [letter])
 
   const approved = letter.status === 'approved'
   const canManage = !isClient && letter.canManage
@@ -750,7 +760,7 @@ export function CaseBankLettersPanel({
         <ul className="mt-4 flex flex-col gap-3" data-testid="bank-letters-list">
           {letters.map((letter) => (
             <LetterCard
-              key={`${letter.id}:${letter.updatedAt}`}
+              key={letter.id}
               caseId={caseId}
               letter={letter}
               libraryItems={libraryItems}

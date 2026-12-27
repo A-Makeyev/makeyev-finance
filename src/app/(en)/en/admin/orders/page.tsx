@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { randomUUID } from 'node:crypto'
 import { redirect } from 'next/navigation'
 import { LocaleShell } from '../../LocaleShell'
 import { AdminOrders } from '@/features/shop/AdminOrders'
@@ -41,6 +42,9 @@ export default async function Page({
     page: search.page,
   })
   const orders = toAdminOrderViews(result.orders)
+  const refundAttemptIds = Object.fromEntries(
+    orders.map((order) => [order.referenceId, randomUUID()]),
+  )
   const productDocs = await getAdminProductDocs().catch(() => [])
   const productNames = Object.fromEntries(
     productDocs.map((product) => [product.slug, product.name]),
@@ -55,6 +59,7 @@ export default async function Page({
         pageSize={result.pageSize}
         productNames={productNames}
         mailConfigured={canSendMail()}
+        refundAttemptIds={refundAttemptIds}
         now={Date.now()}
       />
     </LocaleShell>

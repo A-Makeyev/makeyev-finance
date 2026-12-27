@@ -6,6 +6,7 @@ import {
 } from '@/server/shop/analytics'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 
 /**
  * Public, cookieless shop counters.
@@ -41,12 +42,9 @@ export async function POST(request: Request) {
   })
   if (!allowed) return fail(429)
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail(400)
-  }
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (!read.ok) return fail(read.status)
+  const body = read.value
   if (typeof body !== 'object' || body === null) return fail(400)
 
   const payload = body as { event?: unknown; productId?: unknown }

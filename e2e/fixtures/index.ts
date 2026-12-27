@@ -4,6 +4,11 @@ import { ContactFormPage, ActionFormModalPage } from '../pages/ContactPages'
 import type { SiteLanguage } from '../data/site'
 import { installExternalMocks, type InstallExternalMocksOptions } from '../support/mocks'
 import { seedLanguage, seedTheme } from './seed'
+import {
+  createSignedInAccount,
+  type SeededRole,
+  type SignedInAccount,
+} from './session'
 
 /**
  * The one fixtures entry point specs import from:
@@ -21,6 +26,9 @@ import { seedLanguage, seedTheme } from './seed'
  *   (`calc`, `contact`, `actionModal`) wired to the mocked page.
  * - locale/theme: pre-boot localStorage seeding (`localePage`, `themedPage`).
  * - seed: imperative helpers for tests whose language varies per iteration.
+ * - session: a throwaway signed-in account created through the public sign-up
+ *   endpoint, with optional role changes and seeded shop rows in the guarded
+ *   `_e2e` Mongo database. Skipped with a clear reason when unavailable.
  */
 export type { InstallExternalMocksOptions }
 
@@ -59,7 +67,17 @@ export interface ThemeFixtures {
   themedPage: Page
 }
 
-export type AppFixtures = ExternalMocksFixtures & LocaleFixtures & ThemeFixtures
+export interface SessionFixtures {
+  /** Role the `signedIn` fixture grants in the e2e Mongo database. */
+  sessionRole: SeededRole
+  /** A freshly created, signed-in throwaway buyer account. */
+  signedIn: SignedInAccount
+}
+
+export type AppFixtures = ExternalMocksFixtures &
+  LocaleFixtures &
+  ThemeFixtures &
+  SessionFixtures
 
 export const test = base.extend<AppFixtures>({
   externalMocks: [{ boiKeyRate: 4.5 }, { option: true }],
@@ -114,9 +132,30 @@ export const test = base.extend<AppFixtures>({
     await seedTheme(page, theme)
     await use(page)
   },
+
+  sessionRole: ['client', { option: true }],
+
+  signedIn: async ({ context, baseURL, sessionRole }, use) => {
+    const result = await createSignedInAccount(
+      context,
+      baseURL ?? 'http://localhost:3100',
+      sessionRole,
+    )
+    if (!result.ok) {
+      base.skip(true, `signed-in fixture skipped: ${result.reason}`)
+      throw new Error(`signed-in fixture skipped: ${result.reason}`)
+    }
+    try {
+      await use(result.account)
+    } finally {
+      await result.account.cleanup()
+    }
+  },
 })
 
 export { expect }
 export { seedLanguage, seedTheme, seedSiteState } from './seed'
+export { E2E_SECRETS, e2eSeedDbStatus } from './session'
+export type { SeededRole, SignedInAccount } from './session'
 export { serveQuotes, mockMarketQuotes } from '../support/marketMocks'
 export { serveNoComments, mockArticleComments } from '../support/commentMocks'

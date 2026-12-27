@@ -244,7 +244,7 @@ export function CaseDetailPanel({
               {detail.clientName ?? detail.clientEmail ?? t('crm.clientLabel')}
             </h2>
             {detail.clientName && detail.clientEmail && (
-              <p className="mt-0.5 text-start text-sm text-ink-muted" dir="ltr">
+              <p className="mt-0.5 break-all text-start text-sm text-ink-muted" dir="ltr">
                 {detail.clientEmail}
               </p>
             )}

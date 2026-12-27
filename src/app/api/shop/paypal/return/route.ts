@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getPayPalConfig } from '@/server/shop/config'
 import { requestOrigin, shopPath } from '@/server/shop/origin'
 import { settleOrderCapture } from '@/server/shop/settle'
+import { clientIp } from '@/server/contact/request'
+import { consumeRateLimit } from '@/server/ratelimit'
 
 /**
  * PayPal returns the buyer here after approval.
@@ -21,6 +23,19 @@ function thankYou(request: NextRequest, locale: 'he' | 'en', paid: boolean) {
 }
 
 export async function GET(request: NextRequest) {
+  const allowed = await consumeRateLimit({
+    bucket: 'shop-paypal-return',
+    key: clientIp(request.headers),
+    windowSeconds: 600,
+    max: 60,
+  })
+  if (!allowed) {
+    return NextResponse.json(
+      { ok: false, error: 'rate_limited' },
+      { status: 429, headers: { 'Cache-Control': 'no-store' } },
+    )
+  }
+
   const params = request.nextUrl.searchParams
   const locale = params.get('locale') === 'en' ? 'en' : 'he'
   const orderId = params.get('token')

@@ -203,6 +203,36 @@ describe('GET /api/shop/stock-notifications/confirm', () => {
       'https://shop.test/shop/wishlist?notify=invalid',
     )
   })
+
+  it('rate-limits token confirm and unsubscribe links by IP', async () => {
+    rate.consumeRateLimit.mockResolvedValue(false)
+
+    expect(
+      (
+        await confirm(
+          new NextRequest('https://shop.test/api/shop/stock-notifications/confirm?token=confirm-1'),
+        )
+      ).status,
+    ).toBe(429)
+    expect(
+      (
+        await unsubscribe(
+          new NextRequest(
+            'https://shop.test/api/shop/stock-notifications/unsubscribe?token=unsub-1',
+          ),
+        )
+      ).status,
+    ).toBe(429)
+
+    expect(rate.consumeRateLimit).toHaveBeenCalledWith({
+      bucket: 'shop-stock-notify-token',
+      key: '203.0.113.9',
+      windowSeconds: 600,
+      max: 30,
+    })
+    expect(storage.confirmStockNotification).not.toHaveBeenCalled()
+    expect(storage.unsubscribeStockNotifications).not.toHaveBeenCalled()
+  })
 })
 
 describe('GET /api/shop/stock-notifications/unsubscribe', () => {
@@ -235,5 +265,35 @@ describe('GET /api/shop/stock-notifications/unsubscribe', () => {
     expect(response.headers.get('location')).toBe(
       'https://shop.test/shop/wishlist?notify=invalid',
     )
+  })
+
+  it('rate-limits token confirm and unsubscribe links by IP', async () => {
+    rate.consumeRateLimit.mockResolvedValue(false)
+
+    expect(
+      (
+        await confirm(
+          new NextRequest('https://shop.test/api/shop/stock-notifications/confirm?token=confirm-1'),
+        )
+      ).status,
+    ).toBe(429)
+    expect(
+      (
+        await unsubscribe(
+          new NextRequest(
+            'https://shop.test/api/shop/stock-notifications/unsubscribe?token=unsub-1',
+          ),
+        )
+      ).status,
+    ).toBe(429)
+
+    expect(rate.consumeRateLimit).toHaveBeenCalledWith({
+      bucket: 'shop-stock-notify-token',
+      key: '203.0.113.9',
+      windowSeconds: 600,
+      max: 30,
+    })
+    expect(storage.confirmStockNotification).not.toHaveBeenCalled()
+    expect(storage.unsubscribeStockNotifications).not.toHaveBeenCalled()
   })
 })

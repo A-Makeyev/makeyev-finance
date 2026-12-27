@@ -29,6 +29,7 @@ export function AdminOrders({
   pageSize,
   productNames,
   mailConfigured,
+  refundAttemptIds,
   now,
 }: {
   orders: AdminOrderView[]
@@ -39,6 +40,8 @@ export function AdminOrders({
   productNames: Record<string, string>
   /** Server-side mail configuration; hides the receipt resend when mail is off. */
   mailConfigured: boolean
+  /** One server-rendered idempotency id per order's refund form. */
+  refundAttemptIds: Record<string, string>
   /** Server clock in ms, so urgency is the same in every render. */
   now: number
 }) {
@@ -278,7 +281,7 @@ export function AdminOrders({
                         )}
                       </span>
                     )}
-                    {order.refundId && (
+                    {order.fullyRefunded && (
                       <span
                         className="rounded-full border border-danger/40 bg-danger/10 px-3 py-1 text-sm font-semibold text-danger"
                         data-testid="admin-order-refunded"
@@ -524,37 +527,87 @@ export function AdminOrders({
                     <p className="text-base font-semibold text-ink">
                       {t('shop.admin.refundTitle')}
                     </p>
-                    {order.refundId ? (
-                      <div
-                        className="mt-2 space-y-1 text-base text-ink"
-                        data-testid="admin-order-refund-info"
-                      >
-                        <p>
-                          {t('shop.admin.refundAmount', {
-                            amount: formatCurrency(order.refundAmount ?? order.total),
+                    {order.refunds.length > 0 && (
+                      <div className="mt-2 space-y-2 text-base text-ink">
+                        <p className="font-medium" data-testid="admin-order-refund-total">
+                          {t('shop.admin.refundedTotal', {
+                            amount: formatCurrency(order.refundedTotal),
                           })}
                         </p>
-                        {order.refundedAt && (
-                          <p className="text-sm text-ink-muted">
-                            {t('shop.admin.refundedAt', {
-                              date: dateFormatter.format(new Date(order.refundedAt)),
-                            })}
-                            {order.refundedBy &&
-                              ` · ${t('shop.admin.refundedBy', { email: order.refundedBy })}`}
-                          </p>
-                        )}
-                        {order.refundStatus && (
-                          <p className="text-sm text-ink-muted">
-                            {t('shop.admin.refundStatus', { status: order.refundStatus })}
-                          </p>
-                        )}
+                        <p className="text-sm font-semibold text-ink-muted">
+                          {t('shop.admin.refundHistory')}
+                        </p>
+                        <ul className="space-y-2" data-testid="admin-order-refund-info">
+                          {order.refunds.map((refund, index) => (
+                            <li
+                              key={`${refund.refundId}-${index}`}
+                              className="space-y-0.5 border-t border-line-soft pt-2 first:border-t-0 first:pt-0"
+                              data-testid="admin-order-refund-entry"
+                            >
+                              <p>
+                                {t('shop.admin.refundAmount', {
+                                  amount: formatCurrency(refund.amount),
+                                })}
+                              </p>
+                              <div className="flex flex-wrap gap-x-2 text-sm text-ink-muted">
+                                {refund.refundedAt && (
+                                  <span>
+                                    {t('shop.admin.refundedAt', {
+                                      date: dateFormatter.format(new Date(refund.refundedAt)),
+                                    })}
+                                  </span>
+                                )}
+                                {refund.byEmail && (
+                                  <span>
+                                    {t('shop.admin.refundedBy', { email: refund.byEmail })}
+                                  </span>
+                                )}
+                              </div>
+                              {refund.status && (
+                                <p className="text-sm text-ink-muted">
+                                  {t('shop.admin.refundStatus', { status: refund.status })}
+                                </p>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                    ) : (
+                    )}
+                    {order.remainingRefundable > 0 && (
                       <form action={refundShopOrder} className="mt-3 space-y-3">
                         <input type="hidden" name="referenceId" value={order.referenceId} />
+                        <input
+                          type="hidden"
+                          name="attemptId"
+                          value={refundAttemptIds[order.referenceId] ?? ''}
+                        />
                         <p className="text-sm leading-relaxed text-ink-muted">
                           {t('shop.admin.refundIntro')}
                         </p>
+                        <p className="text-sm font-medium text-ink">
+                          {t('shop.admin.refundRemaining', {
+                            amount: formatCurrency(order.remainingRefundable),
+                          })}
+                        </p>
+                        <label
+                          htmlFor={`refund-amount-${order.referenceId}`}
+                          className="block text-sm font-medium text-ink-muted"
+                        >
+                          {t('shop.admin.refundAmountLabel')}
+                          <input
+                            id={`refund-amount-${order.referenceId}`}
+                            type="number"
+                            name="amount"
+                            inputMode="decimal"
+                            min="0.01"
+                            max={order.remainingRefundable}
+                            step="0.01"
+                            required
+                            dir="ltr"
+                            className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
+                            data-testid="admin-order-refund-amount"
+                          />
+                        </label>
                         <label className="flex items-start gap-2 text-sm text-ink">
                           <input
                             type="checkbox"

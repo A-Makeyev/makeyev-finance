@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { clientIp } from '@/server/contact/request'
 import { consumeRateLimit } from '@/server/ratelimit'
+import { FORM_JSON_MAX_BYTES, readJsonBody } from '@/server/http/jsonBody'
 import { canSendMail } from '@/server/mail/config'
 import { sendMail } from '@/server/mail/client'
 import { buildPriceConfirmEmail } from '@/server/mail/shopPrice'
@@ -40,12 +41,9 @@ export async function POST(request: Request) {
   })
   if (!allowed) return fail(429, 'rate_limited')
 
-  let body: unknown
-  try {
-    body = await request.json()
-  } catch {
-    return fail(400, 'invalid')
-  }
+  const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
+  if (!read.ok) return fail(read.status, read.error)
+  const body = read.value
   if (typeof body !== 'object' || body === null) return fail(400, 'invalid')
 
   const payload = body as {

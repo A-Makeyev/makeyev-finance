@@ -158,6 +158,10 @@ describe('admin order view', () => {
       refundCurrency: null,
       refundedAt: null,
       refundedBy: null,
+      refunds: [],
+      refundedTotal: 0,
+      remainingRefundable: 193,
+      fullyRefunded: false,
       cancellationRequests: [],
     })
     expect(view).not.toHaveProperty('paypalCaptureId')
@@ -181,10 +185,11 @@ describe('admin order view', () => {
     expect(item.name).toBe('')
   })
 
-  it('exposes a stored refund with its amount and date', () => {
+  it('exposes a stored refund with its amount and date', async () => {
     const view = toAdminOrderView(
       order({
         status: 'paid',
+        total: 104,
         refundId: 'REFUND-1',
         refundStatus: 'COMPLETED',
         refundAmount: 104,
@@ -201,8 +206,94 @@ describe('admin order view', () => {
       refundCurrency: 'ILS',
       refundedAt: '2026-11-05T09:00:00.000Z',
       refundedBy: 'admin@example.com',
+      refunds: [
+        {
+          refundId: 'REFUND-1',
+          status: 'COMPLETED',
+          amount: 104,
+          currency: 'ILS',
+          refundedAt: '2026-11-05T09:00:00.000Z',
+          byEmail: 'admin@example.com',
+        },
+      ],
+      refundedTotal: 104,
+      remainingRefundable: 0,
+      fullyRefunded: true,
     })
     expect(view).not.toHaveProperty('paypalCaptureId')
+  })
+
+  it('exposes partial refund history and remaining refundable amount', () => {
+    const view = toAdminOrderView(
+      order({
+        status: 'paid',
+        total: 148,
+        refunds: [
+          {
+            refundId: 'REFUND-1',
+            status: 'COMPLETED',
+            amount: 50,
+            currency: 'ILS',
+            requestId: 'refund-CAPTURE-1-attempt-1',
+            refundedAt: new Date('2026-12-20T09:00:00Z'),
+            byEmail: 'admin@example.com',
+          },
+        ],
+      }),
+    )
+
+    expect(view).toMatchObject({
+      refundId: null,
+      refunds: [
+        {
+          refundId: 'REFUND-1',
+          status: 'COMPLETED',
+          amount: 50,
+          currency: 'ILS',
+          refundedAt: '2026-12-20T09:00:00.000Z',
+          byEmail: 'admin@example.com',
+        },
+      ],
+      refundedTotal: 50,
+      remainingRefundable: 98,
+      fullyRefunded: false,
+    })
+    expect(view.refunds[0]).not.toHaveProperty('requestId')
+  })
+
+  it('marks an order fully refunded when recorded refunds reach the total', () => {
+    const view = toAdminOrderView(
+      order({
+        status: 'paid',
+        total: 148,
+        refunds: [
+          {
+            refundId: 'REFUND-1',
+            status: 'COMPLETED',
+            amount: 73.99,
+            currency: 'ILS',
+            requestId: 'refund-CAPTURE-1-attempt-1',
+            refundedAt: new Date('2026-12-20T09:00:00Z'),
+            byEmail: 'admin@example.com',
+          },
+          {
+            refundId: 'REFUND-2',
+            status: 'COMPLETED',
+            amount: 74.01,
+            currency: 'ILS',
+            requestId: 'refund-CAPTURE-1-attempt-2',
+            refundedAt: new Date('2026-12-21T09:00:00Z'),
+            byEmail: 'admin@example.com',
+          },
+        ],
+      }),
+    )
+
+    expect(view).toMatchObject({
+      refundedTotal: 148,
+      remainingRefundable: 0,
+      fullyRefunded: true,
+    })
   })
 
   it('synthesizes one history row for an order stored before the trail existed', () => {

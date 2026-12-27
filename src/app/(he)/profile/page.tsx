@@ -9,7 +9,7 @@ import { listShopAddresses } from '@/server/shop/addresses'
 import { listBuyerPaidShopOrders } from '@/server/shop/repo'
 import { getAdminProductDocs } from '@/server/shop/products'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
-import { toPurchaseHistoryItems } from '@/features/profile/purchaseHistoryView'
+import { toPurchaseHistoryOrders } from '@/features/profile/purchaseHistoryView'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -51,7 +51,7 @@ export default async function Page({
       .filter((product) => product.gallery.length > 0)
       .map((product) => [product.slug, product.gallery[0]]),
   )
-  const purchaseItems = toPurchaseHistoryItems(orderDocs, productImages)
+  const purchaseOrders = toPurchaseHistoryOrders(orderDocs, productImages)
   const addresses: SavedAddressView[] = docs.map((address) => ({
     id: address._id.toHexString(),
     label: address.label,
@@ -74,7 +74,7 @@ export default async function Page({
         hasPassword={hasPassword}
         justVerified={verified === '1'}
         addresses={addresses}
-        purchaseItems={purchaseItems}
+        purchaseOrders={purchaseOrders}
       />
     </LocaleShell>
   )
