@@ -1293,9 +1293,11 @@ nav#navbar .nav-bar-controls li {
   font-size: 20px;
 }
 
-/* legacy navigation.js injected these two rules at runtime */
+/* Legacy navigation.js injected these two rules at runtime. The labels in
+   both language files already carry their own capitalization (nav.* and the
+   shop cancellation title), so no text-transform is applied here: CSS
+   capitalize turned "Cancel an order" into "Cancel An Order" in the footer. */
 .footer-link {
-  text-transform: capitalize;
   color: var(--soft-white);
   transition: 0.5s;
 }

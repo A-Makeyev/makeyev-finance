@@ -1059,7 +1059,12 @@ export function PrepaymentSection() {
                   </div>
               </div>
 
-              <div className="table-wrap">
+              <div
+                className="table-wrap"
+                role="region"
+                aria-label={t('calculator.prepayment.heading')}
+                tabIndex={0}
+              >
                 <table className="prepayment-table">
                   <thead>
                     <tr>
@@ -1153,8 +1158,17 @@ export function PrepaymentSection() {
                   <p className="prepayment-order-lead">
                     {t('calculator.prepayment.priority.lead')}
                   </p>
-                  <div className="table-wrap">
-                    <table className="prepayment-table">
+                  {/* The bar is hidden, so the scroller is a focusable region:
+                      Tab reaches it and the keyboard scrolls the eight columns
+                      sideways. Its own class keeps the fee table's phone rule
+                      from hiding Track and Balance here. */}
+                  <div
+                    className="table-wrap"
+                    role="region"
+                    aria-label={t('calculator.prepayment.priority.title')}
+                    tabIndex={0}
+                  >
+                    <table className="prepayment-table prepayment-priority-table">
                       <thead>
                         <tr>
                           <th>{t('calculator.prepayment.priority.rank')}</th>

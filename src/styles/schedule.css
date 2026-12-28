@@ -201,6 +201,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* The payoff-priority table has eight columns, including the Track and Balance
+   columns the fee table drops on a phone. Its long headers wrap at every
+   width so the table stays inside the panel wherever it has room. */
+.prepayment-priority-table th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
 /* Compact status pill inside a cell (exempt / no fee / capped by 3(4)). */
 .prepayment-chip {
   display: inline-block;
@@ -1416,10 +1424,10 @@
   /* The fee and its rate equivalent are the answer; the balance and the
      comparison rate are supporting columns. Drop those two on a phone so the
      fee stops hiding behind a horizontal scroll with no visible affordance. */
-  .prepayment-table th:nth-child(2),
-  .prepayment-table td:nth-child(2),
-  .prepayment-table th:nth-child(3),
-  .prepayment-table td:nth-child(3) {
+  .prepayment-table:not(.prepayment-priority-table) th:nth-child(2),
+  .prepayment-table:not(.prepayment-priority-table) td:nth-child(2),
+  .prepayment-table:not(.prepayment-priority-table) th:nth-child(3),
+  .prepayment-table:not(.prepayment-priority-table) td:nth-child(3) {
     display: none;
   }
 

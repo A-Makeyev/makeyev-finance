@@ -13,6 +13,7 @@ export interface SubscriberActionState {
     | 'unconfigured'
     | 'empty'
     | 'sent'
+    | 'busy'
     | 'failed'
   sent: number
   failed: number

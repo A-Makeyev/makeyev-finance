@@ -2479,6 +2479,7 @@ export const en: { translation: Translation } = {
             unconfigured: 'Email sending is not configured on the server.',
             empty: 'There are no confirmed subscribers to email.',
             sent: 'The message was sent to {{sent}} subscribers.',
+            busy: 'No messages were sent from this request. Another send may be in progress, or the list changed. Try again shortly.',
             failed: 'The send failed or was partial. {{sent}} were sent and {{failed}} failed.',
           },
         },
@@ -2886,6 +2887,12 @@ export const en: { translation: Translation } = {
         receiptConfirm: 'I confirm sending the receipt to the buyer',
         receiptAction: 'Send receipt',
         receiptMailDisabled: 'Email is not configured on the server, so the receipt cannot be sent.',
+        receiptErrors: {
+          forbidden: 'You do not have admin access for this action.',
+          invalid: 'The receipt request is not valid. Reload the page and try again.',
+          not_found: 'The paid order was not found.',
+          failed: 'The receipt could not be sent. The order was not changed. Try again.',
+        },
         cancellationTitle: 'Cancellation notice',
         cancellationHint:
           'The buyer sent a cancellation notice through the site. You can refund with the button further down this card.',

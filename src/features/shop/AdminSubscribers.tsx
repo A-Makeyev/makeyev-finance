@@ -44,7 +44,7 @@ function Message({ state }: { state: SubscriberActionState }) {
   if (state.message === '') return null
   const key = `shop.admin.subscribers.messages.${state.message}`
   const text = t(key, { sent: state.sent, failed: state.failed })
-  const danger = state.message !== 'sent'
+  const danger = state.message !== 'sent' && state.message !== 'busy'
   return (
     <p
       role={danger ? 'alert' : 'status'}

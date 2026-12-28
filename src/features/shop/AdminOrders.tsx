@@ -1,19 +1,90 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
+import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { usePathname, useRouter } from '@/router'
 import { AdminShell } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
+import { PendingContent } from '@/components/ui/PendingContent'
 import { formatCurrency } from '@/lib/format'
 import { MAX_ADMIN_ORDER_QUERY_LENGTH } from '@/server/shop/orderSearch'
 import { refundShopOrder, resendOrderReceipt, updateFulfillmentStatus } from '@/server/shop/adminActions'
+import {
+  EMPTY_RECEIPT_ACTION_STATE,
+  type ReceiptActionState,
+} from './receiptForm'
 import { formatShippingAddress, type AdminOrderView } from './adminOrder'
 import {
   orderUrgency,
   SHOP_FULFILLMENT_STATUSES,
   type ShopFulfillmentStatus,
 } from './fulfillment'
+
+function ReceiptSubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus()
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      aria-busy={pending}
+      aria-label={pending ? label : undefined}
+      className="relative inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft disabled:opacity-50"
+      data-testid="admin-order-receipt-button"
+    >
+      <PendingContent pending={pending}>{label}</PendingContent>
+    </button>
+  )
+}
+
+function ReceiptError({ state }: { state: ReceiptActionState }) {
+  const { t } = useTranslation()
+  if (state.message === '') return null
+  const key = `shop.admin.receiptErrors.${state.message}`
+  const text = t(key)
+  return (
+    <p
+      role="alert"
+      className="text-sm text-danger"
+      data-testid="admin-order-receipt-error"
+    >
+      {text === key ? t('shop.admin.receiptErrors.failed') : text}
+    </p>
+  )
+}
+
+/**
+ * The per-order receipt form. It keeps its own action state, so a mail
+ * provider failure shows a message on the card instead of replacing the page.
+ */
+function ReceiptForm({ referenceId }: { referenceId: string }) {
+  const { t } = useTranslation()
+  const [state, action] = useActionState(
+    resendOrderReceipt,
+    EMPTY_RECEIPT_ACTION_STATE,
+  )
+  return (
+    <form action={action} className="mt-2 space-y-2">
+      <input type="hidden" name="referenceId" value={referenceId} />
+      <p className="text-sm leading-relaxed text-ink-muted">
+        {t('shop.admin.receiptIntro')}
+      </p>
+      <label className="flex items-start gap-2 text-sm text-ink">
+        <input
+          type="checkbox"
+          name="confirm"
+          value="yes"
+          required
+          className="mt-0.5"
+          data-testid="admin-order-receipt-confirm"
+        />
+        <span>{t('shop.admin.receiptConfirm')}</span>
+      </label>
+      <ReceiptSubmitButton label={t('shop.admin.receiptAction')} />
+      <ReceiptError state={state} />
+    </form>
+  )
+}
 
 /**
  * The admin fulfilment list. Every row is one PAID order; changing a status
@@ -360,30 +431,7 @@ export function AdminOrders({
                           {t('shop.admin.receiptMailDisabled')}
                         </p>
                       ) : (
-                        <form action={resendOrderReceipt} className="mt-2 space-y-2">
-                          <input type="hidden" name="referenceId" value={order.referenceId} />
-                          <p className="text-sm leading-relaxed text-ink-muted">
-                            {t('shop.admin.receiptIntro')}
-                          </p>
-                          <label className="flex items-start gap-2 text-sm text-ink">
-                            <input
-                              type="checkbox"
-                              name="confirm"
-                              value="yes"
-                              required
-                              className="mt-0.5"
-                              data-testid="admin-order-receipt-confirm"
-                            />
-                            <span>{t('shop.admin.receiptConfirm')}</span>
-                          </label>
-                          <button
-                            type="submit"
-                            className="inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft"
-                            data-testid="admin-order-receipt-button"
-                          >
-                            {t('shop.admin.receiptAction')}
-                          </button>
-                        </form>
+                        <ReceiptForm referenceId={order.referenceId} />
                       )}
                     </div>
 

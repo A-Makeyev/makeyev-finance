@@ -64,10 +64,16 @@ export async function sendSubscribersEmailAction(
       action: 'shop.marketing.broadcast',
       targetType: 'shop_marketing_consents',
       targetId: 'marketing-list',
-      metadata: { sent: result.sent, failed: result.failed },
+      metadata: { claimed: result.claimed, sent: result.sent, failed: result.failed },
     })
     revalidatePath('/admin/subscribers')
     revalidatePath('/en/admin/subscribers')
+    // Nothing was claimed: either a concurrent send holds every active row or
+    // the list changed after the counts were read. That is not a delivery
+    // failure, so it gets its own neutral message and no failed counts.
+    if (result.claimed === 0) {
+      return { ok: true, message: 'busy', sent: 0, failed: 0 }
+    }
     if (result.sent === 0) {
       return { ok: false, message: 'failed', sent: 0, failed: result.failed }
     }

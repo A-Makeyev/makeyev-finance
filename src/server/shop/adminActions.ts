@@ -8,6 +8,10 @@ import {
 } from '@/features/shop/fulfillment'
 import { MAX_RESTOCK_QUANTITY, isShopSize } from '@/features/shop/product'
 import {
+  EMPTY_RECEIPT_ACTION_STATE,
+  type ReceiptActionState,
+} from '@/features/shop/receiptForm'
+import {
   isRefundAttemptId,
   parseRefundAmount,
   refundProgress,
@@ -141,26 +145,39 @@ export async function updateFulfillmentStatus(formData: FormData): Promise<void>
  * no-op, so a double click cannot email the buyer twice. The explicit
  * confirmation field and the session check are re-validated here because the
  * form is not the gate. Only the order reference is audited.
+ *
+ * Returns a short message key instead of throwing: a mail provider failure is
+ * an expected case, and an unhandled throw would replace the whole admin page
+ * with a generic error screen. The order is unchanged on any failure.
  */
-export async function resendOrderReceipt(formData: FormData): Promise<void> {
+export async function resendOrderReceipt(
+  _previous: ReceiptActionState,
+  formData: FormData,
+): Promise<ReceiptActionState> {
   const access = await requireAdminSession()
-  if (!access.ok) throw new Error('[shop] admin access required')
+  if (!access.ok) return { ...EMPTY_RECEIPT_ACTION_STATE, message: 'forbidden' }
 
   const referenceId = formData.get('referenceId')
   if (typeof referenceId !== 'string' || referenceId.length === 0) {
-    throw new Error('[shop] missing order reference')
+    return { ...EMPTY_RECEIPT_ACTION_STATE, message: 'invalid' }
   }
   if (formData.get('confirm') !== 'yes') {
-    throw new Error('[shop] receipt confirmation required')
+    return { ...EMPTY_RECEIPT_ACTION_STATE, message: 'invalid' }
   }
 
   const order = await findShopOrderByReference(referenceId)
-  if (!order || order.status !== 'paid') throw new Error('[shop] paid order not found')
-  if (order.receiptNotifiedAt) return
+  if (!order || order.status !== 'paid') {
+    return { ...EMPTY_RECEIPT_ACTION_STATE, message: 'not_found' }
+  }
+  if (order.receiptNotifiedAt) return { ...EMPTY_RECEIPT_ACTION_STATE, ok: true }
 
   const result = await notifyPaidOrder(referenceId)
-  if (result === 'not_found') throw new Error('[shop] paid order not found')
-  if (result !== 'sent') throw new Error('[shop] receipt could not be sent')
+  if (result === 'not_found') {
+    return { ...EMPTY_RECEIPT_ACTION_STATE, message: 'not_found' }
+  }
+  if (result !== 'sent') {
+    return { ...EMPTY_RECEIPT_ACTION_STATE, message: 'failed' }
+  }
 
   await recordAuditEvent({
     ...auditActor(access.session.user),
@@ -171,6 +188,7 @@ export async function resendOrderReceipt(formData: FormData): Promise<void> {
   })
 
   revalidateAdminViews()
+  return { ...EMPTY_RECEIPT_ACTION_STATE, ok: true }
 }
 
 /**

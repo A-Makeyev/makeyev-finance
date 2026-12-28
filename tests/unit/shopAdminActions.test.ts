@@ -405,6 +405,7 @@ describe('resendOrderReceipt', () => {
     status: 'paid',
     receiptNotifiedAt: null,
   }
+  const empty = { ok: false, message: '' as const }
 
   beforeEach(() => {
     auth.requireAdminSession.mockReset()
@@ -424,19 +425,19 @@ describe('resendOrderReceipt', () => {
     auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
 
     await expect(
-      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('admin access required')
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
     expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
   })
 
   it('requires a reference and an explicit confirmation', async () => {
-    await expect(resendOrderReceipt(form({ confirm: 'yes' }))).rejects.toThrow(
-      'missing order reference',
-    )
-    await expect(resendOrderReceipt(form({ referenceId: 'ref-1' }))).rejects.toThrow(
-      'receipt confirmation required',
-    )
+    await expect(
+      resendOrderReceipt(empty, form({ confirm: 'yes' })),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1' })),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
     expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
     expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
   })
@@ -444,18 +445,20 @@ describe('resendOrderReceipt', () => {
   it('refuses a missing or unpaid order', async () => {
     repo.findShopOrderByReference.mockResolvedValueOnce(null)
     await expect(
-      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('paid order not found')
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
 
     repo.findShopOrderByReference.mockResolvedValueOnce({ ...paidOrder, status: 'created' })
     await expect(
-      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('paid order not found')
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
     expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
   })
 
   it('sends one receipt, audits the reference and refreshes both locales', async () => {
-    await resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' }))
+    await expect(
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(notify.notifyPaidOrder).toHaveBeenCalledWith('ref-1')
     expect(audit.recordAuditEvent).toHaveBeenCalledWith(
@@ -476,24 +479,26 @@ describe('resendOrderReceipt', () => {
       receiptNotifiedAt: new Date('2026-11-04T09:00:00Z'),
     })
 
-    await resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' }))
+    await expect(
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: true, message: '' })
     expect(notify.notifyPaidOrder).not.toHaveBeenCalled()
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
     expect(cache.revalidatePath).not.toHaveBeenCalled()
   })
 
-  it('reports a failed send without audit or refresh', async () => {
+  it('reports a failed send as a message without audit or refresh', async () => {
     notify.notifyPaidOrder.mockResolvedValue('skipped')
     await expect(
-      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('receipt could not be sent')
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: false, message: 'failed' })
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
     expect(cache.revalidatePath).not.toHaveBeenCalled()
 
     notify.notifyPaidOrder.mockResolvedValue('not_found')
     await expect(
-      resendOrderReceipt(form({ referenceId: 'ref-1', confirm: 'yes' })),
-    ).rejects.toThrow('paid order not found')
+      resendOrderReceipt(empty, form({ referenceId: 'ref-1', confirm: 'yes' })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
   })
 })
 

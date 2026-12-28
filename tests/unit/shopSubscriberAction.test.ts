@@ -129,7 +129,7 @@ describe('sendSubscribersEmailAction', () => {
       expect.objectContaining({
         action: 'shop.marketing.broadcast',
         targetType: 'shop_marketing_consents',
-        metadata: { sent: 12, failed: 0 },
+        metadata: { claimed: 12, sent: 12, failed: 0 },
       }),
     )
   })
@@ -140,5 +140,27 @@ describe('sendSubscribersEmailAction', () => {
     const state = await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())
 
     expect(state).toEqual({ ok: false, message: 'failed', sent: 0, failed: 12 })
+  })
+
+  it('reports a neutral busy result when another send holds every row', async () => {
+    broadcast.sendMarketingBroadcast.mockResolvedValue({ claimed: 0, sent: 0, failed: 0 })
+
+    const state = await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())
+
+    expect(state).toEqual({ ok: true, message: 'busy', sent: 0, failed: 0 })
+    expect(audit.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'shop.marketing.broadcast',
+        metadata: { claimed: 0, sent: 0, failed: 0 },
+      }),
+    )
+  })
+
+  it('reports partial failure with the real counts', async () => {
+    broadcast.sendMarketingBroadcast.mockResolvedValue({ claimed: 5, sent: 3, failed: 2 })
+
+    const state = await sendSubscribersEmailAction(EMPTY_SUBSCRIBER_ACTION_STATE, form())
+
+    expect(state).toEqual({ ok: false, message: 'failed', sent: 3, failed: 2 })
   })
 })
