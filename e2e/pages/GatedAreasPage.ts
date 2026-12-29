@@ -9,6 +9,7 @@ export class GatedAreasPage {
   readonly adminQuestionsTitle: Locator
   readonly adminInboxTitle: Locator
   readonly adminInbox: Locator
+  readonly adminInboxQuestions: Locator
   readonly adminSubscribersTitle: Locator
   readonly adminSubscribersTabPrice: Locator
   readonly adminSubscribersTabMarketing: Locator
@@ -31,6 +32,8 @@ export class GatedAreasPage {
   readonly adminAnalytics: Locator
   readonly adminNavQuestions: Locator
   readonly adminNavInbox: Locator
+  readonly adminAnalyticsRangeLinks: Locator
+  readonly adminProductReviewLinks: Locator
   readonly advisorWorkspace: Locator
   readonly advisorTaskDashboard: Locator
   readonly advisorReports: Locator
@@ -178,6 +181,7 @@ export class GatedAreasPage {
     this.adminQuestionsTitle = page.getByTestId('admin-questions-title')
     this.adminInboxTitle = page.getByTestId('admin-inbox-title')
     this.adminInbox = page.getByTestId('admin-inbox')
+    this.adminInboxQuestions = page.getByTestId('admin-inbox-unansweredQuestions')
     this.adminSubscribersTitle = page.getByTestId('admin-subscribers-title')
     this.adminSubscribersTabPrice = page.getByTestId('admin-subscribers-tab-price')
     this.adminSubscribersTabMarketing = page.getByTestId('admin-subscribers-tab-marketing')
@@ -200,6 +204,8 @@ export class GatedAreasPage {
     this.adminAnalytics = page.getByTestId('admin-analytics')
     this.adminNavQuestions = page.locator('[data-testid="admin-nav-questions"]:visible')
     this.adminNavInbox = page.locator('[data-testid="admin-nav-inbox"]:visible')
+    this.adminAnalyticsRangeLinks = page.locator('[data-testid^="admin-analytics-range-"]')
+    this.adminProductReviewLinks = page.locator('[data-testid^="admin-product-reviews-"]')
     this.advisorWorkspace = page.getByTestId('advisor-crm-workspace')
     this.advisorTaskDashboard = page.getByTestId('crm-task-dashboard')
     this.advisorReports = page.getByTestId('advisor-reports')

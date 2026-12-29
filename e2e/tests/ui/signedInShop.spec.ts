@@ -163,6 +163,16 @@ test.describe('signed-in admin smoke', () => {
       await expect(areas.adminInbox).toBeVisible()
       await expect(areas.adminNavQuestions).toBeVisible()
       await expect(areas.adminNavInbox).toBeVisible()
+      // Admin links keep the page's locale exactly once.
+      await expect(areas.adminNavQuestions).toHaveAttribute(
+        'href',
+        `${prefix}/admin/questions`,
+      )
+      await expect(areas.adminNavInbox).toHaveAttribute('href', `${prefix}/admin/inbox`)
+      await expect(areas.adminInboxQuestions).toHaveAttribute(
+        'href',
+        `${prefix}/admin/questions?status=published`,
+      )
       await expectNoHorizontalOverflow(mockedPage)
 
       await areas.goto(`${prefix}/admin/subscribers`)
@@ -186,6 +196,10 @@ test.describe('signed-in admin smoke', () => {
 
       await areas.goto(`${prefix}/admin/products`)
       await expect(areas.adminProductsTitle).toBeVisible()
+      await expect(areas.adminProductReviewLinks.first()).toHaveAttribute(
+        'href',
+        new RegExp(`^${prefix}/admin/reviews\\?product=`),
+      )
       await expectNoHorizontalOverflow(mockedPage)
 
       await areas.goto(`${prefix}/admin/discounts`)
@@ -199,6 +213,10 @@ test.describe('signed-in admin smoke', () => {
       await areas.goto(`${prefix}/admin/analytics`)
       await expect(areas.adminSalesTitle).toBeVisible()
       await expect(areas.adminAnalytics).toBeVisible()
+      await expect(areas.adminAnalyticsRangeLinks.first()).toHaveAttribute(
+        'href',
+        new RegExp(`^${prefix}/admin/analytics`),
+      )
       await expectNoHorizontalOverflow(mockedPage)
 
       // Admin has advisor access, so the CRM workspace and client area open.

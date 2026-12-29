@@ -3,7 +3,7 @@
 import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaDownload } from 'react-icons/fa'
-import { usePathname, useSearchParams } from '@/router'
+import { Link, usePathname, useSearchParams } from '@/router'
 import type { ShopAnalyticsSummary } from '@/server/shop/analytics'
 import type { ShopOrderStats } from '@/server/shop/repo'
 import { formatCurrency } from '@/lib/format'
@@ -602,9 +602,9 @@ export function AdminAnalytics({
         {RANGES.map((days) => {
           const active = summary.days === days
           return (
-            <a
+            <Link
               key={days}
-              href={rangeHref(days)}
+              to={rangeHref(days)}
               aria-current={active ? 'true' : undefined}
               className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                 active
@@ -614,7 +614,7 @@ export function AdminAnalytics({
               data-testid={`admin-analytics-range-${days}`}
             >
               {t(`shop.admin.analytics.range${days}`)}
-            </a>
+            </Link>
           )
         })}
       </nav>

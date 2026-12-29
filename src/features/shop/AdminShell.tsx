@@ -46,7 +46,6 @@ export function AdminShell({
   children: ReactNode
 }) {
   const { t, i18n } = useTranslation()
-  const isEnglish = i18n.language.startsWith('en')
   // The console docks to the page edge. It starts open so the names are there
   // on first look; the button at its top folds it back to a strip of icons.
   const [open, setOpen] = useState(true)
@@ -62,7 +61,9 @@ export function AdminShell({
       ? FiChevronLeft
       : FiChevronRight
 
-  const href = (item: NavItem) => (isEnglish ? `/en${item.href}` : item.href)
+  // Link maps these unprefixed app paths into the current locale segment;
+  // prefixing `/en` here as well produced `/en/en/admin/...` 404s.
+  const href = (item: NavItem) => item.href
 
   return (
     // The admin sets its own direction from the active language, so every

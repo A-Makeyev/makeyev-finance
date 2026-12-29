@@ -499,22 +499,22 @@ export function AdminReviews({
           </p>
           <div className="flex gap-2">
             {page > 1 && (
-              <a
-                href={pageHref(page - 1)}
+              <Link
+                to={pageHref(page - 1)}
                 className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
                 data-testid="admin-reviews-previous"
               >
                 {t('shop.admin.previousPage')}
-              </a>
+              </Link>
             )}
             {page < pages && (
-              <a
-                href={pageHref(page + 1)}
+              <Link
+                to={pageHref(page + 1)}
                 className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
                 data-testid="admin-reviews-next"
               >
                 {t('shop.admin.nextPage')}
-              </a>
+              </Link>
             )}
           </div>
         </nav>

@@ -410,7 +410,7 @@ function ProductFields({
               direct way there. Sized like the text beside it, not like a
               primary form button. */}
           <Link
-            to={`${i18n.language.startsWith('en') ? '/en' : ''}/admin/discounts`}
+            to="/admin/discounts"
             className="inline-flex items-center rounded-md border border-line-strong bg-surface-card px-2 py-0.5 text-sm font-medium text-ink transition-colors hover:bg-surface-soft"
             data-testid="admin-product-create-coupon"
           >
@@ -867,7 +867,6 @@ function EditProduct({
 }) {
   const { t, i18n } = useTranslation()
   const themeLabel = useThemeLabel()
-  const isEnglish = i18n.language.startsWith('en')
   const [open, setOpen] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -990,7 +989,7 @@ function EditProduct({
                 : t('shop.admin.products.soldCount', { count: sold })}
             </span>
             <Link
-              to={`${isEnglish ? '/en' : ''}/admin/reviews?product=${encodeURIComponent(product.slug)}`}
+              to={`/admin/reviews?product=${encodeURIComponent(product.slug)}`}
               className="inline-flex items-center gap-1 rounded-full border border-line-soft px-2 py-0.5 transition-colors hover:bg-surface-soft hover:text-ink"
               data-testid={`admin-product-reviews-${product.slug}`}
             >
@@ -1044,7 +1043,7 @@ function EditProduct({
             )}
             {activeCouponCount > 0 && (
               <Link
-                to={isEnglish ? '/en/admin/discounts' : '/admin/discounts'}
+                to="/admin/discounts"
                 className="rounded-full border border-line-soft px-2 py-0.5 text-xs font-medium text-ink transition-colors hover:bg-surface-soft"
                 data-testid={`admin-product-coupons-${product.slug}`}
               >

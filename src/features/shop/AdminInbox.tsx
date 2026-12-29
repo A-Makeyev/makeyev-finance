@@ -10,22 +10,22 @@ import type { ShopInboxCounts } from './questions'
  * count comes from the same query the page it links to uses.
  */
 export function AdminInbox({ counts }: { counts: ShopInboxCounts }) {
-  const { t, i18n } = useTranslation()
-  const prefix = i18n.language.startsWith('en') ? '/en' : ''
+  const { t } = useTranslation()
+  // Link adds the current locale segment; these paths stay unprefixed.
   const items: Array<{
     key: keyof ShopInboxCounts
     href: string
   }> = [
     {
       key: 'unansweredQuestions',
-      href: `${prefix}/admin/questions?status=published`,
+      href: '/admin/questions?status=published',
     },
     {
       key: 'stalePaidOrders',
-      href: `${prefix}/admin/orders?status=unfulfilled`,
+      href: '/admin/orders?status=unfulfilled',
     },
-    { key: 'cancellationNotices', href: `${prefix}/admin/orders` },
-    { key: 'missingReceipts', href: `${prefix}/admin/orders` },
+    { key: 'cancellationNotices', href: '/admin/orders' },
+    { key: 'missingReceipts', href: '/admin/orders' },
   ]
 
   return (

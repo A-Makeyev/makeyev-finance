@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
-import { usePathname, useRouter } from '@/router'
+import { Link, usePathname, useRouter } from '@/router'
 import { AdminShell } from './AdminShell'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { PendingContent } from '@/components/ui/PendingContent'
@@ -445,13 +445,13 @@ export function AdminOrders({
             <p className="text-sm text-ink-muted">{t('shop.admin.pagination', { page, pages })}</p>
             <div className="flex flex-wrap items-center gap-1.5">
               {page > 1 && (
-                <a
-                  href={pageHref(page - 1)}
+                <Link
+                  to={pageHref(page - 1)}
                   className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
                   data-testid="admin-orders-previous"
                 >
                   {t('shop.admin.previousPage')}
-                </a>
+                </Link>
               )}
               {/* Numbered pages, so a jump to page 3 is one click instead of
                     two next clicks. The current page is a plain label. */}
@@ -466,24 +466,24 @@ export function AdminOrders({
                     {number}
                   </span>
                 ) : (
-                  <a
+                  <Link
                     key={number}
-                    href={pageHref(number)}
+                    to={pageHref(number)}
                     className="inline-flex h-7 min-w-7 items-center justify-center rounded-lg border border-line-strong bg-surface-card px-2 text-xs font-semibold tabular-nums text-ink hover:bg-surface-soft"
                     data-testid={`admin-orders-page-${number}`}
                   >
                     {number}
-                  </a>
+                  </Link>
                 ),
               )}
               {page < pages && (
-                <a
-                  href={pageHref(page + 1)}
+                <Link
+                  to={pageHref(page + 1)}
                   className="rounded-lg border border-line-strong bg-surface-card px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-soft"
                   data-testid="admin-orders-next"
                 >
                   {t('shop.admin.nextPage')}
-                </a>
+                </Link>
               )}
             </div>
           </nav>
