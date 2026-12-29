@@ -1,6 +1,15 @@
 import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { escapeHtml, headerSafe } from './html'
+import {
+  MAIL_THEME,
+  mailButton,
+  mailDirection,
+  mailHeading,
+  mailLink,
+  mailRule,
+  renderMailShell,
+} from './theme'
 
 /**
  * The two back-in-stock mails.
@@ -56,25 +65,26 @@ function shell(params: StockEmailBase, action: { label: string; url: string }, c
   unsubscribeLabel: string
   unsubscribeHint: string
 }, design: string, size: string): { html: string; text: string } {
-  const unsubscribe = escapeHtml(params.unsubscribeUrl)
-  const actionUrl = escapeHtml(action.url)
   const intro = interpolate(escapeHtml(copy.intro), { design, size })
   const textIntro = interpolate(copy.intro, {
     design: params.designName,
     size: params.size,
   })
 
-  const html = [
-    `<div dir="${params.locale === 'en' ? 'ltr' : 'rtl'}" style="font-family: Arial, sans-serif; color: #18293C;">`,
-    `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin: 0 0 16px;">${intro}</p>`,
-    `<p style="margin: 0 0 8px;"><a href="${actionUrl}">${escapeHtml(action.label)}</a></p>`,
-    `<p style="margin: 0 0 24px; font-size: 13px; color: #555555;">${escapeHtml(copy.hint)}</p>`,
-    '<hr style="border: 0; border-top: 1px solid #cccccc; margin: 24px 0;" />',
-    `<p style="margin: 0 0 4px; font-size: 13px;"><a href="${unsubscribe}">${escapeHtml(copy.unsubscribeLabel)}</a></p>`,
-    `<p style="margin: 0; font-size: 12px; color: #777777;">${escapeHtml(copy.unsubscribeHint)}</p>`,
-    '</div>',
-  ].join('')
+  const html = renderMailShell({
+    lang: params.locale,
+    dir: mailDirection(params.locale),
+    title: copy.heading,
+    content: [
+      mailHeading(copy.heading),
+      `<p style="margin:0 0 20px;font-size:15px;line-height:1.65;">${intro}</p>`,
+      `<p style="margin:0 0 8px;">${mailButton(action.url, action.label)}</p>`,
+      `<p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.hint)}</p>`,
+      mailRule(),
+      `<p style="margin:0 0 4px;font-size:13px;">${mailLink(params.unsubscribeUrl, copy.unsubscribeLabel, { muted: true })}</p>`,
+      `<p style="margin:0;font-size:12px;line-height:1.5;color:${MAIL_THEME.subtle};">${escapeHtml(copy.unsubscribeHint)}</p>`,
+    ].join(''),
+  })
 
   const text = [
     copy.heading,

@@ -43,6 +43,9 @@ vi.mock('@/server/shop/config', () => config)
 vi.mock('@/server/shop/reviews', () => reviewStore)
 vi.mock('next/cache', () => cache)
 
+import { EMPTY_FULFILLMENT_ACTION_STATE } from '@/features/shop/fulfillmentForm'
+import { EMPTY_MODERATION_ACTION_STATE } from '@/features/shop/moderationForm'
+import { EMPTY_REFUND_ACTION_STATE } from '@/features/shop/refundForm'
 import {
   deleteShopReviewAction,
   hideShopReviewAction,
@@ -78,28 +81,35 @@ describe('updateFulfillmentStatus', () => {
     auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
 
     await expect(
-      updateFulfillmentStatus(form({ referenceId: 'ref-1', status: 'shipped' })),
-    ).rejects.toThrow('admin access required')
+      updateFulfillmentStatus(
+        EMPTY_FULFILLMENT_ACTION_STATE,
+        form({ referenceId: 'ref-1', status: 'shipped' }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     expect(repo.setShopOrderFulfillment).not.toHaveBeenCalled()
     expect(notify.notifyShippedOrder).not.toHaveBeenCalled()
   })
 
   it('rejects a missing reference and an unknown status', async () => {
-    await expect(updateFulfillmentStatus(form({ status: 'shipped' }))).rejects.toThrow(
-      'missing order reference',
-    )
     await expect(
-      updateFulfillmentStatus(form({ referenceId: 'ref-1', status: 'delivered' })),
-    ).rejects.toThrow('invalid fulfilment status')
+      updateFulfillmentStatus(EMPTY_FULFILLMENT_ACTION_STATE, form({ status: 'shipped' })),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      updateFulfillmentStatus(
+        EMPTY_FULFILLMENT_ACTION_STATE,
+        form({ referenceId: 'ref-1', status: 'delivered' }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
     expect(repo.setShopOrderFulfillment).not.toHaveBeenCalled()
   })
 
   it('rejects tracking details that cannot be stored', async () => {
     await expect(
       updateFulfillmentStatus(
+        EMPTY_FULFILLMENT_ACTION_STATE,
         form({ referenceId: 'ref-1', status: 'shipped', trackingNumber: 'x'.repeat(65) }),
       ),
-    ).rejects.toThrow('invalid tracking details')
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
     expect(repo.setShopOrderFulfillment).not.toHaveBeenCalled()
   })
 
@@ -107,21 +117,27 @@ describe('updateFulfillmentStatus', () => {
     repo.setShopOrderFulfillment.mockResolvedValue(false)
 
     await expect(
-      updateFulfillmentStatus(form({ referenceId: 'created-1', status: 'packed' })),
-    ).rejects.toThrow('paid order not found')
+      updateFulfillmentStatus(
+        EMPTY_FULFILLMENT_ACTION_STATE,
+        form({ referenceId: 'created-1', status: 'packed' }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
     expect(cache.revalidatePath).not.toHaveBeenCalled()
     expect(notify.notifyShippedOrder).not.toHaveBeenCalled()
   })
 
   it('stores tracking with the status and refreshes both locales', async () => {
-    await updateFulfillmentStatus(
-      form({
-        referenceId: 'ref-1',
-        status: 'packed',
-        carrier: ' Israel Post ',
-        trackingNumber: ' IL123 ',
-      }),
-    )
+    await expect(
+      updateFulfillmentStatus(
+        EMPTY_FULFILLMENT_ACTION_STATE,
+        form({
+          referenceId: 'ref-1',
+          status: 'packed',
+          carrier: ' Israel Post ',
+          trackingNumber: ' IL123 ',
+        }),
+      ),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(repo.setShopOrderFulfillment).toHaveBeenCalledWith('ref-1', {
       status: 'packed',
@@ -135,7 +151,10 @@ describe('updateFulfillmentStatus', () => {
   })
 
   it('notifies the buyer only when the order is marked shipped', async () => {
-    await updateFulfillmentStatus(form({ referenceId: 'ref-1', status: 'shipped' }))
+    await updateFulfillmentStatus(
+      EMPTY_FULFILLMENT_ACTION_STATE,
+      form({ referenceId: 'ref-1', status: 'shipped' }),
+    )
     expect(notify.notifyShippedOrder).toHaveBeenCalledWith('ref-1')
   })
 
@@ -143,8 +162,11 @@ describe('updateFulfillmentStatus', () => {
     notify.notifyShippedOrder.mockRejectedValue(new Error('boom'))
 
     await expect(
-      updateFulfillmentStatus(form({ referenceId: 'ref-1', status: 'shipped' })),
-    ).resolves.toBeUndefined()
+      updateFulfillmentStatus(
+        EMPTY_FULFILLMENT_ACTION_STATE,
+        form({ referenceId: 'ref-1', status: 'shipped' }),
+      ),
+    ).resolves.toEqual({ ok: true, message: '' })
     expect(repo.setShopOrderFulfillment).toHaveBeenCalled()
   })
 })
@@ -210,27 +232,27 @@ describe('refundShopOrder', () => {
 
   it('refuses a non-admin caller before reading the order', async () => {
     auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
-    await expect(refundShopOrder(refundForm())).rejects.toThrow(
-      'admin access required',
-    )
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
   })
 
   it('requires a reference, confirmation, attempt id and valid positive amount', async () => {
-    await expect(refundShopOrder(refundForm({ referenceId: '' }))).rejects.toThrow(
-      'missing order reference',
-    )
-    await expect(refundShopOrder(refundForm({ confirm: '' }))).rejects.toThrow(
-      'refund confirmation required',
-    )
-    await expect(refundShopOrder(refundForm({ attemptId: 'short' }))).rejects.toThrow(
-      'invalid refund request id',
-    )
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ referenceId: '' })),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ confirm: '' })),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ attemptId: 'short' })),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
     for (const invalid of ['', '0', '-5', '50.123', 'abc']) {
-      await expect(refundShopOrder(refundForm({ amount: invalid }))).rejects.toThrow(
-        'invalid refund amount',
-      )
+      await expect(
+        refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ amount: invalid })),
+      ).resolves.toEqual({ ok: false, message: 'invalid' })
     }
     expect(repo.findShopOrderByReference).not.toHaveBeenCalled()
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
@@ -238,18 +260,24 @@ describe('refundShopOrder', () => {
 
   it('refuses an unpaid order or one without a capture id', async () => {
     repo.findShopOrderByReference.mockResolvedValueOnce({ ...paidOrder, status: 'created' })
-    await expect(refundShopOrder(refundForm())).rejects.toThrow('paid order not found')
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
 
     repo.findShopOrderByReference.mockResolvedValueOnce({
       ...paidOrder,
       paypalCaptureId: null,
     })
-    await expect(refundShopOrder(refundForm())).rejects.toThrow('no capture to refund')
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: false, message: 'no_capture' })
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
   })
 
   it('issues a partial refund with an explicit amount and per-attempt idempotency key', async () => {
-    await refundShopOrder(refundForm({ amount: '50' }))
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ amount: '50' })),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(paypal.refundPayPalCapture).toHaveBeenCalledWith({
       config: { clientId: 'id', clientSecret: 'secret' },
@@ -294,7 +322,9 @@ describe('refundShopOrder', () => {
       alreadyRecorded: false,
     })
 
-    await refundShopOrder(refundForm({ amount: '100' }))
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ amount: '100' })),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(paypal.refundPayPalCapture).toHaveBeenCalledWith(
       expect.objectContaining({ amount: 100, requestId }),
@@ -316,9 +346,9 @@ describe('refundShopOrder', () => {
       ...paidOrder,
       refunds: [previousRefund],
     })
-    await expect(refundShopOrder(refundForm({ amount: '100.01' }))).rejects.toThrow(
-      'refund amount exceeds remaining',
-    )
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ amount: '100.01' })),
+    ).resolves.toEqual({ ok: false, message: 'exceeds_remaining' })
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
     expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
   })
@@ -329,7 +359,9 @@ describe('refundShopOrder', () => {
       refundId: 'REFUND-0',
     })
 
-    await refundShopOrder(refundForm())
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: true, message: '' })
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
     expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
     // A retry still reconciles reviews left published by an earlier failure.
@@ -347,7 +379,9 @@ describe('refundShopOrder', () => {
       ],
     })
 
-    await refundShopOrder(refundForm({ amount: '25' }))
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ amount: '25' })),
+    ).resolves.toEqual({ ok: true, message: '' })
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
     expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
     expect(reviewStore.hideShopReviewsForOrder).not.toHaveBeenCalled()
@@ -362,7 +396,7 @@ describe('refundShopOrder', () => {
       currency: null,
     })
 
-    await refundShopOrder(refundForm({ amount: '25.50' }))
+    await refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm({ amount: '25.50' }))
     expect(repo.recordShopOrderRefund).toHaveBeenCalledWith(
       'ref-1',
       expect.objectContaining({
@@ -375,14 +409,21 @@ describe('refundShopOrder', () => {
 
   it('refuses when PayPal is not configured and leaves the order untouched', async () => {
     config.getPayPalConfig.mockReturnValue(null)
-    await expect(refundShopOrder(refundForm())).rejects.toThrow('PayPal is not configured')
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: false, message: 'not_configured' })
     expect(paypal.refundPayPalCapture).not.toHaveBeenCalled()
     expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
   })
 
   it('does not record a refund when PayPal refuses or the store write fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     paypal.refundPayPalCapture.mockRejectedValueOnce(new Error('paypal down'))
-    await expect(refundShopOrder(refundForm())).rejects.toThrow('paypal down')
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: false, message: 'failed' })
+    expect(consoleError).toHaveBeenCalledWith('[shop] refund request failed: paypal down')
+    consoleError.mockRestore()
     expect(repo.recordShopOrderRefund).not.toHaveBeenCalled()
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
 
@@ -391,9 +432,9 @@ describe('refundShopOrder', () => {
       fullyRefunded: false,
       alreadyRecorded: false,
     })
-    await expect(refundShopOrder(refundForm())).rejects.toThrow(
-      'could not be marked refunded',
-    )
+    await expect(
+      refundShopOrder(EMPTY_REFUND_ACTION_STATE, refundForm()),
+    ).resolves.toEqual({ ok: false, message: 'failed' })
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
     expect(reviewStore.hideShopReviewsForOrder).not.toHaveBeenCalled()
   })
@@ -657,32 +698,53 @@ describe('review moderation actions', () => {
   it('refuses a non-admin caller before touching a review', async () => {
     auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
 
-    await expect(hideShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
-      'admin access required',
-    )
-    await expect(unhideShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
-      'admin access required',
-    )
-    await expect(deleteShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
-      'admin access required',
-    )
+    await expect(
+      hideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
+    await expect(
+      unhideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
+    await expect(
+      deleteShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     expect(reviewStore.hideShopReview).not.toHaveBeenCalled()
     expect(reviewStore.unhideShopReview).not.toHaveBeenCalled()
     expect(reviewStore.softDeleteShopReview).not.toHaveBeenCalled()
   })
 
   it('rejects a missing id and reports a review that no longer matches', async () => {
-    await expect(hideShopReviewAction(form({}))).rejects.toThrow('missing review id')
+    await expect(
+      hideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({})),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      unhideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({})),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      deleteShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({})),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
 
     reviewStore.hideShopReview.mockResolvedValue(false)
-    await expect(hideShopReviewAction(form({ id: 'review-1' }))).rejects.toThrow(
-      'published review not found',
-    )
+    await expect(
+      hideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
+    reviewStore.unhideShopReview.mockResolvedValue(false)
+    await expect(
+      unhideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
+    reviewStore.softDeleteShopReview.mockResolvedValue(false)
+    await expect(
+      deleteShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
     expect(cache.revalidatePath).not.toHaveBeenCalled()
   })
 
   it('hides with a trimmed reason and refreshes both admin pages', async () => {
-    await hideShopReviewAction(form({ id: 'review-1', reason: '  spam  ' }))
+    await expect(
+      hideShopReviewAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: 'review-1', reason: '  spam  ' }),
+      ),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(reviewStore.hideShopReview).toHaveBeenCalledWith(
       'review-1',
@@ -694,8 +756,12 @@ describe('review moderation actions', () => {
   })
 
   it('restores and soft-deletes through the same admin guard', async () => {
-    await unhideShopReviewAction(form({ id: 'review-1' }))
-    await deleteShopReviewAction(form({ id: 'review-1' }))
+    await expect(
+      unhideShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: true, message: '' })
+    await expect(
+      deleteShopReviewAction(EMPTY_MODERATION_ACTION_STATE, form({ id: 'review-1' })),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(reviewStore.unhideShopReview).toHaveBeenCalledWith('review-1')
     expect(reviewStore.softDeleteShopReview).toHaveBeenCalledWith(

@@ -2,6 +2,14 @@ import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { formatDateOnly } from '@/lib/rateValidity'
 import { escapeHtml, headerSafe } from './html'
+import {
+  MAIL_THEME,
+  mailButton,
+  mailDirection,
+  mailHeading,
+  mailLink,
+  renderMailShell,
+} from './theme'
 
 /**
  * Personal mortgage reset reminder email (Step 41).
@@ -41,7 +49,6 @@ export function buildMortgageResetEmail(
     params.locale === 'en'
       ? en.translation.alerts.mortgageEmail
       : he.translation.alerts.mortgageEmail
-  const dir = params.locale === 'en' ? 'ltr' : 'rtl'
   const intlLocale = params.locale === 'en' ? 'en-US' : 'he-IL'
   const date = formatDateOnly(params.resetDate, intlLocale)
   const subject = headerSafe(interpolate(copy.subject, { label: params.label }))
@@ -51,23 +58,26 @@ export function buildMortgageResetEmail(
     [copy.resetDateLabel, date],
   ]
 
-  const html = [
-    `<!doctype html><html lang="${params.locale}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(copy.heading)}</title></head>`,
-    '<body style="margin:0;padding:24px;background:#f5f6f8;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#1b1f24;">',
-    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e3e6ea;border-radius:14px;padding:24px;">',
-    `<h1 style="margin:0 0 12px;font-size:20px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin:0 0 16px;font-size:15px;line-height:1.5;">${escapeHtml(copy.intro)}</p>`,
-    ...rows.map(
-      ([label, value]) =>
-        `<p style="margin:0 0 8px;font-size:14px;line-height:1.6;"><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`,
-    ),
-    `<p style="margin:0 0 16px;padding:12px;border:1px solid #e3e6ea;border-radius:8px;font-size:14px;line-height:1.6;">${escapeHtml(copy.disclaimer)}</p>`,
-    `<p style="margin:0 0 4px;"><a href="${escapeHtml(params.link)}" rel="noopener noreferrer" style="font-size:14px;">${escapeHtml(copy.openProfile)}</a></p>`,
-    `<p style="margin:0 0 4px;"><a href="${escapeHtml(params.preferencesUrl)}" rel="noopener noreferrer" style="font-size:14px;">${escapeHtml(copy.preferencesLink)}</a></p>`,
-    `<p style="margin:0 0 14px;"><a href="${escapeHtml(params.unsubscribeUrl)}" rel="noopener noreferrer" style="font-size:14px;">${escapeHtml(copy.unsubscribeLink)}</a></p>`,
-    `<p style="margin:0;font-size:12px;line-height:1.5;color:#5b6470;">${escapeHtml(copy.footer)}</p>`,
-    '</div></body></html>',
-  ].join('')
+  const html = renderMailShell({
+    lang: params.locale,
+    dir: mailDirection(params.locale),
+    title: copy.heading,
+    content: [
+      mailHeading(copy.heading),
+      `<p style="margin:0 0 16px;font-size:15px;line-height:1.65;">${escapeHtml(copy.intro)}</p>`,
+      `<div style="margin:0 0 16px;padding:16px 18px;background-color:${MAIL_THEME.soft};border:1px solid ${MAIL_THEME.line};border-radius:12px;">`,
+      ...rows.map(
+        ([label, value]) =>
+          `<p style="margin:0 0 6px;font-size:14px;line-height:1.6;color:${MAIL_THEME.muted};"><strong style="color:${MAIL_THEME.ink};">${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`,
+      ),
+      '</div>',
+      `<div style="margin:0 0 20px;padding:14px 16px;background-color:${MAIL_THEME.soft};border:1px solid ${MAIL_THEME.line};border-radius:12px;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.disclaimer)}</div>`,
+      `<p style="margin:0 0 16px;">${mailButton(params.link, copy.openProfile)}</p>`,
+      `<p style="margin:0 0 6px;font-size:13px;line-height:1.6;">${mailLink(params.preferencesUrl, copy.preferencesLink)}</p>`,
+      `<p style="margin:0 0 20px;font-size:13px;line-height:1.6;">${mailLink(params.unsubscribeUrl, copy.unsubscribeLink, { muted: true })}</p>`,
+      `<p style="margin:0;font-size:12px;line-height:1.5;color:${MAIL_THEME.subtle};">${escapeHtml(copy.footer)}</p>`,
+    ].join(''),
+  })
 
   const text = [
     copy.heading,

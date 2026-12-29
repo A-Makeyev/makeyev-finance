@@ -1,12 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, usePathname, useRouter } from '@/router'
 import { AppSelect } from '@/components/ui/AppSelect'
 import { AdminShell } from './AdminShell'
-import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { FadeList } from '@/components/ui/Fade'
+import {
+  ConfirmModerationForm,
+  ModerationActionForm,
+  ModerationError,
+  ModerationSubmitButton,
+} from './ModerationControls'
+import { EMPTY_MODERATION_ACTION_STATE } from './moderationForm'
 import {
   answerShopQuestionAction,
   deleteShopQuestionAction,
@@ -24,6 +30,62 @@ import { ShopImage } from './ShopImage'
 
 const SECONDARY_BUTTON =
   'inline-flex rounded-lg border border-line-strong px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-soft'
+
+/**
+ * The reply form for one question. It keeps its own action state, so invalid
+ * or moderated text shows an inline message instead of replacing the page.
+ */
+function QuestionAnswerForm({
+  questionId,
+  initialBody,
+  hasAnswer,
+}: {
+  questionId: string
+  initialBody: string
+  hasAnswer: boolean
+}) {
+  const { t } = useTranslation()
+  const [state, action] = useActionState(
+    answerShopQuestionAction,
+    EMPTY_MODERATION_ACTION_STATE,
+  )
+  return (
+    <form
+      action={action}
+      className="mt-3 flex flex-col gap-2"
+      data-testid="admin-question-answer-form"
+    >
+      <input type="hidden" name="id" value={questionId} />
+      <label className="text-xs font-medium text-ink-muted">
+        {t('shop.admin.questions.answerLabel')}
+        <textarea
+          name="body"
+          defaultValue={initialBody}
+          maxLength={SHOP_QUESTION_MAX_ANSWER}
+          rows={3}
+          required
+          placeholder={t('shop.admin.questions.answerPlaceholder')}
+          className="mt-1 w-full resize-y rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-start text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          data-testid="admin-question-answer-body"
+        />
+      </label>
+      <ModerationSubmitButton
+        label={
+          hasAnswer
+            ? t('shop.admin.questions.answerUpdate')
+            : t('shop.admin.questions.answerSubmit')
+        }
+        className={`${SECONDARY_BUTTON} self-start`}
+        testId="admin-question-answer-submit"
+      />
+      <ModerationError
+        state={state}
+        prefix="shop.admin.questions.actionErrors"
+        testId="admin-question-answer-error"
+      />
+    </form>
+  )
+}
 
 /**
  * Admin moderation list for product questions. Answer, hide, unhide and delete
@@ -312,63 +374,41 @@ export function AdminQuestions({
                 )}
 
                 {question.status !== 'deleted' && (
-                  <form
-                    action={answerShopQuestionAction}
-                    className="mt-3 flex flex-col gap-2"
-                    data-testid="admin-question-answer-form"
-                  >
-                    <input type="hidden" name="id" value={question.id} />
-                    <label className="text-xs font-medium text-ink-muted">
-                      {t('shop.admin.questions.answerLabel')}
-                      <textarea
-                        name="body"
-                        defaultValue={question.answer?.body ?? ''}
-                        maxLength={SHOP_QUESTION_MAX_ANSWER}
-                        rows={3}
-                        required
-                        placeholder={t('shop.admin.questions.answerPlaceholder')}
-                        className="mt-1 w-full resize-y rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-start text-sm text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
-                        data-testid="admin-question-answer-body"
-                      />
-                    </label>
-                    <button
-                      type="submit"
-                      className={`${SECONDARY_BUTTON} self-start`}
-                      data-testid="admin-question-answer-submit"
-                    >
-                      {question.answer
-                        ? t('shop.admin.questions.answerUpdate')
-                        : t('shop.admin.questions.answerSubmit')}
-                    </button>
-                  </form>
+                  <QuestionAnswerForm
+                    questionId={question.id}
+                    initialBody={question.answer?.body ?? ''}
+                    hasAnswer={Boolean(question.answer)}
+                  />
                 )}
 
-                <div className="mt-auto flex flex-wrap items-end gap-3 pt-4">
+                <div className="mt-auto flex flex-wrap items-start gap-3 pt-4">
                   {question.status === 'published' && (
-                    <form action={hideShopQuestionAction} className="inline-flex">
-                      <input type="hidden" name="id" value={question.id} />
-                      <button type="submit" className={SECONDARY_BUTTON}>
-                        {t('shop.admin.questions.hide')}
-                      </button>
-                    </form>
+                    <ModerationActionForm
+                      action={hideShopQuestionAction}
+                      id={question.id}
+                      label={t('shop.admin.questions.hide')}
+                      buttonClassName={SECONDARY_BUTTON}
+                      errorPrefix="shop.admin.questions.actionErrors"
+                      errorTestId="admin-question-hide-error"
+                    />
                   )}
 
                   {question.status === 'hidden' && (
-                    <form action={unhideShopQuestionAction}>
-                      <input type="hidden" name="id" value={question.id} />
-                      <button
-                        type="submit"
-                        className={SECONDARY_BUTTON}
-                        data-testid="admin-question-unhide"
-                      >
-                        {t('shop.admin.questions.unhide')}
-                      </button>
-                    </form>
+                    <ModerationActionForm
+                      action={unhideShopQuestionAction}
+                      id={question.id}
+                      label={t('shop.admin.questions.unhide')}
+                      buttonClassName={SECONDARY_BUTTON}
+                      buttonTestId="admin-question-unhide"
+                      errorPrefix="shop.admin.questions.actionErrors"
+                      errorTestId="admin-question-unhide-error"
+                    />
                   )}
 
                   {question.status !== 'deleted' && (
-                    <ConfirmForm
+                    <ConfirmModerationForm
                       action={deleteShopQuestionAction}
+                      id={question.id}
                       confirmTitle={t('shop.admin.questions.deleteConfirmTitle')}
                       confirmBody={t('shop.admin.questions.deleteConfirm')}
                       confirmLabel={t('shop.admin.questions.delete')}
@@ -378,9 +418,9 @@ export function AdminQuestions({
                       buttonContent={t('shop.admin.questions.delete')}
                       buttonTestId="admin-question-delete"
                       dialogTestId="admin-question-delete-dialog"
-                    >
-                      <input type="hidden" name="id" value={question.id} />
-                    </ConfirmForm>
+                      errorPrefix="shop.admin.questions.actionErrors"
+                      errorTestId="admin-question-delete-error"
+                    />
                   )}
                 </div>
               </>

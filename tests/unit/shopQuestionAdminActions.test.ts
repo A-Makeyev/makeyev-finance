@@ -18,6 +18,7 @@ vi.mock('@/server/audit/log', async (importOriginal) => ({
 }))
 vi.mock('next/cache', () => cache)
 
+import { EMPTY_MODERATION_ACTION_STATE } from '@/features/shop/moderationForm'
 import {
   answerShopQuestionAction,
   deleteShopQuestionAction,
@@ -59,17 +60,20 @@ describe('question admin actions', () => {
     auth.requireAdminSession.mockResolvedValue({ ok: false, reason: 'forbidden' })
 
     await expect(
-      answerShopQuestionAction(form({ id: QUESTION_ID, body: ANSWER_BODY })),
-    ).rejects.toThrow('admin access required')
+      answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: QUESTION_ID, body: ANSWER_BODY }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     await expect(
-      hideShopQuestionAction(form({ id: QUESTION_ID })),
-    ).rejects.toThrow('admin access required')
+      hideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     await expect(
-      unhideShopQuestionAction(form({ id: QUESTION_ID })),
-    ).rejects.toThrow('admin access required')
+      unhideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
     await expect(
-      deleteShopQuestionAction(form({ id: QUESTION_ID })),
-    ).rejects.toThrow('admin access required')
+      deleteShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: false, message: 'forbidden' })
 
     expect(questions.answerShopQuestion).not.toHaveBeenCalled()
     expect(questions.hideShopQuestion).not.toHaveBeenCalled()
@@ -79,29 +83,51 @@ describe('question admin actions', () => {
   })
 
   it('rejects a missing id and invalid or blocked answers', async () => {
-    await expect(answerShopQuestionAction(form({ body: ANSWER_BODY }))).rejects.toThrow(
-      'missing question id',
-    )
-    await expect(
-      answerShopQuestionAction(form({ id: QUESTION_ID, body: '   ' })),
-    ).rejects.toThrow('invalid answer')
-    await expect(
-      answerShopQuestionAction(form({ id: QUESTION_ID, body: 'a'.repeat(1001) })),
-    ).rejects.toThrow('invalid answer')
     await expect(
       answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ body: ANSWER_BODY }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: QUESTION_ID, body: '   ' }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: QUESTION_ID, body: 'a'.repeat(1001) }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
         form({ id: QUESTION_ID, body: 'what the shit' }),
       ),
-    ).rejects.toThrow('answer blocked by moderation')
+    ).resolves.toEqual({ ok: false, message: 'blocked' })
+    await expect(
+      hideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({})),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      unhideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({})),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
+    await expect(
+      deleteShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({})),
+    ).resolves.toEqual({ ok: false, message: 'invalid' })
 
     expect(questions.answerShopQuestion).not.toHaveBeenCalled()
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
   })
 
   it('stores the answer and audits only the id and edited flag', async () => {
-    await answerShopQuestionAction(
-      form({ id: QUESTION_ID, body: `  ${ANSWER_BODY}  ` }),
-    )
+    await expect(
+      answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: QUESTION_ID, body: `  ${ANSWER_BODY}  ` }),
+      ),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(questions.answerShopQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
@@ -129,6 +155,7 @@ describe('question admin actions', () => {
     questions.answerShopQuestion.mockResolvedValue('edited')
 
     await answerShopQuestionAction(
+      EMPTY_MODERATION_ACTION_STATE,
       form({ id: QUESTION_ID, body: 'Updated reply.' }),
     )
 
@@ -143,33 +170,40 @@ describe('question admin actions', () => {
     )
   })
 
-  it('throws when the target question is missing', async () => {
+  it('reports a stale or missing question without auditing or refreshing', async () => {
     questions.answerShopQuestion.mockResolvedValue('not_found')
     await expect(
-      answerShopQuestionAction(form({ id: QUESTION_ID, body: ANSWER_BODY })),
-    ).rejects.toThrow('question not found')
+      answerShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: QUESTION_ID, body: ANSWER_BODY }),
+      ),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
 
     questions.hideShopQuestion.mockResolvedValue(false)
-    await expect(hideShopQuestionAction(form({ id: QUESTION_ID }))).rejects.toThrow(
-      'published question not found',
-    )
+    await expect(
+      hideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
 
     questions.unhideShopQuestion.mockResolvedValue(false)
-    await expect(unhideShopQuestionAction(form({ id: QUESTION_ID }))).rejects.toThrow(
-      'hidden question not found',
-    )
+    await expect(
+      unhideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
 
     questions.softDeleteShopQuestion.mockResolvedValue(false)
-    await expect(deleteShopQuestionAction(form({ id: QUESTION_ID }))).rejects.toThrow(
-      'question not found',
-    )
+    await expect(
+      deleteShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: false, message: 'not_found' })
     expect(audit.recordAuditEvent).not.toHaveBeenCalled()
+    expect(cache.revalidatePath).not.toHaveBeenCalled()
   })
 
   it('hides with only a flagged boolean in the audit record', async () => {
-    await hideShopQuestionAction(
-      form({ id: QUESTION_ID, reason: '  spam link  ' }),
-    )
+    await expect(
+      hideShopQuestionAction(
+        EMPTY_MODERATION_ACTION_STATE,
+        form({ id: QUESTION_ID, reason: '  spam link  ' }),
+      ),
+    ).resolves.toEqual({ ok: true, message: '' })
 
     expect(questions.hideShopQuestion).toHaveBeenCalledWith(
       QUESTION_ID,
@@ -190,7 +224,9 @@ describe('question admin actions', () => {
   })
 
   it('unhides and soft-deletes with id-only audit records', async () => {
-    await unhideShopQuestionAction(form({ id: QUESTION_ID }))
+    await expect(
+      unhideShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: true, message: '' })
     expect(questions.unhideShopQuestion).toHaveBeenCalledWith(QUESTION_ID)
     expect(audit.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -200,7 +236,9 @@ describe('question admin actions', () => {
       }),
     )
 
-    await deleteShopQuestionAction(form({ id: QUESTION_ID }))
+    await expect(
+      deleteShopQuestionAction(EMPTY_MODERATION_ACTION_STATE, form({ id: QUESTION_ID })),
+    ).resolves.toEqual({ ok: true, message: '' })
     expect(questions.softDeleteShopQuestion).toHaveBeenCalledWith(QUESTION_ID)
     expect(audit.recordAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({

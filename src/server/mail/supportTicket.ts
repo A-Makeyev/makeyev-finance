@@ -1,5 +1,6 @@
 import type { SharedCaseSnapshot } from '@/features/advisor/dealOverview'
 import { escapeHtml, headerSafe } from './html'
+import { MAIL_THEME, mailDirection, mailHeading, renderMailShell } from './theme'
 
 /**
  * Support-ticket notification mail. Sent to the site's own inbox (the same
@@ -30,22 +31,24 @@ function formatIls(value: number | null): string {
   return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)} ILS`
 }
 
+const VALUE_STYLE =
+  `padding:10px 0;vertical-align:top;font-size:14px;line-height:1.6;color:${MAIL_THEME.ink};border-bottom:1px solid ${MAIL_THEME.line};`
+
 function cellValue(value: string): string {
-  return `<td dir="auto" style="padding: 10px;"><pre style="margin: 0; white-space: pre-wrap;">${value}</pre></td>`
+  return `<td dir="auto" style="${VALUE_STYLE}"><pre style="margin:0;white-space:pre-wrap;font-family:inherit;">${value}</pre></td>`
 }
 
 function row(label: string, value: string): string {
   return (
-    `<tr style="border: 1px solid #555555;">` +
-    `<td style="width: 20%; border-right: 1px solid #555555; padding: 10px;"><strong>${label}</strong></td>` +
+    `<tr><td style="width:26%;padding:10px 12px 10px 0;vertical-align:top;font-size:12px;line-height:1.5;color:${MAIL_THEME.muted};border-bottom:1px solid ${MAIL_THEME.line};"><strong>${label}</strong></td>` +
     `${cellValue(value)}</tr>`
   )
 }
 
 function headerRow(label: string): string {
   return (
-    `<tr style="border: 1px solid #2A85BE; background: #2A85BE; color: #F4FAFD;">` +
-    `<td style="width: 20%; padding: 10px;"><strong>${label}</strong></td><td></td></tr>`
+    `<tr><td colspan="2" style="padding:16px 0 6px;font-size:11px;letter-spacing:0.05em;text-transform:uppercase;color:${MAIL_THEME.subtle};">` +
+    `<strong>${label}</strong></td></tr>`
   )
 }
 
@@ -124,16 +127,21 @@ export function buildSupportTicketEmail(
     )
   }
 
-  const html = [
-    '<div>',
-    '<table style="border: 1px solid #555555; border-collapse: collapse; width: 100%;">',
-    `<tbody style="font-family: 'Fira Code', sans-serif; font-size: 15px; text-align: center; color: #18293C">`,
-    ...rows,
-    '</tbody>',
-    '</table>',
-    '</div>',
-  ].join('')
+  const html = renderMailShell({
+    lang: 'en',
+    dir: mailDirection('en'),
+    title: subject,
+    content: [
+      mailHeading('Support ticket'),
+      `<div style="padding:2px 16px 4px;background-color:${MAIL_THEME.soft};border:1px solid ${MAIL_THEME.line};border-radius:12px;">`,
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;">',
+      '<tbody>',
+      ...rows,
+      '</tbody>',
+      '</table>',
+      '</div>',
+    ].join(''),
+  })
 
   return { subject, html, text: textLines.join('\n') }
 }
-

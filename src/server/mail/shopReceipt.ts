@@ -3,6 +3,13 @@ import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { formatCurrency, formatSignedCurrency } from '@/lib/format'
 import { escapeHtml } from './html'
+import {
+  MAIL_THEME,
+  mailDirection,
+  mailHeading,
+  mailLink,
+  renderMailShell,
+} from './theme'
 
 /**
  * The buyer's "we received your payment" mail, sent once when an order is paid.
@@ -56,7 +63,9 @@ function roundMoney(value: number): number {
 export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailContent {
   const shop = params.locale === 'en' ? en.translation.shop : he.translation.shop
   const copy = shop.email.receipt
-  const direction = params.locale === 'en' ? 'ltr' : 'rtl'
+  const direction = mailDirection(params.locale)
+  const start = direction === 'rtl' ? 'right' : 'left'
+  const end = direction === 'rtl' ? 'left' : 'right'
 
   const reference = escapeHtml(params.referenceId)
   const subtotal = roundMoney(
@@ -65,16 +74,22 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
   const shippingText =
     params.shipping === 0 ? copy.freeShipping : formatCurrency(params.shipping)
 
-  const cell = 'padding: 8px; border: 1px solid #555555;'
+  const headCell = (align: string) =>
+    `padding:0 0 10px;border-bottom:1px solid ${MAIL_THEME.line};font-size:11px;font-weight:700;letter-spacing:0.04em;color:${MAIL_THEME.subtle};text-align:${align};`
+  const bodyCell = (align: string, extra = '') =>
+    `padding:12px 0;border-bottom:1px solid ${MAIL_THEME.line};font-size:14px;line-height:1.45;color:${MAIL_THEME.ink};text-align:${align};${extra}`
+  const summaryCell = (align: string, border: string, extra = '') =>
+    `padding:10px 0;${border}font-size:13px;line-height:1.45;text-align:${align};${extra}`
+
   const itemRows = params.items.map(
     (item) =>
-      `<tr><td style="${cell}">${escapeHtml(item.name)}</td>` +
-      `<td style="${cell}">${escapeHtml(item.size)}</td>` +
-      `<td style="${cell}">${item.quantity}</td>` +
-      `<td style="${cell}">${escapeHtml(formatCurrency(item.unitPrice))}</td></tr>`,
+      `<tr><td style="${bodyCell(start, 'font-weight:600;')}">${escapeHtml(item.name)}</td>` +
+      `<td style="${bodyCell(start)}">${escapeHtml(item.size)}</td>` +
+      `<td style="${bodyCell('center')}">${item.quantity}</td>` +
+      `<td style="${bodyCell(end)}">${escapeHtml(formatCurrency(item.unitPrice))}</td></tr>`,
   )
   const discount = params.discount !== undefined && params.discount > 0 ? params.discount : 0
-  const summaryRows = [
+  const summaryEntries: Array<[string, string]> = [
     [copy.subtotalLabel, formatCurrency(subtotal)],
     ...(discount > 0
       ? [
@@ -83,49 +98,59 @@ export function buildReceiptEmail(params: ReceiptEmailParams): ReceiptEmailConte
               ? `${copy.discountLabel} (${params.discountCode})`
               : copy.discountLabel,
             formatSignedCurrency(-discount),
-          ],
+          ] as [string, string],
         ]
       : []),
     [copy.shippingLabel, shippingText],
     [copy.totalLabel, formatCurrency(params.total)],
-  ].map(
-    ([label, value]) =>
-      `<tr><td style="${cell}" colspan="3"><strong>${escapeHtml(label)}</strong></td>` +
-      `<td style="${cell}">${escapeHtml(value)}</td></tr>`,
-  )
+  ]
+  const summaryRows = summaryEntries.map(([label, value], index) => {
+    const isTotal = index === summaryEntries.length - 1
+    const border = isTotal
+      ? `border-top:2px solid ${MAIL_THEME.line};border-bottom:0;`
+      : `border-bottom:1px solid ${MAIL_THEME.line};`
+    return (
+      `<tr><td colspan="3" style="${summaryCell(start, border, isTotal ? 'font-weight:700;' : `color:${MAIL_THEME.muted};`)}">${escapeHtml(label)}</td>` +
+      `<td style="${summaryCell(end, border, `font-weight:${isTotal ? '700' : '500'};font-size:${isTotal ? '16px' : '14px'};`)}">${escapeHtml(value)}</td></tr>`
+    )
+  })
 
-  const cancelLink = escapeHtml(params.cancelUrl)
   const cancelChannels = interpolate(copy.cancellationChannels, {
     email: escapeHtml(SITE.emailMain),
     phone: escapeHtml(SITE.phoneDisplay),
     address: escapeHtml(SITE.address),
   })
   const cancellationHtml = [
-    `<h2 style="font-size: 17px; margin: 20px 0 8px;">${escapeHtml(copy.cancellationTitle)}</h2>`,
-    `<p style="margin: 0 0 8px;">${escapeHtml(copy.cancellationIntro)}</p>`,
-    `<p style="margin: 0 0 8px;"><a href="${cancelLink}" rel="noopener noreferrer">${escapeHtml(copy.cancellationLinkLabel)}</a></p>`,
-    `<p style="margin: 0 0 8px;">${cancelChannels}</p>`,
-    `<p style="margin: 0 0 8px;">${escapeHtml(copy.cancellationDetails)}</p>`,
-    `<p style="margin: 0;">${escapeHtml(copy.cancellationRefund)}</p>`,
-  ].join('')
-
-  const html = [
-    `<div dir="${direction}" style="font-family: Arial, sans-serif; color: #18293C;">`,
-    `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin: 0 0 16px;">${interpolate(copy.intro, { reference })}</p>`,
-    `<table style="border-collapse: collapse; width: 100%; font-size: 15px; text-align: start;">`,
-    '<thead><tr>' +
-      `<th style="${cell}">${escapeHtml(copy.itemLabel)}</th>` +
-      `<th style="${cell}">${escapeHtml(copy.sizeLabel)}</th>` +
-      `<th style="${cell}">${escapeHtml(copy.quantityLabel)}</th>` +
-      `<th style="${cell}">${escapeHtml(copy.priceLabel)}</th>` +
-      '</tr></thead>',
-    `<tbody>${[...itemRows, ...summaryRows].join('')}</tbody>`,
-    '</table>',
-    cancellationHtml,
-    `<p style="margin: 16px 0 0;">${escapeHtml(copy.closing)}</p>`,
+    `<div style="margin:24px 0 0;padding:18px 20px;background-color:${MAIL_THEME.soft};border:1px solid ${MAIL_THEME.line};border-radius:12px;text-align:${start};">`,
+    `<h2 style="margin:0 0 8px;font-size:16px;line-height:1.4;color:${MAIL_THEME.ink};">${escapeHtml(copy.cancellationTitle)}</h2>`,
+    `<p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.cancellationIntro)}</p>`,
+    `<p style="margin:0 0 8px;font-size:13px;line-height:1.6;">${mailLink(params.cancelUrl, copy.cancellationLinkLabel)}</p>`,
+    `<p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${cancelChannels}</p>`,
+    `<p style="margin:0 0 8px;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.cancellationDetails)}</p>`,
+    `<p style="margin:0;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.cancellationRefund)}</p>`,
     '</div>',
   ].join('')
+
+  const html = renderMailShell({
+    lang: params.locale,
+    dir: direction,
+    title: copy.heading,
+    content: [
+      mailHeading(copy.heading),
+      `<p style="margin:0 0 20px;font-size:15px;line-height:1.65;">${interpolate(copy.intro, { reference })}</p>`,
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;margin:0 0 4px;">',
+      '<thead><tr>' +
+        `<th style="${headCell(start)}">${escapeHtml(copy.itemLabel)}</th>` +
+        `<th style="${headCell(start)}">${escapeHtml(copy.sizeLabel)}</th>` +
+        `<th style="${headCell('center')}">${escapeHtml(copy.quantityLabel)}</th>` +
+        `<th style="${headCell(end)}">${escapeHtml(copy.priceLabel)}</th>` +
+        '</tr></thead>',
+      `<tbody>${[...itemRows, ...summaryRows].join('')}</tbody>`,
+      '</table>',
+      cancellationHtml,
+      `<p style="margin:20px 0 0;font-size:14px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.closing)}</p>`,
+    ].join(''),
+  })
 
   const textLines = [
     copy.heading,

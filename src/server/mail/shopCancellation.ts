@@ -1,6 +1,13 @@
 import { en } from '@/i18n/en'
 import { he } from '@/i18n/he'
 import { escapeHtml } from './html'
+import {
+  MAIL_THEME,
+  mailAlign,
+  mailDirection,
+  mailHeading,
+  renderMailShell,
+} from './theme'
 
 /**
  * The buyer's confirmation that an online cancellation notice was received.
@@ -43,18 +50,23 @@ export function buildCancellationEmail(
 ): CancellationEmailContent {
   const shop = params.locale === 'en' ? en.translation.shop : he.translation.shop
   const copy = shop.email.cancellation
-  const direction = params.locale === 'en' ? 'ltr' : 'rtl'
+  const direction = mailDirection(params.locale)
   const reference = escapeHtml(params.referenceId)
   const date = escapeHtml(formatReceivedAt(params.locale, params.receivedAt))
 
-  const html = [
-    `<div dir="${direction}" style="font-family: Arial, sans-serif; color: #18293C;">`,
-    `<h1 style="font-size: 22px; margin: 0 0 12px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin: 0 0 12px;">${interpolate(copy.intro, { reference, date })}</p>`,
-    `<p style="margin: 0 0 12px;">${escapeHtml(copy.body)}</p>`,
-    `<p style="margin: 0;">${escapeHtml(copy.closing)}</p>`,
-    '</div>',
-  ].join('')
+  const html = renderMailShell({
+    lang: params.locale,
+    dir: direction,
+    title: copy.heading,
+    content: [
+      mailHeading(copy.heading),
+      `<p style="margin:0 0 16px;font-size:15px;line-height:1.65;">${interpolate(copy.intro, { reference, date })}</p>`,
+      `<div style="margin:0 0 20px;padding:16px 18px;background-color:${MAIL_THEME.soft};border:1px solid ${MAIL_THEME.line};border-radius:12px;text-align:${mailAlign(direction)};">`,
+      `<p style="margin:0;font-size:14px;line-height:1.65;color:${MAIL_THEME.ink};">${escapeHtml(copy.body)}</p>`,
+      '</div>',
+      `<p style="margin:0;font-size:14px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.closing)}</p>`,
+    ].join(''),
+  })
 
   const text = [
     copy.heading,

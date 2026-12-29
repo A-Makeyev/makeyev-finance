@@ -2760,6 +2760,13 @@ export const en: { translation: Translation } = {
           backToOrders: 'Back to orders',
           count: 'Reviews ({{count}})',
           noText: 'No text.',
+          actionErrors: {
+            forbidden: 'You do not have admin access for this action.',
+            invalid: 'The review request is not valid. Reload the page and try again.',
+            not_found: 'The review was not found or has already changed. Reload the page.',
+            blocked: 'The text was blocked by moderation.',
+            failed: 'The review could not be updated. Try again.',
+          },
         },
         questions: {
           metaTitle: 'Customer questions | Makeyev Finance',
@@ -2800,6 +2807,13 @@ export const en: { translation: Translation } = {
           deleteConfirm: 'Delete this question? Its text and reply will be removed from the shop.',
           count: 'Questions ({{count}})',
           noText: 'No text.',
+          actionErrors: {
+            forbidden: 'You do not have admin access for this action.',
+            invalid: 'The question request is not valid. Check the answer and try again.',
+            not_found: 'The question was not found or has already changed. Reload the page.',
+            blocked: 'The answer was blocked by the text filter. Edit it and try again.',
+            failed: 'The question could not be updated. Try again.',
+          },
         },
         inbox: {
           metaTitle: 'Inbox | Makeyev Finance',
@@ -2892,6 +2906,21 @@ export const en: { translation: Translation } = {
           invalid: 'The receipt request is not valid. Reload the page and try again.',
           not_found: 'The paid order was not found.',
           failed: 'The receipt could not be sent. The order was not changed. Try again.',
+        },
+        refundErrors: {
+          forbidden: 'You do not have admin access for this action.',
+          invalid: 'The refund request is not valid. Check the amount and try again.',
+          not_found: 'The paid order was not found.',
+          no_capture: 'This order has no captured PayPal payment to refund.',
+          exceeds_remaining: 'The refund amount is more than the remaining unrefunded total.',
+          not_configured: 'PayPal is not configured on the server, so refunds cannot be sent.',
+          failed: 'The refund could not be issued. The order was not changed. Try again.',
+        },
+        fulfillmentErrors: {
+          forbidden: 'You do not have admin access for this action.',
+          invalid: 'The fulfilment request is not valid. Check the status and tracking fields and try again.',
+          not_found: 'The paid order was not found.',
+          failed: 'The fulfilment status could not be saved. Try again.',
         },
         cancellationTitle: 'Cancellation notice',
         cancellationHint:

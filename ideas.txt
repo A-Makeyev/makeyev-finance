@@ -19,3 +19,18 @@ opencode session export > last_session.json
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
+1. Generate a secret locally:
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+Copy the output. Do not send it to me.
+2. On Render: open the makeyev-finance service, Environment, add:
+- Key: CRON_SECRET
+- Value: the generated secret
+- Save changes.
+3. On GitHub: open the repo Settings, Secrets and variables, Actions:
+- Under Repository variables, add SITE_URL = https://makeyev-finance.onrender.com (use your custom domain instead if you have one).
+- Under Repository secrets, add CRON_SECRET = the same generated secret.
+4. If you want the reminder and alert emails to actually send, make sure Render also has RESEND_API_KEY and a valid AUTH_EMAIL_FROM. Without those, the endpoints run but skip mail.
+
+Run job -> Shop reconcile (shop-reconcile.yml)
+
+Emails from these sweeps will stay skipped until you add RESEND_API_KEY and AUTH_EMAIL_FROM on Render.

@@ -3374,3 +3374,50 @@ Follow-up 19 checked what the admin sees when the mail provider fails during the
 - `node .cache/verify-receipt-failure-locales.mjs`: 8/8 checks passed.
 - `npx vitest run tests/unit/shopAdminActions.test.ts`: 40/40 passed. `npx vitest run tests/unit/i18nKeyParity.test.ts tests/unit/i18nLocales.test.ts`: 19/19 passed. `npm run typecheck`, `npm run lint` and `npm run build` passed. `npm test`: 231 files / 2,709 tests passed.
 - Not changed, flagged for a follow-up decision: `refundShopOrder` and the other plain-form admin actions still throw on expected provider or validation failures, so a PayPal failure on the refund form could show the same generic error page. This pass did not change them, in line with the rule not to restructure unrelated working code. Still not checked: real Resend delivery, real PayPal flows, the live concurrent admin broadcast submissions noted in follow-up 15, and lawyer reviews. Remaining items require owner decisions: Step 45 shop details, Step 25 OCR provider/samples, Step 44 assistant and international shipping.
+
+## Verification follow-up 20: refund and fulfilment admin actions return inline errors (2026-12-29)
+
+Adds to the records above. App changes:
+
+- `src/server/shop/adminActions.ts`: `refundShopOrder` and `updateFulfillmentStatus` now take the previous action state plus `FormData` and return a short state (`src/features/shop/refundForm.ts`, `src/features/shop/fulfillmentForm.ts`) instead of throwing on expected cases. Refund messages: `forbidden`, `invalid` (reference, confirmation, attempt id or amount), `not_found` (missing/unpaid order), `no_capture`, `exceeds_remaining`, `not_configured`, `failed` (PayPal rejected or threw, or the store write failed; the PayPal error is logged as a short message and the order is not recorded). No-op refunds (already fully refunded or repeated attempt id) return `ok: true` after refreshing as before. Fulfilment messages: `forbidden`, `invalid` (reference, status or tracking fields), `not_found`. The shipping notification failure is still logged and swallowed after a successful status save.
+- `src/features/shop/AdminOrders.tsx`: the fulfilment and refund forms are now `FulfillmentForm` and `RefundForm` components using `useActionState`, with `useFormStatus` pending buttons and localized inline `role="alert"` messages (`admin-order-fulfillment-error`, `admin-order-refund-error`). The receipt form was refactored onto the same shared `OrderSubmitButton` / `OrderActionError` helpers; its behavior and test ids are unchanged.
+- `src/i18n/en.ts` and `src/i18n/he.ts`: new keys `shop.admin.refundErrors` and `shop.admin.fulfillmentErrors` in both languages.
+- `tests/unit/shopAdminActions.test.ts`: the `updateFulfillmentStatus` and `refundShopOrder` tests were rewritten for the returned states, including the failed PayPal and failed store write cases. 40/40 in the file.
+
+### Checks
+
+- `npx vitest run tests/unit/shopAdminActions.test.ts tests/unit/i18nKeyParity.test.ts tests/unit/i18nLocales.test.ts`: 59/59 passed.
+- `npm run typecheck`, `npm run lint` and `npm run build` passed. `npm test`: 231 files / 2,709 tests passed.
+- Not checked live in a browser this pass: the refund form's PayPal failure path (PayPal was not called), Hebrew RTL/360px rendering of the new inline error lines, or the real PayPal refund flow. Still open: the review and question admin actions (`hide/unhide/deleteShopReviewAction`, `answer/hide/unhide/deleteShopQuestionAction`) remain plain throwing forms and could show the same generic error page on an expected race/validation failure; the stock actions are already caught in `AdminStock.tsx`. Remaining items require owner decisions: Step 45 shop details, Step 25 OCR provider/samples, Step 44 assistant and international shipping.
+
+## Verification follow-up 21: review and question admin actions return inline errors (2026-12-29)
+
+Adds to the records above. App changes:
+
+- `src/server/shop/adminActions.ts`: the seven review and question moderation actions (`hideShopReviewAction`, `unhideShopReviewAction`, `deleteShopReviewAction`, `answerShopQuestionAction`, `hideShopQuestionAction`, `unhideShopQuestionAction`, `deleteShopQuestionAction`) now take the previous action state plus `FormData` and return a `ModerationActionState` from `src/features/shop/moderationForm.ts`. Messages: `forbidden` (non-admin), `invalid` (missing id, or an answer that fails the schema), `not_found` (review/question gone or no longer matching), `blocked` (answer text blocked by moderation), with audit and refresh behavior unchanged on success. The id helpers return null instead of throwing.
+- `src/features/shop/ModerationControls.tsx`: shared client helpers `ModerationSubmitButton` (pending spinner, keeps button box), `ModerationError` (localized inline `role="alert"` with generic fallback), `ModerationActionForm` (hide/unhide form with its own `useActionState`) and `ConfirmModerationForm` (delete behind the existing confirmation dialog with its own state). The file was renamed from `ModerationForm.tsx` because Windows treats `ModerationForm.tsx` and `moderationForm.ts` as the same file.
+- `src/features/shop/AdminReviews.tsx` and `src/features/shop/AdminQuestions.tsx`: review hide/unhide/delete and question hide/unhide/delete use the shared forms; the question reply form is now `QuestionAnswerForm` with `useActionState` and its own inline error. Error test ids: `admin-review-hide-error`, `admin-review-unhide-error`, `admin-review-delete-error`, `admin-question-answer-error`, `admin-question-hide-error`, `admin-question-unhide-error`, `admin-question-delete-error`.
+- `src/i18n/en.ts` and `src/i18n/he.ts`: new keys `shop.admin.reviews.actionErrors` and `shop.admin.questions.actionErrors` in both languages.
+- `tests/unit/shopAdminActions.test.ts` and `tests/unit/shopQuestionAdminActions.test.ts`: the review and question action tests were rewritten for the returned states (`forbidden`, `invalid`, `not_found`, `blocked`, success), keeping the audit-redaction and refresh assertions. 40/40 and 7/7 in those files.
+
+### Checks
+
+- `npx vitest run tests/unit/shopAdminActions.test.ts tests/unit/shopQuestionAdminActions.test.ts tests/unit/i18nKeyParity.test.ts tests/unit/i18nLocales.test.ts`: 66/66 passed.
+- `npm run typecheck`, `npm run lint` and `npm run build` passed. `npm test`: 231 files / 2,709 tests passed.
+- Not checked live in a browser this pass: Hebrew RTL/360px rendering of the new moderation error lines, the delete confirmation dialog flow after the component change, and the `blocked` answer message with a real browser form. Remaining items require owner decisions: Step 45 shop details, Step 25 OCR provider/samples, Step 44 assistant and international shipping.
+
+## Verification follow-up 22: unified modern email template style (2026-12-29)
+
+Adds to the records above. App changes:
+
+- Added `src/server/mail/theme.ts` with one shared palette and inline-styled shell: warm cream page `#F5F2EC`, rounded white card (`border-radius:16px`, stone border `#E4DED3`), navy ink `#18293C`, muted stone text, soft inner panels, one dark pill CTA and the brand wordmark. `renderMailShell` repeats direction and alignment on `<html>`, `<body>`, the wrapper table and the content cell; `mailButton`, `mailLink`, `mailHeading` and `mailRule` escape their inputs at the shared boundary.
+- Migrated all 17 email builders across 15 template modules plus auth: verification/reset/delete-code mails, shop receipt/shipped/cancellation, marketing confirmation/broadcast, price confirm/drop/broadcast, stock confirm/back/return, rate-expiry, rate-change, mortgage reset, insurance renewal, task reminder, contact form and support ticket. Auth OTP keeps the `#0f5c4b` code accent inside a soft code chip and the auth CTA stays a full-width block button. Receipt and shipment tables use subtle dividers and grouped summary rows; tracking details, alert cards, reminder details and disclaimers sit in soft panels. Contact/support keep their English labels, `<strong>` label markup and `dir="auto"` value cells while dropping the old `#555555`/`#2A85BE` table chrome.
+- Preserved all existing copy, text alternatives, escaping, links, legal advertisement placement, test ids and RTL/LTR handling. No dependency, route, collection, schema or i18n copy changed.
+- Added `tests/unit/mailTheme.test.ts` (4 tests) covering shell direction, wider digest width, escaping in shared helpers, and that every email builder renders the shared card/wordmark without the legacy harsh colors.
+
+### Checks
+
+- `npx vitest run tests/unit/mailTheme.test.ts` passed (4/4). Focused email/notify tests passed before the full suite.
+- `npm test`: 232 files / 2,713 tests passed. `npm run typecheck`, `npm run lint` and `npm run build` passed.
+- Rendered 21 preview mails (Hebrew and English, RTL and LTR, across auth, shop, alerts, reminders, contact and support) to temporary files outside the repo. Playwright checked all 21 at 390px and 1280px widths with no horizontal overflow; screenshots viewed at both widths for 15 representative templates.
+- Not checked live this pass: real Resend delivery and the browser pass for follow-ups 20/21 moderation/order inline errors (still pending). Remaining items require owner decisions: Step 45 shop details, Step 25 OCR provider/samples, Step 44 assistant and international shipping.

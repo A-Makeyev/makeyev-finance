@@ -11,9 +11,14 @@ import { formatCurrency } from '@/lib/format'
 import { MAX_ADMIN_ORDER_QUERY_LENGTH } from '@/server/shop/orderSearch'
 import { refundShopOrder, resendOrderReceipt, updateFulfillmentStatus } from '@/server/shop/adminActions'
 import {
+  EMPTY_FULFILLMENT_ACTION_STATE,
+} from './fulfillmentForm'
+import {
   EMPTY_RECEIPT_ACTION_STATE,
-  type ReceiptActionState,
 } from './receiptForm'
+import {
+  EMPTY_REFUND_ACTION_STATE,
+} from './refundForm'
 import { formatShippingAddress, type AdminOrderView } from './adminOrder'
 import {
   orderUrgency,
@@ -21,7 +26,15 @@ import {
   type ShopFulfillmentStatus,
 } from './fulfillment'
 
-function ReceiptSubmitButton({ label }: { label: string }) {
+function OrderSubmitButton({
+  label,
+  testId,
+  className,
+}: {
+  label: string
+  testId: string
+  className: string
+}) {
   const { pending } = useFormStatus()
   return (
     <button
@@ -29,26 +42,30 @@ function ReceiptSubmitButton({ label }: { label: string }) {
       disabled={pending}
       aria-busy={pending}
       aria-label={pending ? label : undefined}
-      className="relative inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft disabled:opacity-50"
-      data-testid="admin-order-receipt-button"
+      className={className}
+      data-testid={testId}
     >
       <PendingContent pending={pending}>{label}</PendingContent>
     </button>
   )
 }
 
-function ReceiptError({ state }: { state: ReceiptActionState }) {
+function OrderActionError({
+  message,
+  prefix,
+  testId,
+}: {
+  message: string
+  prefix: string
+  testId: string
+}) {
   const { t } = useTranslation()
-  if (state.message === '') return null
-  const key = `shop.admin.receiptErrors.${state.message}`
+  if (message === '') return null
+  const key = `${prefix}.${message}`
   const text = t(key)
   return (
-    <p
-      role="alert"
-      className="text-sm text-danger"
-      data-testid="admin-order-receipt-error"
-    >
-      {text === key ? t('shop.admin.receiptErrors.failed') : text}
+    <p role="alert" className="text-sm text-danger" data-testid={testId}>
+      {text === key ? t(`${prefix}.failed`) : text}
     </p>
   )
 }
@@ -80,8 +97,190 @@ function ReceiptForm({ referenceId }: { referenceId: string }) {
         />
         <span>{t('shop.admin.receiptConfirm')}</span>
       </label>
-      <ReceiptSubmitButton label={t('shop.admin.receiptAction')} />
-      <ReceiptError state={state} />
+      <OrderSubmitButton
+        label={t('shop.admin.receiptAction')}
+        testId="admin-order-receipt-button"
+        className="relative inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-3 py-1.5 text-sm font-semibold text-ink hover:bg-surface-soft disabled:opacity-50"
+      />
+      <OrderActionError
+        message={state.message}
+        prefix="shop.admin.receiptErrors"
+        testId="admin-order-receipt-error"
+      />
+    </form>
+  )
+}
+
+/**
+ * The fulfilment form for one paid order. It keeps its own action state, so
+ * a validation or missing-order failure shows a message on the card instead
+ * of replacing the whole admin page with an error screen.
+ */
+function FulfillmentForm({
+  referenceId,
+  status,
+  carrier,
+  trackingNumber,
+  updatedAtText,
+}: {
+  referenceId: string
+  status: ShopFulfillmentStatus
+  carrier: string | null
+  trackingNumber: string | null
+  updatedAtText: string | null
+}) {
+  const { t } = useTranslation()
+  const [state, action] = useActionState(
+    updateFulfillmentStatus,
+    EMPTY_FULFILLMENT_ACTION_STATE,
+  )
+  const statusId = `fulfillment-${referenceId}`
+  const carrierId = `carrier-${referenceId}`
+  const trackingId = `tracking-${referenceId}`
+
+  return (
+    <form
+      action={action}
+      className="grid gap-3 rounded-lg border border-line-soft bg-surface-soft/40 p-3"
+    >
+      <input type="hidden" name="referenceId" value={referenceId} />
+      <div>
+        <label htmlFor={statusId} className="block text-sm font-medium text-ink-muted">
+          {t('shop.admin.fulfillment')}
+        </label>
+        <AppSelect
+          selectId={statusId}
+          name="status"
+          defaultValue={status}
+          testId="admin-order-select"
+          className="mt-1 h-10 py-0 text-base"
+        >
+          {SHOP_FULFILLMENT_STATUSES.map((option) => (
+            <option key={option} value={option}>
+              {t(`shop.admin.statuses.${option}`)}
+            </option>
+          ))}
+        </AppSelect>
+      </div>
+      <div>
+        <label htmlFor={carrierId} className="block text-sm font-medium text-ink-muted">
+          {t('shop.admin.carrierLabel')}
+          <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
+        </label>
+        <input
+          id={carrierId}
+          name="carrier"
+          defaultValue={carrier ?? ''}
+          maxLength={40}
+          className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
+          data-testid="admin-order-carrier"
+        />
+      </div>
+      <div>
+        <label
+          htmlFor={trackingId}
+          className="block text-sm font-medium text-ink-muted"
+        >
+          {t('shop.admin.trackingLabel')}
+          <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
+        </label>
+        <input
+          id={trackingId}
+          name="trackingNumber"
+          defaultValue={trackingNumber ?? ''}
+          maxLength={64}
+          className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
+          data-testid="admin-order-tracking-input"
+        />
+      </div>
+      <OrderSubmitButton
+        label={t('shop.admin.save')}
+        testId="admin-order-save"
+        className="relative inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-soft disabled:opacity-50"
+      />
+      <OrderActionError
+        message={state.message}
+        prefix="shop.admin.fulfillmentErrors"
+        testId="admin-order-fulfillment-error"
+      />
+      {updatedAtText && (
+        <p className="text-sm text-ink-muted">{updatedAtText}</p>
+      )}
+    </form>
+  )
+}
+
+/**
+ * The partial-refund form for one paid order. It keeps its own action state,
+ * so a PayPal or validation failure shows a message on the card instead of
+ * replacing the whole admin page with an error screen.
+ */
+function RefundForm({
+  referenceId,
+  attemptId,
+  remaining,
+}: {
+  referenceId: string
+  attemptId: string
+  remaining: number
+}) {
+  const { t } = useTranslation()
+  const [state, action] = useActionState(
+    refundShopOrder,
+    EMPTY_REFUND_ACTION_STATE,
+  )
+  return (
+    <form action={action} className="mt-3 space-y-3">
+      <input type="hidden" name="referenceId" value={referenceId} />
+      <input type="hidden" name="attemptId" value={attemptId} />
+      <p className="text-sm leading-relaxed text-ink-muted">
+        {t('shop.admin.refundIntro')}
+      </p>
+      <p className="text-sm font-medium text-ink">
+        {t('shop.admin.refundRemaining', {
+          amount: formatCurrency(remaining),
+        })}
+      </p>
+      <label
+        htmlFor={`refund-amount-${referenceId}`}
+        className="block text-sm font-medium text-ink-muted"
+      >
+        {t('shop.admin.refundAmountLabel')}
+        <input
+          id={`refund-amount-${referenceId}`}
+          type="number"
+          name="amount"
+          inputMode="decimal"
+          min="0.01"
+          max={remaining}
+          step="0.01"
+          required
+          dir="ltr"
+          className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
+          data-testid="admin-order-refund-amount"
+        />
+      </label>
+      <label className="flex items-start gap-2 text-sm text-ink">
+        <input
+          type="checkbox"
+          name="confirm"
+          value="yes"
+          required
+          className="mt-0.5"
+          data-testid="admin-order-refund-confirm"
+        />
+        <span>{t('shop.admin.refundConfirm')}</span>
+      </label>
+      <OrderSubmitButton
+        label={t('shop.admin.refundAction')}
+        testId="admin-order-refund-button"
+        className="relative inline-flex items-center justify-center rounded-lg border border-danger/50 bg-danger/10 px-4 py-2 text-base font-semibold text-danger transition-colors hover:bg-danger/15 disabled:opacity-50"
+      />
+      <OrderActionError
+        message={state.message}
+        prefix="shop.admin.refundErrors"
+        testId="admin-order-refund-error"
+      />
     </form>
   )
 }
@@ -303,9 +502,6 @@ export function AdminOrders({
         <ul className="mt-6 grid items-start gap-4 lg:grid-cols-2" data-testid="admin-orders">
           {orders.map((order) => {
             const address = formatShippingAddress(order.shippingAddress)
-            const statusId = `fulfillment-${order.referenceId}`
-            const carrierId = `carrier-${order.referenceId}`
-            const trackingId = `tracking-${order.referenceId}`
             const urgency = orderUrgency(order.fulfillmentStatus, order.paidAt, now)
             return (
               <li
@@ -499,75 +695,21 @@ export function AdminOrders({
                     </div>
                   </div>
 
-                  <form
-                    action={updateFulfillmentStatus}
-                    className="grid gap-3 rounded-lg border border-line-soft bg-surface-soft/40 p-3"
-                  >
-                    <input type="hidden" name="referenceId" value={order.referenceId} />
-                    <div>
-                      <label htmlFor={statusId} className="block text-sm font-medium text-ink-muted">
-                        {t('shop.admin.fulfillment')}
-                      </label>
-                      <AppSelect
-                        selectId={statusId}
-                        name="status"
-                        defaultValue={order.fulfillmentStatus}
-                        testId="admin-order-select"
-                        className="mt-1 h-10 py-0 text-base"
-                      >
-                        {SHOP_FULFILLMENT_STATUSES.map((status) => (
-                          <option key={status} value={status}>
-                            {t(`shop.admin.statuses.${status}`)}
-                          </option>
-                        ))}
-                      </AppSelect>
-                    </div>
-                    <div>
-                      <label htmlFor={carrierId} className="block text-sm font-medium text-ink-muted">
-                        {t('shop.admin.carrierLabel')}
-                        <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
-                      </label>
-                      <input
-                        id={carrierId}
-                        name="carrier"
-                        defaultValue={order.carrier ?? ''}
-                        maxLength={40}
-                        className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
-                        data-testid="admin-order-carrier"
-                      />
-                    </div>
-                    <div>
-                      <label
-                        htmlFor={trackingId}
-                        className="block text-sm font-medium text-ink-muted"
-                      >
-                        {t('shop.admin.trackingLabel')}
-                        <span className="ms-1 font-normal">({t('shop.admin.carrierHint')})</span>
-                      </label>
-                      <input
-                        id={trackingId}
-                        name="trackingNumber"
-                        defaultValue={order.trackingNumber ?? ''}
-                        maxLength={64}
-                        className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
-                        data-testid="admin-order-tracking-input"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center justify-center rounded-lg border border-line-strong bg-surface-raised px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-soft"
-                      data-testid="admin-order-save"
-                    >
-                      {t('shop.admin.save')}
-                    </button>
-                    {order.fulfillmentUpdatedAt && (
-                      <p className="text-sm text-ink-muted">
-                        {t('shop.admin.updatedAt', {
-                          date: dateFormatter.format(new Date(order.fulfillmentUpdatedAt)),
-                        })}
-                      </p>
-                    )}
-                  </form>
+                  <FulfillmentForm
+                    referenceId={order.referenceId}
+                    status={order.fulfillmentStatus}
+                    carrier={order.carrier ?? null}
+                    trackingNumber={order.trackingNumber ?? null}
+                    updatedAtText={
+                      order.fulfillmentUpdatedAt
+                        ? t('shop.admin.updatedAt', {
+                            date: dateFormatter.format(
+                              new Date(order.fulfillmentUpdatedAt),
+                            ),
+                          })
+                        : null
+                    }
+                  />
                 </div>
 
                 <div className="mt-4 rounded-lg border border-line-soft">
@@ -622,59 +764,11 @@ export function AdminOrders({
                       </div>
                     )}
                     {order.remainingRefundable > 0 && (
-                      <form action={refundShopOrder} className="mt-3 space-y-3">
-                        <input type="hidden" name="referenceId" value={order.referenceId} />
-                        <input
-                          type="hidden"
-                          name="attemptId"
-                          value={refundAttemptIds[order.referenceId] ?? ''}
-                        />
-                        <p className="text-sm leading-relaxed text-ink-muted">
-                          {t('shop.admin.refundIntro')}
-                        </p>
-                        <p className="text-sm font-medium text-ink">
-                          {t('shop.admin.refundRemaining', {
-                            amount: formatCurrency(order.remainingRefundable),
-                          })}
-                        </p>
-                        <label
-                          htmlFor={`refund-amount-${order.referenceId}`}
-                          className="block text-sm font-medium text-ink-muted"
-                        >
-                          {t('shop.admin.refundAmountLabel')}
-                          <input
-                            id={`refund-amount-${order.referenceId}`}
-                            type="number"
-                            name="amount"
-                            inputMode="decimal"
-                            min="0.01"
-                            max={order.remainingRefundable}
-                            step="0.01"
-                            required
-                            dir="ltr"
-                            className="mt-1 w-full rounded-lg border border-line-strong bg-surface-card px-3 py-2 text-sm text-ink"
-                            data-testid="admin-order-refund-amount"
-                          />
-                        </label>
-                        <label className="flex items-start gap-2 text-sm text-ink">
-                          <input
-                            type="checkbox"
-                            name="confirm"
-                            value="yes"
-                            required
-                            className="mt-0.5"
-                            data-testid="admin-order-refund-confirm"
-                          />
-                          <span>{t('shop.admin.refundConfirm')}</span>
-                        </label>
-                        <button
-                          type="submit"
-                          className="rounded-lg border border-danger/50 bg-danger/10 px-4 py-2 text-base font-semibold text-danger transition-colors hover:bg-danger/15"
-                          data-testid="admin-order-refund-button"
-                        >
-                          {t('shop.admin.refundAction')}
-                        </button>
-                      </form>
+                      <RefundForm
+                        referenceId={order.referenceId}
+                        attemptId={refundAttemptIds[order.referenceId] ?? ''}
+                        remaining={order.remainingRefundable}
+                      />
                     )}
                   </div>
                 </div>

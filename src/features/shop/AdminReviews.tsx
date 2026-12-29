@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaStar, FaThumbsDown, FaThumbsUp } from 'react-icons/fa'
 import { Link, usePathname, useRouter } from '@/router'
-import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { AdminShell, AdminStatGrid } from './AdminShell'
 import { FadeList } from '@/components/ui/Fade'
+import {
+  ConfirmModerationForm,
+  ModerationActionForm,
+} from './ModerationControls'
 import {
   deleteShopReviewAction,
   hideShopReviewAction,
@@ -437,28 +440,34 @@ export function AdminReviews({
                 </p>
               )}
 
-              <div className="mt-auto flex flex-wrap items-end gap-3 pt-4">
+              <div className="mt-auto flex flex-wrap items-start gap-3 pt-4">
                 {review.status === 'published' && (
-                  <form action={hideShopReviewAction} className="inline-flex">
-                    <input type="hidden" name="id" value={review.id} />
-                    <button type="submit" className={SECONDARY_BUTTON}>
-                      {t('shop.admin.reviews.hide')}
-                    </button>
-                  </form>
+                  <ModerationActionForm
+                    action={hideShopReviewAction}
+                    id={review.id}
+                    label={t('shop.admin.reviews.hide')}
+                    buttonClassName={SECONDARY_BUTTON}
+                    errorPrefix="shop.admin.reviews.actionErrors"
+                    errorTestId="admin-review-hide-error"
+                  />
                 )}
 
                 {review.status === 'hidden' && review.hiddenBy !== 'system:refund' && (
-                  <form action={unhideShopReviewAction}>
-                    <input type="hidden" name="id" value={review.id} />
-                    <button type="submit" className={SECONDARY_BUTTON} data-testid="admin-review-unhide">
-                      {t('shop.admin.reviews.unhide')}
-                    </button>
-                  </form>
+                  <ModerationActionForm
+                    action={unhideShopReviewAction}
+                    id={review.id}
+                    label={t('shop.admin.reviews.unhide')}
+                    buttonClassName={SECONDARY_BUTTON}
+                    buttonTestId="admin-review-unhide"
+                    errorPrefix="shop.admin.reviews.actionErrors"
+                    errorTestId="admin-review-unhide-error"
+                  />
                 )}
 
                 {review.status !== 'deleted' && (
-                  <ConfirmForm
+                  <ConfirmModerationForm
                     action={deleteShopReviewAction}
+                    id={review.id}
                     confirmTitle={t('shop.admin.reviews.deleteConfirmTitle')}
                     confirmBody={t('shop.admin.reviews.deleteConfirm')}
                     confirmLabel={t('shop.admin.reviews.delete')}
@@ -468,9 +477,9 @@ export function AdminReviews({
                     buttonContent={t('shop.admin.reviews.delete')}
                     buttonTestId="admin-review-delete"
                     dialogTestId="admin-review-delete-dialog"
-                  >
-                    <input type="hidden" name="id" value={review.id} />
-                  </ConfirmForm>
+                    errorPrefix="shop.admin.reviews.actionErrors"
+                    errorTestId="admin-review-delete-error"
+                  />
                 )}
               </div>
               </>

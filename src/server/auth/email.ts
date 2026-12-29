@@ -4,6 +4,14 @@ import { en } from '@/i18n/en'
 import { sendMail, MailSendError } from '@/server/mail/client'
 import { canSendMail } from '@/server/mail/config'
 import { escapeHtml } from '@/server/mail/html'
+import {
+  MAIL_THEME,
+  mailButton,
+  mailDirection,
+  mailHeading,
+  mailRule,
+  renderMailShell,
+} from '@/server/mail/theme'
 
 /**
  * Auth-email delivery: verify the address, reset the password, confirm an
@@ -106,35 +114,32 @@ interface ActionEmailCopy {
  * treatment as the copy changes.
  */
 function renderActionEmail(language: Language, copy: ActionEmailCopy): VerificationEmailContent {
-  const dir = language === 'hebrew' ? 'rtl' : 'ltr'
+  const dir = mailDirection(language)
   const lang = language === 'hebrew' ? 'he' : 'en'
-  // Direction and alignment are repeated on the body, the wrapper table and the
-  // content cell: plenty of mail clients ignore `dir` on <html> and render the
-  // message from the table instead, which is why a Hebrew mail could show up
-  // left-aligned. text-align is spelled right/left rather than `start` for the
-  // same reason ~ `start` only means anything once the direction is honoured.
-  const align = language === 'hebrew' ? 'right' : 'left'
-  const safeUrl = escapeHtml(copy.url)
 
-  const html = [
-    `<!doctype html>`,
-    `<html lang="${lang}" dir="${dir}">`,
-    `<body dir="${dir}" style="margin:0;padding:24px;background:#f4f4f4;">`,
-    `<table role="presentation" width="100%" dir="${dir}" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;">`,
-    `<tr><td dir="${dir}" style="padding:32px;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;text-align:${align};">`,
-    `<h1 style="margin:0 0 16px;font-size:20px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin:0 0 12px;font-size:15px;line-height:1.6;">${escapeHtml(copy.greeting)}</p>`,
-    `<p style="margin:0 0 24px;font-size:15px;line-height:1.6;">${escapeHtml(copy.body)}</p>`,
-    // The CTA is the one action in the mail, so it spans the card as a block
-    // with centered text rather than hugging the start edge (user-requested).
-    // box-sizing:border-box keeps the 20px side padding inside 100%, so the
-    // button never overflows the 520px card in any client.
-    `<p style="margin:0 0 24px;"><a href="${safeUrl}" style="display:block;width:100%;box-sizing:border-box;padding:12px 20px;background:#0f5c4b;color:#ffffff;border-radius:8px;text-decoration:none;font-size:15px;text-align:center;">${escapeHtml(copy.cta)}</a></p>`,
-    `<p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;">${escapeHtml(copy.ignore)}</p>`,
-    `<p style="margin:0;font-size:13px;color:#777777;">${escapeHtml(copy.signature)}</p>`,
-    `</td></tr></table>`,
-    `</body></html>`,
-  ].join('')
+  // The shared shell repeats direction and alignment on the body, the wrapper
+  // table and the content cell: plenty of mail clients ignore `dir` on <html>
+  // and render from the table. text-align is spelled right/left rather than
+  // `start` because `start` only works once direction is honoured.
+  const html = renderMailShell({
+    lang,
+    dir,
+    title: copy.heading,
+    maxWidth: 520,
+    content: [
+      mailHeading(copy.heading),
+      `<p style="margin:0 0 12px;font-size:15px;line-height:1.65;">${escapeHtml(copy.greeting)}</p>`,
+      `<p style="margin:0 0 24px;font-size:15px;line-height:1.65;">${escapeHtml(copy.body)}</p>`,
+      // The CTA is the one action in the mail, so it spans the card as a block
+      // with centered text rather than hugging the start edge (user-requested).
+      // box-sizing:border-box keeps the side padding inside 100%, so the button
+      // never overflows the card in any client.
+      `<p style="margin:0 0 24px;">${mailButton(copy.url, copy.cta, { block: true })}</p>`,
+      `<p style="margin:0;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.ignore)}</p>`,
+      mailRule(),
+      `<p style="margin:0;font-size:13px;line-height:1.6;color:${MAIL_THEME.subtle};">${escapeHtml(copy.signature)}</p>`,
+    ].join(''),
+  })
 
   const text = [
     copy.heading,
@@ -196,30 +201,28 @@ interface CodeEmailCopy {
  * all, which is also what makes it immune to link-scanning prefetch.
  */
 function renderCodeEmail(language: Language, copy: CodeEmailCopy): VerificationEmailContent {
-  const dir = language === 'hebrew' ? 'rtl' : 'ltr'
+  const dir = mailDirection(language)
   const lang = language === 'hebrew' ? 'he' : 'en'
-  // Same repetition as renderActionEmail: the direction has to survive clients
-  // that ignore <html dir>, or a Hebrew code mail reads left to right.
-  const align = language === 'hebrew' ? 'right' : 'left'
+  const align = dir === 'rtl' ? 'right' : 'left'
   const safeCode = escapeHtml(copy.code)
 
-  const html = [
-    `<!doctype html>`,
-    `<html lang="${lang}" dir="${dir}">`,
-    `<body dir="${dir}" style="margin:0;padding:24px;background:#f4f4f4;">`,
-    `<table role="presentation" width="100%" dir="${dir}" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;">`,
-    `<tr><td dir="${dir}" style="padding:32px;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;text-align:${align};">`,
-    `<h1 style="margin:0 0 16px;font-size:20px;">${escapeHtml(copy.heading)}</h1>`,
-    `<p style="margin:0 0 20px;font-size:15px;line-height:1.6;">${escapeHtml(copy.body)}</p>`,
-    // The code is LTR in both languages: it is a sequence of Latin letters and
-    // digits, and letting it ride the Hebrew direction would reorder it.
-    `<p style="margin:0 0 24px;text-align:${align};"><span dir="ltr" style="display:inline-block;color:#0f5c4b;font-size:26px;letter-spacing:8px;font-weight:700;">${safeCode}</span></p>`,
-    `<p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;">${escapeHtml(copy.expiry)}</p>`,
-    `<p style="margin:0 0 24px;font-size:13px;line-height:1.6;color:#555555;">${escapeHtml(copy.ignore)}</p>`,
-    `<p style="margin:0;font-size:13px;color:#777777;">${escapeHtml(copy.signature)}</p>`,
-    `</td></tr></table>`,
-    `</body></html>`,
-  ].join('')
+  const html = renderMailShell({
+    lang,
+    dir,
+    title: copy.heading,
+    maxWidth: 520,
+    content: [
+      mailHeading(copy.heading),
+      `<p style="margin:0 0 20px;font-size:15px;line-height:1.65;">${escapeHtml(copy.body)}</p>`,
+      // The code is LTR in both languages: it is a sequence of Latin letters
+      // and digits, and letting it ride the Hebrew direction would reorder it.
+      `<p style="margin:0 0 24px;text-align:${align};"><span dir="ltr" style="display:inline-block;padding:12px 18px;background-color:${MAIL_THEME.page};border:1px solid ${MAIL_THEME.line};border-radius:12px;color:#0f5c4b;font-size:26px;letter-spacing:8px;font-weight:700;line-height:1.2;">${safeCode}</span></p>`,
+      `<p style="margin:0 0 16px;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.expiry)}</p>`,
+      `<p style="margin:0;font-size:13px;line-height:1.6;color:${MAIL_THEME.muted};">${escapeHtml(copy.ignore)}</p>`,
+      mailRule(),
+      `<p style="margin:0;font-size:13px;line-height:1.6;color:${MAIL_THEME.subtle};">${escapeHtml(copy.signature)}</p>`,
+    ].join(''),
+  })
 
   const text = [
     copy.heading,
