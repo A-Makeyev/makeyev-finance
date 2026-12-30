@@ -76,6 +76,11 @@ describe('requestShopCheckout', () => {
       ok: false,
       error: 'invalid_address',
     })
+    respond(422, { ok: false, error: 'shipping_unavailable' })
+    expect(await requestShopCheckout(items, 'he', checkout)).toEqual({
+      ok: false,
+      error: 'shipping_unavailable',
+    })
     respond(200, { ok: true })
     expect(await requestShopCheckout(items, 'he', checkout)).toEqual({ ok: false, error: 'failed' })
 

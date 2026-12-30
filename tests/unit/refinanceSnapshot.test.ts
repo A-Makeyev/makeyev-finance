@@ -28,6 +28,36 @@ describe('refinance save eligibility', () => {
     expect(buildRefinanceSnapshot(input)?.proposals[0].disbursements).toEqual([])
   })
 
+  it('stores document provenance for existing tracks and drops removed tracks', () => {
+    const source = {
+      trackId: 'one',
+      field: 'currentBalance' as const,
+      documentId: 'doc-a',
+      filename: 'payoff.pdf',
+    }
+    const snapshot = buildRefinanceSnapshot({
+      ...input,
+      fieldSources: [source, { ...source, trackId: 'gone' }],
+    })!
+
+    expect(snapshot.version).toBe(4)
+    expect(snapshot.fieldSources).toEqual([source])
+    expect(buildRefinanceSnapshot(input)?.fieldSources).toEqual([])
+    expect(
+      buildRefinanceSnapshot({ ...input, fieldSources: [{ ...source, trackId: 'other' }] })
+        ?.fieldSources,
+    ).toEqual([])
+    expect(
+      buildRefinanceSnapshot({ ...input, fieldSources: [{ ...source, filename: '   ' }] }),
+    ).toBeNull()
+    expect(
+      buildRefinanceSnapshot({
+        ...input,
+        fieldSources: [{ ...source, field: 'type' as never }],
+      }),
+    ).toBeNull()
+  })
+
   it('stores several named proposals and trims their names', () => {
     const snapshot = buildRefinanceSnapshot({
       ...input,

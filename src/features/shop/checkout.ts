@@ -23,7 +23,16 @@ export type CheckoutDiscountReason =
 
 export type CheckoutResult =
   | { ok: true; approvalUrl: string }
-  | { ok: false; error: 'invalid' | 'invalid_address' | 'rate_limited' | 'unavailable' | 'failed' }
+  | {
+      ok: false
+      error:
+        | 'invalid'
+        | 'invalid_address'
+        | 'shipping_unavailable'
+        | 'rate_limited'
+        | 'unavailable'
+        | 'failed'
+    }
   | { ok: false; error: 'sold_out'; sizes: ShopSize[] }
   | { ok: false; error: 'invalid_discount'; reason: CheckoutDiscountReason }
 
@@ -82,7 +91,12 @@ export async function requestShopCheckout(
         : []
       return { ok: false, error: 'sold_out', sizes }
     }
-    if (response.status === 422) return { ok: false, error: 'invalid_address' }
+    if (response.status === 422) {
+      return {
+        ok: false,
+        error: payload?.error === 'shipping_unavailable' ? 'shipping_unavailable' : 'invalid_address',
+      }
+    }
     if (response.status === 429) return { ok: false, error: 'rate_limited' }
     if (response.status === 503) return { ok: false, error: 'unavailable' }
     if (response.status === 400) return { ok: false, error: 'invalid' }

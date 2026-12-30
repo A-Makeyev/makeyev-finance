@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  EMPTY_CHECKOUT,
   addToCart,
+  checkoutDetails,
   hydrateShopState,
   recordProductView,
   resetShopStateForTests,
+  setCheckoutField,
 } from '@/features/shop/cartStore'
 
 type StorageHandler = (event: { key: string | null; newValue: string | null }) => void
@@ -110,5 +113,104 @@ describe('shop cart cross-tab listener', () => {
       }),
     ).not.toThrow()
     expect(() => handler({ key: 'other_key', newValue: '{' })).not.toThrow()
+  })
+})
+
+function persistedStore(initial?: string) {
+  const store = new Map<string, string>()
+  if (initial !== undefined) store.set('shop_state_v1', initial)
+  vi.stubGlobal('window', {
+    localStorage: {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+    },
+    addEventListener: () => undefined,
+  })
+  return store
+}
+
+function savedCheckout(store: Map<string, string>) {
+  return (
+    JSON.parse(store.get('shop_state_v1') ?? '{}') as {
+      checkout?: Record<string, unknown>
+    }
+  ).checkout
+}
+
+describe('checkout destination country', () => {
+  it('defaults a missing or legacy checkout draft to Israel', () => {
+    const store = persistedStore(
+      JSON.stringify({
+        cart: [],
+        checkout: { fullName: 'Dana Levi', postalCode: '1234567890123' },
+      }),
+    )
+    hydrateShopState()
+
+    setCheckoutField('apartment', 'Apt 2')
+
+    expect(savedCheckout(store)).toMatchObject({
+      fullName: 'Dana Levi',
+      postalCode: '123456789012',
+      countryCode: 'IL',
+    })
+  })
+
+  it('keeps a valid saved country and replaces an unknown one with Israel', () => {
+    const store = persistedStore(
+      JSON.stringify({ cart: [], checkout: { countryCode: 'ZZ' } }),
+    )
+    hydrateShopState()
+    setCheckoutField('fullName', 'Dana Levi')
+    expect(savedCheckout(store)?.countryCode).toBe('IL')
+
+    resetShopStateForTests()
+    const usStore = persistedStore(
+      JSON.stringify({ cart: [], checkout: { countryCode: 'US' } }),
+    )
+    hydrateShopState()
+    setCheckoutField('fullName', 'Dana Levi')
+    expect(savedCheckout(usStore)?.countryCode).toBe('US')
+  })
+
+  it('accepts a valid country change and ignores an invalid one', () => {
+    const store = persistedStore()
+    hydrateShopState()
+
+    setCheckoutField('countryCode', 'US')
+    setCheckoutField('countryCode', 'ZZ')
+    setCheckoutField('countryCode', 'us')
+    setCheckoutField('fullName', 'Dana Levi')
+
+    expect(savedCheckout(store)?.countryCode).toBe('US')
+  })
+
+  it('builds checkout details with trimmed fields and an Israel fallback', () => {
+    const us = checkoutDetails({
+      ...EMPTY_CHECKOUT,
+      email: ' buyer@example.com ',
+      fullName: ' Dana Levi ',
+      phone: ' 050-123-4567 ',
+      street: ' Herzl 1 ',
+      apartment: ' Apt 2 ',
+      city: ' Tel Aviv ',
+      postalCode: ' 10001 ',
+      countryCode: 'US',
+    })
+    expect(us).toEqual({
+      email: 'buyer@example.com',
+      address: {
+        fullName: 'Dana Levi',
+        phone: '050-123-4567',
+        street: 'Herzl 1',
+        apartment: 'Apt 2',
+        city: 'Tel Aviv',
+        postalCode: '10001',
+        countryCode: 'US',
+      },
+    })
+
+    const fallback = checkoutDetails({ ...EMPTY_CHECKOUT, countryCode: 'ZZ' })
+    expect(fallback.address.countryCode).toBe('IL')
   })
 })

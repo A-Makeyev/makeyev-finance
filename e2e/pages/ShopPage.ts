@@ -40,6 +40,8 @@ export class ShopPage {
   readonly discountError: Locator
   readonly bagError: Locator
   readonly checkoutForm: Locator
+  readonly checkoutSavedAddresses: Locator
+  readonly checkoutNewAddress: Locator
   readonly checkoutError: Locator
   readonly checkoutEmail: Locator
   readonly checkoutFullName: Locator
@@ -47,6 +49,7 @@ export class ShopPage {
   readonly checkoutStreet: Locator
   readonly checkoutApartment: Locator
   readonly checkoutCity: Locator
+  readonly checkoutCountry: Locator
   readonly checkoutPostalCode: Locator
   readonly bagTitle: Locator
   readonly bagEmpty: Locator
@@ -119,6 +122,8 @@ export class ShopPage {
     this.discountError = page.getByTestId('shop-discount-error')
     this.bagError = page.getByTestId('shop-bag-error')
     this.checkoutForm = page.getByTestId('shop-checkout-form')
+    this.checkoutSavedAddresses = page.getByTestId('shop-checkout-saved-address')
+    this.checkoutNewAddress = page.getByTestId('shop-checkout-new-address')
     this.checkoutError = page.getByTestId('shop-checkout-error')
     this.checkoutEmail = page.getByTestId('shop-checkout-email')
     this.checkoutFullName = page.getByTestId('shop-checkout-fullName')
@@ -126,6 +131,7 @@ export class ShopPage {
     this.checkoutStreet = page.getByTestId('shop-checkout-street')
     this.checkoutApartment = page.getByTestId('shop-checkout-apartment')
     this.checkoutCity = page.getByTestId('shop-checkout-city')
+    this.checkoutCountry = page.getByTestId('shop-checkout-country')
     this.checkoutPostalCode = page.getByTestId('shop-checkout-postalCode')
     this.bagTitle = page.getByTestId('shop-bag-title')
     this.bagEmpty = page.getByTestId('shop-bag-empty')
@@ -175,6 +181,11 @@ export class ShopPage {
 
   cardByDesign(slug: string): Locator {
     return this.page.locator(`[data-testid="shop-card"][data-product="${slug}"]`)
+  }
+
+  /** One saved address button inside the checkout picker. */
+  checkoutSavedAddress(id: string): Locator {
+    return this.page.getByTestId(`shop-checkout-saved-address-${id}`)
   }
 
   filterColour(option: ShopColour | 'all'): Locator {

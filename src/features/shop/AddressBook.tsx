@@ -4,6 +4,7 @@ import { useActionState, useEffect, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AppModal } from '@/components/ui/AppModal'
+import { AppSelect } from '@/components/ui/AppSelect'
 import { ConfirmForm } from '@/components/ui/ConfirmDialog'
 import { PendingContent } from '@/components/ui/PendingContent'
 import {
@@ -11,6 +12,9 @@ import {
   saveAddressAction,
   setDefaultAddressAction,
 } from '@/server/shop/addressActions'
+import { SHOP_POSTAL_MAX_LENGTH } from './address'
+import { shopCountryName, shopCountryOptions } from './countries'
+import { SHOP_DOMESTIC_COUNTRY } from './shipping'
 import {
   EMPTY_ADDRESS_ACTION_STATE,
   type AddressActionState,
@@ -73,6 +77,7 @@ function Message({ state, errorsOnly = false }: { state: AddressActionState; err
 
 function AddressFields({ address }: { address?: SavedAddressView }) {
   const { t, i18n } = useTranslation()
+  const countryOptions = shopCountryOptions(i18n.language)
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className={`${LABEL_CLASS} sm:col-span-2`}>
@@ -110,12 +115,26 @@ function AddressFields({ address }: { address?: SavedAddressView }) {
         />
       </label>
       <label className={LABEL_CLASS}>
+        <span className="mb-1 block">{t('shop.addresses.country')}</span>
+        <AppSelect
+          name="countryCode"
+          defaultValue={address?.countryCode || SHOP_DOMESTIC_COUNTRY}
+          ariaLabel={t('shop.addresses.country')}
+        >
+          {countryOptions.map((option) => (
+            <option key={option.code} value={option.code}>
+              {option.name}
+            </option>
+          ))}
+        </AppSelect>
+      </label>
+      <label className={LABEL_CLASS}>
         <span className="mb-1 block">{t('shop.addresses.postalCode')}</span>
         <input
           name="postalCode"
           required
-          maxLength={10}
-          inputMode="numeric"
+          maxLength={SHOP_POSTAL_MAX_LENGTH}
+          inputMode="text"
           autoComplete="postal-code"
           defaultValue={address?.postalCode ?? ''}
           className={INPUT_CLASS}
@@ -190,7 +209,9 @@ function CreateAddress() {
       >
         <div className="p-6">
           <h3 className="mb-4 pe-10 text-lg font-bold text-ink">{t('shop.addresses.add')}</h3>
-          <form action={action}>
+          {/* React resets an uncontrolled form after its action; keep the
+              typed address (including the country) when it is refused. */}
+          <form action={action} onReset={(event) => event.preventDefault()}>
             <AddressFields />
             <div className="mt-4 flex items-center gap-3">
               <Submit label={t('shop.addresses.save')} />
@@ -216,7 +237,7 @@ function CreateAddress() {
 }
 
 function SavedAddress({ address }: { address: SavedAddressView }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [editing, setEditing] = useState(false)
   const [saveState, saveAction] = useActionState(
     saveAddressAction,
@@ -261,14 +282,19 @@ function SavedAddress({ address }: { address: SavedAddressView }) {
           <dt className="shrink-0 font-medium text-ink">{t('shop.addresses.address')}:</dt>
           <dd className="min-w-0 break-words">
             {address.street}
-            {address.apartment ? `, ${address.apartment}` : ''}, {address.city}{' '}
+            {address.apartment ? `, ${address.apartment}` : ''}, {address.city},{' '}
+            {shopCountryName(address.countryCode || SHOP_DOMESTIC_COUNTRY, i18n.language)},{' '}
             <span dir="ltr">{address.postalCode}</span>
           </dd>
         </div>
       </dl>
 
       {editing && (
-        <form action={saveAction} className="mt-3 border-t border-line-soft pt-3">
+        <form
+          action={saveAction}
+          onReset={(event) => event.preventDefault()}
+          className="mt-3 border-t border-line-soft pt-3"
+        >
           <input type="hidden" name="id" value={address.id} />
           <AddressFields address={address} />
           <div className="mt-3">

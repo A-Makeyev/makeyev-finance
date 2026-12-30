@@ -73,10 +73,39 @@ import { useSavedRefinances, type SavedRefinance } from '@/features/refinances/a
 import {
   REVIEWABLE_TRACK_FIELDS,
   applyReviewedFields,
+  clearFieldSources,
+  dropTrackFieldSources,
+  fieldSourceKey,
+  forgetFieldSourceDocumentId,
   parseExtractedField,
+  recordAppliedFieldSources,
+  restoreFieldSources,
+  type AppliedFieldSources,
   type ExtractedCandidate,
   type ReviewableTrackField,
 } from './documentReview'
+
+/** Shows an applied value the way its field formats it, not as a raw number. */
+function formatAppliedSourceValue(
+  field: ReviewableTrackField,
+  value: number | string,
+  locale: string,
+): string {
+  switch (field) {
+    case 'currentBalance':
+    case 'originalPrincipal':
+      return formatCurrency(value as number)
+    case 'contractedAnnualRate':
+      return `${formatRatePercent(value as number)}%`
+    case 'originalStartDate':
+    case 'maturityDate':
+    case 'lastRateResetDate':
+    case 'nextRateResetDate':
+      return formatDateOnly(value as string, locale)
+    default:
+      return String(value)
+  }
+}
 
 /**
  * Keep-versus-refinance.
@@ -221,6 +250,11 @@ function NumberField({
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null)
   const caretRef = useRef<number | null>(null)
+  // The value the visible text already represents. Typing updates it, so a
+  // typing echo from the parent does not overwrite the text (a trailing
+  // decimal point must survive). A value arriving from outside, such as an
+  // applied document field, differs and replaces the visible text.
+  const textValueRef = useRef<number | null>(value)
   const [text, setText] = useState(() =>
     value === null ? '' : grouped ? formatGroupedNumber(value) : String(value),
   )
@@ -230,6 +264,12 @@ function NumberField({
     inputRef.current.setSelectionRange(caretRef.current, caretRef.current)
     caretRef.current = null
   })
+
+  useEffect(() => {
+    if (value === textValueRef.current) return
+    textValueRef.current = value
+    setText(value === null ? '' : grouped ? formatGroupedNumber(value) : String(value))
+  }, [value, grouped])
 
   return (
     <span className="input-wrap">
@@ -242,7 +282,9 @@ function NumberField({
         onChange={(event) => {
           if (!grouped) {
             setText(event.target.value)
-            onChange(parseNumericText(event.target.value))
+            const next = parseNumericText(event.target.value)
+            textValueRef.current = next
+            onChange(next)
             return
           }
           const element = event.target
@@ -251,7 +293,9 @@ function NumberField({
           caretRef.current = result.caret
           if (result.caret !== null) element.setSelectionRange(result.caret, result.caret)
           setText(result.text)
-          onChange(parseNumericText(result.text))
+          const next = parseNumericText(result.text)
+          textValueRef.current = next
+          onChange(next)
         }}
       />
       {suffix && <span>{suffix}</span>}
@@ -349,6 +393,9 @@ export function RefinancePage({
   const [reviewValue, setReviewValue] = useState('')
   const [reviewError, setReviewError] = useState<string | null>(null)
   const [applyMessage, setApplyMessage] = useState<string | null>(null)
+  // Which uploaded document supplied each applied value, while editing. Cleared
+  // for a field the user edits by hand and when another plan is loaded.
+  const [fieldSources, setFieldSources] = useState<AppliedFieldSources>({})
   // Bumped when the leave dialog's Save asks the page's one save control to
   // open, exactly how the calculator and compare dialogs hand off.
   const [saveRequest, setSaveRequest] = useState(0)
@@ -392,6 +439,13 @@ export function RefinancePage({
 
   function applySavedRefinance(saved: SavedRefinance) {
     setTracks(saved.snapshot.existingTracks.map((track) => ({ ...track })))
+    // Older saved plans carry no provenance entries, so an empty map is normal.
+    setFieldSources(
+      restoreFieldSources(
+        saved.snapshot.fieldSources,
+        saved.snapshot.existingTracks.map((track) => track.id),
+      ),
+    )
     const createdOn = dateOnlyFromTimestamp(saved.createdAt)
     const next = saved.snapshot.proposals.map((proposal) => {
       const loadedTracks = proposedTracksFromSnapshot(proposal.proposedTracks)
@@ -579,6 +633,8 @@ export function RefinancePage({
     setTracks((current) =>
       current.map((track) => (track.id === id ? { ...track, ...patch } : track)),
     )
+    // A hand-edited field is no longer a value taken from the document.
+    setFieldSources((current) => clearFieldSources(current, id, Object.keys(patch)))
   }
 
   async function uploadDocument(file: File) {
@@ -616,6 +672,8 @@ export function RefinancePage({
     if (!importDocument) return
     const id = importDocument.id
     setImportDocument(null)
+    // The value keeps its filename note, but the deleted file is no longer referenced.
+    setFieldSources((current) => forgetFieldSourceDocumentId(current, id))
     setReviewRows([])
     setDocumentError(null)
     setReviewError(null)
@@ -675,6 +733,12 @@ export function RefinancePage({
       return
     }
     setTracks(result.tracks)
+    setFieldSources((current) =>
+      recordAppliedFieldSources(current, result.changes, reviewRows, {
+        id: importDocument.id,
+        filename: importDocument.filename,
+      }),
+    )
     setReviewRows([])
     setReviewError(null)
     setApplyMessage(
@@ -704,6 +768,7 @@ export function RefinancePage({
     setTracks((current) =>
       current.length <= 1 ? current : current.filter((track) => track.id !== id),
     )
+    setFieldSources((current) => dropTrackFieldSources(current, id))
   }
 
   function patchProposal(id: string, patch: Partial<ProposalState>) {
@@ -1036,6 +1101,7 @@ export function RefinancePage({
       disbursements: proposalDisbursements(proposal),
     })),
     resetStepPercent,
+    fieldSources,
     loadedRefinance,
     onDeletedLoaded: () => setLoadedRefinance(null),
     suggestedLabel: proposals.length > 1
@@ -1406,7 +1472,11 @@ export function RefinancePage({
                     </p>
                   )}
                   {applyMessage && (
-                    <p role="status" className="mt-2 text-xs text-ink">
+                    <p
+                      role="status"
+                      className="mt-2 text-xs text-ink"
+                      data-testid="refinance-document-applied"
+                    >
                       {applyMessage}
                     </p>
                   )}
@@ -1470,6 +1540,12 @@ export function RefinancePage({
                 const missing = sharedMissing.filter((key) =>
                   key.startsWith(`${track.id}:`),
                 )
+                const trackSources = REVIEWABLE_TRACK_FIELDS.flatMap((field) => {
+                  const source = fieldSources[fieldSourceKey(track.id, field)]
+                  const value = track[field]
+                  if (!source || value === null || value === undefined) return []
+                  return [{ field, source, value }]
+                })
                 return (
                   <fieldset
                     key={`${loadedRefinance?.id ?? 'draft'}:${track.id}`}
@@ -1609,6 +1685,35 @@ export function RefinancePage({
                         </p>
                       )}
                     </div>
+                    {trackSources.length > 0 && (
+                      <div
+                        className="mt-2 rounded-lg border border-line-soft bg-surface-soft px-3 py-2"
+                        data-testid={`refinance-track-sources-${index + 1}`}
+                      >
+                        <p className="text-xs font-medium text-ink">
+                          {t('refinance.documentImport.appliedFromHeading')}
+                        </p>
+                        <ul className="mt-1 space-y-0.5 text-xs text-ink-muted">
+                          {trackSources.map(({ field, source, value }) => (
+                            <li
+                              key={field}
+                              data-testid={`refinance-track-source-${index + 1}-${field}`}
+                            >
+                              <span className="text-ink">
+                                {t(`refinance.documentImport.fields.${field}`)}:{' '}
+                                <bdi>{formatAppliedSourceValue(field, value, i18n.language)}</bdi>
+                              </span>
+                              {' · '}
+                              <span>
+                                {t('refinance.documentImport.sourceFile', {
+                                  filename: source.filename,
+                                })}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                     {tracks.length > 1 && (
                       <button
                         type="button"

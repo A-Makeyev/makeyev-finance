@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AppSelect } from '@/components/ui/AppSelect'
 import { saveAddressAction } from '@/server/shop/addressActions'
-import { setCheckoutField,
-  useShopState,
-  type CheckoutDraft,
-} from './cartStore'
+import { SHOP_POSTAL_MAX_LENGTH } from './address'
+import { setCheckoutField, useShopState, type CheckoutDraft } from './cartStore'
 import { decideEmailPrefill } from './checkoutEmail'
+import { shopCountryName, shopCountryOptions } from './countries'
+import { SHOP_DOMESTIC_COUNTRY } from './shipping'
 import type { SavedAddressView } from './adminAddress'
 
 const INPUT_CLASS =
@@ -45,7 +46,15 @@ function Field({
         autoComplete={autoComplete}
         value={draft[name]}
         onChange={(event) => setCheckoutField(name, event.target.value)}
-        maxLength={name === 'email' ? 254 : name === 'street' ? 120 : 80}
+        maxLength={
+          name === 'email'
+            ? 254
+            : name === 'street'
+              ? 120
+              : name === 'postalCode'
+                ? SHOP_POSTAL_MAX_LENGTH
+                : 80
+        }
         className={INPUT_CLASS}
         data-testid={`shop-checkout-${name}`}
       />
@@ -82,23 +91,18 @@ export function ShopCheckoutForm({
   const savedList = savedAddresses ?? []
   const hasSaved = savedList.length > 0
   const defaultSaved = savedList.find((address) => address.isDefault) ?? savedList[0] ?? null
-  const draftMatchesSaved = savedList.some(
-    (address) =>
-      draft.fullName === address.fullName &&
-      draft.street === address.street &&
-      draft.city === address.city &&
-      draft.postalCode === address.postalCode,
-  )
+  const countryOptions = shopCountryOptions(i18n.language)
+  const matchesSaved = (address: SavedAddressView) =>
+    draft.fullName === address.fullName &&
+    draft.street === address.street &&
+    draft.city === address.city &&
+    draft.postalCode === address.postalCode &&
+    draft.countryCode === address.countryCode
+  const draftMatchesSaved = savedList.some(matchesSaved)
   const [selectedId, setSelectedId] = useState<string | null>(() => {
     if (!hasSaved) return null
     if (draftMatchesSaved) {
-      const matching = savedList.find(
-        (address) =>
-          draft.fullName === address.fullName &&
-          draft.street === address.street &&
-          draft.city === address.city &&
-          draft.postalCode === address.postalCode,
-      )
+      const matching = savedList.find(matchesSaved)
       if (matching) return matching.id
     }
     // A saved address is always picked by default, so the manual form stays
@@ -117,6 +121,7 @@ export function ShopCheckoutForm({
     formData.set('apartment', draft.apartment)
     formData.set('city', draft.city)
     formData.set('postalCode', draft.postalCode)
+    formData.set('countryCode', draft.countryCode)
     startSavingAddress(async () => {
       const result = await saveAddressAction({ ok: false, message: '' }, formData)
       setSaveAddressMessage(result.ok ? 'saved' : 'error')
@@ -130,6 +135,7 @@ export function ShopCheckoutForm({
     setCheckoutField('apartment', address.apartment)
     setCheckoutField('city', address.city)
     setCheckoutField('postalCode', address.postalCode)
+    setCheckoutField('countryCode', address.countryCode)
   }
 
   useEffect(() => {
@@ -150,7 +156,8 @@ export function ShopCheckoutForm({
       draft.fullName === chosen.fullName &&
       draft.street === chosen.street &&
       draft.city === chosen.city &&
-      draft.postalCode === chosen.postalCode
+      draft.postalCode === chosen.postalCode &&
+      draft.countryCode === chosen.countryCode
     if (!matches) applySavedAddress(chosen)
     // Run only when the saved list arrives; selecting another saved address
     // or opening the manual form is handled by the picker itself.
@@ -193,7 +200,8 @@ export function ShopCheckoutForm({
                 >
                   <span className="block font-semibold">{address.label}</span>
                   <span className="mt-0.5 block text-ink-muted">
-                    {address.street}, {address.city}
+                    {address.street}, {address.city},{' '}
+                    {shopCountryName(address.countryCode, i18n.language)}
                   </span>
                 </button>
               )
@@ -245,11 +253,29 @@ export function ShopCheckoutForm({
           autoComplete="tel"
           dir={i18n.dir()}
         />
+        <label className={LABEL_CLASS}>
+          <span className="mb-1 block">{t('shop.checkoutForm.country')}</span>
+          <AppSelect
+            name="countryCode"
+            value={draft.countryCode}
+            onChange={(value) => {
+              setCheckoutField('countryCode', value)
+            }}
+            ariaLabel={t('shop.checkoutForm.country')}
+            testId="shop-checkout-country"
+          >
+            {countryOptions.map((option) => (
+              <option key={option.code} value={option.code}>
+                {option.name}
+              </option>
+            ))}
+          </AppSelect>
+        </label>
         <Field
           name="postalCode"
           label={t('shop.checkoutForm.postalCode')}
           draft={draft}
-          inputMode="numeric"
+          inputMode={draft.countryCode === SHOP_DOMESTIC_COUNTRY ? 'numeric' : 'text'}
           autoComplete="postal-code"
         />
         <div className="sm:col-span-2">

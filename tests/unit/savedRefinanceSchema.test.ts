@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  MAX_REFINANCE_FIELD_SOURCES,
   MAX_REFINANCE_LABEL_LENGTH,
   MAX_REFINANCE_PROPOSALS,
   MAX_SAVED_REFINANCES,
@@ -137,6 +138,7 @@ describe('savedRefinanceInputSchema', () => {
     })
 
     expect(normalized.version).toBe(4)
+    expect(normalized.fieldSources).toEqual([])
     expect(normalized.proposals).toEqual([
       {
         label: '',
@@ -161,6 +163,7 @@ describe('savedRefinanceInputSchema', () => {
     })
 
     expect(normalized.version).toBe(4)
+    expect(normalized.fieldSources).toEqual([])
     expect(normalized.existingTracks[0].balloonPercent).toBeNull()
     expect(normalized.proposals[0].proposedTracks[0].balloonPercent).toBeNull()
     expect(normalized.proposals[0].disbursements).toEqual([])
@@ -348,6 +351,53 @@ describe('savedRefinanceInputSchema', () => {
     expect(savedRefinanceInputSchema.safeParse(withProposal({ feeMode: 'credit' })).success).toBe(
       false,
     )
+  })
+
+  it('defaults document provenance to empty and accepts bounded source entries', () => {
+    expect(savedRefinanceInputSchema.parse(valid).snapshot.fieldSources).toEqual([])
+
+    const source = {
+      trackId: 'track-1',
+      field: 'currentBalance',
+      documentId: 'doc-a',
+      filename: 'payoff.pdf',
+    }
+    expect(
+      savedRefinanceInputSchema.parse(withSnapshot({ fieldSources: [source] })).snapshot
+        .fieldSources,
+    ).toEqual([source])
+    // A plan saved before provenance existed still reads with no entries.
+    expect(normalizeRefinanceSnapshot(valid.snapshot).fieldSources).toEqual([])
+    expect(
+      normalizeRefinanceSnapshot({ ...valid.snapshot, fieldSources: [source] }).fieldSources,
+    ).toEqual([source])
+
+    for (const bad of [
+      { ...source, field: 'type' },
+      { ...source, field: 'notAField' },
+      { ...source, trackId: '' },
+      { ...source, trackId: 'x'.repeat(61) },
+      { ...source, filename: '   ' },
+      { ...source, filename: 'x'.repeat(201) },
+      { ...source, documentId: '' },
+      { ...source, documentId: 'x'.repeat(65) },
+      { ...source, extra: true },
+      { trackId: 'track-1', field: 'currentBalance', filename: 'payoff.pdf' },
+    ]) {
+      expect(savedRefinanceInputSchema.safeParse(withSnapshot({ fieldSources: [bad] })).success).toBe(
+        false,
+      )
+    }
+
+    const capped = Array.from({ length: MAX_REFINANCE_FIELD_SOURCES }, () => source)
+    expect(savedRefinanceInputSchema.safeParse(withSnapshot({ fieldSources: capped })).success).toBe(
+      true,
+    )
+    expect(
+      savedRefinanceInputSchema.safeParse(
+        withSnapshot({ fieldSources: [...capped, source] }),
+      ).success,
+    ).toBe(false)
   })
 
   it('rejects extra fields instead of silently dropping them', () => {

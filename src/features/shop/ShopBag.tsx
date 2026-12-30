@@ -22,6 +22,12 @@ import { shopOrderTotal, shopSubtotal, type ShopPricedLine } from './order'
 import type { SavedAddressView } from './adminAddress'
 import { parseShopCheckout } from './address'
 import { requestShopCheckout } from './checkout'
+import { isShopCountryCode } from './countries'
+import {
+  resolveShopShippingRate,
+  SHOP_DOMESTIC_COUNTRY,
+  type ShopShippingRate,
+} from './shipping'
 import { trackShopEvent } from './analytics'
 import {
   cartUnits,
@@ -50,6 +56,7 @@ import {
 interface ShopBagProps {
   unitPrice: number | null
   shipping: number | null
+  shippingRates: readonly ShopShippingRate[]
   paypalReady: boolean
   /** The signed-in buyer's email, used only to prefill the checkout form. */
   buyerEmail: string | null
@@ -70,6 +77,7 @@ interface ShopBagProps {
 export function ShopBag({
   unitPrice,
   shipping,
+  shippingRates,
   paypalReady,
   buyerEmail,
   savedAddresses,
@@ -159,10 +167,27 @@ export function ShopBag({
   })
   const allPriced = pricedLines.every((line) => line !== null)
   const priced = pricedLines.filter((line): line is ShopPricedLine => line !== null)
-  const hasPricing = allPriced && shipping !== null
+  const effectiveCountryCode = isShopCountryCode(state.checkout.countryCode)
+    ? state.checkout.countryCode
+    : SHOP_DOMESTIC_COUNTRY
+  const destinationShipping = resolveShopShippingRate(
+    effectiveCountryCode,
+    shipping,
+    shippingRates,
+  )
+  const hasPricing = allPriced && destinationShipping !== null
   const subtotal = allPriced ? shopSubtotal(priced) : null
-  const total = hasPricing && shipping !== null ? shopOrderTotal(priced, shipping) : null
-  const previewState = useDiscountPreview(state.discountCode, state.cart, subtotal, shipping)
+  const total =
+    hasPricing && destinationShipping !== null
+      ? shopOrderTotal(priced, destinationShipping)
+      : null
+  const previewState = useDiscountPreview(
+    state.discountCode,
+    state.cart,
+    subtotal,
+    destinationShipping,
+    effectiveCountryCode,
+  )
   const preview = previewState.status === 'ready' ? previewState.preview : null
   const discountError =
     previewState.status === 'error' ? t(`shop.discount.errors.${previewState.reason}`) : null
@@ -193,6 +218,8 @@ export function ShopBag({
             ? t(`shop.discount.errors.${result.reason}`)
             : result.error === 'invalid_address'
               ? t('shop.checkoutForm.error')
+              : result.error === 'shipping_unavailable'
+                ? t('shop.shippingUnavailable')
               : result.error === 'rate_limited'
               ? t('shop.rateLimited')
               : result.error === 'unavailable'
@@ -559,11 +586,11 @@ export function ShopBag({
                   <div className="mt-2.5 flex justify-between gap-3">
                     <dt className="text-ink-muted">{t('shop.shippingLabel')}</dt>
                     <dd className="font-medium text-ink">
-                      {shipping === null
+                      {destinationShipping === null
                         ? t('shop.priceUnavailable')
-                        : preview?.shipping === 0 || shipping === 0
+                        : preview?.shipping === 0 || destinationShipping === 0
                           ? t('shop.shippingFree')
-                          : formatCurrency(preview?.shipping ?? shipping)}
+                          : formatCurrency(preview?.shipping ?? destinationShipping)}
                     </dd>
                   </div>
                   <div className="mt-2.5 flex justify-between gap-3 border-t border-line-soft pt-2">
@@ -618,7 +645,9 @@ export function ShopBag({
                     role="status"
                     data-testid="shop-bag-unavailable"
                   >
-                    {t('shop.checkoutUnavailable')}
+                    {allPriced && destinationShipping === null
+                      ? t('shop.shippingUnavailable')
+                      : t('shop.checkoutUnavailable')}
                   </p>
                 )}
 

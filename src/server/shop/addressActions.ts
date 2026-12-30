@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { parseShopAddress } from '@/features/shop/address'
+import { parseShopAddress, SHOP_POSTAL_MAX_LENGTH } from '@/features/shop/address'
 import type { AddressActionState } from '@/features/shop/adminAddress'
 import { getServerSession } from '../auth/session'
 import {
@@ -44,8 +44,8 @@ export async function saveAddressAction(
     street: text(formData, 'street', 120),
     apartment: text(formData, 'apartment', 80),
     city: text(formData, 'city', 80),
-    postalCode: text(formData, 'postalCode', 10),
-    countryCode: 'IL',
+    postalCode: text(formData, 'postalCode', SHOP_POSTAL_MAX_LENGTH),
+    countryCode: text(formData, 'countryCode', 2),
   })
   if (!address) return state(false, 'invalid_address')
 

@@ -404,6 +404,7 @@ export async function createSignedInAccount(
             _id: { $in: seededAddressIds.map((id) => new ObjectId(id)) },
           })
         }
+        await db.collection('shop_addresses').deleteMany({ userId: created.id })
         if (seededMarketingIds.length > 0) {
           await db
             .collection('shop_marketing_consents')
@@ -445,6 +446,8 @@ export async function createSignedInAccount(
         if (seededMixIds.length > 0) {
           await db.collection('saved_mixes').deleteMany({ _id: { $in: seededMixIds } })
         }
+        await db.collection('refinance_documents').deleteMany({ userId: created.id })
+        await db.collection('saved_refinances').deleteMany({ userId: created.id })
         await db.collection('partner_referrals').deleteMany({ userId: created.id })
         await db.collection('case_notes').deleteMany({ userId: created.id })
         await db.collection('rate_subscriptions').deleteMany({ userId: created.id })

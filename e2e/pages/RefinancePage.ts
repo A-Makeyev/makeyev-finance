@@ -19,6 +19,15 @@ export class RefinancePage {
   readonly loadRefinanceDialog: Locator
   readonly loadRefinanceConfirm: Locator
   readonly loadRefinanceCancel: Locator
+  /** Document import and reviewed fields. */
+  readonly documentInput: Locator
+  readonly documentImport: Locator
+  readonly documentName: Locator
+  readonly documentField: Locator
+  readonly documentValue: Locator
+  readonly documentAdd: Locator
+  readonly documentApply: Locator
+  readonly documentApplied: Locator
 
   constructor(page: Page) {
     this.page = page
@@ -39,6 +48,14 @@ export class RefinancePage {
     this.loadRefinanceDialog = page.getByTestId('load-refinance-confirm')
     this.loadRefinanceConfirm = page.getByTestId('load-refinance-confirm-yes')
     this.loadRefinanceCancel = page.getByTestId('load-refinance-confirm-cancel')
+    this.documentInput = page.getByTestId('refinance-document-input')
+    this.documentImport = page.getByTestId('refinance-document-import')
+    this.documentName = page.getByTestId('refinance-document-name')
+    this.documentField = page.getByTestId('refinance-document-field')
+    this.documentValue = page.getByTestId('refinance-document-value')
+    this.documentAdd = page.getByTestId('refinance-document-add')
+    this.documentApply = page.getByTestId('refinance-document-apply')
+    this.documentApplied = page.getByTestId('refinance-document-applied')
     this.unsavedDialog = page.getByTestId('unsaved-refinance-confirm')
     this.unsavedSave = page.getByTestId('unsaved-refinance-save')
     this.unsavedSignIn = page.getByTestId('unsaved-refinance-sign-in')
@@ -58,6 +75,36 @@ export class RefinancePage {
     await this.balance.fill(balance)
     await this.rate.fill(rate)
     await this.remaining.fill(remaining)
+  }
+
+  /** Uploads one private document file through the real file input. */
+  async uploadDocument(name: string, mimeType: string, buffer: Buffer) {
+    await this.documentInput.setInputFiles({ name, mimeType, buffer })
+    await expect(this.documentName).toHaveText(name)
+  }
+
+  /** Adds one reviewed value for the first track and applies the pending list. */
+  async applyDocumentValue(field: string, rawValue: string) {
+    await this.documentField.selectOption(field)
+    await this.documentValue.fill(rawValue)
+    await this.documentAdd.click()
+    await this.documentApply.click()
+  }
+
+  /** Removes the current upload from the session and deletes it server-side. */
+  async removeDocument() {
+    await this.page.getByTestId('refinance-document-remove').click()
+    await expect(this.documentImport).toHaveCount(0)
+  }
+
+  /** The provenance block under one existing track, when any value has a source. */
+  trackSources(index: number): Locator {
+    return this.page.getByTestId(`refinance-track-sources-${index}`)
+  }
+
+  /** One applied field line under an existing track. */
+  trackSource(index: number, field: string): Locator {
+    return this.page.getByTestId(`refinance-track-source-${index}-${field}`)
   }
 
   async fillProposal(term: string, rate: string, fee: string) {
@@ -99,6 +146,40 @@ export class RefinancePage {
       const rect = element.getBoundingClientRect()
       return { x: rect.x + window.scrollX, y: rect.y + window.scrollY }
     })
+  }
+  /** Names and saves the current draft as a new plan; returns the saved plan id. */
+  async saveNewPlan(label: string): Promise<string> {
+    const responsePromise = this.page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.endsWith('/api/refinances') &&
+        response.request().method() === 'POST',
+    )
+    await this.save.click()
+    await this.saveLabel.fill(label)
+    await this.saveConfirm.click()
+    const response = await responsePromise
+    const body = (await response.json()) as { refinance?: { id?: string } }
+    const id = body.refinance?.id
+    if (!id) throw new Error(`save did not return a plan id (status ${response.status()})`)
+    await expect(this.saved).toBeVisible()
+    return id
+  }
+
+  /** Saves the loaded plan in place and waits for the PATCH to finish. */
+  async saveInPlace(): Promise<void> {
+    const responsePromise = this.page.waitForResponse(
+      (response) => {
+        const pathname = new URL(response.url()).pathname
+        return (
+          pathname.startsWith('/api/refinances/') &&
+          !pathname.startsWith('/api/refinances/documents') &&
+          response.request().method() === 'PATCH'
+        )
+      },
+    )
+    await this.save.click()
+    const response = await responsePromise
+    if (!response.ok()) throw new Error(`save failed with status ${response.status()}`)
   }
   get saveLabel() { return this.page.getByTestId('save-refinance-label') }
   get savePlanHint() { return this.page.getByTestId('save-refinance-plan-hint') }

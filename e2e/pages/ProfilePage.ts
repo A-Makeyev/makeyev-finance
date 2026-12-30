@@ -59,6 +59,10 @@ export class ProfilePage {
   /** Saved delivery addresses. */
   readonly addresses: Locator
   readonly addressList: Locator
+  readonly addressCreate: Locator
+  readonly addressCreateModal: Locator
+  readonly addressMessage: Locator
+  readonly addressSubmit: Locator
   /** Order-level purchase history. */
   readonly purchaseHistory: Locator
   readonly purchaseSearch: Locator
@@ -127,6 +131,10 @@ export class ProfilePage {
     this.setPasswordHint = page.getByTestId('set-password-hint')
     this.addresses = page.getByTestId('profile-addresses')
     this.addressList = page.getByTestId('profile-address-list')
+    this.addressCreate = page.getByTestId('profile-address-create').getByRole('button')
+    this.addressCreateModal = page.getByTestId('profile-address-create-modal')
+    this.addressMessage = this.addressCreateModal.getByTestId('profile-address-message')
+    this.addressSubmit = this.addressCreateModal.locator('button[type="submit"]')
     this.purchaseHistory = page.getByTestId('profile-purchase-history')
     this.purchaseSearch = page.getByTestId('profile-purchase-search')
     this.purchaseStatusFilter = page.getByTestId('profile-purchase-status')
@@ -152,6 +160,46 @@ export class ProfilePage {
 
   async goto(path = '/profile'): Promise<void> {
     await this.page.goto(path)
+  }
+
+  /** One field inside the add-address modal. */
+  addressField(name: string): Locator {
+    return this.addressCreateModal.locator(`[name="${name}"]`)
+  }
+
+  /** Opens the add-address modal. */
+  async openAddressCreate(): Promise<void> {
+    await this.addressCreate.click()
+    await this.addressCreateModal.waitFor({ state: 'visible' })
+  }
+
+  /** Closes the add-address modal with its close control. */
+  async closeAddressCreate(): Promise<void> {
+    await this.addressCreateModal.getByTestId('profile-address-create-modal-close').click()
+    await this.addressCreateModal.waitFor({ state: 'hidden' })
+  }
+
+  /** Fills the add-address modal fields. Omitted fields stay as they are. */
+  async fillNewAddress(fields: {
+    label?: string
+    fullName?: string
+    phone?: string
+    countryCode?: string
+    postalCode?: string
+    street?: string
+    city?: string
+  }): Promise<void> {
+    if (fields.label !== undefined) await this.addressField('label').fill(fields.label)
+    if (fields.fullName !== undefined) await this.addressField('fullName').fill(fields.fullName)
+    if (fields.phone !== undefined) await this.addressField('phone').fill(fields.phone)
+    if (fields.countryCode !== undefined) {
+      await this.addressField('countryCode').selectOption(fields.countryCode)
+    }
+    if (fields.postalCode !== undefined) {
+      await this.addressField('postalCode').fill(fields.postalCode)
+    }
+    if (fields.street !== undefined) await this.addressField('street').fill(fields.street)
+    if (fields.city !== undefined) await this.addressField('city').fill(fields.city)
   }
 
   /** Fills the purchase history search box (it filters on each keystroke). */

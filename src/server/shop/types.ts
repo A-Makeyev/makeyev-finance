@@ -53,6 +53,17 @@ export interface ShopOrderDiscount {
   codeId: string
 }
 
+/** One admin-configured international flat shipping rate. Israel is env-only. */
+export interface ShopShippingRateDoc {
+  countryCode: string
+  /** Flat shipping for one order in this country, in agorot. 0 means free. */
+  rateAgorot: number
+  active: boolean
+  createdAt: Date
+  updatedAt: Date
+  updatedBy: string | null
+}
+
 /** One reusable code. Counters live here; redemptions are separate rows. */
 export interface ShopDiscountDoc {
   code: string

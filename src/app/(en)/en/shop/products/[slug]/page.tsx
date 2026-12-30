@@ -12,6 +12,7 @@ import {
 import { siteOrigin } from '@/config/siteUrl'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStockSnapshot } from '@/server/shop/stock'
+import { listActiveShopShippingRates } from '@/server/shop/shipping'
 import { en } from '@/i18n/en'
 import { shopDesignDescription } from '@/i18n/shopCopy'
 
@@ -60,6 +61,7 @@ export default async function Page({
   if (!design) notFound()
   const query = await searchParams
   const pricing = getShopPricing()
+  const shippingRates = await listActiveShopShippingRates().catch(() => [])
   let stock = null
   try {
     stock = await getStockSnapshot()
@@ -106,6 +108,7 @@ export default async function Page({
         designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
+        shippingRates={shippingRates}
         paypalReady={getPayPalConfig() !== null}
       >
         <ShopProduct

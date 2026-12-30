@@ -8,6 +8,7 @@ export interface SavedAddressView {
   apartment: string
   city: string
   postalCode: string
+  countryCode: string
   isDefault: boolean
 }
 

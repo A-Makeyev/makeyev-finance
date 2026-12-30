@@ -61,6 +61,7 @@ export default async function Page({
     apartment: address.apartment,
     city: address.city,
     postalCode: address.postalCode,
+    countryCode: address.countryCode || 'IL',
     isDefault: address.isDefault,
   }))
 

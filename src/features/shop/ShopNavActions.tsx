@@ -24,7 +24,7 @@ export function ShopNavActions() {
   const { t } = useTranslation()
   const pathname = usePathname()
   const state = useShopState()
-  const { unitPrice, shipping, paypalReady } = useShopPricing()
+  const { unitPrice, shipping, shippingRates, paypalReady } = useShopPricing()
   const [bagOpen, setBagOpen] = useState(false)
   // Off the shop routes the pricing store is empty on a hard load, so the
   // drawer would show an unpriced bag. The cart there is a link to the bag
@@ -140,6 +140,7 @@ export function ShopNavActions() {
         onOpenChange={setBagOpen}
         unitPrice={unitPrice}
         shipping={shipping}
+        shippingRates={shippingRates}
         paypalReady={paypalReady}
       />
     </>

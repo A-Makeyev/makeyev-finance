@@ -1,8 +1,10 @@
 'use client'
 
 import { useEffect, useSyncExternalStore } from 'react'
-import type { ShopCheckoutAddress, ShopCheckoutDetails } from './address'
+import { SHOP_POSTAL_MAX_LENGTH, type ShopCheckoutAddress, type ShopCheckoutDetails } from './address'
+import { isShopCountryCode } from './countries'
 import { normalizeShopDiscountCode } from './discount'
+import { SHOP_DOMESTIC_COUNTRY } from './shipping'
 import {
   isShopSize,
   isShopSlugFormat,
@@ -38,6 +40,7 @@ export interface CheckoutDraft {
   apartment: string
   city: string
   postalCode: string
+  countryCode: string
 }
 
 export const EMPTY_CHECKOUT: CheckoutDraft = {
@@ -48,6 +51,7 @@ export const EMPTY_CHECKOUT: CheckoutDraft = {
   apartment: '',
   city: '',
   postalCode: '',
+  countryCode: SHOP_DOMESTIC_COUNTRY,
 }
 
 export interface ShopState {
@@ -140,6 +144,7 @@ function sanitize(raw: unknown): ShopState {
     const value = rawCheckout[key]
     return typeof value === 'string' ? value.slice(0, max) : ''
   }
+  const rawCountry = rawCheckout.countryCode
   const checkout: CheckoutDraft = {
     email: field('email', 254),
     fullName: field('fullName', 80),
@@ -147,7 +152,8 @@ function sanitize(raw: unknown): ShopState {
     street: field('street', 120),
     apartment: field('apartment', 80),
     city: field('city', 80),
-    postalCode: field('postalCode', 10),
+    postalCode: field('postalCode', SHOP_POSTAL_MAX_LENGTH),
+    countryCode: isShopCountryCode(rawCountry) ? rawCountry : SHOP_DOMESTIC_COUNTRY,
   }
 
   return { cart, wishlist, viewed, discountCode, checkout }
@@ -274,6 +280,7 @@ export function clearCart(): void {
 
 /** Stores the applied code. The order endpoint still checks it from scratch. */
 export function setCheckoutField(field: keyof CheckoutDraft, value: string): void {
+  if (field === 'countryCode' && !isShopCountryCode(value)) return
   if (state.checkout[field] === value) return
   setState({ ...state, checkout: { ...state.checkout, [field]: value } })
 }
@@ -287,7 +294,7 @@ export function checkoutDetails(draft: CheckoutDraft): ShopCheckoutDetails {
     apartment: draft.apartment.trim(),
     city: draft.city.trim(),
     postalCode: draft.postalCode.trim(),
-    countryCode: 'IL',
+    countryCode: isShopCountryCode(draft.countryCode) ? draft.countryCode : SHOP_DOMESTIC_COUNTRY,
   }
   return { email: draft.email.trim(), address }
 }

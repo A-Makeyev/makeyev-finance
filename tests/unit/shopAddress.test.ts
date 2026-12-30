@@ -61,7 +61,7 @@ describe('parseShopCheckout', () => {
     expect(parseShopCheckout(withAddress({ phone: '050-ABC-1234' }))).toBeNull()
   })
 
-  it('accepts only a 5 to 10 digit postal code', () => {
+  it('keeps Israeli postal codes numeric and 5 to 10 digits', () => {
     expect(parseShopCheckout(withAddress({ postalCode: '12345' }))).not.toBeNull()
     expect(parseShopCheckout(withAddress({ postalCode: '1234567890' }))).not.toBeNull()
     expect(parseShopCheckout(withAddress({ postalCode: '1234' }))).toBeNull()
@@ -69,10 +69,37 @@ describe('parseShopCheckout', () => {
     expect(parseShopCheckout(withAddress({ postalCode: '61000A' }))).toBeNull()
   })
 
-  it('ships to Israel only for now', () => {
-    expect(parseShopCheckout(withAddress({ countryCode: 'US' }))).toBeNull()
+  it('accepts international destinations with an ISO country code', () => {
+    expect(
+      parseShopCheckout(withAddress({ countryCode: 'US', postalCode: '10001' })),
+    ).not.toBeNull()
+    expect(
+      parseShopCheckout(withAddress({ countryCode: 'GB', postalCode: 'SW1A 1AA' })),
+    ).not.toBeNull()
+    expect(
+      parseShopCheckout(withAddress({ countryCode: 'CA', postalCode: 'K1A 0B1' })),
+    ).not.toBeNull()
+  })
+
+  it('rejects unknown, lowercase or missing country codes', () => {
+    expect(parseShopCheckout(withAddress({ countryCode: 'ZZ' }))).toBeNull()
     expect(parseShopCheckout(withAddress({ countryCode: 'il' }))).toBeNull()
+    expect(parseShopCheckout(withAddress({ countryCode: 'ISRAEL' }))).toBeNull()
     expect(parseShopCheckout(withAddress({ countryCode: undefined }))).toBeNull()
+    expect(parseShopCheckout(withAddress({ countryCode: 42 }))).toBeNull()
+  })
+
+  it('allows international postal formats with a 12 character cap', () => {
+    const withCountry = (postalCode: string) =>
+      withAddress({ countryCode: 'US', postalCode })
+    expect(parseShopCheckout(withCountry('10001-1234'))).not.toBeNull()
+    expect(parseShopCheckout(withCountry('A1'))).not.toBeNull()
+    expect(parseShopCheckout(withCountry('123456789012'))).not.toBeNull()
+    expect(parseShopCheckout(withCountry('A'))).toBeNull()
+    expect(parseShopCheckout(withCountry('1234567890123'))).toBeNull()
+    expect(parseShopCheckout(withCountry('-10001'))).toBeNull()
+    expect(parseShopCheckout(withCountry('10001-'))).toBeNull()
+    expect(parseShopCheckout(withCountry('100 01!'))).toBeNull()
   })
 
   it('requires the name, street and city but not an apartment', () => {

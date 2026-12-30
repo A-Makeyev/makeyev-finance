@@ -1,15 +1,17 @@
 /**
  * Pure checkout-address validation.
  *
- * The first release ships to Israel only, so the country is a closed list
- * rather than free text. Every field is trimmed and length-checked here; the
- * order endpoint calls this on the raw request body, because a disabled button
- * or an HTML `required` attribute is not validation.
+ * Every country ships with its own flat rate configured in the admin panel, so
+ * the country is a closed ISO 3166-1 list rather than free text. Every field is
+ * trimmed and length-checked here; the order endpoint calls this on the raw
+ * request body, because a disabled button or an HTML `required` attribute is
+ * not validation.
  */
 
-export const SHOP_SHIPPING_COUNTRIES = ['IL'] as const
+import { isShopCountryCode } from './countries'
+import { SHOP_DOMESTIC_COUNTRY } from './shipping'
 
-export type ShopShippingCountry = (typeof SHOP_SHIPPING_COUNTRIES)[number]
+export type ShopShippingCountry = string
 
 export interface ShopCheckoutAddress {
   fullName: string
@@ -33,7 +35,9 @@ const MAX_PHONE = 24
 const MAX_STREET = 120
 const MAX_APARTMENT = 80
 const MAX_CITY = 80
-const MAX_POSTAL = 10
+
+/** Longest postal code the checkout form and saved addresses accept. */
+export const SHOP_POSTAL_MAX_LENGTH = 12
 
 function text(value: unknown, min: number, max: number): string | null {
   if (typeof value !== 'string') return null
@@ -71,12 +75,16 @@ export function parseShopAddress(input: unknown): ShopCheckoutAddress | null {
   const city = text(address.city, 2, MAX_CITY)
   if (!city) return null
 
-  const postalCode = text(address.postalCode, 5, MAX_POSTAL)
-  if (!postalCode || !/^\d{5,10}$/.test(postalCode)) return null
-
   const countryCode = address.countryCode
-  if (typeof countryCode !== 'string') return null
-  if (!(SHOP_SHIPPING_COUNTRIES as readonly string[]).includes(countryCode)) return null
+  if (!isShopCountryCode(countryCode)) return null
+
+  const postalCode = text(address.postalCode, 2, SHOP_POSTAL_MAX_LENGTH)
+  if (!postalCode) return null
+  if (countryCode === SHOP_DOMESTIC_COUNTRY) {
+    if (!/^\d{5,10}$/.test(postalCode)) return null
+  } else if (!/^[A-Za-z0-9][A-Za-z0-9 -]*[A-Za-z0-9]$/.test(postalCode)) {
+    return null
+  }
 
   return {
     fullName,
@@ -85,7 +93,7 @@ export function parseShopAddress(input: unknown): ShopCheckoutAddress | null {
     apartment,
     city,
     postalCode,
-    countryCode: countryCode as ShopShippingCountry,
+    countryCode,
   }
 }
 

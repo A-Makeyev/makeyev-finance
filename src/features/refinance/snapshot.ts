@@ -1,5 +1,6 @@
 import type { AmortizationMethod, TrackType } from '@/lib/amortization'
 import type { ExistingMortgageTrack } from './existingMortgage'
+import type { SavedFieldSource } from './documentReview'
 import { allocateByShares, type FeeMode, type ProposedTrackInput } from './computeRefinance'
 import {
   MAX_REFINANCE_DRAWS,
@@ -52,6 +53,8 @@ export interface RefinanceSnapshot {
   proposals: RefinanceProposalSnapshot[]
   /** The cumulative rate change assumed at each reset when it was saved. */
   existingResetStepPercent: number
+  /** Where an existing-track value came from, when a document supplied it. */
+  fieldSources: SavedFieldSource[]
 }
 
 export interface RefinanceProposalSnapshotInput {
@@ -74,6 +77,8 @@ export function buildRefinanceSnapshot(input: {
   proposals: RefinanceProposalSnapshotInput[]
   /** Defaults to 0 (flat rates) for callers that have no assumption to pass. */
   existingResetStepPercent?: number
+  /** Provenance entries from document application, already in snapshot shape. */
+  fieldSources?: SavedFieldSource[]
 }): RefinanceSnapshot | null {
   if (
     input.proposals.length === 0 ||
@@ -171,11 +176,16 @@ export function buildRefinanceSnapshot(input: {
     })
   }
 
+  // Provenance for a track that is no longer in the form is not stored.
+  const trackIds = new Set(input.existingTracks.map((track) => track.id))
+  const fieldSources = (input.fieldSources ?? []).filter((entry) => trackIds.has(entry.trackId))
+
   const parsed = refinanceSnapshotSchema.safeParse({
     version: 4,
     existingTracks: input.existingTracks,
     proposals,
     existingResetStepPercent: input.existingResetStepPercent ?? 0,
+    fieldSources,
   })
   return parsed.success ? parsed.data : null
 }

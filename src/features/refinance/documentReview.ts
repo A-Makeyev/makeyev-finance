@@ -105,6 +105,168 @@ export interface ExtractedCandidate {
   confidence: number | null
 }
 
+/** One value the user accepted from an uploaded document, kept while editing. */
+export interface AppliedFieldSource {
+  documentId: string
+  filename: string
+  /**
+   * What the user typed from the document, before parsing. Kept for the
+   * editing session only; a saved plan stores `SavedFieldSource` instead.
+   */
+  rawText?: string
+}
+
+/** One provenance entry stored in a saved plan, without the review raw text. */
+export interface SavedFieldSource {
+  trackId: string
+  field: ReviewableTrackField
+  documentId: string | null
+  filename: string
+}
+
+/** Provenance for the current editing session, keyed by track and field. */
+export type AppliedFieldSources = Readonly<Record<string, AppliedFieldSource>>
+
+export function fieldSourceKey(trackId: string, field: ReviewableTrackField): string {
+  return `${trackId}:${field}`
+}
+
+/**
+ * Marks the fields a document just changed as coming from that document.
+ *
+ * Only fields whose value actually changed get a source; applying a value that
+ * already matches the form leaves the earlier source (or none) alone. A second
+ * document that changes the same field replaces the source, because the field
+ * now holds that document's value. The map is session-only: persisting
+ * document ids in a saved plan is a separate data-model decision, and a
+ * document can be deleted after its values are applied.
+ */
+export function recordAppliedFieldSources(
+  current: AppliedFieldSources,
+  changes: readonly { trackId: string; field: ReviewableTrackField }[],
+  rows: readonly { trackId: string; field: ReviewableTrackField; rawText: string }[],
+  document: { id: string; filename: string },
+): AppliedFieldSources {
+  if (changes.length === 0) return current
+  const rawByKey = new Map(
+    rows.map((row) => [fieldSourceKey(row.trackId, row.field), row.rawText]),
+  )
+  const next: Record<string, AppliedFieldSource> = { ...current }
+  for (const change of changes) {
+    const key = fieldSourceKey(change.trackId, change.field)
+    const rawText = rawByKey.get(key)
+    if (rawText === undefined) continue
+    next[key] = { documentId: document.id, filename: document.filename, rawText }
+  }
+  return next
+}
+
+/** Drops provenance for fields the user edited by hand after applying. */
+export function clearFieldSources(
+  current: AppliedFieldSources,
+  trackId: string,
+  fields: readonly string[],
+): AppliedFieldSources {
+  let next: Record<string, AppliedFieldSource> | null = null
+  for (const field of fields) {
+    if (!isReviewableTrackField(field)) continue
+    const key = fieldSourceKey(trackId, field)
+    if (!(key in current)) continue
+    if (!next) next = { ...current }
+    delete next[key]
+  }
+  return next ?? current
+}
+
+/** Drops every provenance entry for a track that is no longer in the form. */
+export function dropTrackFieldSources(
+  current: AppliedFieldSources,
+  trackId: string,
+): AppliedFieldSources {
+  const prefix = `${trackId}:`
+  const keys = Object.keys(current).filter((key) => key.startsWith(prefix))
+  return keys.length === 0 ? current : clearFieldSources(current, trackId, keys.map((key) => key.slice(prefix.length)))
+}
+
+/**
+ * Forgets the stored id of an upload the user removed, keeping the filename
+ * note for values it already supplied. A deleted document must not be left as
+ * a live reference in a saved plan.
+ */
+export function forgetFieldSourceDocumentId(
+  current: AppliedFieldSources,
+  documentId: string,
+): AppliedFieldSources {
+  if (documentId === '') return current
+  let next: Record<string, AppliedFieldSource> | null = null
+  for (const key of Object.keys(current)) {
+    const source = current[key]
+    if (source.documentId !== documentId) continue
+    if (!next) next = { ...current }
+    next[key] = { ...source, documentId: '' }
+  }
+  return next ?? current
+}
+
+/**
+ * Turns the session map into saved-plan entries, in track and field order.
+ *
+ * Only tracks still present in the form are written, so a removed track never
+ * leaves a stale entry behind. The review raw text is not stored: the saved
+ * value and the source filename are enough to show where a value came from.
+ */
+export function serializeFieldSources(
+  sources: AppliedFieldSources,
+  tracks: readonly { id: string }[],
+): SavedFieldSource[] {
+  const entries: SavedFieldSource[] = []
+  for (const track of tracks) {
+    for (const field of REVIEWABLE_TRACK_FIELDS) {
+      const source = sources[fieldSourceKey(track.id, field)]
+      if (!source) continue
+      const filename = source.filename.trim()
+      if (filename === '') continue
+      const documentId = source.documentId.trim()
+      entries.push({
+        trackId: track.id,
+        field,
+        documentId: documentId === '' ? null : documentId,
+        filename,
+      })
+    }
+  }
+  return entries
+}
+
+/**
+ * Rebuilds the editing-session provenance map from a saved plan.
+ *
+ * Entries for a track or field no longer in the form, duplicate keys and
+ * missing filenames are ignored, so a saved plan can never show a source line
+ * for something it does not contain. The first entry for a key wins.
+ */
+export function restoreFieldSources(
+  entries: readonly SavedFieldSource[] | null | undefined,
+  trackIds: readonly string[],
+): AppliedFieldSources {
+  if (!entries || entries.length === 0) return {}
+  const knownTracks = new Set(trackIds)
+  const next: Record<string, AppliedFieldSource> = {}
+  for (const entry of entries) {
+    if (!knownTracks.has(entry.trackId)) continue
+    if (!isReviewableTrackField(entry.field)) continue
+    const filename = entry.filename.trim()
+    if (filename === '') continue
+    const key = fieldSourceKey(entry.trackId, entry.field)
+    if (key in next) continue
+    next[key] = {
+      documentId: entry.documentId ?? '',
+      filename,
+    }
+  }
+  return next
+}
+
 export type ApplyRejectionReason =
   | 'unknown_track'
   | 'unknown_field'

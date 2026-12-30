@@ -286,6 +286,7 @@ test('requires a delivery address before starting PayPal', async ({ mockedPage }
 
   await shop.goto('/shop/bag')
   await expect(shop.checkoutForm).toBeVisible()
+  await expect(shop.checkoutCountry).toHaveValue('IL')
   // The email follows the page direction; a hard-coded dir="ltr" put Hebrew
   // typing at the wrong edge.
   await expect(shop.checkoutEmail).not.toHaveAttribute('dir')
@@ -308,6 +309,26 @@ test('requires a delivery address before starting PayPal', async ({ mockedPage }
   await expect(shop.bagError).toContainText('M')
   expect(captured.body?.checkout?.email).toBe('buyer@example.com')
   expect(captured.body?.checkout?.address?.postalCode).toBe('6100000')
+})
+
+test('offers international destinations with the matching postal rules', async ({
+  mockedPage,
+}) => {
+  const shop = new ShopPage(mockedPage)
+  await shop.seedBag([{ productId: 'bought-the-dip', size: 'M', quantity: 1 }])
+  await shop.goto('/shop/bag')
+
+  await expect(shop.checkoutCountry).toHaveValue('IL')
+  await expect(shop.checkoutCountry.locator('option[value="US"]')).toHaveCount(1)
+  await expect(shop.checkoutPostalCode).toHaveAttribute('maxlength', '12')
+  await expect(shop.checkoutPostalCode).toHaveAttribute('inputmode', 'numeric')
+
+  await shop.checkoutCountry.selectOption('US')
+  await expect(shop.checkoutCountry).toHaveValue('US')
+  await expect(shop.checkoutPostalCode).toHaveAttribute('inputmode', 'text')
+
+  await shop.checkoutCountry.selectOption('IL')
+  await expect(shop.checkoutPostalCode).toHaveAttribute('inputmode', 'numeric')
 })
 
 test('applies a discount code in the bag and shows the reduced total', async ({ mockedPage }) => {

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { MAX_REFINANCE_OFFERS, MAX_TRACKS, MAX_YEARS, TRACK_TYPES } from '@/lib/amortization'
 import { existingMortgageTrackSchema } from '@/features/refinance/existingMortgage'
+import { REVIEWABLE_TRACK_FIELDS } from '@/features/refinance/documentReview'
 
 /**
  * The persisted shape of a saved refinance plan, and the validation of
@@ -11,9 +12,11 @@ import { existingMortgageTrackSchema } from '@/features/refinance/existingMortga
  * existing tracks reuse the existing-mortgage schema, so their explicit
  * unknown-value convention (`null`, never a guess) survives a round trip.
  *
- * Version 4 adds staged disbursement events per proposal. Version 3 added the
+ * Version 4 adds staged disbursement events per proposal and, optionally, the
+ * per-field document provenance of existing tracks. Version 3 added the
  * per-track balloon percentage. Older versions are still accepted on read and
- * normalize to version 4 with no draws (and, before version 3, no balloon).
+ * normalize to version 4 with no draws, no field sources (and, before version
+ * 3, no balloon).
  * Version 2 stored several named proposals against one shared existing
  * mortgage and one shared reset assumption. Version 1 stored a single proposal
  * at the top level and normalizes to one unnamed proposal, so saved work keeps
@@ -53,6 +56,20 @@ export const refinanceProposedTrackSchema = z
     balloonPercent: z.number().finite().gt(0).max(100).nullable().default(null),
   })
   .strict()
+
+/** One entry of the existing side, so a saved plan does not depend on array order. */
+export const refinanceFieldSourceSchema = z
+  .object({
+    trackId: z.string().min(1).max(60),
+    field: z.enum(REVIEWABLE_TRACK_FIELDS),
+    /** The private uploaded document, when it still exists; null when unknown. */
+    documentId: z.string().min(1).max(64).nullable(),
+    filename: z.string().trim().min(1).max(200),
+  })
+  .strict()
+
+/** At most one source per track and reviewable field. */
+export const MAX_REFINANCE_FIELD_SOURCES = MAX_TRACKS * REVIEWABLE_TRACK_FIELDS.length
 
 /**
  * One staged draw, stored by the proposed track's position in the array so a
@@ -105,6 +122,11 @@ export const refinanceSnapshotSchema = z
       .min(1)
       .max(MAX_REFINANCE_PROPOSALS),
     existingResetStepPercent: resetStepPercent,
+    /** Origin of applied document values, keyed by track and field. */
+    fieldSources: z
+      .array(refinanceFieldSourceSchema)
+      .max(MAX_REFINANCE_FIELD_SOURCES)
+      .default([]),
   })
   .strict()
 
@@ -189,6 +211,7 @@ export function normalizeRefinanceSnapshot(snapshot: unknown): RefinanceSnapshot
     existingTracks: parsed.existingTracks,
     proposals,
     existingResetStepPercent: parsed.existingResetStepPercent,
+    fieldSources: [],
   }
 }
 

@@ -14,8 +14,17 @@ import {
 import {
   appendSourceDocumentIds,
   applyReviewedFields,
+  clearFieldSources,
+  dropTrackFieldSources,
+  fieldSourceKey,
+  forgetFieldSourceDocumentId,
   MAX_SOURCE_DOCUMENTS,
   parseExtractedField,
+  recordAppliedFieldSources,
+  restoreFieldSources,
+  serializeFieldSources,
+  type AppliedFieldSources,
+  type SavedFieldSource,
   type ExtractedCandidate,
 } from '@/features/refinance/documentReview'
 
@@ -192,6 +201,245 @@ describe('applyReviewedFields', () => {
     expect(first.changes).toHaveLength(2)
     expect(second.changes).toEqual([])
     expect(second.tracks).toEqual(first.tracks)
+  })
+})
+
+describe('applied field sources', () => {
+  const first = { id: 'doc-a', filename: 'payoff-a.pdf' }
+  const second = { id: 'doc-b', filename: 'payoff-b.pdf' }
+
+  it('records only the fields a document actually changed', () => {
+    const sources = recordAppliedFieldSources(
+      {},
+      [
+        { trackId: 'track-1', field: 'currentBalance' },
+        { trackId: 'track-2', field: 'maturityDate' },
+      ],
+      [
+        { trackId: 'track-1', field: 'currentBalance', rawText: '850,000' },
+        { trackId: 'track-2', field: 'maturityDate', rawText: '01/03/2040' },
+        // Accepted but equal to the form value, so it is not in changes.
+        { trackId: 'track-1', field: 'contractedAnnualRate', rawText: '4.8' },
+      ],
+      first,
+    )
+
+    expect(sources[fieldSourceKey('track-1', 'currentBalance')]).toEqual({
+      documentId: 'doc-a',
+      filename: 'payoff-a.pdf',
+      rawText: '850,000',
+    })
+    expect(sources[fieldSourceKey('track-2', 'maturityDate')]).toEqual({
+      documentId: 'doc-a',
+      filename: 'payoff-a.pdf',
+      rawText: '01/03/2040',
+    })
+    expect(sources[fieldSourceKey('track-1', 'contractedAnnualRate')]).toBeUndefined()
+  })
+
+  it('keeps the same map when nothing changed', () => {
+    const existing: AppliedFieldSources = {
+      [fieldSourceKey('track-1', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '850,000',
+      },
+    }
+    expect(recordAppliedFieldSources(existing, [], [], second)).toBe(existing)
+  })
+
+  it('lets a second document replace the source of a field it changes', () => {
+    const existing: AppliedFieldSources = {
+      [fieldSourceKey('track-1', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '850,000',
+      },
+      [fieldSourceKey('track-1', 'maturityDate')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '01/03/2040',
+      },
+    }
+    const next = recordAppliedFieldSources(
+      existing,
+      [{ trackId: 'track-1', field: 'currentBalance' }],
+      [{ trackId: 'track-1', field: 'currentBalance', rawText: '820,000' }],
+      second,
+    )
+    expect(next[fieldSourceKey('track-1', 'currentBalance')]).toEqual({
+      documentId: 'doc-b',
+      filename: 'payoff-b.pdf',
+      rawText: '820,000',
+    })
+    // The untouched field keeps the first document.
+    expect(next[fieldSourceKey('track-1', 'maturityDate')]?.documentId).toBe('doc-a')
+  })
+
+  it('drops a source when the user edits that field by hand', () => {
+    const existing: AppliedFieldSources = {
+      [fieldSourceKey('track-1', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '850,000',
+      },
+      [fieldSourceKey('track-1', 'contractedAnnualRate')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '4.8',
+      },
+      [fieldSourceKey('track-2', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '200,000',
+      },
+    }
+    const next = clearFieldSources(existing, 'track-1', [
+      'currentBalance',
+      'type',
+      'notAField',
+    ])
+    expect(next[fieldSourceKey('track-1', 'currentBalance')]).toBeUndefined()
+    expect(next[fieldSourceKey('track-1', 'contractedAnnualRate')]?.rawText).toBe('4.8')
+    expect(next[fieldSourceKey('track-2', 'currentBalance')]?.rawText).toBe('200,000')
+    // An unrelated field name leaves the map untouched.
+    expect(clearFieldSources(existing, 'track-1', ['type'])).toBe(existing)
+  })
+
+  it('drops every source for a removed track and keeps the rest', () => {
+    const existing: AppliedFieldSources = {
+      [fieldSourceKey('track-1', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '850,000',
+      },
+      [fieldSourceKey('track-1', 'remainingMonths')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '240',
+      },
+      [fieldSourceKey('track-2', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+        rawText: '200,000',
+      },
+    }
+    const next = dropTrackFieldSources(existing, 'track-1')
+    expect(Object.keys(next)).toEqual([fieldSourceKey('track-2', 'currentBalance')])
+    expect(dropTrackFieldSources(existing, 'track-9')).toBe(existing)
+  })
+})
+
+describe('saved field sources', () => {
+  it('serializes entries in track and field order and drops removed tracks', () => {
+    const sources: AppliedFieldSources = {
+      [fieldSourceKey('track-2', 'maturityDate')]: {
+        documentId: 'doc-b',
+        filename: 'approval.pdf',
+        rawText: '01/03/2040',
+      },
+      [fieldSourceKey('track-1', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff.pdf',
+        rawText: '850,000',
+      },
+      [fieldSourceKey('track-1', 'contractedAnnualRate')]: {
+        documentId: '',
+        filename: 'payoff.pdf',
+      },
+    }
+
+    expect(serializeFieldSources(sources, [{ id: 'track-2' }, { id: 'track-1' }])).toEqual([
+      { trackId: 'track-2', field: 'maturityDate', documentId: 'doc-b', filename: 'approval.pdf' },
+      { trackId: 'track-1', field: 'currentBalance', documentId: 'doc-a', filename: 'payoff.pdf' },
+      { trackId: 'track-1', field: 'contractedAnnualRate', documentId: null, filename: 'payoff.pdf' },
+    ])
+    // A track no longer in the form contributes no entry.
+    expect(
+      serializeFieldSources(sources, [{ id: 'track-2' }]).map((entry) => entry.trackId),
+    ).toEqual(['track-2'])
+    expect(serializeFieldSources({}, [{ id: 'track-1' }])).toEqual([])
+  })
+
+  it('restores only entries for tracks still present and keeps the first duplicate', () => {
+    const entries: SavedFieldSource[] = [
+      { trackId: 'track-1', field: 'currentBalance', documentId: 'doc-a', filename: 'payoff.pdf' },
+      { trackId: 'track-1', field: 'currentBalance', documentId: 'doc-b', filename: 'second.pdf' },
+      { trackId: 'removed', field: 'currentBalance', documentId: 'doc-a', filename: 'old.pdf' },
+      { trackId: 'track-2', field: 'maturityDate', documentId: null, filename: 'approval.pdf' },
+    ]
+
+    const restored = restoreFieldSources(entries, ['track-1', 'track-2'])
+    expect(restored[fieldSourceKey('track-1', 'currentBalance')]).toEqual({
+      documentId: 'doc-a',
+      filename: 'payoff.pdf',
+    })
+    expect(restored[fieldSourceKey('track-2', 'maturityDate')]).toEqual({
+      documentId: '',
+      filename: 'approval.pdf',
+    })
+    expect(restored[fieldSourceKey('removed', 'currentBalance')]).toBeUndefined()
+    expect(restoreFieldSources(undefined, ['track-1'])).toEqual({})
+    expect(restoreFieldSources([], ['track-1'])).toEqual({})
+  })
+
+  it('ignores entries with an unknown field or a blank filename', () => {
+    const restored = restoreFieldSources(
+      [
+        { trackId: 'track-1', field: 'notAField', documentId: 'doc-a', filename: 'payoff.pdf' },
+        { trackId: 'track-1', field: 'currentBalance', documentId: 'doc-a', filename: '   ' },
+      ] as unknown as SavedFieldSource[],
+      ['track-1'],
+    )
+    expect(restored).toEqual({})
+  })
+
+  it('forgets the document id of a removed upload but keeps its filename note', () => {
+    const existing: AppliedFieldSources = {
+      [fieldSourceKey('track-1', 'currentBalance')]: {
+        documentId: 'doc-a',
+        filename: 'payoff-a.pdf',
+      },
+      [fieldSourceKey('track-1', 'maturityDate')]: {
+        documentId: 'doc-b',
+        filename: 'approval.pdf',
+      },
+    }
+    const next = forgetFieldSourceDocumentId(existing, 'doc-a')
+    expect(next[fieldSourceKey('track-1', 'currentBalance')]).toEqual({
+      documentId: '',
+      filename: 'payoff-a.pdf',
+    })
+    expect(next[fieldSourceKey('track-1', 'maturityDate')]?.documentId).toBe('doc-b')
+    expect(serializeFieldSources(next, [{ id: 'track-1' }])[0].documentId).toBeNull()
+    // A document that supplied nothing leaves the map untouched.
+    expect(forgetFieldSourceDocumentId(existing, 'doc-c')).toBe(existing)
+    expect(forgetFieldSourceDocumentId(existing, '')).toBe(existing)
+  })
+
+  it('round-trips the filename and document id through a save and reload', () => {
+    const applied = recordAppliedFieldSources(
+      {},
+      [
+        { trackId: 'track-1', field: 'currentBalance' },
+        { trackId: 'track-1', field: 'originalStartDate' },
+      ],
+      [
+        { trackId: 'track-1', field: 'currentBalance', rawText: '850,000' },
+        { trackId: 'track-1', field: 'originalStartDate', rawText: '01/03/2020' },
+      ],
+      { id: 'doc-a', filename: 'payoff-a.pdf' },
+    )
+    const entries = serializeFieldSources(applied, [{ id: 'track-1' }])
+    const reloaded = restoreFieldSources(entries, ['track-1'])
+
+    expect(reloaded[fieldSourceKey('track-1', 'currentBalance')]).toEqual({
+      documentId: 'doc-a',
+      filename: 'payoff-a.pdf',
+    })
+    expect(reloaded[fieldSourceKey('track-1', 'originalStartDate')]?.filename).toBe('payoff-a.pdf')
+    // The review raw text is not stored or restored.
+    expect(reloaded[fieldSourceKey('track-1', 'currentBalance')]?.rawText).toBeUndefined()
   })
 })
 

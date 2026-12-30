@@ -11,6 +11,12 @@ import {
   SHOP_IMAGE_WIDTH,
 } from './product'
 import { shopOrderTotal, shopSubtotal, type ShopPricedLine } from './order'
+import { isShopCountryCode } from './countries'
+import {
+  resolveShopShippingRate,
+  SHOP_DOMESTIC_COUNTRY,
+  type ShopShippingRate,
+} from './shipping'
 import {
   cartUnits,
   removeFromCart,
@@ -26,6 +32,7 @@ interface CartDrawerProps {
   onOpenChange: (open: boolean) => void
   unitPrice: number | null
   shipping: number | null
+  shippingRates: readonly ShopShippingRate[]
   paypalReady: boolean
 }
 
@@ -39,6 +46,7 @@ export function CartDrawer({
   onOpenChange,
   unitPrice,
   shipping,
+  shippingRates,
   paypalReady,
 }: CartDrawerProps) {
   const { t, i18n } = useTranslation()
@@ -59,10 +67,23 @@ export function CartDrawer({
   })
   const allPriced = pricedLines.every((line) => line !== null)
   const priced = pricedLines.filter((line): line is ShopPricedLine => line !== null)
-  const hasPricing = allPriced && shipping !== null
+  const countryCode = isShopCountryCode(state.checkout.countryCode)
+    ? state.checkout.countryCode
+    : SHOP_DOMESTIC_COUNTRY
+  const destinationShipping = resolveShopShippingRate(countryCode, shipping, shippingRates)
+  const hasPricing = allPriced && destinationShipping !== null
   const subtotal = allPriced ? shopSubtotal(priced) : null
-  const total = hasPricing && shipping !== null ? shopOrderTotal(priced, shipping) : null
-  const previewState = useDiscountPreview(state.discountCode, state.cart, subtotal, shipping)
+  const total =
+    hasPricing && destinationShipping !== null
+      ? shopOrderTotal(priced, destinationShipping)
+      : null
+  const previewState = useDiscountPreview(
+    state.discountCode,
+    state.cart,
+    subtotal,
+    destinationShipping,
+    countryCode,
+  )
   const preview = previewState.status === 'ready' ? previewState.preview : null
 
   return (
@@ -260,11 +281,11 @@ export function CartDrawer({
                 <div className="flex justify-between gap-3">
                   <dt className="text-ink-muted">{t('shop.shippingLabel')}</dt>
                   <dd className="font-medium text-ink">
-                    {shipping === null
+                    {destinationShipping === null
                       ? t('shop.priceUnavailable')
-                      : preview?.shipping === 0 || shipping === 0
+                      : preview?.shipping === 0 || destinationShipping === 0
                         ? t('shop.shippingFree')
-                        : formatCurrency(preview?.shipping ?? shipping)}
+                        : formatCurrency(preview?.shipping ?? destinationShipping)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-3 border-t border-line-soft pt-2 text-base">
@@ -306,7 +327,9 @@ export function CartDrawer({
                   role="status"
                   data-testid="shop-bag-unavailable"
                 >
-                  {t('shop.checkoutUnavailable')}
+                  {allPriced && destinationShipping === null
+                    ? t('shop.shippingUnavailable')
+                    : t('shop.checkoutUnavailable')}
                 </p>
               )}
 

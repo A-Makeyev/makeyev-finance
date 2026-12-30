@@ -9,6 +9,7 @@ import { getStorefrontDesigns } from '@/server/shop/products'
 import { getShopSoldUnitsByProduct } from '@/server/shop/repo'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStorefrontStock } from '@/server/shop/stock'
+import { listActiveShopShippingRates } from '@/server/shop/shipping'
 import { he } from '@/i18n/he'
 
 export const metadata: Metadata = {
@@ -41,6 +42,7 @@ async function Catalogue() {
   const soldUnits = await getShopSoldUnitsByProduct().catch(() => ({}))
   const heroDesigns = pickShopHeroPool(designs, 5, Math.random, soldUnits)
   const pricing = getShopPricing()
+  const shippingRates = await listActiveShopShippingRates().catch(() => [])
   // A stock read failure must not hide the catalogue; cards simply show no
   // stock state and checkout still re-checks it server-side. The read reports
   // a persistent outage once a minute instead of once per page view.
@@ -50,6 +52,7 @@ async function Catalogue() {
       designs={designs}
       unitPrice={pricing?.unitPrice ?? null}
       shipping={pricing?.shipping ?? null}
+      shippingRates={shippingRates}
       paypalReady={getPayPalConfig() !== null}
     >
       <ShopCatalogue

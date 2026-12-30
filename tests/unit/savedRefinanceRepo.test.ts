@@ -23,7 +23,7 @@ const input = { label: 'Proposal', snapshot: { version: 4 as const,
   existingTracks: [emptyExistingMortgageTrack('one')],
   proposals: [{ label: '', proposedTracks: proposed, feeAmount: 2000, feeMode: 'cash' as const,
     disbursements: [] }],
-  existingResetStepPercent: 0 } }
+  existingResetStepPercent: 0, fieldSources: [] } }
 
 describe('saved refinance ownership and limits', () => {
   it('round-trips inputs and prevents another owner reading, updating or deleting them', async () => {

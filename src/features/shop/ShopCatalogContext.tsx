@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { ShopDesign } from './product'
+import type { ShopShippingRate } from './shipping'
 import { setShopPricing } from './pricingStore'
 
 /**
@@ -23,6 +24,7 @@ import { setShopPricing } from './pricingStore'
  * cart again.
  */
 const EMPTY_DESIGNS: readonly ShopDesign[] = []
+const EMPTY_SHIPPING_RATES: readonly ShopShippingRate[] = []
 
 let catalogDesigns: readonly ShopDesign[] = EMPTY_DESIGNS
 const catalogListeners = new Set<() => void>()
@@ -52,12 +54,14 @@ export function ShopCatalogProvider({
   designs,
   unitPrice = null,
   shipping = null,
+  shippingRates = EMPTY_SHIPPING_RATES,
   paypalReady = false,
   children,
 }: {
   designs: readonly ShopDesign[]
   unitPrice?: number | null
   shipping?: number | null
+  shippingRates?: readonly ShopShippingRate[]
   paypalReady?: boolean
   children: ReactNode
 }) {
@@ -66,8 +70,8 @@ export function ShopCatalogProvider({
   }, [designs])
 
   useEffect(() => {
-    setShopPricing({ unitPrice, shipping, paypalReady })
-  }, [unitPrice, shipping, paypalReady])
+    setShopPricing({ unitPrice, shipping, shippingRates, paypalReady })
+  }, [unitPrice, shipping, shippingRates, paypalReady])
 
   return <ShopCatalogContext.Provider value={designs}>{children}</ShopCatalogContext.Provider>
 }

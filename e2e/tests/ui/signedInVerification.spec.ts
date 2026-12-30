@@ -5,6 +5,7 @@ import { installExternalMocks } from '../../support/mocks'
 import { AdminQuestionsPage } from '../../pages/AdminQuestionsPage'
 import { GatedAreasPage } from '../../pages/GatedAreasPage'
 import { ProfilePage } from '../../pages/ProfilePage'
+import { RefinancePage } from '../../pages/RefinancePage'
 import { ShopPage } from '../../pages/ShopPage'
 import { ShopQuestionsPage } from '../../pages/ShopQuestionsPage'
 
@@ -55,6 +56,96 @@ async function closeSignedIn(entry: TestAccount): Promise<void> {
   await entry.account.cleanup()
   await entry.context.close()
 }
+
+test.describe('signed-in refinance document provenance', () => {
+  test.describe.configure({ timeout: 180_000 })
+
+  test.beforeEach(() => {
+    requireSeedDatabase()
+  })
+
+  test('applied document values show their source until edited by hand', async ({
+    browser,
+    baseURL,
+  }) => {
+    const url = baseURL ?? 'http://localhost:3100'
+    const entry = await openSignedIn(browser, url, 'client')
+    try {
+      // A 1x1 PNG, valid for the server-side document type check.
+      const png = Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=',
+        'base64',
+      )
+      const refinance = new RefinancePage(entry.page)
+      const states = [
+        {
+          language: 'hebrew',
+          theme: 'dark',
+          width: 360,
+          path: '/refinance',
+          dir: 'rtl',
+          file: 'payoff-e2e-he.png',
+          fieldLabel: 'יתרת קרן נוכחית',
+        },
+        {
+          language: 'english',
+          theme: 'light',
+          width: 1440,
+          path: '/en/refinance',
+          dir: 'ltr',
+          file: 'payoff-e2e-en.png',
+          fieldLabel: 'Current principal balance',
+        },
+      ] as const
+
+      for (const state of states) {
+        await seedSiteState(entry.page, { language: state.language, theme: state.theme })
+        await entry.page.setViewportSize({ width: state.width, height: 900 })
+        await refinance.goto(state.path)
+        await expect(entry.page.locator('html')).toHaveAttribute('dir', state.dir)
+
+        await refinance.uploadDocument(state.file, 'image/png', png)
+        await refinance.applyDocumentValue('currentBalance', '850,000')
+        await expect(refinance.documentApplied).toBeVisible()
+        await expect(refinance.balance).toHaveValue(/850,?000/)
+
+        // The applied value names its document until the user edits the field.
+        const source = refinance.trackSource(1, 'currentBalance')
+        await expect(source).toBeVisible()
+        await expect(source).toContainText(state.fieldLabel)
+        await expect(source).toContainText('850,000')
+        await expect(source).toContainText(state.file)
+        await expectNoHorizontalOverflow(entry.page)
+
+        // Removing the upload keeps the source note for the value it supplied.
+        await refinance.removeDocument()
+        await expect(refinance.trackSource(1, 'currentBalance')).toContainText(state.file)
+
+        // Saving keeps the source with the plan; reopening it shows it again.
+        const planId = await refinance.saveNewPlan(`Provenance ${state.file}`)
+        await refinance.goto(`${state.path}?refinance=${planId}`)
+        await expect(refinance.balance).toHaveValue(/850,?000/)
+        const restored = refinance.trackSource(1, 'currentBalance')
+        await expect(restored).toBeVisible()
+        await expect(restored).toContainText(state.fieldLabel)
+        await expect(restored).toContainText('850,000')
+        await expect(restored).toContainText(state.file)
+        await expectNoHorizontalOverflow(entry.page)
+
+        // A hand edit clears the source, and the cleared state is what is saved.
+        await refinance.balance.fill('800000')
+        await expect(refinance.trackSources(1)).toHaveCount(0)
+        await expectNoHorizontalOverflow(entry.page)
+        await refinance.saveInPlace()
+        await refinance.goto(`${state.path}?refinance=${planId}`)
+        await expect(refinance.balance).toHaveValue(/800,?000/)
+        await expect(refinance.trackSources(1)).toHaveCount(0)
+      }
+    } finally {
+      await closeSignedIn(entry)
+    }
+  })
+})
 
 test.describe('signed-in question round trip', () => {
   test.describe.configure({ timeout: 240_000 })

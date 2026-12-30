@@ -6,6 +6,7 @@ import { getStorefrontDesigns } from '@/server/shop/products'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getServerSession } from '@/server/auth/session'
 import { listShopAddresses } from '@/server/shop/addresses'
+import { listActiveShopShippingRates } from '@/server/shop/shipping'
 import { getPriceSubscriberStatus } from '@/server/shop/priceAlerts'
 import { canSendMail } from '@/server/mail/config'
 import type { SavedAddressView } from '@/features/shop/adminAddress'
@@ -21,6 +22,7 @@ export const dynamic = 'force-dynamic'
 export default async function Page() {
   const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
+  const shippingRates = await listActiveShopShippingRates().catch(() => [])
   const session = await getServerSession()
   const addressDocs = session
     ? await listShopAddresses(session.user.id).catch(() => [])
@@ -37,6 +39,7 @@ export default async function Page() {
     apartment: address.apartment,
     city: address.city,
     postalCode: address.postalCode,
+    countryCode: address.countryCode || 'IL',
     isDefault: address.isDefault,
   }))
   return (
@@ -45,11 +48,13 @@ export default async function Page() {
         designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
+        shippingRates={shippingRates}
         paypalReady={getPayPalConfig() !== null}
       >
         <ShopBag
           unitPrice={pricing?.unitPrice ?? null}
           shipping={pricing?.shipping ?? null}
+          shippingRates={shippingRates}
           paypalReady={getPayPalConfig() !== null}
           buyerEmail={session?.user.email ?? null}
           savedAddresses={savedAddresses}

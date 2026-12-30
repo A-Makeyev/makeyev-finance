@@ -27,6 +27,12 @@ export class GatedAreasPage {
   readonly adminOrdersTitle: Locator
   readonly adminProductsTitle: Locator
   readonly adminDiscountsTitle: Locator
+  readonly adminShippingTitle: Locator
+  readonly adminShippingCreate: Locator
+  readonly adminShippingList: Locator
+  readonly adminShippingCountry: Locator
+  readonly adminShippingRate: Locator
+  readonly adminShippingMessage: Locator
   readonly adminReviewsTitle: Locator
   readonly adminSalesTitle: Locator
   readonly adminAnalytics: Locator
@@ -199,6 +205,12 @@ export class GatedAreasPage {
     this.adminOrdersTitle = page.getByTestId('admin-orders-title')
     this.adminProductsTitle = page.getByTestId('admin-products-title')
     this.adminDiscountsTitle = page.getByTestId('admin-discounts-title')
+    this.adminShippingTitle = page.getByTestId('admin-shipping-title')
+    this.adminShippingCreate = page.getByTestId('admin-shipping-create')
+    this.adminShippingList = page.getByTestId('admin-shipping-list')
+    this.adminShippingCountry = page.getByTestId('admin-shipping-country')
+    this.adminShippingRate = page.getByTestId('admin-shipping-rate')
+    this.adminShippingMessage = this.adminShippingCreate.getByTestId('admin-shipping-message')
     this.adminReviewsTitle = page.getByTestId('admin-reviews-title')
     this.adminSalesTitle = page.getByTestId('admin-sales-title')
     this.adminAnalytics = page.getByTestId('admin-analytics')
@@ -355,6 +367,14 @@ export class GatedAreasPage {
 
   async goto(path: string): Promise<void> {
     await this.page.goto(path)
+  }
+
+  /** Chooses a destination, enters a refused rate and waits for the error line. */
+  async submitInvalidShippingRate(countryCode: string, rate = '-5'): Promise<void> {
+    await this.adminShippingCountry.selectOption(countryCode)
+    await this.adminShippingRate.fill(rate)
+    await this.adminShippingCreate.locator('button[type="submit"]').click()
+    await this.adminShippingMessage.waitFor({ state: 'visible' })
   }
 
   /** Opens the marketing tab on /admin/subscribers. */

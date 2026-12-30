@@ -19,6 +19,7 @@ export type DiscountPreviewReason =
   | 'per_user_limit'
   | 'invalid'
   | 'unavailable'
+  | 'shipping_unavailable'
 
 export interface DiscountPreview {
   code: string
@@ -68,18 +69,19 @@ export function useDiscountPreview(
   items: readonly CartLine[],
   subtotal: number | null,
   shipping: number | null,
+  countryCode: string,
 ): PreviewState {
   const [state, setState] = useState<PreviewState>({ status: 'idle' })
 
   useEffect(() => {
-    if (!code || subtotal === null || shipping === null || items.length === 0) {
+    if (!code || subtotal === null || shipping === null || items.length === 0 || !countryCode) {
       setState({ status: 'idle' })
       return
     }
     const itemKey = items
       .map((item) => `${item.productId}:${item.size}:${item.quantity}`)
       .join(',')
-    const key = `${code}|${itemKey}|${Math.round(subtotal * 100)}|${Math.round(shipping * 100)}`
+    const key = `${code}|${itemKey}|${Math.round(subtotal * 100)}|${Math.round(shipping * 100)}|${countryCode}`
     const cached = cache.get(key)
     if (cached) {
       setState({ status: 'ready', preview: cached })
@@ -93,6 +95,7 @@ export function useDiscountPreview(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         discountCode: code,
+        countryCode,
         items: items.map((item) => ({
           productId: item.productId,
           size: item.size,
@@ -108,7 +111,12 @@ export function useDiscountPreview(
           setState({ status: 'ready', preview: payload })
           return
         }
-        const reason = (payload as { reason?: unknown } | null)?.reason
+        const failure = payload as { error?: unknown; reason?: unknown } | null
+        if (failure?.error === 'shipping_unavailable') {
+          setState({ status: 'error', reason: 'shipping_unavailable' })
+          return
+        }
+        const reason = failure?.reason
         setState({
           status: 'error',
           reason: isPreviewReason(reason) ? reason : 'unavailable',
@@ -120,7 +128,7 @@ export function useDiscountPreview(
     return () => {
       cancelled = true
     }
-  }, [code, items, subtotal, shipping])
+  }, [code, items, subtotal, shipping, countryCode])
 
   return state
 }
@@ -136,6 +144,7 @@ const PREVIEW_REASONS: readonly DiscountPreviewReason[] = [
   'per_user_limit',
   'invalid',
   'unavailable',
+  'shipping_unavailable',
 ]
 
 function isPreviewReason(value: unknown): value is DiscountPreviewReason {

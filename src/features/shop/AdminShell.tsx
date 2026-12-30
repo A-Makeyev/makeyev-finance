@@ -2,7 +2,7 @@
 
 import { useState, type ComponentType, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FiBarChart2, FiChevronLeft, FiChevronRight, FiInbox, FiMail, FiMessageCircle, FiPackage, FiStar, FiTag, FiTruck } from 'react-icons/fi'
+import { FiBarChart2, FiChevronLeft, FiChevronRight, FiGlobe, FiInbox, FiMail, FiMessageCircle, FiPackage, FiStar, FiTag, FiTruck } from 'react-icons/fi'
 import { Link } from '@/router'
 
 export type AdminSection =
@@ -11,6 +11,7 @@ export type AdminSection =
   | 'orders'
   | 'products'
   | 'discounts'
+  | 'shipping'
   | 'reviews'
   | 'questions'
   | 'subscribers'
@@ -27,6 +28,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'analytics', href: '/admin/analytics', icon: FiBarChart2 },
   { key: 'orders', href: '/admin/orders', icon: FiTruck },
   { key: 'discounts', href: '/admin/discounts', icon: FiTag },
+  { key: 'shipping', href: '/admin/shipping', icon: FiGlobe },
   { key: 'reviews', href: '/admin/reviews', icon: FiStar },
   { key: 'questions', href: '/admin/questions', icon: FiMessageCircle },
   { key: 'subscribers', href: '/admin/subscribers', icon: FiMail },

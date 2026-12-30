@@ -7,6 +7,7 @@ import { getStorefrontDesigns } from '@/server/shop/products'
 import { isBuiltInShopTheme, type BuiltInShopTheme } from '@/features/shop/product'
 import { getPayPalConfig, getShopPricing } from '@/server/shop/config'
 import { getStorefrontStock } from '@/server/shop/stock'
+import { listActiveShopShippingRates } from '@/server/shop/shipping'
 import { he } from '@/i18n/he'
 
 export const dynamic = 'force-dynamic'
@@ -49,6 +50,7 @@ export default async function Page({ params }: { params: Promise<{ theme: string
   if (!isBuiltInShopTheme(theme)) notFound()
   const designs = await getStorefrontDesigns()
   const pricing = getShopPricing()
+  const shippingRates = await listActiveShopShippingRates().catch(() => [])
   // A database failure leaves the page browsable but closes checkout.
   const stock = await getStorefrontStock()
 
@@ -58,6 +60,7 @@ export default async function Page({ params }: { params: Promise<{ theme: string
         designs={designs}
         unitPrice={pricing?.unitPrice ?? null}
         shipping={pricing?.shipping ?? null}
+        shippingRates={shippingRates}
         paypalReady={getPayPalConfig() !== null}
       >
         <ShopCatalogue

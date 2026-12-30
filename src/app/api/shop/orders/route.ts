@@ -29,6 +29,7 @@ import { requestOrigin, shopOriginReady } from '@/server/shop/origin'
 import { createPayPalOrder } from '@/server/shop/paypal'
 import { insertShopOrder } from '@/server/shop/repo'
 import { getStorefrontDesigns } from '@/server/shop/products'
+import { resolveShopDestinationShipping } from '@/server/shop/shipping'
 import {
   getStockSnapshot,
   releaseQuantities,
@@ -127,6 +128,22 @@ export async function POST(request: Request) {
   }
   const lines = pricedItems as (typeof pricedItems[number] & { unitPrice: number })[]
 
+  // Shipping is resolved for the destination country. Israel uses the env
+  // domestic rate; other countries need an active admin-configured rate. A
+  // missing rate refuses checkout instead of guessing a price.
+  let destinationShipping: number | null
+  try {
+    destinationShipping = await resolveShopDestinationShipping(checkout.address.countryCode)
+  } catch (error) {
+    console.error(
+      `[shop] destination shipping lookup failed: ${
+        error instanceof Error ? error.message : 'unknown error'
+      }`,
+    )
+    return fail(503, 'unavailable')
+  }
+  if (destinationShipping === null) return fail(422, 'shipping_unavailable')
+
   const referenceId = randomUUID()
   const session = await getServerSession()
   const userId = session?.user.id ?? null
@@ -138,8 +155,8 @@ export async function POST(request: Request) {
   let totals: ShopDiscountTotals = {
     subtotal,
     discount: 0,
-    shipping: pricing.shipping,
-    total: shopOrderTotal(lines, pricing.shipping),
+    shipping: destinationShipping,
+    total: shopOrderTotal(lines, destinationShipping),
   }
   // A scoped code only discounts its own product lines. Computed from the
   // stored document, never from the browser, so an edited cart cannot widen it.
@@ -155,7 +172,7 @@ export async function POST(request: Request) {
     if (!evaluated.ok) return invalidDiscount(evaluated.reason)
     const applied = applyShopDiscount(
       subtotal,
-      pricing.shipping,
+      destinationShipping,
       evaluated.rule,
       eligibleSubtotal,
     )

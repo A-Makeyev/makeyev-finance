@@ -3,6 +3,7 @@ import {
   applyShopDiscount,
   shopDiscountEligibleSubtotal,
 } from '@/features/shop/discount'
+import { isShopCountryCode } from '@/features/shop/countries'
 import { parseShopOrderRequest, shopSubtotal } from '@/features/shop/order'
 import { getServerSession } from '@/server/auth/session'
 import { clientIp } from '@/server/contact/request'
@@ -12,8 +13,8 @@ import {
   evaluateShopDiscount,
   getShopDiscount,
 } from '@/server/shop/discounts'
-import { getShopPricing } from '@/server/shop/config'
 import { getStorefrontDesigns } from '@/server/shop/products'
+import { resolveShopDestinationShipping } from '@/server/shop/shipping'
 
 /**
  * Preview of a discount code for the bag.
@@ -52,6 +53,11 @@ export async function POST(request: Request) {
   const read = await readJsonBody(request, FORM_JSON_MAX_BYTES)
   if (!read.ok) return fail(read.status, read.error)
   const body = read.value
+  const countryCode =
+    typeof body === 'object' && body !== null
+      ? (body as { countryCode?: unknown }).countryCode
+      : undefined
+  if (!isShopCountryCode(countryCode)) return fail(400, 'invalid')
 
   const catalogue = await getStorefrontDesigns().catch(() => [])
   const known = new Map(catalogue.map((design) => [design.slug, design]))
@@ -72,6 +78,15 @@ export async function POST(request: Request) {
 
   const priced = lines as { productId: string; unitPrice: number; quantity: number }[]
   const subtotal = shopSubtotal(priced)
+
+  let destinationShipping: number | null
+  try {
+    destinationShipping = await resolveShopDestinationShipping(countryCode)
+  } catch {
+    return fail(503, 'unavailable')
+  }
+  if (destinationShipping === null) return fail(422, 'shipping_unavailable')
+
   const doc = await getShopDiscount(input.discountCode).catch(() => null)
   if (!doc) {
     return NextResponse.json(
@@ -92,7 +107,7 @@ export async function POST(request: Request) {
   }
   const applied = applyShopDiscount(
     subtotal,
-    getShopPricing()?.shipping ?? 0,
+    destinationShipping,
     evaluated.rule,
     eligibleSubtotal,
   )

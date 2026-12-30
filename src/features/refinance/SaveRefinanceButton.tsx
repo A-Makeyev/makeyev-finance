@@ -8,6 +8,7 @@ import { PendingContent } from '@/components/ui/PendingContent'
 import { authClient } from '@/lib/auth-client'
 import { useRouter } from '@/router'
 import type { ExistingMortgageTrack } from './existingMortgage'
+import { serializeFieldSources, type AppliedFieldSources } from './documentReview'
 import type { FeeMode } from './computeRefinance'
 import { buildRefinanceSnapshot } from './snapshot'
 import { toProposedTrackInputs, type ProposedTrackState } from './proposedTrack'
@@ -68,6 +69,7 @@ export function SaveRefinanceButton({
   existingTracks,
   proposals,
   resetStepPercent,
+  fieldSources = {},
   loadedRefinance,
   onSaved,
   onDeletedLoaded,
@@ -81,6 +83,8 @@ export function SaveRefinanceButton({
   existingTracks: ExistingMortgageTrack[]
   proposals: SaveProposalInput[]
   resetStepPercent: number
+  /** Provenance of existing-track values applied from uploaded documents. */
+  fieldSources?: AppliedFieldSources
   loadedRefinance: LoadedRefinance | null
   onSaved: (saved: LoadedRefinance) => void
   onDeletedLoaded: () => void
@@ -158,6 +162,7 @@ export function SaveRefinanceButton({
       disbursements: proposal.disbursements,
     })),
     existingResetStepPercent: resetStepPercent,
+    fieldSources: serializeFieldSources(fieldSources, existingTracks),
   })
   const canSave = snapshot !== null
   const blockedByCap = atCap && (newPlan || !loadedRefinance)
