@@ -148,7 +148,7 @@ export function ProductCard({
           }}
           aria-pressed={saved}
           aria-label={saved ? t('shop.wishlistRemove') : t('shop.wishlistAdd')}
-          className="absolute end-1 top-1 z-20 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-soft/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
+          className="absolute end-0.5 top-0.5 z-20 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-soft/90 text-ink shadow-sm backdrop-blur transition-colors hover:bg-surface-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-product"
           data-testid="shop-wishlist-toggle"
           data-saved={saved ? 'true' : 'false'}
         >
@@ -164,7 +164,7 @@ export function ProductCard({
           rating and price all read as one centred block. */}
       <div className={`mt-3 mx-3 flex flex-1 flex-col px-1 ${align === 'center' ? 'items-center text-center' : 'items-start text-start'}`}>
         <h3
-          className="max-w-full truncate text-lg font-semibold leading-snug text-ink"
+          className="line-clamp-2 max-w-full text-lg font-semibold leading-snug text-ink"
           title={design.name}
         >
           {design.name}

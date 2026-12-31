@@ -96,7 +96,7 @@ export const he = {
       actionSubtitle: 'מלאו פרטים קצרים ונחזור אליכם לתיאום השיחה.',
       actionCta: 'צרו קשר',
       quickAccessTitle: 'שירותים וכלים',
-      quickAccessSubtitle: 'המחשבונים, המאמרים והחנות של Makeyev Finance.',
+      quickAccessSubtitle: 'המחשבונים, המאמרים והחנות של Makeyev\u00A0Finance.',
       quickLinks: {
         calculator: {
           title: 'מחשבון משכנתא',
@@ -131,7 +131,7 @@ export const he = {
       toolsPoint3: 'ניתוח פירעון מוקדם ומחזור',
       toolsCta: 'למחשבון המשכנתא',
       toolsCompareCta: 'להשוואת מסלולים',
-      shopTitle: 'החנות של Makeyev Finance',
+      shopTitle: 'החנות של Makeyev\u00A0Finance',
       shopBody:
         'הדפסים מעולם שוק ההון. עיצובים חדשים, מידות מלאות ומשלוח לכל הארץ.',
       shopPoint1: 'עיצובים מקוריים על חולצות איכותיות',

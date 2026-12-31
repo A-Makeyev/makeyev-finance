@@ -1364,6 +1364,7 @@ html[dir='ltr'] .date-field {
 }
 
 .help-tooltip-trigger {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1380,6 +1381,15 @@ html[dir='ltr'] .date-field {
   font-family: 'Heebo', sans-serif;
   line-height: 1;
   cursor: pointer;
+}
+
+/* Keep the 17px visual circle, but extend the touch/click target to ~44px
+   with a transparent pseudo-element so the control is easy to tap. */
+.help-tooltip-trigger::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
 }
 
 /* Hover restyles ONLY when the pointer is over the 17px icon itself -
