@@ -107,7 +107,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--calc-line);
   border-radius: 8px;
@@ -126,7 +126,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--calc-teal);
   border-radius: 8px;
@@ -172,8 +172,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 44px;
+  block-size: 44px;
   border: 1px solid var(--calc-line);
   border-radius: 8px;
   color: var(--calc-teal-dark);
@@ -542,6 +542,7 @@
 }
 
 .compare-preset-button {
+  min-height: 44px;
   border: 1px solid var(--calc-line);
   color: var(--calc-muted);
   background: var(--calc-field);
@@ -597,7 +598,8 @@
 .compare-scenario-head {
   flex-wrap: wrap;
   gap: 4px;
-  padding-block-start: 36px;
+  /* Clears the 44px icon actions sitting above the name. */
+  padding-block-start: 46px;
   margin: 0;
   min-inline-size: 0;
 }
@@ -851,28 +853,6 @@
   padding: 0 10px;
 }
 
-/* Same anchoring rule as the calculator's track: the type / amount / method
-   fields all span the full width here, so their chevrons and the amount's ₪
-   share one inline-end column and the button lands above them. The suffix
-   keeps 10px of inline padding here (versus 8px in the calculator), so the
-   offset shifts by that much. top: 6px keeps it inside the fieldset's top
-   padding, level with the legend. */
-.compare-shell .compare-track .remove-track {
-  inset-inline-end: calc(var(--track-pad-inline) + 10px);
-  top: 6px;
-}
-
-/* One column below 480px: the first line is the type select, whose chevron
-   sits 22px in from the inline end, so the button re-centres on it in both
-   shells. Placed after the compare override so it wins at equal specificity. */
-@media (max-width: 480px) {
-
-  .mortgage-track .remove-track,
-  .compare-shell .compare-track .remove-track {
-    inset-inline-end: calc(var(--track-pad-inline) + 15px);
-  }
-}
-
 .compare-shell .compare-track legend {
   padding: 0 6px;
 }
@@ -885,6 +865,7 @@
 
 .compare-add-scenario {
   display: block;
+  min-height: 44px;
   /* Clear of the scenario cards above it (it used to hug the grid). */
   margin: 26px auto 0;
   border: 1px solid var(--calc-line);
@@ -1773,6 +1754,7 @@
 
 .compare-switcher button {
   flex: 1 1 auto;
+  min-height: 44px;
   border: 1px solid var(--calc-line);
   background: var(--calc-paper);
   color: var(--calc-muted);
@@ -1946,7 +1928,7 @@
 .starting-actions>.my-mixes-menu-wrap>.calculate-button {
   flex: 0 1 auto;
   width: auto;
-  height: 38px;
+  height: 44px;
   margin-top: 0;
   padding: 8px 12px;
   font-size: 0.85rem;

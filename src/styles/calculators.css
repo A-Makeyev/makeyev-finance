@@ -56,6 +56,7 @@
 }
 
 .reset-button {
+  position: relative;
   border: 0;
   color: var(--calc-muted);
   background: transparent;
@@ -64,6 +65,15 @@
   padding: 4px 0;
   margin-bottom: 15px;
   border-bottom: 1px solid currentColor;
+}
+
+/* The underlined text keeps its compact look, but a transparent extension
+   widens the tap target to at least 44px in both directions. */
+.reset-button::before {
+  content: '';
+  position: absolute;
+  inset-block: -5px;
+  inset-inline: -6px;
 }
 
 .starting-point {
@@ -737,7 +747,7 @@ html[dir='ltr'] .date-field {
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
-  height: 43px;
+  height: 44px;
   box-sizing: border-box;
   border: 1px dashed var(--calc-line);
   background: transparent;
@@ -1029,6 +1039,7 @@ html[dir='ltr'] .date-field {
 }
 
 .preset-button {
+  min-height: 44px;
   border: 1px solid var(--calc-line);
   color: var(--calc-muted);
   background: var(--calc-field);
@@ -1084,6 +1095,7 @@ html[dir='ltr'] .date-field {
 
 .sample-quote-button {
   width: 100%;
+  min-height: 44px;
   /* Equal outer columns keep the date at the button's exact center.
      Grid order follows the language: bank at start, amount at end. */
   display: grid;
@@ -1288,13 +1300,18 @@ html[dir='ltr'] .date-field {
 .remove-track {
   position: absolute;
   /* Centered exactly above the schedule select's chevron at the inline end
-     of the main row. The chevron is 18px wide plus its 8px box, so its
-     center sits 22px in from the edge; the button's inline end therefore
-     lands 15px in (see also the compare page's suffix-specific override).
-     Logical inset, so Hebrew RTL puts it on the left and English LTR on the
-     right without a dir override. */
-  inset-inline-end: calc(var(--track-pad-inline) + 15px);
-  top: 6px;
+     of the main row. The chevron center sits 22px in from the content edge,
+     and the 44px button centers on it with its inline edge on the track's
+     inline padding: inset-inline-end: 0 inside the content box. Logical
+     inset, so Hebrew RTL puts it on the left and English LTR on the right
+     without a dir override. */
+  inset-inline-end: var(--track-pad-inline);
+  top: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
   border: 0;
   color: var(--calc-muted);
   background: transparent;
@@ -1304,6 +1321,7 @@ html[dir='ltr'] .date-field {
 }
 
 .add-track-button {
+  min-height: 44px;
   border: 1px dashed var(--calc-teal);
   color: var(--calc-teal-dark);
   background: transparent;
@@ -1886,13 +1904,13 @@ input[type='number']::-webkit-outer-spin-button {
   flex: 0 1 auto;
   width: auto;
   margin-top: 0;
-  /* The action row is deliberately compact - three controls share the line
-     (Show payments, save, and the link to the saved mixes), so the base
+  /* The action row stays compact - three controls share the line (Show
+     payments, save, and the link to the saved mixes), so the base
      calculate-button's generous padding and type would leave them oversized
      next to the field row AND push the third one onto its own row. Higher
      specificity than .starting-calculate-button, so it also overrides that
-     rule's heights. */
-  height: 38px;
+     rule's heights. Kept at the 44px touch height. */
+  height: 44px;
   padding: 8px 12px;
   font-size: 0.85rem;
   gap: 6px;
