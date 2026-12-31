@@ -1044,7 +1044,10 @@ export function assessLtv(
     percent: ltv,
     limit,
     effectiveValue,
-    maxLoan: Math.max(0, Math.floor(((effectiveValue * limit) / 100 / 1000) * 1000)),
+    // Legacy behavior: floor the maximum loan to whole shekels (not thousands)
+    // ~ 1,000,500 at 50% gives 500,250. The old /1000 * 1000 before the floor
+    // was a no-op; simplified without changing the result.
+    maxLoan: Math.max(0, Math.floor((effectiveValue * limit) / 100)),
     purpose,
   }
 }

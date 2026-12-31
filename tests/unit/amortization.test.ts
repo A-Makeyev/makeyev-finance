@@ -997,6 +997,14 @@ describe('LTV assessment', () => {
     expect(warning!.maxLoan).toBe(500_000)
   })
 
+  it('floors maxLoan to whole shekels, not thousands', () => {
+    // Legacy behavior: 1,000,500 at 50% gives 500,250, not 500,000.
+    const warning = assessLtv(600_000, 1_000_500, 0, 'investment')
+    expect(warning).not.toBeNull()
+    expect(warning!.maxLoan).toBe(500_250)
+    expect(assessLtv(600_000, 1_000_501, 0, 'investment')!.maxLoan).toBe(500_250)
+  })
+
   it('respects the +0.01 tolerance and effective-value fallback', () => {
     expect(assessLtv(750_005, 1_000_000, 0, 'first')).toBeNull() // 75.0005 ≤ 75.01
     expect(assessLtv(750_200, 1_000_000, 0, 'first')).not.toBeNull()
