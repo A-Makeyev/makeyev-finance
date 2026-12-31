@@ -1,11 +1,17 @@
 'use client'
 
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FaCalculator } from 'react-icons/fa'
 import { formatCurrency, formatRatePercent } from '@/lib/format'
 import { TRACK_TYPE_COLORS } from '@/features/calculator/trackColors'
+import { usePrimeRateSnapshot } from '@/services/boi'
 import {
   HOME_CALCULATOR_PREVIEW,
+  HOME_PREVIEW_LOAN,
+  HOME_PREVIEW_YEARS,
+  buildHomeCalculatorPreview,
+  homePreviewTracksWithPrime,
   type HomeCalculatorPreview as HomeCalculatorPreviewData,
 } from './calculatorPreview'
 
@@ -15,11 +21,22 @@ import {
  * the sample is clearly labelled so it cannot be mistaken for an offer.
  */
 export function HomeCalculatorPreview({
-  preview = HOME_CALCULATOR_PREVIEW,
+  preview: previewOverride,
 }: {
   preview?: HomeCalculatorPreviewData
 }) {
   const { t } = useTranslation()
+  const primeQuery = usePrimeRateSnapshot()
+  const livePrimeRate = primeQuery.data?.primeRate
+  const preview = useMemo(() => {
+    if (previewOverride) return previewOverride
+    if (livePrimeRate === null || livePrimeRate === undefined) return HOME_CALCULATOR_PREVIEW
+    return buildHomeCalculatorPreview(
+      HOME_PREVIEW_LOAN,
+      HOME_PREVIEW_YEARS,
+      homePreviewTracksWithPrime(livePrimeRate),
+    )
+  }, [livePrimeRate, previewOverride])
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl border border-line-soft bg-surface-card shadow-[0_26px_60px_-36px_rgba(15,23,42,0.65)]">

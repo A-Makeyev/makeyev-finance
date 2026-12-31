@@ -3,8 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { setNavigationBlockGuard, useNavigate } from '@/router'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
-import { fetchPrimeRateSnapshot } from '@/services/boi'
+import { usePrimeRateSnapshot } from '@/services/boi'
 import {
   isMixDirty,
   serializeSavableTracks,
@@ -294,22 +293,22 @@ export function CalculatorPage() {
 
   // Verified Bank of Israel prime anchor. Failures leave the calculator on its
   // existing fallback; a stale rate is still applied but marked as stale.
-  const primeQuery = useQuery({
-    queryKey: ['boi', 'prime'],
-    queryFn: ({ signal }) => fetchPrimeRateSnapshot(signal),
-    retry: false,
-    staleTime: 15 * 60 * 1000,
-  })
+  const primeQuery = usePrimeRateSnapshot()
   useEffect(() => {
     const snapshot = primeQuery.data
-    if (!snapshot) return
-    store.applyPrimeRate(snapshot.primeRate, {
-      status: snapshot.status,
-      asOf: snapshot.asOf,
-      nextDecisionDate: snapshot.nextDecisionDate,
-    })
+    if (snapshot) {
+      store.applyPrimeRate(snapshot.primeRate, {
+        status: snapshot.status,
+        asOf: snapshot.asOf,
+        nextDecisionDate: snapshot.nextDecisionDate,
+      })
+      return
+    }
+    if (primeQuery.isError) {
+      store.applyPrimeRate(null, { status: 'unavailable', asOf: null, nextDecisionDate: null })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [primeQuery.data])
+  }, [primeQuery.data, primeQuery.isError])
 
   const loanInputDisabled = Number(store.propertyValueText.replace(/[,\s]/g, '')) > 0
 

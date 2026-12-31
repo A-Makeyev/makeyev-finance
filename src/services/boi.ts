@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import type { PrimeRateSnapshot } from '@/lib/primeRate'
 
 /**
@@ -16,4 +17,18 @@ export async function fetchPrimeRateSnapshot(
     throw new Error(`Prime rate request failed: ${response.status}`)
   }
   return (await response.json()) as PrimeRateSnapshot
+}
+
+/**
+ * Shared React Query hook for the live prime snapshot. Calculator, compare
+ * and the home preview all subscribe to the same ['boi', 'prime'] key, so one
+ * request serves the whole client session.
+ */
+export function usePrimeRateSnapshot() {
+  return useQuery({
+    queryKey: ['boi', 'prime'],
+    queryFn: ({ signal }) => fetchPrimeRateSnapshot(signal),
+    retry: false,
+    staleTime: 15 * 60 * 1000,
+  })
 }

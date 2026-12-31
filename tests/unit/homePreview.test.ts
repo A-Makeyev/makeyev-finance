@@ -5,6 +5,7 @@ import {
   HOME_PREVIEW_TRACKS,
   HOME_PREVIEW_YEARS,
   buildHomeCalculatorPreview,
+  homePreviewTracksWithPrime,
 } from '@/features/home/calculatorPreview'
 import { pickHomeShopDesigns } from '@/features/home/shopTeaser'
 import { SHOP_HERO_SLUG, type ShopDesign } from '@/features/shop/product'
@@ -34,10 +35,11 @@ describe('buildHomeCalculatorPreview', () => {
     const preview = HOME_CALCULATOR_PREVIEW
     expect(preview.loan).toBe(HOME_PREVIEW_LOAN)
     expect(preview.years).toBe(HOME_PREVIEW_YEARS)
-    // Sum of the three track payments: 3040.11 + 2100.86 + 1187.69.
-    expect(preview.monthlyPayment).toBeCloseTo(6328.6656, 2)
-    expect(preview.totalInterest).toBeCloseTo(1_078_319.62, 0)
-    expect(preview.averageRate).toBeCloseTo(4.835, 6)
+    // Sum of the three track payments: 3040.11 + 1877.93 + 1187.69
+    // (prime at the 4.75 fallback anchor).
+    expect(preview.monthlyPayment).toBeCloseTo(6105.7337, 2)
+    expect(preview.totalInterest).toBeCloseTo(998_064.14, 0)
+    expect(preview.averageRate).toBeCloseTo(4.535, 6)
     expect(preview.tracks.map((track) => track.type)).toEqual([
       'fixed',
       'prime',
@@ -60,8 +62,29 @@ describe('buildHomeCalculatorPreview', () => {
     expect(shareSum).toBeCloseTo(1, 10)
     expect(paymentSum).toBeCloseTo(preview.monthlyPayment, 10)
     expect(preview.tracks[0].monthlyPayment).toBeCloseTo(3040.11, 1)
-    expect(preview.tracks[1].monthlyPayment).toBeCloseTo(2100.86, 1)
+    expect(preview.tracks[1].monthlyPayment).toBeCloseTo(1877.93, 1)
     expect(preview.tracks[2].monthlyPayment).toBeCloseTo(1187.69, 1)
+  })
+
+  it('prices the sample prime track from the live BOI anchor when one is available', () => {
+    const tracks = homePreviewTracksWithPrime(6)
+    expect(tracks.map((track) => track.rate)).toEqual([4.5, 6, 4.3])
+    // The fallback definition list is not mutated by the live substitution.
+    expect(HOME_PREVIEW_TRACKS.map((track) => track.rate)).toEqual([4.5, 4.75, 4.3])
+
+    const live = buildHomeCalculatorPreview(
+      HOME_PREVIEW_LOAN,
+      HOME_PREVIEW_YEARS,
+      tracks,
+    )
+    // Prime at 6%: 360k over 30y costs 2158.38/month instead of 1877.93;
+    // the fixed and variable tracks stay at 3040.11 + 1187.69.
+    expect(live.tracks[1].monthlyPayment).toBeCloseTo(2158.38, 2)
+    expect(live.monthlyPayment).toBeCloseTo(3040.1119 + 2158.3819 + 1187.6915, 2)
+
+    expect(homePreviewTracksWithPrime(null)).toBe(HOME_PREVIEW_TRACKS)
+    expect(homePreviewTracksWithPrime(undefined)).toBe(HOME_PREVIEW_TRACKS)
+    expect(homePreviewTracksWithPrime(Number.NaN)).toBe(HOME_PREVIEW_TRACKS)
   })
 
   it('normalizes relative shares and gives the rounding remainder to the last track', () => {

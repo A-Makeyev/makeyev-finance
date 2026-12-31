@@ -9,9 +9,8 @@ import {
   MAX_HOME_VALUE,
   DEFAULT_TERM_YEARS,
   FALLBACK_INFLATION,
-  FALLBACK_PRIME_RATE,
-  DEFAULT_RATES_BY_TYPE,
   DEFAULT_GRACE_MODE,
+  defaultRateForType,
   PRESETS,
   allocatePreset,
   assessDti,
@@ -1021,7 +1020,7 @@ function applyTrackTypeLogic(s: CalculatorData, track: TrackState, type: TrackTy
   // The type names are defaults; the live cadence is the per-track field.
   track.resetMonths = defaultResetMonthsFor(type)
   if (track.rateText.trim() && !track.isAutoRate) return
-  const rate = type === 'prime' ? (s.primeRate ?? FALLBACK_PRIME_RATE) : DEFAULT_RATES_BY_TYPE[type]
+  const rate = defaultRateForType(type, s.primeRate)
   if (Number.isFinite(rate)) {
     track.rateText = String(rate)
     track.isAutoRate = true

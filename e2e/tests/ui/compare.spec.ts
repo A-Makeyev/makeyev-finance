@@ -3,6 +3,13 @@ import { test, expect } from '../../fixtures'
 import type { CalculatorPage } from '../../pages/CalculatorPage'
 import { ComparePage } from '../../pages/ComparePage'
 import { ils } from '../../support/ils'
+import { installExternalMocks } from '../../support/mocks'
+
+/** Opens /compare with a deterministic unavailable BOI prime (4.75 fallback). */
+async function gotoCompare(page: Page): Promise<void> {
+  await installExternalMocks(page, { boiKeyRate: null })
+  await page.goto('/compare')
+}
 
 /**
  * Comparison feature e2e: the /compare page shows N scenarios side by side
@@ -30,9 +37,9 @@ test.describe('mortgage comparison - /compare', () => {
     // seeded. The comparison then prices that same mix with its own (fallback)
     // inflation: the average payment (golden: total 1,451,762.66 / 180 =
     // 8,065.35) and the recommended net income at the 33% ceiling
-    // (ceil(8065.35/0.33/500)·500 = 24,500). This is deliberately NOT the 8,012
+    // (ceil(8065.35/0.33/500)·500 = 24,500). This is deliberately NOT the 7,801
     // the DIRECT-visit test below asserts: that visit never fetches BOI and so
-    // keeps the 5.75 fallback prime, while this one carries the calculator's
+    // keeps the 4.75 fallback prime, while this one carries the calculator's
     // live 6.0 rate over.
     await calc.goto()
     await expect(calc.avgMonthlyPayment).toHaveText(ils(8_323))
@@ -45,33 +52,33 @@ test.describe('mortgage comparison - /compare', () => {
   test('default (direct) visit opens scenario 1 with the calculator default mix', async ({
     page,
   }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     // Desktop renders one result card per scenario.
     await expect(page.getByTestId('compare-result-card-1')).toBeVisible()
     await expect(page.getByTestId('compare-result-card-2')).toBeVisible()
     // Scenario 1 (תמהיל 1) opens with the calculator's own ₪1,000,000
-    // תמהיל מומלץ: 400k prime @ 5.75 + 340k fixed @ 4.5 + 260k indexed @ 3.0
-    // (fallback prime - the compare page does not fetch the live BOI rate).
+    // תמהיל מומלץ: 400k prime @ 4.75 + 340k fixed @ 4.5 + 260k indexed @ 3.0
+    // (the deterministic unavailable-prime route keeps the 4.75 fallback).
     await expect(page.getByTestId('compare-track-amount-1-1')).toHaveValue('400,000')
-    await expect(page.getByTestId('compare-track-rate-1-1')).toHaveValue('5.75')
+    await expect(page.getByTestId('compare-track-rate-1-1')).toHaveValue('4.75')
     // Scenario 2 stays blank: the alternative mix is the user's to define.
     await expect(page.getByTestId('compare-track-amount-2-1')).toHaveValue('')
     await expect(page.getByTestId('compare-track-rate-2-1')).toHaveValue('4.5')
     // One priced card has nothing to beat yet: no best highlighting.
     await expect(page.getByTestId('compare-metric-avgPayment-1')).not.toHaveClass(/best/)
     await expect(page.getByTestId('compare-metric-avgPayment-2')).not.toHaveClass(/best/)
-    // Scenario 1's mix averages ₪8,011.56/month (hand-checked golden:
-    // total 1,442,081 / 180 months); the blank card reads as "no figures
+    // Scenario 1's mix averages ₪7,801.25/month (hand-checked golden:
+    // total 1,404,225 / 180 months); the blank card reads as "no figures
     // yet", not as a ₪0 mortgage.
     await expect(page.getByTestId('compare-metric-avgPayment-1').locator('dd')).toHaveText(
-      ils(8_012),
+      ils(7_801),
     )
     await expect(page.getByTestId('compare-metric-avgPayment-2').locator('dd')).toHaveText('-')
     // The recommended net income metric: 33% ceiling on the average payment
-    // (ceil(8011.56/0.33/500)·500 = 24,500); dash for the blank scenario.
+    // (ceil(7801.25/0.33/500)·500 = 24,000); dash for the blank scenario.
     await expect(page.getByTestId('compare-metric-recommendedIncome-1').locator('dd')).toHaveText(
-      ils(24_500),
+      ils(24_000),
     )
     await expect(page.getByTestId('compare-metric-recommendedIncome-2').locator('dd')).toHaveText(
       '-',
@@ -105,7 +112,7 @@ test.describe('mortgage comparison - /compare', () => {
   test('compares cash flow against the baseline and keeps the remaining debt separate', async ({
     page,
   }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     // Wait for the first two scenarios to mount before clicking duplicate, so
     // the click never lands before hydration attaches the handler.
@@ -143,7 +150,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('the early-repayment fee card stays and explains a zero fee', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
 
     // A mix priced well below the comparison rate owes no early-repayment fee.
@@ -166,7 +173,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('the cheapest compliant mix is marked as the best-value mix', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     // One priced mix has nothing to beat yet, so nothing is recommended.
     await expect(page.getByTestId('compare-result-card-1')).not.toHaveClass(/is-best/)
@@ -214,18 +221,18 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('blank shared inputs hint the values the priced scenarios need', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     // Scenario 1 carries the calculator's ₪1,000,000 recommended mix and
     // scenario 2 is blank, so the hints come from that one priced column:
     // the value financing ₪1M at the 75% first-home limit, its required 25%
     // equity, and the income whose 33% ceiling allowance carries the mix's
-    // 7,718.13 first payment.
+    // 7,507.82 first payment.
     await expect(page.getByTestId('compare-property-value')).toHaveAttribute(
       'placeholder',
       '1,333,500',
     )
     await expect(page.getByTestId('compare-capital')).toHaveAttribute('placeholder', '250,000')
-    await expect(page.getByTestId('compare-income')).toHaveAttribute('placeholder', '23,500')
+    await expect(page.getByTestId('compare-income')).toHaveAttribute('placeholder', '23,000')
 
     // Typing the property value drops its own hint (advice only shows while
     // the field is blank) and re-derives the equity hint from the typed value
@@ -262,7 +269,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('the one shared sum prices every mix (calculator parity)', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     // One loan for the whole page: it opens with the calculator's ₪1,000,000
     // prefill, and scenario 1's recommended preset is highlighted.
     await expect(page.getByTestId('compare-mortgage-sum')).toHaveValue('1,000,000')
@@ -287,7 +294,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('adding a track auto-fills its amount from the shared mortgage sum', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     // Scenario 2 opens blank while the shared sum is ₪1,000,000. Adding a track
     // funds the new mix from that loan (500k + 500k) instead of leaving two
     // empty amount fields, and the column is priced right away.
@@ -316,28 +323,28 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('PTI grades the payment, and typed fees join the upfront cash', async ({ page }) => {
-    await page.goto('/compare')
-    // Income 24,000: the opening mix's 7,718.13 first payment is 32.2% of it,
+    await gotoCompare(page)
+    // Income 24,000: the opening mix's 7,507.82 first payment is 31.3% of it,
     // under the 33% ceiling - no PTI warning in the priced card.
     await page.getByTestId('compare-income').fill('24,000')
     const card1 = page.getByTestId('compare-result-card-1')
     await expect(card1).toContainText('החזר בתקרה המומלצת')
     // The recommended-income metric reports the average-based advice:
-    // ceil(8011.56/0.33/500)·500 = 24,500 at the default inputs.
+    // ceil(7801.25/0.33/500)·500 = 24,000 at the default inputs.
     await expect(page.getByTestId('compare-metric-recommendedIncome-1').locator('dd')).toHaveText(
-      ils(24_500),
+      ils(24_000),
     )
 
-    // Drop income below the first payment's ceiling: 7,718.13 / 23,000 = 33.6%.
-    await page.getByTestId('compare-income').fill('23,000')
+    // Drop income below the first payment's ceiling: 7,507.82 / 22,500 = 33.4%.
+    await page.getByTestId('compare-income').fill('22,500')
     await expect(card1).toContainText('מעל תקרת החזר')
     // The warning clears exactly at the reported minimum income
-    // (7,718.13 / 23,500 = 32.8%): the boundary itself, not just past it.
-    await page.getByTestId('compare-income').fill('23,500')
+    // (7,507.82 / 23,000 = 32.6%): the boundary itself, not just past it.
+    await page.getByTestId('compare-income').fill('23,000')
     await expect(card1).toContainText('החזר בתקרה המומלצת')
     // The metric stays the average-based advice, unaffected by the hourly rate.
     await expect(page.getByTestId('compare-metric-recommendedIncome-1').locator('dd')).toHaveText(
-      ils(24_500),
+      ils(24_000),
     )
 
     // The typed transaction costs join the recommended upfront cash: 300,000
@@ -358,33 +365,33 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('other expenses fold into PTI, the boundary, and the upfront cash', async ({ page }) => {
-    await page.goto('/compare')
-    // Income 24,000: the opening mix's 7,718.13 first payment is 32.2% of it,
+    await gotoCompare(page)
+    // Income 24,000: the opening mix's 7,507.82 first payment is 31.3% of it,
     // under the 33% ceiling - no PTI warning in the priced card.
     await page.getByTestId('compare-income').fill('24,000')
     const card1 = page.getByTestId('compare-result-card-1')
     await expect(card1).toContainText('החזר בתקרה המומלצת')
     // The recommended-income metric already reports the average-based advice:
-    // ceil(8011.56/0.33/500)·500 = 24,500 at the default inputs.
+    // ceil(7801.25/0.33/500)·500 = 24,000 at the default inputs.
     await expect(page.getByTestId('compare-metric-recommendedIncome-1').locator('dd')).toHaveText(
-      ils(24_500),
+      ils(24_000),
     )
 
     // The shared expenses block opens with one blank row (calculator parity);
     // the row test ids carry the internal id suffix, so match the prefix.
     const monthly = page.locator('[data-testid^="compare-expense-amount-"]')
     await expect(monthly).toHaveCount(1)
-    // ₪1,000/month lifts the obligation to 8,718.13 = 36.3%: over the ceiling.
+    // ₪1,000/month lifts the obligation to 8,507.82 = 35.4%: over the ceiling.
     await monthly.fill('1,000')
     await expect(card1).toContainText('מעל תקרת החזר')
     // The warning clears exactly at the reported minimum income
-    // (8,718.13 / 26,500 = 32.9%): the boundary itself, not just past it.
-    await page.getByTestId('compare-income').fill('26,500')
+    // (8,507.82 / 26,000 = 32.7%): the boundary itself, not just past it.
+    await page.getByTestId('compare-income').fill('26,000')
     await expect(card1).toContainText('החזר בתקרה המומלצת')
-    // The recommended income folds the expense in too: 8011.56 + 1000 =
-    // 9011.56 → ceil(9011.56/0.33/500)·500 = 27,500.
+    // The recommended income folds the expense in too: 7801.25 + 1000 =
+    // 8801.25 → ceil(8801.25/0.33/500)·500 = 27,000.
     await expect(page.getByTestId('compare-metric-recommendedIncome-1').locator('dd')).toHaveText(
-      ils(27_500),
+      ils(27_000),
     )
 
     // The one-time amount joins the recommended upfront cash: 300,000
@@ -424,7 +431,7 @@ test.describe('mortgage comparison - /compare', () => {
 
   test('mobile: stacked card view with a scenario switcher (no table)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 })
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-card')).toBeVisible()
     await expect(page.getByTestId('compare-result-card-1')).toHaveCount(0)
     // Tab 2 shows scenario 2's metrics; the editor switches with it.
@@ -439,7 +446,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('seven trend panels below the cards, each comparing every priced mix', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     // Card 1 is seeded with the calculator mix; card 2 is blank. The charts live
     // in their own gallery below the cards: the payment composition chart first,
     // then the five line charts (the monthly-payment line duplicated its story
@@ -612,7 +619,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('the composition tooltip keeps its width at the last year', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     const plot = page.getByTestId('compare-trend-composition-plot')
     const plotBox = await plot.boundingBox()
     expect(plotBox).not.toBeNull()
@@ -637,7 +644,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('a long indexed mix keeps its negative net principal below zero', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     // Scenario 2: the single fixed preset, turned into a fully indexed 30-year
     // track. Its first years add more CPI drift than the principal repays, so
     // the composition chart's y axis must extend below zero and draw the zero
@@ -677,7 +684,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('the rate-scenario panel is graph-only and sits beside the fee curve', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     const chart = page.getByTestId('compare-rate-chart')
     await expect(chart).toBeVisible()
     await expect(chart).toContainText('החזר חודשי לפי תרחיש ריבית')
@@ -743,7 +750,7 @@ test.describe('mortgage comparison - /compare', () => {
   test('keeps every mix and a short term, with a no-change path when nothing resets', async ({
     page,
   }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     const chart = page.getByTestId('compare-rate-chart')
 
     // A fixed-only second mix has no contractual reset. It still draws its base
@@ -791,7 +798,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('a mix that ends early drops to the axis on the interest chart only', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     // Two priced mixes, terms 10 and 20.
     await page.getByTestId('compare-preset-2-basket4').click()
     await page.getByTestId('compare-term-1').fill('10')
@@ -844,7 +851,7 @@ test.describe('mortgage comparison - /compare', () => {
 
   test('each priced card shows its mix donut above the yearly payments table', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('site_language', 'hebrew'))
-    await page.goto('/compare')
+    await gotoCompare(page)
     const table = page.getByTestId('compare-schedule-1')
     await expect(table).toBeVisible()
     await expect(page.getByTestId('compare-schedule-1-scroll')).toBeVisible()
@@ -886,7 +893,7 @@ test.describe('mortgage comparison - /compare', () => {
 
   test('payments table headers and figures share the RTL reading edge', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('site_language', 'hebrew'))
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-schedule-1')).toBeVisible()
 
     // Headers and figures both start at each column's right edge (the reading
@@ -929,7 +936,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('an error scenario offers a one-click auto-fix', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     const card = page.getByTestId('compare-result-card-1')
     // Turning the opening mix's fixed track into a variable type puts 100% on
@@ -958,7 +965,7 @@ test.describe('mortgage comparison - /compare', () => {
   })
 
   test('a repeated track type is allowed and the variable cap still blocks', async ({ page }) => {
-    await page.goto('/compare')
+    await gotoCompare(page)
     const card = page.getByTestId('compare-result-card-1')
     // Scenario 1's default basket4 mix: prime / fixed / variable-indexed-5y.
     // Turning the fixed track into a second prime repeats a type, which is now
@@ -985,7 +992,7 @@ test.describe('mortgage comparison - /compare', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
-    await page.goto('/compare')
+    await gotoCompare(page)
     // Price a second mix and duplicate the first, so three cards share one row.
     await page.getByTestId('compare-preset-2-basket4').click()
     await page.getByTestId('compare-duplicate-1').click()
@@ -1015,7 +1022,7 @@ test.describe('mortgage comparison - /compare', () => {
 
   test('English page renders LTR with translated labels', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('site_language', 'english'))
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     await expect(page.getByTestId('compare-result-card-1')).toContainText('Average monthly payment')
     await expect(page.getByTestId('compare-result-card-1')).toContainText('Recommended net income')
@@ -1025,7 +1032,7 @@ test.describe('mortgage comparison - /compare', () => {
 
   test('Hebrew page renders RTL', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('site_language', 'hebrew'))
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     const dir = (await page.evaluate('document.documentElement.dir')) as string
     expect(dir).toBe('rtl')
@@ -1033,7 +1040,7 @@ test.describe('mortgage comparison - /compare', () => {
 
   test('dark theme: compare surfaces flip with the tokens', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('site_theme', 'dark'))
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     const colors = (await page.evaluate(`(() => {
       const panel = document.querySelector('.compare-shared')
@@ -1221,7 +1228,7 @@ for (const language of ['hebrew', 'english'] as const) {
     page,
   }) => {
     await page.addInitScript((lang) => localStorage.setItem('site_language', lang), language)
-    await page.goto('/compare')
+    await gotoCompare(page)
     await expect(page.getByTestId('compare-shell')).toBeVisible()
     // Scenario 1 opens with the calculator's 3-track mix, so its remove
     // buttons render from the start - the anchoring is measured at every
@@ -1254,7 +1261,7 @@ test('phone and tablet widths hold the same invariants', async ({ page }) => {
     await page.addInitScript((lang) => localStorage.setItem('site_language', lang), language)
     for (const width of [360, 420, 650]) {
       await page.setViewportSize({ width, height: 900 })
-      await page.goto('/compare')
+      await gotoCompare(page)
       await expect(page.getByTestId('compare-shell')).toBeVisible()
       expect(
         await measureLayout(page),
@@ -1268,7 +1275,7 @@ test('back link returns to the calculator and flips with the reading direction',
   page,
 }) => {
   await page.addInitScript(() => localStorage.setItem('site_language', 'hebrew'))
-  await page.goto('/compare')
+  await gotoCompare(page)
   const back = page.getByTestId('compare-back')
   await expect(back).toBeVisible()
   await expect(back).toHaveAttribute('href', '/calculators')
@@ -1295,7 +1302,7 @@ test('back link returns to the calculator and flips with the reading direction',
   expect(rtl.fromStart, 'RTL arrow sits at the inline end (the left)').toBeLessThan(2)
 
   await page.addInitScript(() => localStorage.setItem('site_language', 'english'))
-  await page.goto('/compare')
+  await gotoCompare(page)
   await expect(page.getByTestId('compare-back')).toContainText('Back to the mortgage calculator')
   const ltr = await arrow()
   expect(ltr.transform).toBe('none')
@@ -1308,7 +1315,7 @@ test('English compare heading fits a 360px viewport', async ({ page }) => {
   // hero h1 is nowrap by default).
   await page.addInitScript(() => localStorage.setItem('site_language', 'english'))
   await page.setViewportSize({ width: 360, height: 800 })
-  await page.goto('/compare')
+  await gotoCompare(page)
   await expect(page.getByTestId('compare-shell')).toBeVisible()
   const overflow = (await page.evaluate(
     'document.documentElement.scrollWidth - document.documentElement.clientWidth',

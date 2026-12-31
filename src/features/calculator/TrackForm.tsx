@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import {
+  FALLBACK_PRIME_AS_OF,
+  FALLBACK_PRIME_RATE,
   MAX_RATE_PERCENT,
   MAX_YEARS,
   RESET_MONTH_OPTIONS,
@@ -277,7 +279,10 @@ export function TrackForm({ track, index }: { track: TrackState; index: number }
           data-status={primeRateStatus}
         >
           {primeRateStatus === 'unavailable' || primeRate === null ? (
-            t('calculator.track.primeUnavailable')
+            t('calculator.track.primeUnavailable', {
+              rate: formatRatePercent(FALLBACK_PRIME_RATE),
+              date: formatDateOnly(FALLBACK_PRIME_AS_OF, i18n.language),
+            })
           ) : (
             <>
               {t(

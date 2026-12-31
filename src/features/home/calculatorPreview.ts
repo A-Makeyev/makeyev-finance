@@ -1,6 +1,7 @@
 import {
   calculateWeightedAvgInterestRate,
   computeTrackResult,
+  FALLBACK_PRIME_RATE,
   type TrackResult,
   type TrackType,
 } from '@/lib/amortization'
@@ -24,9 +25,21 @@ export interface HomePreviewTrackDefinition {
 
 export const HOME_PREVIEW_TRACKS: readonly HomePreviewTrackDefinition[] = [
   { type: 'fixed', share: 0.5, rate: 4.5 },
-  { type: 'prime', share: 0.3, rate: 5.75 },
+  { type: 'prime', share: 0.3, rate: FALLBACK_PRIME_RATE },
   { type: 'variable5y', share: 0.2, rate: 4.3 },
 ]
+
+/** The same sample mix with its prime track priced from the live BOI anchor. */
+export function homePreviewTracksWithPrime(
+  primeRate: number | null | undefined,
+): readonly HomePreviewTrackDefinition[] {
+  if (primeRate === null || primeRate === undefined || !Number.isFinite(primeRate)) {
+    return HOME_PREVIEW_TRACKS
+  }
+  return HOME_PREVIEW_TRACKS.map((track) =>
+    track.type === 'prime' ? { ...track, rate: primeRate } : track,
+  )
+}
 
 export interface HomeCalculatorPreviewTrack {
   type: TrackType

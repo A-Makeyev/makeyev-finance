@@ -7,7 +7,7 @@ import { formatCurrency } from '@/lib/format'
 /**
  * API-level tests: the calculator must incorporate live BOI/CBS data when
  * available and fall back silently when those endpoints fail - exactly the
- * legacy contract (`.catch(() => {})`, 2% fallback inflation, 5.75 prime).
+ * legacy contract (`.catch(() => {})`, 2% fallback inflation, 4.75 prime).
  */
 
 const CPI: CbsFixtureOptions = {
@@ -43,13 +43,13 @@ test.describe('Bank of Israel prime rate', () => {
     await expect(calc.track(2).rate()).toHaveValue('6')
   })
 
-  test('falls back to 5.75 seeding when BOI is unreachable', async ({ page }) => {
+  test('falls back to 4.75 seeding when BOI is unreachable', async ({ page }) => {
     await installExternalMocks(page, { boiKeyRate: null })
     const calc = new CalculatorPage(page)
     await calc.goto()
     await calc.selectPreset('basket2')
     await expect(calc.track(2).type()).toHaveValue('prime')
-    await expect(calc.track(2).rate()).toHaveValue('5.75')
+    await expect(calc.track(2).rate()).toHaveValue('4.75')
   })
 
   test('manual user-entered rates are never overridden by re-seeding or the live feed', async ({

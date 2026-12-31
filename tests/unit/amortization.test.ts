@@ -15,6 +15,9 @@ import {
   computePurchaseTax,
   computeTrackResult,
   DEFAULT_LAWYER_PERCENT,
+  DEFAULT_RATES_BY_TYPE,
+  FALLBACK_PRIME_RATE,
+  defaultRateForType,
   deriveLoanAmount,
   distributeEqually,
   duplicateTrackType,
@@ -938,6 +941,23 @@ describe('preset allocation', () => {
     const three = allocatePreset('basket3', 300_000, null)
     expect(three.map((entry) => entry.type)).toEqual(['fixed', 'prime', 'variableIndexed5y'])
     expect(three.map((entry) => entry.amount)).toEqual([100_000, 100_000, 100_000])
+  })
+
+  it('seeds every track type from the current default table and live prime', () => {
+    expect(FALLBACK_PRIME_RATE).toBe(4.75)
+    expect(defaultRateForType('prime', 5.1)).toBe(5.1)
+    expect(defaultRateForType('prime', null)).toBe(FALLBACK_PRIME_RATE)
+    expect(defaultRateForType('fixed', 5.1)).toBe(DEFAULT_RATES_BY_TYPE.fixed)
+    expect(defaultRateForType('variableIndexed5y', 5.1)).toBe(
+      DEFAULT_RATES_BY_TYPE.variableIndexed5y,
+    )
+    // Presets without a live prime fall back to the same default table.
+    const baked = allocatePreset('basket4', 1_000_000, null)
+    expect(baked.map((entry) => entry.rate)).toEqual([
+      FALLBACK_PRIME_RATE,
+      DEFAULT_RATES_BY_TYPE.fixed,
+      DEFAULT_RATES_BY_TYPE.variableIndexed5y,
+    ])
   })
 })
 

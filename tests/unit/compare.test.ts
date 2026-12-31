@@ -13,7 +13,7 @@ import {
   type PropertyPurpose,
 } from '@/lib/amortization'
 import { parseAmountText } from '@/lib/format'
-import { useComparisonStore, seedFromCalculator } from '@/stores/comparisonStore'
+import { isComparisonDirty, useComparisonStore, seedFromCalculator } from '@/stores/comparisonStore'
 import type { TrackState } from '@/stores/calculatorStore'
 
 /**
@@ -412,6 +412,7 @@ describe('computeScenario - shared inputs', () => {
 
 describe('comparisonStore', () => {
   beforeEach(() => {
+    useComparisonStore.setState({ primeRate: null })
     useComparisonStore.getState().reset()
   })
 
@@ -421,8 +422,9 @@ describe('comparisonStore', () => {
     expect(state.results).toHaveLength(2)
     // Scenario 1 (תמהיל 1): the same ₪1,000,000 תמהיל מומלץ (basket4) the
     // calculator opens with, via the same createInitialTracks. Golden values
-    // hand-checked: 400k prime @ 5.75 + 340k fixed @ 4.5 + 260k indexed @ 3.0,
-    // 15y annuity → first payment ₪7,718.13.
+    // hand-checked: 400k prime @ 4.75 (fallback anchor before live data) +
+    // 340k fixed @ 4.5 + 260k indexed @ 3.0, 15y annuity → first payment
+    // ₪7,507.82.
     const mix = state.scenarios[0]
     expect(mix.termYears).toBe(DEFAULT_TERM_YEARS)
     // The shared sum opens like the calculator's: ₪1,000,000, the mix total -
@@ -431,11 +433,11 @@ describe('comparisonStore', () => {
     expect(mix.activePreset).toBe('basket4')
     expect(mix.tracks.map((t) => t.type)).toEqual(['prime', 'fixed', 'variableIndexed5y'])
     expect(mix.tracks.map((t) => t.amountText)).toEqual(['400,000', '340,000', '260,000'])
-    expect(mix.tracks.map((t) => t.rateText)).toEqual(['5.75', '4.5', '3'])
+    expect(mix.tracks.map((t) => t.rateText)).toEqual(['4.75', '4.5', '3'])
     expect(state.results[0].isEmpty).toBe(false)
     expect(state.results[0].error).toBeNull()
     expect(state.results[0].loanAmount).toBe(1_000_000)
-    expect(Math.round(state.results[0].totals.firstPayment)).toBe(7_718)
+    expect(Math.round(state.results[0].totals.firstPayment)).toBe(7_508)
     // Scenario 2 stays the blank alternative the user defines: a single track
     // with no amount and the type's default rate, so a typed amount never
     // prices a 0% loan (the blank-rate trap the blur guard closes too).
@@ -544,7 +546,7 @@ describe('comparisonStore', () => {
     // The new track takes a type the mix does not hold (free of duplicates):
     // the blank track is 'fixed', so the new one is 'prime'.
     expect(state.scenarios[1].tracks[1].type).toBe('prime')
-    expect(state.scenarios[1].tracks[1].rateText).toBe('5.75')
+    expect(state.scenarios[1].tracks[1].rateText).toBe('4.75')
   })
 
   it('the split keeps the mix exactly on the shared loan (odd shekel in the last track)', () => {
@@ -678,7 +680,7 @@ describe('comparisonStore', () => {
     expect(shared.incomeText).toBe('21,500')
   })
 
-  it('reseeds a cleared rate on blur to the type default (5.75 for prime)', () => {
+  it('reseeds a cleared rate on blur to the type default (4.75 fallback for prime)', () => {
     const store = useComparisonStore.getState()
     const scenario = store.scenarios[0]
     const trackId = store.scenarios[0].tracks[0].id
@@ -686,7 +688,7 @@ describe('comparisonStore', () => {
     useComparisonStore.getState().updateTrackRate(scenario.id, trackId, '')
     useComparisonStore.getState().commitTrackRateBlur(scenario.id, trackId)
     const track = useComparisonStore.getState().scenarios[0].tracks.find((t) => t.id === trackId)!
-    expect(track.rateText).toBe('5.75')
+    expect(track.rateText).toBe('4.75')
   })
 
   it('term slider drives every track term in the scenario', () => {
@@ -766,9 +768,9 @@ describe('comparisonStore', () => {
     expect(filled.map((track) => track.amountText)).toEqual(['400,000', '340,000', '260,000'])
     // Types and default rates land too (prime takes the fallback live rate).
     expect(filled.map((track) => track.type)).toEqual(['prime', 'fixed', 'variableIndexed5y'])
-    expect(filled.map((track) => track.rateText)).toEqual(['5.75', '4.5', '3'])
+    expect(filled.map((track) => track.rateText)).toEqual(['4.75', '4.5', '3'])
     expect(after.results[1].loanAmount).toBe(1_000_000)
-    expect(Math.round(after.results[1].totals.firstPayment)).toBe(7_718)
+    expect(Math.round(after.results[1].totals.firstPayment)).toBe(7_508)
 
     // One loan for all: re-typing the sum re-allocates EVERY scenario's mix
     // (both hold the basket4 lineup, so both re-allocate exactly).
@@ -888,15 +890,15 @@ describe('comparisonStore', () => {
   })
 
   it('shared fee inputs reprice the PTI check and the upfront total', () => {
-    // Scenario 1's opening mix: first payment 7,718.13. Income 20,000 →
-    // over the 33% ceiling; minIncome ceil(7718.13/0.33/500)·500 = 23,500.
+    // Scenario 1's opening mix: first payment 7,507.82. Income 20,000 →
+    // over the 33% ceiling; minIncome ceil(7507.82/0.33/500)·500 = 23,000.
     useComparisonStore.getState().setIncome('20,000', null)
     const pti = useComparisonStore.getState().results[0].pti
     expect(pti).not.toBeNull()
-    expect(pti!.minIncome).toBe(23_500)
+    expect(pti!.minIncome).toBe(23_000)
     // The check grades the mortgage payment alone: at the reported minimum
     // the warning clears.
-    useComparisonStore.getState().setIncome('23,500', null)
+    useComparisonStore.getState().setIncome('23,000', null)
     expect(useComparisonStore.getState().results[0].pti).toBeNull()
 
     // Transaction costs join the upfront total: property 1.2M, capital 200k →
@@ -981,17 +983,17 @@ describe('comparisonStore', () => {
     useComparisonStore.getState().setCapital('200,000', null)
     const expenseId = useComparisonStore.getState().shared.otherExpenses[0].id
 
-    // Opening mix first payment 7,718.13; at ₪23,500 income the mortgage alone
+    // Opening mix first payment 7,507.82; at ₪23,000 income the mortgage alone
     // sits exactly on the 33% ceiling, so the check clears.
-    useComparisonStore.getState().setIncome('23,500', null)
+    useComparisonStore.getState().setIncome('23,000', null)
     expect(useComparisonStore.getState().results[0].pti).toBeNull()
     // A ₪2,000 monthly liability raises the graded payment: the ceiling income
-    // becomes ceil((7,718.13 + 2,000)/0.33/500)·500 = 29,500, and the same
+    // becomes ceil((7,507.82 + 2,000)/0.33/500)·500 = 29,000, and the same
     // income now warns.
     useComparisonStore.getState().updateSharedExpenseMonthly(expenseId, '2,000', null)
     const pti = useComparisonStore.getState().results[0].pti
     expect(pti).not.toBeNull()
-    expect(pti!.minIncome).toBe(29_500)
+    expect(pti!.minIncome).toBe(29_000)
 
     // One-time expenses join the upfront total (suggested capital 300,000 +
     // default fees 28,320 + 7,080) without touching the payment.
@@ -1017,6 +1019,41 @@ describe('comparisonStore', () => {
     const after = useComparisonStore.getState().shared.otherExpenses
     expect(after).toHaveLength(MAX_OTHER_EXPENSES - 1)
     expect(after.some((expense) => expense.id === firstId)).toBe(false)
+  })
+
+  it('prices auto prime tracks from the live anchor without marking a clean comparison dirty', () => {
+    // Opening mix: 400k prime @ 4.75 fallback + 340k fixed + 260k indexed.
+    const before = useComparisonStore.getState().results[0].totals.firstPayment
+    expect(Math.round(before)).toBe(7_508)
+    useComparisonStore.getState().applyPrimeRate(6)
+    const after = useComparisonStore.getState()
+    expect(after.primeRate).toBe(6)
+    expect(after.scenarios[0].tracks[0].rateText).toBe('6')
+    expect(after.scenarios[0].tracks[0].isAutoRate).toBe(true)
+    // Golden: 400k prime @ 6 + 340k fixed @ 4.5 + 260k indexed @ 3.0, 15y.
+    expect(Math.round(after.results[0].totals.firstPayment)).toBe(7_772)
+    expect(isComparisonDirty(after)).toBe(false)
+  })
+
+  it('never overwrites a manual prime rate but still seeds new tracks from the live one', () => {
+    const store = useComparisonStore.getState()
+    const scenarioId = store.scenarios[0].id
+    const primeId = store.scenarios[0].tracks[0].id
+    store.updateTrackRate(scenarioId, primeId, '7.2')
+    store.commitTrackRateBlur(scenarioId, primeId)
+    store.applyPrimeRate(5.25)
+    const state = useComparisonStore.getState()
+    expect(state.scenarios[0].tracks[0].rateText).toBe('7.2')
+    expect(state.scenarios[0].tracks[0].isAutoRate).toBe(false)
+    // Reset keeps the live anchor: scenario 1 and a preset picked after reset
+    // both seed their prime tracks at 5.25.
+    state.reset()
+    const reset = useComparisonStore.getState()
+    expect(reset.primeRate).toBe(5.25)
+    expect(reset.scenarios[0].tracks[0].rateText).toBe('5.25')
+    expect(reset.scenarios[1].tracks[0].rateText).toBe('4.5')
+    reset.loadScenarioPreset(reset.scenarios[1].id, 'basket2')
+    expect(useComparisonStore.getState().scenarios[1].tracks[1].rateText).toBe('5.25')
   })
 
   it('seedFromCalculator surfaces the variable-cap error for a lone prime mix (parity)', () => {

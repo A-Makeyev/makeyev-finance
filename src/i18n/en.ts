@@ -544,7 +544,7 @@ export const en: { translation: Translation } = {
         primeSource: 'Prime {{rate}}% per the Bank of Israel, published {{date}}.',
         primeStale: 'Prime {{rate}}% from a saved reading ({{date}}); the official feed did not refresh.',
         primeUnavailable:
-          'The live prime rate is unavailable; the calculation uses your entered rate or the default.',
+          'The live prime rate is unavailable; the calculation uses your entered rate or the {{rate}}% fallback (checked {{date}}).',
         primeDateUnknown: 'date unknown',
         primeSourceLink: 'Source',
         primeMarginTypical:

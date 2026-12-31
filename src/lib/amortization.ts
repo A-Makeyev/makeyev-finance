@@ -27,7 +27,17 @@ export const FALLBACK_INFLATION = 0.02
 export const VARIABLE_SHARE_LIMIT = 2 / 3
 export const VARIABLE_SHARE_EPSILON = 0.0001
 export const PRIME_MARGIN = 1.5
-export const FALLBACK_PRIME_RATE = 5.75
+/**
+ * Offline fallback for the prime anchor: Bank of Israel key rate 3.25% plus
+ * the fixed 1.5pp banking spread, in force since 2026-09-03 and confirmed at
+ * the 2026-11-23 monetary decision. The live value is served by
+ * GET /api/rates/prime; this is only used before that response arrives or
+ * when the official feed is unreachable.
+ * Source: https://www.boi.org.il/PublicApi/GetInterest
+ */
+export const FALLBACK_PRIME_RATE = 4.75
+/** Date the fallback prime rate above was last confirmed by the Bank of Israel. */
+export const FALLBACK_PRIME_AS_OF = '2026-11-23'
 export const DTI_THRESHOLD = 0.5
 export const DTI_ROUNDING_STEP = 500
 /**
@@ -178,6 +188,17 @@ export const DEFAULT_RATES_BY_TYPE: Omit<Record<TrackType, number>, 'prime'> = {
   fixedIndexed: 3.0,
   variableIndexed5y: 3.0,
   variableIndexed: 3.2,
+}
+
+/**
+ * Rate to seed a track with: the live prime anchor for prime tracks (falling
+ * back to the verified fallback only when it is not available), otherwise the
+ * per-type default. Shared by the calculator and comparison stores so both
+ * pages seed the same number for the same track type.
+ */
+export function defaultRateForType(type: TrackType, livePrimeRate: number | null = null): number {
+  if (type === 'prime') return livePrimeRate ?? FALLBACK_PRIME_RATE
+  return DEFAULT_RATES_BY_TYPE[type]
 }
 
 export function isVariableType(type: TrackType): boolean {
@@ -1702,20 +1723,20 @@ export interface PresetDefinition {
  * (fixed/prime/5-year variable).
  */
 export const PRESETS: Record<PresetId, PresetDefinition[]> = {
-  basket1: [{ type: 'fixed', share: 1, rate: 4.5 }],
+  basket1: [{ type: 'fixed', share: 1, rate: DEFAULT_RATES_BY_TYPE.fixed }],
   basket2: [
-    { type: 'fixed', share: 1 / 2, rate: 4.5 },
-    { type: 'prime', share: 1 / 2, rate: 5.75 },
+    { type: 'fixed', share: 1 / 2, rate: DEFAULT_RATES_BY_TYPE.fixed },
+    { type: 'prime', share: 1 / 2, rate: FALLBACK_PRIME_RATE },
   ],
   basket3: [
-    { type: 'fixed', share: 1 / 3, rate: 4.5 },
-    { type: 'prime', share: 1 / 3, rate: 5.75 },
-    { type: 'variableIndexed5y', share: 1 / 3, rate: 3.0 },
+    { type: 'fixed', share: 1 / 3, rate: DEFAULT_RATES_BY_TYPE.fixed },
+    { type: 'prime', share: 1 / 3, rate: FALLBACK_PRIME_RATE },
+    { type: 'variableIndexed5y', share: 1 / 3, rate: DEFAULT_RATES_BY_TYPE.variableIndexed5y },
   ],
   basket4: [
-    { type: 'prime', share: 0.4, rate: 5.75 },
-    { type: 'fixed', share: 0.34, rate: 4.5 },
-    { type: 'variableIndexed5y', share: 0.26, rate: 3.0 },
+    { type: 'prime', share: 0.4, rate: FALLBACK_PRIME_RATE },
+    { type: 'fixed', share: 0.34, rate: DEFAULT_RATES_BY_TYPE.fixed },
+    { type: 'variableIndexed5y', share: 0.26, rate: DEFAULT_RATES_BY_TYPE.variableIndexed5y },
   ],
 }
 
@@ -1746,7 +1767,7 @@ export function allocatePreset(
         ? startingAmount - allocatedAmount
         : Math.round(startingAmount * definition.share)
     allocatedAmount += amount
-    const rate = definition.type === 'prime' ? (livePrimeRate ?? definition.rate) : definition.rate
+    const rate = defaultRateForType(definition.type, livePrimeRate)
     return { type: definition.type, amount, rate }
   })
 }

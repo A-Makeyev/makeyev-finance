@@ -97,6 +97,6 @@ describe('income typed key by key after the loan', () => {
     expect(typed).toEqual(pasted)
     expect(typed.error).toBeNull()
     expect(typed.tracks).toEqual(['400,000', '340,000', '260,000'])
-    expect(typed.firstPayment).toBeCloseTo(7_718.13, 2)
+    expect(typed.firstPayment).toBeCloseTo(7_507.82, 2)
   })
 })

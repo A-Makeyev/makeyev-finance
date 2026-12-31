@@ -41,6 +41,7 @@ import { FORECAST_STEP_PERCENT } from '@/lib/forecast'
 import { prepaymentFeeByYear } from '@/lib/prepaymentProjection'
 import { formatDateOnly, rateValidityStatus } from '@/lib/rateValidity'
 import { useAverageRates } from '@/services/rates'
+import { usePrimeRateSnapshot } from '@/services/boi'
 import { useMediaQuery } from '@/hooks/useScrolled'
 import {
   isComparisonDirty,
@@ -227,6 +228,13 @@ export function ComparePage() {
   // The same BOI average table the calculator's prepayment panel reads, so
   // both pages price the fee from one current comparison rate.
   const rates = useAverageRates()
+  // Live prime anchor, shared with the calculator/home query cache.
+  const primeQuery = usePrimeRateSnapshot()
+  useEffect(() => {
+    const snapshot = primeQuery.data
+    if (!snapshot) return
+    useComparisonStore.getState().applyPrimeRate(snapshot.primeRate)
+  }, [primeQuery.data])
   // The single fixed expense row (monthly + one-time): the page keeps exactly
   // one, so index 0 is always present (default inputs and reset both seed it).
   const expense = shared.otherExpenses[0]
