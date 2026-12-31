@@ -92,7 +92,7 @@ export function contentSecurityPolicyReportOnly(): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://flagcdn.com",
-    "connect-src 'self'",
+    "connect-src 'self' https://api.cbs.gov.il",
     "frame-src 'self'",
     "worker-src 'self' blob:",
     "manifest-src 'self'",

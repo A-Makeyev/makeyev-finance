@@ -49,7 +49,7 @@ describe('security headers', () => {
     expect(reportOnly).toContain('https://fonts.googleapis.com')
     expect(reportOnly).toContain('https://fonts.gstatic.com')
     expect(reportOnly).toContain('https://flagcdn.com')
-    expect(reportOnly).toContain("connect-src 'self'")
+    expect(reportOnly).toContain("connect-src 'self' https://api.cbs.gov.il")
     expect(reportOnly).toContain("object-src 'none'")
   })
 
