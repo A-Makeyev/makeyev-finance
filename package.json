@@ -31,7 +31,7 @@
     "canvas-confetti": "^1.9.4",
     "i18next": "^24.2.0",
     "immer": "^10.0.3",
-    "mongodb": "^7.6.0",
+    "mongodb": "^7.10.1",
     "next": "^16.5.3",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
