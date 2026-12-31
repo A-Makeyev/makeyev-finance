@@ -1,0 +1,1223 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: ui/trackTerms.spec.ts >> Compare track term overrides: english, dark, 1440
+- Location: e2e/tests/ui/trackTerms.spec.ts:19:11
+
+# Error details
+
+```
+Error: page.waitForFunction: EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inline'".
+
+    at eval (<anonymous>)
+    at predicate (eval at evaluate (:311:30), <anonymous>:4:60)
+    at next (eval at evaluate (:311:30), <anonymous>:29:33)
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=f1e1]:
+  - generic [ref=f1e2]:
+    - generic "Price indexes" [ref=f1e3]:
+      - generic [ref=f1e5]:
+        - link "CPI 106 hiddentext Monthly change +0.4% ⭡ Yearly change +3.5% ⭡ The consumer price index tracks how the prices households pay for a basket of goods and services change · CPI is the index used to link mortgage tracks to inflation, so its rise grows the linked balance and the monthly payment" [ref=f1e6] [cursor=pointer]:
+          - /url: https://google.com/search?q=מדד+המחירים+לצרכן
+          - text: CPI 106
+          - generic: hiddentext
+          - generic [ref=f1e7]: Monthly change
+          - text: +0.4% ⭡
+          - generic [ref=f1e8]: Yearly change
+          - text: +3.5% ⭡
+          - generic [ref=f1e9]: The consumer price index tracks how the prices households pay for a basket of goods and services change · CPI is the index used to link mortgage tracks to inflation, so its rise grows the linked balance and the monthly payment
+        - link "Residential input 106 hiddentext Monthly change +0.4% ⭡ Yearly change +3.5% ⭡ The residential construction input index tracks the cost of materials and labour for residential building · It drives the cost of building a new home, so it feeds new-build prices rather than a mortgage payment" [ref=f1e10] [cursor=pointer]:
+          - /url: https://google.com/search?q=תשומה+בבניין+מגורים
+          - text: Residential input 106
+          - generic: hiddentext
+          - generic [ref=f1e11]: Monthly change
+          - text: +0.4% ⭡
+          - generic [ref=f1e12]: Yearly change
+          - text: +3.5% ⭡
+          - generic [ref=f1e13]: The residential construction input index tracks the cost of materials and labour for residential building · It drives the cost of building a new home, so it feeds new-build prices rather than a mortgage payment
+        - link "Commercial input 106 hiddentext Monthly change +0.4% ⭡ Yearly change +3.5% ⭡ The commercial and office construction input index tracks input costs for that sector · It drives building costs for commercial and office property rather than a mortgage payment" [ref=f1e14] [cursor=pointer]:
+          - /url: https://google.com/search?q=תשומה+בבניין+מסחר+ומשרדים
+          - text: Commercial input 106
+          - generic: hiddentext
+          - generic [ref=f1e15]: Monthly change
+          - text: +0.4% ⭡
+          - generic [ref=f1e16]: Yearly change
+          - text: +3.5% ⭡
+          - generic [ref=f1e17]: The commercial and office construction input index tracks input costs for that sector · It drives building costs for commercial and office property rather than a mortgage payment
+    - generic "Market prices" [ref=f1e18]:
+      - generic [ref=f1e20]:
+        - generic [ref=f1e21]:
+          - generic [ref=f1e22]: TA-35
+          - generic [ref=f1e23]:
+            - generic [ref=f1e24]: 4,180.77
+            - generic [ref=f1e25]: "-1.19% ⭣"
+          - generic [ref=f1e26]: "TA-35: 4,180.77 (-1.19%) · Index level in points"
+        - generic [ref=f1e27]:
+          - generic [ref=f1e28]: GOLD
+          - generic [ref=f1e29]:
+            - generic [ref=f1e30]: $3,583.60
+            - generic [ref=f1e31]: +1.41% ⭡
+          - generic [ref=f1e32]: "GOLD: $3,583.60 (+1.41%) · COMEX front-month futures, above the spot price"
+        - generic [ref=f1e33]:
+          - generic [ref=f1e34]: USD/ILS
+          - generic [ref=f1e35]:
+            - generic [ref=f1e36]: ₪3.3780
+            - generic [ref=f1e37]: +1.66% ⭡
+          - generic [ref=f1e38]: "USD/ILS: ₪3.3780 (+1.66%)"
+    - navigation [ref=f1e39]:
+      - checkbox "Navigation menu"
+      - link "Home" [ref=f1e41] [cursor=pointer]:
+        - /url: /en
+      - generic [ref=f1e42]:
+        - list [ref=f1e43]:
+          - listitem [ref=f1e44]:
+            - link "Home" [ref=f1e45] [cursor=pointer]:
+              - /url: /en
+          - listitem [ref=f1e46]:
+            - link "Our Services" [ref=f1e47] [cursor=pointer]:
+              - /url: /en/services
+          - listitem [ref=f1e48]:
+            - button "Mortgage tools" [ref=f1e49] [cursor=pointer]
+          - listitem [ref=f1e53]:
+            - link "Articles" [ref=f1e54] [cursor=pointer]:
+              - /url: /en/articles
+          - listitem [ref=f1e55]:
+            - link "Shop" [ref=f1e56] [cursor=pointer]:
+              - /url: /en/shop
+          - listitem [ref=f1e57]:
+            - link "Contact Us" [ref=f1e58] [cursor=pointer]:
+              - /url: /en/contact
+          - listitem [ref=f1e59]:
+            - list [ref=f1e60]:
+              - listitem [ref=f1e61]:
+                - link "Call us" [ref=f1e62] [cursor=pointer]:
+                  - /url: tel:0527729974
+              - listitem [ref=f1e65]:
+                - link "Message us on WhatsApp" [ref=f1e66] [cursor=pointer]:
+                  - /url: https://wa.me/972527729974?text=What's%20up%3F
+              - listitem [ref=f1e69]:
+                - link "Open directions in Waze" [ref=f1e70] [cursor=pointer]:
+                  - /url: https://ul.waze.com/ul?place=ChIJp9fIOZ9MHRURg5L4vD_YK1c&ll=32.05632250%2C34.76931260&navigate=yes&utm_campaign=default&utm_source=waze_website&utm_medium=lm_share_location
+              - listitem [ref=f1e73]:
+                - link "Send us an email" [ref=f1e74] [cursor=pointer]:
+                  - /url: mailto:anatoly.makeyev@gmail.com?subject=I%20need%20financial%20advice!
+        - list [ref=f1e77]:
+          - listitem [ref=f1e78]:
+            - link "Wishlist" [ref=f1e79] [cursor=pointer]:
+              - /url: /en/shop/wishlist
+            - link "Cart" [ref=f1e82] [cursor=pointer]:
+              - /url: /en/shop/bag
+          - listitem [ref=f1e87]:
+            - button "Account" [ref=f1e89] [cursor=pointer]
+    - main [ref=f1e93]:
+      - generic [ref=f1e94]:
+        - heading "Mortgage mix comparison" [level=1] [ref=f1e96]
+        - button "Scroll to the content below the banner" [ref=f1e97] [cursor=pointer]
+      - generic [ref=f1e100]:
+        - region "Mortgage mixes" [ref=f1e101]:
+          - generic [ref=f1e102]:
+            - heading "Mortgage mixes" [level=2] [ref=f1e103]
+            - generic [ref=f1e104]:
+              - button "Report" [ref=f1e105] [cursor=pointer]
+              - button "Sign in to save" [ref=f1e106] [cursor=pointer]
+              - link "Back to the mortgage calculator" [ref=f1e107] [cursor=pointer]:
+                - /url: /en/calculators
+                - text: Back to the mortgage calculator
+                - generic [aria-hidden] [ref=f1e108]: →
+          - generic [ref=f1e109]:
+            - generic [ref=f1e110]:
+              - text: Purpose of purchase
+              - combobox "Purpose of purchase" [ref=f1e112] [cursor=pointer]:
+                - option "First home (75% financing)" [selected]
+                - option "Home upgrade (70% financing)"
+                - option "Investment property (50% financing)"
+            - generic [ref=f1e113]:
+              - text: Mortgage amount
+              - generic [ref=f1e114]:
+                - textbox "Mortgage amount" [ref=f1e115]: 1,000,000
+                - generic [aria-hidden] [ref=f1e116]: ₪
+            - generic [ref=f1e117]:
+              - text: Property value
+              - generic [ref=f1e118]:
+                - textbox "Property value" [ref=f1e119]:
+                  - /placeholder: 1,333,500
+                - generic [aria-hidden] [ref=f1e120]: ₪
+            - generic [ref=f1e121]:
+              - text: Initial capital
+              - generic [ref=f1e122]:
+                - textbox "Initial capital" [ref=f1e123]:
+                  - /placeholder: 250,000
+                - generic [aria-hidden] [ref=f1e124]: ₪
+            - generic [ref=f1e125]:
+              - text: Net monthly income
+              - generic [ref=f1e126]:
+                - textbox "Net monthly income" [ref=f1e127]:
+                  - /placeholder: 24,000
+                - generic [aria-hidden] [ref=f1e128]: ₪
+            - generic [ref=f1e129]:
+              - text: Monthly payment
+              - generic [ref=f1e130]:
+                - textbox "Monthly payment" [ref=f1e131]
+                - generic [aria-hidden] [ref=f1e132]: ₪
+            - generic [ref=f1e133]:
+              - text: One-time payment
+              - generic [ref=f1e134]:
+                - textbox "One-time payment" [ref=f1e135]
+                - generic [aria-hidden] [ref=f1e136]: ₪
+          - generic [ref=f1e137]:
+            - generic [ref=f1e138]:
+              - text: Realtor fee
+              - generic [ref=f1e139]:
+                - generic [ref=f1e140]:
+                  - spinbutton "Realtor fee" [ref=f1e141]
+                  - generic [aria-hidden] [ref=f1e142]: "%"
+                - generic [ref=f1e143]:
+                  - textbox "Realtor fee - amount incl. VAT" [ref=f1e144]:
+                    - /placeholder: 23,600
+                  - generic [aria-hidden] [ref=f1e145]: ₪
+            - generic [ref=f1e146]:
+              - text: Lawyer fee
+              - generic [ref=f1e147]:
+                - generic [ref=f1e148]:
+                  - spinbutton "Lawyer fee" [ref=f1e149]
+                  - generic [aria-hidden] [ref=f1e150]: "%"
+                - generic [ref=f1e151]:
+                  - textbox "Lawyer fee - amount incl. VAT" [ref=f1e152]:
+                    - /placeholder: 7,080
+                  - generic [aria-hidden] [ref=f1e153]: ₪
+            - generic [ref=f1e154]:
+              - text: Appraiser fee
+              - generic [ref=f1e155]:
+                - textbox "Appraiser fee" [ref=f1e156]
+                - generic [aria-hidden] [ref=f1e157]: ₪
+            - generic [ref=f1e158]:
+              - text: Renovations
+              - generic [ref=f1e159]:
+                - textbox "Renovations" [ref=f1e160]
+                - generic [aria-hidden] [ref=f1e161]: ₪
+            - generic [ref=f1e162]: Amounts include VAT
+        - generic [ref=f1e163]:
+          - generic [ref=f1e164]:
+            - generic [ref=f1e166]:
+              - generic [ref=f1e167]:
+                - generic [ref=f1e168]:
+                  - textbox "Mix name" [ref=f1e169]:
+                    - /placeholder: Mix 1
+                  - button "Duplicate mix" [ref=f1e171] [cursor=pointer]: ⧉
+                - generic [ref=f1e172]:
+                  - generic [ref=f1e173]: Term
+                  - generic [ref=f1e174]:
+                    - generic [ref=f1e175]: "1"
+                    - generic [ref=f1e176]:
+                      - slider "Term" [ref=f1e177] [cursor=pointer]: "15"
+                      - status [aria-hidden]: "15"
+                    - generic [ref=f1e178]: "30"
+                  - generic [ref=f1e179]: years
+              - generic [ref=f1e180]:
+                - generic [ref=f1e183]:
+                  - generic [ref=f1e184]:
+                    - generic [ref=f1e185]: Pre-approval date
+                    - button "More about how long a pre-approval rate holds" [ref=f1e187] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f1e188]: "?"
+                  - textbox "Pre-approval date More about how long a pre-approval rate holds Enter the date as day/month/year, for example 03/03/2020." [ref=f1e191]:
+                    - /placeholder: dd/mm/yyyy
+                  - generic [ref=f1e192]: Enter the date as day/month/year, for example 03/03/2020.
+                - group "Choose a mix" [ref=f1e193]:
+                  - button "Mix 1" [ref=f1e194] [cursor=pointer]
+                  - button "Mix 2" [ref=f1e195] [cursor=pointer]
+                  - button "Mix 3" [ref=f1e196] [cursor=pointer]
+                  - button "Recommended mix" [pressed] [ref=f1e197] [cursor=pointer]
+              - group "Track 1" [ref=f1e198]:
+                - button "Remove track" [ref=f1e200] [cursor=pointer]: ×
+                - generic [ref=f1e201]:
+                  - text: Track type
+                  - combobox "Track type" [ref=f1e203] [cursor=pointer]:
+                    - option "Prime" [selected]
+                    - option "Fixed non-indexed"
+                    - option "Variable every 5 years non-indexed"
+                    - option "Variable yearly non-indexed"
+                    - option "Fixed CPI-indexed"
+                    - option "Variable indexed every 5 years"
+                    - option "Variable indexed yearly"
+                - generic [ref=f1e204]:
+                  - text: Amount
+                  - generic [ref=f1e205]:
+                    - textbox "Amount" [ref=f1e206]: 400,000
+                    - generic [aria-hidden] [ref=f1e207]: ₪
+                - generic [ref=f1e208]:
+                  - text: Term
+                  - generic [ref=f1e209]:
+                    - spinbutton "Term" [ref=f1e210]: "15"
+                    - generic [ref=f1e211]: years
+                - generic [ref=f1e212]:
+                  - text: Rate
+                  - generic [ref=f1e213]:
+                    - spinbutton "Rate" [ref=f1e214]: "6"
+                    - generic [ref=f1e215]: "%"
+                - generic [ref=f1e216]:
+                  - generic [ref=f1e217]:
+                    - text: Amortization
+                    - combobox "Amortization" [ref=f1e219] [cursor=pointer]:
+                      - option "Spitzer" [selected]
+                      - option "Equal principal"
+                  - generic [ref=f1e221]:
+                    - generic [ref=f1e222]:
+                      - generic [ref=f1e223]:
+                        - generic [ref=f1e224]: Grace period
+                        - button "More about the grace period" [ref=f1e226] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f1e227]: "?"
+                      - generic [ref=f1e228]:
+                        - spinbutton "Grace period" [ref=f1e229]: "0"
+                        - generic [ref=f1e230]: months
+                    - generic [ref=f1e231]:
+                      - generic [ref=f1e232]: Grace type
+                      - combobox "Grace type" [ref=f1e235] [cursor=pointer]:
+                        - option "Interest only" [selected]
+                        - option "Full deferral (principal and interest)"
+              - group "Track 2" [ref=f1e236]:
+                - button "Remove track" [ref=f1e238] [cursor=pointer]: ×
+                - generic [ref=f1e239]:
+                  - text: Track type
+                  - combobox "Track type" [ref=f1e241] [cursor=pointer]:
+                    - option "Prime"
+                    - option "Fixed non-indexed" [selected]
+                    - option "Variable every 5 years non-indexed"
+                    - option "Variable yearly non-indexed"
+                    - option "Fixed CPI-indexed"
+                    - option "Variable indexed every 5 years"
+                    - option "Variable indexed yearly"
+                - generic [ref=f1e242]:
+                  - text: Amount
+                  - generic [ref=f1e243]:
+                    - textbox "Amount" [ref=f1e244]: 340,000
+                    - generic [aria-hidden] [ref=f1e245]: ₪
+                - generic [ref=f1e246]:
+                  - text: Term
+                  - generic [ref=f1e247]:
+                    - spinbutton "Term" [ref=f1e248]: "15"
+                    - generic [ref=f1e249]: years
+                - generic [ref=f1e250]:
+                  - text: Rate
+                  - generic [ref=f1e251]:
+                    - spinbutton "Rate" [ref=f1e252]: "4.78"
+                    - generic [ref=f1e253]: "%"
+                - generic [ref=f1e254]:
+                  - generic [ref=f1e255]:
+                    - text: Amortization
+                    - combobox "Amortization" [ref=f1e257] [cursor=pointer]:
+                      - option "Spitzer" [selected]
+                      - option "Equal principal"
+                  - generic [ref=f1e259]:
+                    - generic [ref=f1e260]:
+                      - generic [ref=f1e261]:
+                        - generic [ref=f1e262]: Grace period
+                        - button "More about the grace period" [ref=f1e264] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f1e265]: "?"
+                      - generic [ref=f1e266]:
+                        - spinbutton "Grace period" [ref=f1e267]: "0"
+                        - generic [ref=f1e268]: months
+                    - generic [ref=f1e269]:
+                      - generic [ref=f1e270]: Grace type
+                      - combobox "Grace type" [ref=f1e273] [cursor=pointer]:
+                        - option "Interest only" [selected]
+                        - option "Full deferral (principal and interest)"
+              - group "Track 3" [ref=f1e274]:
+                - button "Remove track" [ref=f1e276] [cursor=pointer]: ×
+                - generic [ref=f1e277]:
+                  - text: Track type
+                  - combobox "Track type" [ref=f1e279] [cursor=pointer]:
+                    - option "Prime"
+                    - option "Fixed non-indexed"
+                    - option "Variable every 5 years non-indexed"
+                    - option "Variable yearly non-indexed"
+                    - option "Fixed CPI-indexed"
+                    - option "Variable indexed every 5 years" [selected]
+                    - option "Variable indexed yearly"
+                - generic [ref=f1e280]:
+                  - text: Amount
+                  - generic [ref=f1e281]:
+                    - textbox "Amount" [ref=f1e282]: 260,000
+                    - generic [aria-hidden] [ref=f1e283]: ₪
+                - generic [ref=f1e284]:
+                  - text: Term
+                  - generic [ref=f1e285]:
+                    - spinbutton "Term" [ref=f1e286]: "15"
+                    - generic [ref=f1e287]: years
+                - generic [ref=f1e288]:
+                  - text: Rate
+                  - generic [ref=f1e289]:
+                    - spinbutton "Rate" [ref=f1e290]: "3.26"
+                    - generic [ref=f1e291]: "%"
+                - generic [ref=f1e292]:
+                  - generic [ref=f1e293]:
+                    - text: Amortization
+                    - combobox "Amortization" [ref=f1e295] [cursor=pointer]:
+                      - option "Spitzer" [selected]
+                      - option "Equal principal"
+                  - generic [ref=f1e297]:
+                    - generic [ref=f1e298]:
+                      - generic [ref=f1e299]:
+                        - generic [ref=f1e300]: Grace period
+                        - button "More about the grace period" [ref=f1e302] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f1e303]: "?"
+                      - generic [ref=f1e304]:
+                        - spinbutton "Grace period" [ref=f1e305]: "0"
+                        - generic [ref=f1e306]: months
+                    - generic [ref=f1e307]:
+                      - generic [ref=f1e308]: Grace type
+                      - combobox "Grace type" [ref=f1e311] [cursor=pointer]:
+                        - option "Interest only" [selected]
+                        - option "Full deferral (principal and interest)"
+                  - generic [ref=f1e312]:
+                    - text: Rate update
+                    - combobox "Rate update" [ref=f1e314] [cursor=pointer]:
+                      - option "Every 12 months"
+                      - option "Every 18 months"
+                      - option "Every 24 months (2+2)"
+                      - option "Every 30 months (2.5 years)"
+                      - option "Every 36 months (3 years)"
+                      - option "Every 48 months (4 years)"
+                      - option "Every 60 months (5 years)" [selected]
+                      - option "Every 84 months (7 years)"
+                      - option "Every 120 months (10 years)"
+              - button "Add track +" [ref=f1e315] [cursor=pointer]
+            - generic [ref=f1e317]:
+              - generic [ref=f1e318]:
+                - generic [ref=f1e319]:
+                  - textbox "Mix name" [ref=f1e320]:
+                    - /placeholder: Mix 2
+                  - button "Duplicate mix" [ref=f1e322] [cursor=pointer]: ⧉
+                - generic [ref=f1e323]:
+                  - generic [ref=f1e324]: Term
+                  - generic [ref=f1e325]:
+                    - generic [ref=f1e326]: "1"
+                    - generic [ref=f1e327]:
+                      - slider "Term" [ref=f1e328] [cursor=pointer]: "15"
+                      - status [aria-hidden]: "15"
+                    - generic [ref=f1e329]: "30"
+                  - generic [ref=f1e330]: years
+              - generic [ref=f1e331]:
+                - generic [ref=f1e334]:
+                  - generic [ref=f1e335]:
+                    - generic [ref=f1e336]: Pre-approval date
+                    - button "More about how long a pre-approval rate holds" [ref=f1e338] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=f1e339]: "?"
+                  - textbox "Pre-approval date More about how long a pre-approval rate holds Enter the date as day/month/year, for example 03/03/2020." [ref=f1e342]:
+                    - /placeholder: dd/mm/yyyy
+                  - generic [ref=f1e343]: Enter the date as day/month/year, for example 03/03/2020.
+                - group "Choose a mix" [ref=f1e344]:
+                  - button "Mix 1" [ref=f1e345] [cursor=pointer]
+                  - button "Mix 2" [ref=f1e346] [cursor=pointer]
+                  - button "Mix 3" [ref=f1e347] [cursor=pointer]
+                  - button "Recommended mix" [ref=f1e348] [cursor=pointer]
+              - group "Track 1" [ref=f1e349]:
+                - generic [ref=f1e351]:
+                  - text: Track type
+                  - combobox "Track type" [ref=f1e353] [cursor=pointer]:
+                    - option "Prime"
+                    - option "Fixed non-indexed" [selected]
+                    - option "Variable every 5 years non-indexed"
+                    - option "Variable yearly non-indexed"
+                    - option "Fixed CPI-indexed"
+                    - option "Variable indexed every 5 years"
+                    - option "Variable indexed yearly"
+                - generic [ref=f1e354]:
+                  - text: Amount
+                  - generic [ref=f1e355]:
+                    - textbox "Amount" [ref=f1e356]
+                    - generic [aria-hidden] [ref=f1e357]: ₪
+                - generic [ref=f1e358]:
+                  - text: Term
+                  - generic [ref=f1e359]:
+                    - spinbutton "Term" [ref=f1e360]: "15"
+                    - generic [ref=f1e361]: years
+                - generic [ref=f1e362]:
+                  - text: Rate
+                  - generic [ref=f1e363]:
+                    - spinbutton "Rate" [ref=f1e364]: "4.78"
+                    - generic [ref=f1e365]: "%"
+                - generic [ref=f1e366]:
+                  - generic [ref=f1e367]:
+                    - text: Amortization
+                    - combobox "Amortization" [ref=f1e369] [cursor=pointer]:
+                      - option "Spitzer" [selected]
+                      - option "Equal principal"
+                  - generic [ref=f1e371]:
+                    - generic [ref=f1e372]:
+                      - generic [ref=f1e373]:
+                        - generic [ref=f1e374]: Grace period
+                        - button "More about the grace period" [ref=f1e376] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=f1e377]: "?"
+                      - generic [ref=f1e378]:
+                        - spinbutton "Grace period" [ref=f1e379]: "0"
+                        - generic [ref=f1e380]: months
+                    - generic [ref=f1e381]:
+                      - generic [ref=f1e382]: Grace type
+                      - combobox "Grace type" [ref=f1e385] [cursor=pointer]:
+                        - option "Interest only" [selected]
+                        - option "Full deferral (principal and interest)"
+              - button "Add track +" [ref=f1e386] [cursor=pointer]
+          - button "Add mix +" [ref=f1e387] [cursor=pointer]
+        - generic [ref=f1e389]:
+          - article [ref=f1e390]:
+            - heading "Mix 1" [level=2] [ref=f1e391]
+            - generic [ref=f1e392]:
+              - generic [ref=f1e393]:
+                - term [ref=f1e394]: Average monthly payment
+                - definition [ref=f1e395]: ⁦8,152 ₪⁩
+              - generic [ref=f1e396]:
+                - term [ref=f1e397]: Total payments over 15 years
+                - definition [ref=f1e398]: ⁦1,467,414 ₪⁩
+              - generic [ref=f1e399]:
+                - term [ref=f1e400]: Total interest
+                - definition [ref=f1e401]: ⁦421,278 ₪⁩
+              - generic [ref=f1e402]:
+                - term [ref=f1e403]: Weighted average rate
+                - definition [ref=f1e404]: 4.87%
+              - generic [ref=f1e405]:
+                - term [ref=f1e406]: Total cost of credit
+                - definition [ref=f1e407]: 42.13%
+              - generic [ref=f1e408]:
+                - term [ref=f1e409]: Average payback ratio
+                - definition [ref=f1e410]: "1.4648"
+              - generic [ref=f1e411]:
+                - term [ref=f1e412]: Term
+                - definition [ref=f1e413]: 15 years
+              - generic [ref=f1e414]:
+                - term [ref=f1e415]: Track mix
+                - definition [ref=f1e416]: Prime · Fixed non-indexed · Variable indexed every 5 years
+              - generic [ref=f1e417]:
+                - term [ref=f1e418]: Total mortgage
+                - definition [ref=f1e419]: ⁦1,000,000 ₪⁩
+              - generic [ref=f1e420]:
+                - term [ref=f1e421]: Recommended net income
+                - definition [ref=f1e422]: ⁦25,000 ₪⁩
+              - generic [ref=f1e423]:
+                - term [ref=f1e424]: Total capital recommended to complete the deal
+                - definition [ref=f1e425]: ⁦280,680 ₪⁩
+            - generic [ref=f1e426]:
+              - generic [ref=f1e427]: ✔️ Financing within limit
+              - generic [ref=f1e428]: ✔️ Income sufficient (DTI)
+              - generic [ref=f1e429]: ✔️ Payment within the recommended ceiling
+            - generic [ref=f1e431]:
+              - img "Track-mix donut chart" [ref=f1e433]:
+                - generic [ref=f1e434] [cursor=pointer]: 40%
+                - generic [ref=f1e436] [cursor=pointer]: 34%
+                - generic [ref=f1e438] [cursor=pointer]: 26%
+                - generic [ref=f1e440]: Total mortgage
+                - generic [ref=f1e441]: ⁦1M ₪⁩
+              - list [ref=f1e442]:
+                - listitem [ref=f1e443]:
+                  - generic [ref=f1e445]:
+                    - generic [ref=f1e446]: Prime
+                    - generic [ref=f1e447]: ⁦400,000 ₪⁩ · 40%
+                - listitem [ref=f1e448]:
+                  - generic [ref=f1e450]:
+                    - generic [ref=f1e451]: Fixed non-indexed
+                    - generic [ref=f1e452]: ⁦340,000 ₪⁩ · 34%
+                - listitem [ref=f1e453]:
+                  - generic [ref=f1e455]:
+                    - generic [ref=f1e456]: Variable indexed every 5 years
+                    - generic [ref=f1e457]: ⁦260,000 ₪⁩ · 26%
+            - generic [ref=f1e458]:
+              - heading "Payments schedule" [level=3] [ref=f1e459]
+              - region "Mix 1 · Payments schedule" [ref=f1e460]:
+                - table [ref=f1e461]:
+                  - caption [ref=f1e462]: Payments schedule
+                  - rowgroup [ref=f1e463]:
+                    - row [ref=f1e464]:
+                      - columnheader "Year" [ref=f1e465]
+                      - columnheader "Payment" [ref=f1e466]
+                      - columnheader "Principal" [ref=f1e467]
+                      - columnheader "Interest" [ref=f1e468]
+                      - columnheader "Balance" [ref=f1e469]
+                  - rowgroup [ref=f1e470]:
+                    - row [ref=f1e471]:
+                      - rowheader "1" [ref=f1e472]
+                      - cell "⁦7,870 ₪⁩" [ref=f1e473]
+                      - cell "⁦46,650 ₪⁩" [ref=f1e474]
+                      - cell "⁦47,793 ₪⁩" [ref=f1e475]
+                      - cell "⁦957,988 ₪⁩" [ref=f1e476]
+                    - row [ref=f1e477]:
+                      - rowheader "2" [ref=f1e478]
+                      - cell "⁦7,907 ₪⁩" [ref=f1e479]
+                      - cell "⁦49,214 ₪⁩" [ref=f1e480]
+                      - cell "⁦45,672 ₪⁩" [ref=f1e481]
+                      - cell "⁦913,660 ₪⁩" [ref=f1e482]
+                    - row [ref=f1e483]:
+                      - rowheader "3" [ref=f1e484]
+                      - cell "⁦7,945 ₪⁩" [ref=f1e485]
+                      - cell "⁦51,920 ₪⁩" [ref=f1e486]
+                      - cell "⁦43,417 ₪⁩" [ref=f1e487]
+                      - cell "⁦866,425 ₪⁩" [ref=f1e488]
+                    - row [ref=f1e489]:
+                      - rowheader "4" [ref=f1e490]
+                      - cell "⁦7,983 ₪⁩" [ref=f1e491]
+                      - cell "⁦54,777 ₪⁩" [ref=f1e492]
+                      - cell "⁦41,020 ₪⁩" [ref=f1e493]
+                      - cell "⁦816,113 ₪⁩" [ref=f1e494]
+                    - row [ref=f1e495]:
+                      - rowheader "5" [ref=f1e496]
+                      - cell "⁦8,022 ₪⁩" [ref=f1e497]
+                      - cell "⁦57,793 ₪⁩" [ref=f1e498]
+                      - cell "⁦38,475 ₪⁩" [ref=f1e499]
+                      - cell "⁦762,544 ₪⁩" [ref=f1e500]
+                    - row [ref=f1e501]:
+                      - rowheader "6" [ref=f1e502]
+                      - cell "⁦8,062 ₪⁩" [ref=f1e503]
+                      - cell "⁦60,976 ₪⁩" [ref=f1e504]
+                      - cell "⁦35,771 ₪⁩" [ref=f1e505]
+                      - cell "⁦705,528 ₪⁩" [ref=f1e506]
+                    - row [ref=f1e507]:
+                      - rowheader "7" [ref=f1e508]
+                      - cell "⁦8,103 ₪⁩" [ref=f1e509]
+                      - cell "⁦64,337 ₪⁩" [ref=f1e510]
+                      - cell "⁦32,899 ₪⁩" [ref=f1e511]
+                      - cell "⁦644,864 ₪⁩" [ref=f1e512]
+                    - row [ref=f1e513]:
+                      - rowheader "8" [ref=f1e514]
+                      - cell "⁦8,145 ₪⁩" [ref=f1e515]
+                      - cell "⁦67,884 ₪⁩" [ref=f1e516]
+                      - cell "⁦29,850 ₪⁩" [ref=f1e517]
+                      - cell "⁦580,339 ₪⁩" [ref=f1e518]
+                    - row [ref=f1e519]:
+                      - rowheader "9" [ref=f1e520]
+                      - cell "⁦8,187 ₪⁩" [ref=f1e521]
+                      - cell "⁦71,629 ₪⁩" [ref=f1e522]
+                      - cell "⁦26,614 ₪⁩" [ref=f1e523]
+                      - cell "⁦511,729 ₪⁩" [ref=f1e524]
+                    - row [ref=f1e525]:
+                      - rowheader "10" [ref=f1e526]
+                      - cell "⁦8,230 ₪⁩" [ref=f1e527]
+                      - cell "⁦75,582 ₪⁩" [ref=f1e528]
+                      - cell "⁦23,180 ₪⁩" [ref=f1e529]
+                      - cell "⁦438,796 ₪⁩" [ref=f1e530]
+                    - row [ref=f1e531]:
+                      - rowheader "11" [ref=f1e532]
+                      - cell "⁦8,274 ₪⁩" [ref=f1e533]
+                      - cell "⁦79,756 ₪⁩" [ref=f1e534]
+                      - cell "⁦19,535 ₪⁩" [ref=f1e535]
+                      - cell "⁦361,290 ₪⁩" [ref=f1e536]
+                    - row [ref=f1e537]:
+                      - rowheader "12" [ref=f1e538]
+                      - cell "⁦8,319 ₪⁩" [ref=f1e539]
+                      - cell "⁦84,163 ₪⁩" [ref=f1e540]
+                      - cell "⁦15,668 ₪⁩" [ref=f1e541]
+                      - cell "⁦278,946 ₪⁩" [ref=f1e542]
+                    - row [ref=f1e543]:
+                      - rowheader "13" [ref=f1e544]
+                      - cell "⁦8,365 ₪⁩" [ref=f1e545]
+                      - cell "⁦88,815 ₪⁩" [ref=f1e546]
+                      - cell "⁦11,566 ₪⁩" [ref=f1e547]
+                      - cell "⁦191,483 ₪⁩" [ref=f1e548]
+                    - row [ref=f1e549]:
+                      - rowheader "14" [ref=f1e550]
+                      - cell "⁦8,412 ₪⁩" [ref=f1e551]
+                      - cell "⁦93,727 ₪⁩" [ref=f1e552]
+                      - cell "⁦7,216 ₪⁩" [ref=f1e553]
+                      - cell "⁦98,605 ₪⁩" [ref=f1e554]
+                    - row [ref=f1e555]:
+                      - rowheader "15" [ref=f1e556]
+                      - cell "⁦8,460 ₪⁩" [ref=f1e557]
+                      - cell "⁦98,913 ₪⁩" [ref=f1e558]
+                      - cell "⁦2,602 ₪⁩" [ref=f1e559]
+                      - cell "⁦0 ₪⁩" [ref=f1e560]
+          - article [ref=f1e561]:
+            - heading "Mix 2" [level=2] [ref=f1e562]
+            - generic [ref=f1e563]:
+              - generic [ref=f1e564]:
+                - term [ref=f1e565]: Average monthly payment
+                - definition [ref=f1e566]: "-"
+              - generic [ref=f1e567]:
+                - term [ref=f1e568]: Total payments over 15 years
+                - definition [ref=f1e569]: "-"
+              - generic [ref=f1e570]:
+                - term [ref=f1e571]: Total interest
+                - definition [ref=f1e572]: "-"
+              - generic [ref=f1e573]:
+                - term [ref=f1e574]: Weighted average rate
+                - definition [ref=f1e575]: "-"
+              - generic [ref=f1e576]:
+                - term [ref=f1e577]: Total cost of credit
+                - definition [ref=f1e578]: "-"
+              - generic [ref=f1e579]:
+                - term [ref=f1e580]: Average payback ratio
+                - definition [ref=f1e581]: "-"
+              - generic [ref=f1e582]:
+                - term [ref=f1e583]: Term
+                - definition [ref=f1e584]: "-"
+              - generic [ref=f1e585]:
+                - term [ref=f1e586]: Track mix
+                - definition [ref=f1e587]: "-"
+              - generic [ref=f1e588]:
+                - term [ref=f1e589]: Total mortgage
+                - definition [ref=f1e590]: "-"
+              - generic [ref=f1e591]:
+                - term [ref=f1e592]: Recommended net income
+                - definition [ref=f1e593]: "-"
+              - generic [ref=f1e594]:
+                - term [ref=f1e595]: Total capital recommended to complete the deal
+                - definition [ref=f1e596]: "-"
+            - generic [ref=f1e597]: ℹ️ Add tracks to see figures
+        - region "Payments over time" [ref=f1e601]:
+          - heading "Payments over time" [level=2] [ref=f1e602]
+          - generic [ref=f1e603]:
+            - list "Mixes" [ref=f1e604]:
+              - listitem [ref=f1e605]: Mix 1
+            - generic [ref=f1e607]:
+              - 'heading "Monthly payment composition: principal, indexation and interest" [level=3] [ref=f1e608]'
+              - generic [ref=f1e609]:
+                - generic [ref=f1e610]: Net principal
+                - generic [ref=f1e612]: Indexation
+                - generic [ref=f1e614]: Interest
+              - 'img "Monthly payment composition: principal, indexation and interest chart by year" [ref=f1e617]':
+                - generic [ref=f1e678]: ⁦0 ₪⁩
+                - generic [ref=f1e679]: ⁦2.5K ₪⁩
+                - generic [ref=f1e680]: ⁦5K ₪⁩
+                - generic [ref=f1e681]: ⁦7.5K ₪⁩
+                - generic [ref=f1e682]: "1"
+                - generic [ref=f1e683]: "2"
+                - generic [ref=f1e684]: "3"
+                - generic [ref=f1e685]: "4"
+                - generic [ref=f1e686]: "5"
+                - generic [ref=f1e687]: "6"
+                - generic [ref=f1e688]: "7"
+                - generic [ref=f1e689]: "8"
+                - generic [ref=f1e690]: "9"
+                - generic [ref=f1e691]: "10"
+                - generic [ref=f1e692]: "11"
+                - generic [ref=f1e693]: "12"
+                - generic [ref=f1e694]: "13"
+                - generic [ref=f1e695]: "14"
+                - generic [ref=f1e696]: "15"
+                - generic [ref=f1e697]: Monthly payment
+              - 'heading "Monthly payment composition: principal, indexation and interest" [level=4] [ref=f1e698]'
+              - table "Mix 1" [ref=f1e700]:
+                - caption [ref=f1e701]: Mix 1
+                - rowgroup [ref=f1e702]:
+                  - row [ref=f1e703]:
+                    - columnheader "Year" [ref=f1e704]
+                    - columnheader "Net principal" [ref=f1e705]
+                    - columnheader "Indexation" [ref=f1e706]
+                    - columnheader "Interest" [ref=f1e707]
+                - rowgroup [ref=f1e708]:
+                  - row [ref=f1e709]:
+                    - rowheader "1" [ref=f1e710]
+                    - cell "⁦3,501 ₪⁩" [ref=f1e711]
+                    - cell "⁦386 ₪⁩" [ref=f1e712]
+                    - cell "⁦3,983 ₪⁩" [ref=f1e713]
+                  - row [ref=f1e714]:
+                    - rowheader "2" [ref=f1e715]
+                    - cell "⁦3,694 ₪⁩" [ref=f1e716]
+                    - cell "⁦407 ₪⁩" [ref=f1e717]
+                    - cell "⁦3,806 ₪⁩" [ref=f1e718]
+                  - row [ref=f1e719]:
+                    - rowheader "3" [ref=f1e720]
+                    - cell "⁦3,936 ₪⁩" [ref=f1e721]
+                    - cell "⁦390 ₪⁩" [ref=f1e722]
+                    - cell "⁦3,618 ₪⁩" [ref=f1e723]
+                  - row [ref=f1e724]:
+                    - rowheader "4" [ref=f1e725]
+                    - cell "⁦4,193 ₪⁩" [ref=f1e726]
+                    - cell "⁦372 ₪⁩" [ref=f1e727]
+                    - cell "⁦3,418 ₪⁩" [ref=f1e728]
+                  - row [ref=f1e729]:
+                    - rowheader "5" [ref=f1e730]
+                    - cell "⁦4,464 ₪⁩" [ref=f1e731]
+                    - cell "⁦352 ₪⁩" [ref=f1e732]
+                    - cell "⁦3,206 ₪⁩" [ref=f1e733]
+                  - row [ref=f1e734]:
+                    - rowheader "6" [ref=f1e735]
+                    - cell "⁦4,751 ₪⁩" [ref=f1e736]
+                    - cell "⁦330 ₪⁩" [ref=f1e737]
+                    - cell "⁦2,981 ₪⁩" [ref=f1e738]
+                  - row [ref=f1e739]:
+                    - rowheader "7" [ref=f1e740]
+                    - cell "⁦5,055 ₪⁩" [ref=f1e741]
+                    - cell "⁦306 ₪⁩" [ref=f1e742]
+                    - cell "⁦2,742 ₪⁩" [ref=f1e743]
+                  - row [ref=f1e744]:
+                    - rowheader "8" [ref=f1e745]
+                    - cell "⁦5,377 ₪⁩" [ref=f1e746]
+                    - cell "⁦280 ₪⁩" [ref=f1e747]
+                    - cell "⁦2,488 ₪⁩" [ref=f1e748]
+                  - row [ref=f1e749]:
+                    - rowheader "9" [ref=f1e750]
+                    - cell "⁦5,718 ₪⁩" [ref=f1e751]
+                    - cell "⁦252 ₪⁩" [ref=f1e752]
+                    - cell "⁦2,218 ₪⁩" [ref=f1e753]
+                  - row [ref=f1e754]:
+                    - rowheader "10" [ref=f1e755]
+                    - cell "⁦6,078 ₪⁩" [ref=f1e756]
+                    - cell "⁦221 ₪⁩" [ref=f1e757]
+                    - cell "⁦1,932 ₪⁩" [ref=f1e758]
+                  - row [ref=f1e759]:
+                    - rowheader "11" [ref=f1e760]
+                    - cell "⁦6,459 ₪⁩" [ref=f1e761]
+                    - cell "⁦187 ₪⁩" [ref=f1e762]
+                    - cell "⁦1,628 ₪⁩" [ref=f1e763]
+                  - row [ref=f1e764]:
+                    - rowheader "12" [ref=f1e765]
+                    - cell "⁦6,862 ₪⁩" [ref=f1e766]
+                    - cell "⁦152 ₪⁩" [ref=f1e767]
+                    - cell "⁦1,306 ₪⁩" [ref=f1e768]
+                  - row [ref=f1e769]:
+                    - rowheader "13" [ref=f1e770]
+                    - cell "⁦7,289 ₪⁩" [ref=f1e771]
+                    - cell "⁦113 ₪⁩" [ref=f1e772]
+                    - cell "⁦964 ₪⁩" [ref=f1e773]
+                  - row [ref=f1e774]:
+                    - rowheader "14" [ref=f1e775]
+                    - cell "⁦7,740 ₪⁩" [ref=f1e776]
+                    - cell "⁦71 ₪⁩" [ref=f1e777]
+                    - cell "⁦601 ₪⁩" [ref=f1e778]
+                  - row [ref=f1e779]:
+                    - rowheader "15" [ref=f1e780]
+                    - cell "⁦8,217 ₪⁩" [ref=f1e781]
+                    - cell "⁦26 ₪⁩" [ref=f1e782]
+                    - cell "⁦217 ₪⁩" [ref=f1e783]
+            - generic [ref=f1e784]:
+              - heading "Remaining balance over time" [level=3] [ref=f1e785]
+              - img "Remaining balance over time chart by year" [ref=f1e788]:
+                - generic [ref=f1e791]: ⁦0 ₪⁩
+                - generic [ref=f1e792]: ⁦250K ₪⁩
+                - generic [ref=f1e793]: ⁦500K ₪⁩
+                - generic [ref=f1e794]: ⁦750K ₪⁩
+                - generic [ref=f1e795]: ⁦958K ₪⁩
+                - generic [ref=f1e796]: "1"
+                - generic [ref=f1e797]: "2"
+                - generic [ref=f1e798]: "3"
+                - generic [ref=f1e799]: "4"
+                - generic [ref=f1e800]: "5"
+                - generic [ref=f1e801]: "6"
+                - generic [ref=f1e802]: "7"
+                - generic [ref=f1e803]: "8"
+                - generic [ref=f1e804]: "9"
+                - generic [ref=f1e805]: "10"
+                - generic [ref=f1e806]: "11"
+                - generic [ref=f1e807]: "12"
+                - generic [ref=f1e808]: "13"
+                - generic [ref=f1e809]: "14"
+                - generic [ref=f1e810]: "15"
+                - generic [ref=f1e811]: Balance
+              - heading "Remaining balance over time" [level=4] [ref=f1e812]
+              - list [ref=f1e813]:
+                - listitem [ref=f1e814]: "Mix 1: from ⁦957,988 ₪⁩ to ⁦0 ₪⁩"
+            - generic [ref=f1e815]:
+              - heading "Total payments accumulated" [level=3] [ref=f1e816]
+              - img "Total payments accumulated chart by year" [ref=f1e819]:
+                - generic [ref=f1e836]: ⁦0 ₪⁩
+                - generic [ref=f1e837]: ⁦500K ₪⁩
+                - generic [ref=f1e838]: ⁦1M ₪⁩
+                - generic [ref=f1e839]: ⁦1.47M ₪⁩
+                - generic [ref=f1e840]: "1"
+                - generic [ref=f1e841]: "2"
+                - generic [ref=f1e842]: "3"
+                - generic [ref=f1e843]: "4"
+                - generic [ref=f1e844]: "5"
+                - generic [ref=f1e845]: "6"
+                - generic [ref=f1e846]: "7"
+                - generic [ref=f1e847]: "8"
+                - generic [ref=f1e848]: "9"
+                - generic [ref=f1e849]: "10"
+                - generic [ref=f1e850]: "11"
+                - generic [ref=f1e851]: "12"
+                - generic [ref=f1e852]: "13"
+                - generic [ref=f1e853]: "14"
+                - generic [ref=f1e854]: "15"
+                - generic [ref=f1e855]: Total paid
+              - heading "Total payments accumulated" [level=4] [ref=f1e856]
+              - list [ref=f1e857]:
+                - listitem [ref=f1e858]: "Mix 1: from ⁦94,443 ₪⁩ to ⁦1,467,414 ₪⁩"
+            - generic [ref=f1e859]:
+              - heading "Cumulative interest over time" [level=3] [ref=f1e860]
+              - generic [ref=f1e861]:
+                - generic [ref=f1e862]: Annual interest
+                - generic [ref=f1e864]: Running total
+              - img "Cumulative interest over time chart by year" [ref=f1e867]:
+                - generic [ref=f1e884]: ⁦0 ₪⁩
+                - generic [ref=f1e885]: ⁦10K ₪⁩
+                - generic [ref=f1e886]: ⁦20K ₪⁩
+                - generic [ref=f1e887]: ⁦30K ₪⁩
+                - generic [ref=f1e888]: ⁦40K ₪⁩
+                - generic [ref=f1e889]: ⁦50K ₪⁩
+                - generic [ref=f1e890]: ⁦0 ₪⁩
+                - generic [ref=f1e891]: ⁦100K ₪⁩
+                - generic [ref=f1e892]: ⁦200K ₪⁩
+                - generic [ref=f1e893]: ⁦300K ₪⁩
+                - generic [ref=f1e894]: ⁦400K ₪⁩
+                - generic [ref=f1e895]: ⁦500K ₪⁩
+                - generic [ref=f1e896]: "1"
+                - generic [ref=f1e897]: "2"
+                - generic [ref=f1e898]: "3"
+                - generic [ref=f1e899]: "4"
+                - generic [ref=f1e900]: "5"
+                - generic [ref=f1e901]: "6"
+                - generic [ref=f1e902]: "7"
+                - generic [ref=f1e903]: "8"
+                - generic [ref=f1e904]: "9"
+                - generic [ref=f1e905]: "10"
+                - generic [ref=f1e906]: "11"
+                - generic [ref=f1e907]: "12"
+                - generic [ref=f1e908]: "13"
+                - generic [ref=f1e909]: "14"
+                - generic [ref=f1e910]: "15"
+                - generic [ref=f1e911]: Annual interest
+                - generic [ref=f1e912]: Cumulative interest
+              - heading "Cumulative interest over time" [level=4] [ref=f1e913]
+              - table "Mix 1" [ref=f1e915]:
+                - caption [ref=f1e916]: Mix 1
+                - rowgroup [ref=f1e917]:
+                  - row [ref=f1e918]:
+                    - columnheader "Year" [ref=f1e919]
+                    - columnheader "Annual interest" [ref=f1e920]
+                    - columnheader "Running total" [ref=f1e921]
+                - rowgroup [ref=f1e922]:
+                  - row [ref=f1e923]:
+                    - rowheader "1" [ref=f1e924]
+                    - cell "⁦47,793 ₪⁩" [ref=f1e925]
+                    - cell "⁦47,793 ₪⁩" [ref=f1e926]
+                  - row [ref=f1e927]:
+                    - rowheader "2" [ref=f1e928]
+                    - cell "⁦45,672 ₪⁩" [ref=f1e929]
+                    - cell "⁦93,465 ₪⁩" [ref=f1e930]
+                  - row [ref=f1e931]:
+                    - rowheader "3" [ref=f1e932]
+                    - cell "⁦43,417 ₪⁩" [ref=f1e933]
+                    - cell "⁦136,881 ₪⁩" [ref=f1e934]
+                  - row [ref=f1e935]:
+                    - rowheader "4" [ref=f1e936]
+                    - cell "⁦41,020 ₪⁩" [ref=f1e937]
+                    - cell "⁦177,902 ₪⁩" [ref=f1e938]
+                  - row [ref=f1e939]:
+                    - rowheader "5" [ref=f1e940]
+                    - cell "⁦38,475 ₪⁩" [ref=f1e941]
+                    - cell "⁦216,376 ₪⁩" [ref=f1e942]
+                  - row [ref=f1e943]:
+                    - rowheader "6" [ref=f1e944]
+                    - cell "⁦35,771 ₪⁩" [ref=f1e945]
+                    - cell "⁦252,147 ₪⁩" [ref=f1e946]
+                  - row [ref=f1e947]:
+                    - rowheader "7" [ref=f1e948]
+                    - cell "⁦32,899 ₪⁩" [ref=f1e949]
+                    - cell "⁦285,046 ₪⁩" [ref=f1e950]
+                  - row [ref=f1e951]:
+                    - rowheader "8" [ref=f1e952]
+                    - cell "⁦29,850 ₪⁩" [ref=f1e953]
+                    - cell "⁦314,897 ₪⁩" [ref=f1e954]
+                  - row [ref=f1e955]:
+                    - rowheader "9" [ref=f1e956]
+                    - cell "⁦26,614 ₪⁩" [ref=f1e957]
+                    - cell "⁦341,511 ₪⁩" [ref=f1e958]
+                  - row [ref=f1e959]:
+                    - rowheader "10" [ref=f1e960]
+                    - cell "⁦23,180 ₪⁩" [ref=f1e961]
+                    - cell "⁦364,690 ₪⁩" [ref=f1e962]
+                  - row [ref=f1e963]:
+                    - rowheader "11" [ref=f1e964]
+                    - cell "⁦19,535 ₪⁩" [ref=f1e965]
+                    - cell "⁦384,225 ₪⁩" [ref=f1e966]
+                  - row [ref=f1e967]:
+                    - rowheader "12" [ref=f1e968]
+                    - cell "⁦15,668 ₪⁩" [ref=f1e969]
+                    - cell "⁦399,893 ₪⁩" [ref=f1e970]
+                  - row [ref=f1e971]:
+                    - rowheader "13" [ref=f1e972]
+                    - cell "⁦11,566 ₪⁩" [ref=f1e973]
+                    - cell "⁦411,460 ₪⁩" [ref=f1e974]
+                  - row [ref=f1e975]:
+                    - rowheader "14" [ref=f1e976]
+                    - cell "⁦7,216 ₪⁩" [ref=f1e977]
+                    - cell "⁦418,676 ₪⁩" [ref=f1e978]
+                  - row [ref=f1e979]:
+                    - rowheader "15" [ref=f1e980]
+                    - cell "⁦2,602 ₪⁩" [ref=f1e981]
+                    - cell "⁦421,278 ₪⁩" [ref=f1e982]
+            - generic [ref=f1e983]:
+              - heading "Cumulative indexation over time" [level=3] [ref=f1e984]
+              - generic [ref=f1e985]:
+                - generic [ref=f1e986]: Annual indexation
+                - generic [ref=f1e989]: Running total
+              - img "Cumulative indexation over time chart by year" [ref=f1e993]:
+                - generic [ref=f1e1040]: ⁦0 ₪⁩
+                - generic [ref=f1e1041]: ⁦1K ₪⁩
+                - generic [ref=f1e1042]: ⁦2K ₪⁩
+                - generic [ref=f1e1043]: ⁦3K ₪⁩
+                - generic [ref=f1e1044]: ⁦4K ₪⁩
+                - generic [ref=f1e1045]: ⁦5K ₪⁩
+                - generic [ref=f1e1046]: ⁦0 ₪⁩
+                - generic [ref=f1e1047]: ⁦10K ₪⁩
+                - generic [ref=f1e1048]: ⁦20K ₪⁩
+                - generic [ref=f1e1049]: ⁦30K ₪⁩
+                - generic [ref=f1e1050]: ⁦40K ₪⁩
+                - generic [ref=f1e1051]: ⁦50K ₪⁩
+                - generic [ref=f1e1052]: "1"
+                - generic [ref=f1e1053]: "2"
+                - generic [ref=f1e1054]: "3"
+                - generic [ref=f1e1055]: "4"
+                - generic [ref=f1e1056]: "5"
+                - generic [ref=f1e1057]: "6"
+                - generic [ref=f1e1058]: "7"
+                - generic [ref=f1e1059]: "8"
+                - generic [ref=f1e1060]: "9"
+                - generic [ref=f1e1061]: "10"
+                - generic [ref=f1e1062]: "11"
+                - generic [ref=f1e1063]: "12"
+                - generic [ref=f1e1064]: "13"
+                - generic [ref=f1e1065]: "14"
+                - generic [ref=f1e1066]: "15"
+                - generic [ref=f1e1067]: Annual indexation
+                - generic [ref=f1e1068]: Cumulative indexation
+              - heading "Cumulative indexation over time" [level=4] [ref=f1e1069]
+              - table "Mix 1" [ref=f1e1071]:
+                - caption [ref=f1e1072]: Mix 1
+                - rowgroup [ref=f1e1073]:
+                  - row [ref=f1e1074]:
+                    - columnheader "Year" [ref=f1e1075]
+                    - columnheader "Annual indexation" [ref=f1e1076]
+                    - columnheader "Running total" [ref=f1e1077]
+                - rowgroup [ref=f1e1078]:
+                  - row [ref=f1e1079]:
+                    - rowheader "1" [ref=f1e1080]
+                    - cell "⁦4,638 ₪⁩" [ref=f1e1081]
+                    - cell "⁦4,638 ₪⁩" [ref=f1e1082]
+                  - row [ref=f1e1083]:
+                    - rowheader "2" [ref=f1e1084]
+                    - cell "⁦4,885 ₪⁩" [ref=f1e1085]
+                    - cell "⁦9,523 ₪⁩" [ref=f1e1086]
+                  - row [ref=f1e1087]:
+                    - rowheader "3" [ref=f1e1088]
+                    - cell "⁦4,685 ₪⁩" [ref=f1e1089]
+                    - cell "⁦14,209 ₪⁩" [ref=f1e1090]
+                  - row [ref=f1e1091]:
+                    - rowheader "4" [ref=f1e1092]
+                    - cell "⁦4,465 ₪⁩" [ref=f1e1093]
+                    - cell "⁦18,674 ₪⁩" [ref=f1e1094]
+                  - row [ref=f1e1095]:
+                    - rowheader "5" [ref=f1e1096]
+                    - cell "⁦4,224 ₪⁩" [ref=f1e1097]
+                    - cell "⁦22,899 ₪⁩" [ref=f1e1098]
+                  - row [ref=f1e1099]:
+                    - rowheader "6" [ref=f1e1100]
+                    - cell "⁦3,960 ₪⁩" [ref=f1e1101]
+                    - cell "⁦26,859 ₪⁩" [ref=f1e1102]
+                  - row [ref=f1e1103]:
+                    - rowheader "7" [ref=f1e1104]
+                    - cell "⁦3,672 ₪⁩" [ref=f1e1105]
+                    - cell "⁦30,531 ₪⁩" [ref=f1e1106]
+                  - row [ref=f1e1107]:
+                    - rowheader "8" [ref=f1e1108]
+                    - cell "⁦3,359 ₪⁩" [ref=f1e1109]
+                    - cell "⁦33,890 ₪⁩" [ref=f1e1110]
+                  - row [ref=f1e1111]:
+                    - rowheader "9" [ref=f1e1112]
+                    - cell "⁦3,019 ₪⁩" [ref=f1e1113]
+                    - cell "⁦36,909 ₪⁩" [ref=f1e1114]
+                  - row [ref=f1e1115]:
+                    - rowheader "10" [ref=f1e1116]
+                    - cell "⁦2,650 ₪⁩" [ref=f1e1117]
+                    - cell "⁦39,559 ₪⁩" [ref=f1e1118]
+                  - row [ref=f1e1119]:
+                    - rowheader "11" [ref=f1e1120]
+                    - cell "⁦2,250 ₪⁩" [ref=f1e1121]
+                    - cell "⁦41,809 ₪⁩" [ref=f1e1122]
+                  - row [ref=f1e1123]:
+                    - rowheader "12" [ref=f1e1124]
+                    - cell "⁦1,818 ₪⁩" [ref=f1e1125]
+                    - cell "⁦43,627 ₪⁩" [ref=f1e1126]
+                  - row [ref=f1e1127]:
+                    - rowheader "13" [ref=f1e1128]
+                    - cell "⁦1,352 ₪⁩" [ref=f1e1129]
+                    - cell "⁦44,978 ₪⁩" [ref=f1e1130]
+                  - row [ref=f1e1131]:
+                    - rowheader "14" [ref=f1e1132]
+                    - cell "⁦849 ₪⁩" [ref=f1e1133]
+                    - cell "⁦45,828 ₪⁩" [ref=f1e1134]
+                  - row [ref=f1e1135]:
+                    - rowheader "15" [ref=f1e1136]
+                    - cell "⁦308 ₪⁩" [ref=f1e1137]
+                    - cell "⁦46,136 ₪⁩" [ref=f1e1138]
+            - generic [ref=f1e1139]:
+              - heading "Early-repayment fee over time" [level=3] [ref=f1e1140]
+              - img "Early-repayment fee over time chart by year" [ref=f1e1143]:
+                - generic [ref=f1e1159]: ⁦0 ₪⁩
+                - generic [ref=f1e1160]: ⁦1K ₪⁩
+                - generic [ref=f1e1161]: ⁦2K ₪⁩
+                - generic [ref=f1e1162]: "1"
+                - generic [ref=f1e1163]: "2"
+                - generic [ref=f1e1164]: "3"
+                - generic [ref=f1e1165]: "4"
+                - generic [ref=f1e1166]: "5"
+                - generic [ref=f1e1167]: "6"
+                - generic [ref=f1e1168]: "7"
+                - generic [ref=f1e1169]: "8"
+                - generic [ref=f1e1170]: "9"
+                - generic [ref=f1e1171]: "10"
+                - generic [ref=f1e1172]: "11"
+                - generic [ref=f1e1173]: "12"
+                - generic [ref=f1e1174]: "13"
+                - generic [ref=f1e1175]: "14"
+                - generic [ref=f1e1176]: "15"
+                - generic [ref=f1e1177]: Discounting fee
+              - heading "Early-repayment fee over time" [level=4] [ref=f1e1178]
+              - list [ref=f1e1179]:
+                - listitem [ref=f1e1180]: "Mix 1: from ⁦2,180 ₪⁩ to ⁦55 ₪⁩"
+            - generic [ref=f1e1181]:
+              - heading "Monthly payment by rate scenario" [level=3] [ref=f1e1182]
+              - generic [ref=f1e1183]:
+                - generic [ref=f1e1184]: No change
+                - generic [ref=f1e1186]: "Range: ±1 pp"
+                - list "Rate reset years by mix" [ref=f1e1188]:
+                  - 'listitem "Mix 1, Rate resets: 6 and 11" [ref=f1e1189]':
+                    - generic [ref=f1e1191]: Mix 1
+                    - generic [ref=f1e1192]: "Rate resets: 6 and 11"
+              - img "Monthly payment by rate scenario for every mix, with a shaded scenario range and reset dates marked" [ref=f1e1194]:
+                - generic [ref=f1e1197]: ⁦7.5K ₪⁩
+                - generic [ref=f1e1198]: ⁦8K ₪⁩
+                - generic [ref=f1e1199]: ⁦8.5K ₪⁩
+                - generic [ref=f1e1200]: ⁦9K ₪⁩
+                - generic [ref=f1e1201]: "1"
+                - generic [ref=f1e1202]: "2"
+                - generic [ref=f1e1203]: "3"
+                - generic [ref=f1e1204]: "4"
+                - generic [ref=f1e1205]: "5"
+                - generic [ref=f1e1206]: "6"
+                - generic [ref=f1e1207]: "7"
+                - generic [ref=f1e1208]: "8"
+                - generic [ref=f1e1209]: "9"
+                - generic [ref=f1e1210]: "10"
+                - generic [ref=f1e1211]: "11"
+                - generic [ref=f1e1212]: "12"
+                - generic [ref=f1e1213]: "13"
+                - generic [ref=f1e1214]: "14"
+                - generic [ref=f1e1215]: "15"
+                - generic [ref=f1e1216]: Monthly payment
+              - heading "Monthly payment by rate scenario" [level=4] [ref=f1e1217]
+              - table "Monthly payment by year and rate scenario for Mix 1" [ref=f1e1219]:
+                - caption [ref=f1e1220]: Mix 1
+                - rowgroup [ref=f1e1221]:
+                  - row [ref=f1e1222]:
+                    - columnheader "Year" [ref=f1e1223]
+                    - columnheader "No change" [ref=f1e1224]
+                    - columnheader "+1 pp" [ref=f1e1225]
+                    - columnheader "-1 pp" [ref=f1e1226]
+                - rowgroup [ref=f1e1227]:
+                  - row [ref=f1e1228]:
+                    - rowheader "1" [ref=f1e1229]
+                    - cell "⁦7,854 ₪⁩" [ref=f1e1230]
+                    - cell "⁦7,854 ₪⁩" [ref=f1e1231]
+                    - cell "⁦7,854 ₪⁩" [ref=f1e1232]
+                  - row [ref=f1e1233]:
+                    - rowheader "2" [ref=f1e1234]
+                    - cell "⁦7,890 ₪⁩" [ref=f1e1235]
+                    - cell "⁦7,890 ₪⁩" [ref=f1e1236]
+                    - cell "⁦7,890 ₪⁩" [ref=f1e1237]
+                  - row [ref=f1e1238]:
+                    - rowheader "3" [ref=f1e1239]
+                    - cell "⁦7,927 ₪⁩" [ref=f1e1240]
+                    - cell "⁦7,927 ₪⁩" [ref=f1e1241]
+                    - cell "⁦7,927 ₪⁩" [ref=f1e1242]
+                  - row [ref=f1e1243]:
+                    - rowheader "4" [ref=f1e1244]
+                    - cell "⁦7,965 ₪⁩" [ref=f1e1245]
+                    - cell "⁦7,965 ₪⁩" [ref=f1e1246]
+                    - cell "⁦7,965 ₪⁩" [ref=f1e1247]
+                  - row [ref=f1e1248]:
+                    - rowheader "5" [ref=f1e1249]
+                    - cell "⁦8,004 ₪⁩" [ref=f1e1250]
+                    - cell "⁦8,004 ₪⁩" [ref=f1e1251]
+                    - cell "⁦8,004 ₪⁩" [ref=f1e1252]
+                  - row [ref=f1e1253]:
+                    - rowheader "6" [ref=f1e1254]
+                    - cell "⁦8,044 ₪⁩" [ref=f1e1255]
+                    - cell "⁦8,141 ₪⁩" [ref=f1e1256]
+                    - cell "⁦7,949 ₪⁩" [ref=f1e1257]
+                  - row [ref=f1e1258]:
+                    - rowheader "7" [ref=f1e1259]
+                    - cell "⁦8,084 ₪⁩" [ref=f1e1260]
+                    - cell "⁦8,184 ₪⁩" [ref=f1e1261]
+                    - cell "⁦7,988 ₪⁩" [ref=f1e1262]
+                  - row [ref=f1e1263]:
+                    - rowheader "8" [ref=f1e1264]
+                    - cell "⁦8,125 ₪⁩" [ref=f1e1265]
+                    - cell "⁦8,227 ₪⁩" [ref=f1e1266]
+                    - cell "⁦8,027 ₪⁩" [ref=f1e1267]
+                  - row [ref=f1e1268]:
+                    - rowheader "9" [ref=f1e1269]
+                    - cell "⁦8,167 ₪⁩" [ref=f1e1270]
+                    - cell "⁦8,271 ₪⁩" [ref=f1e1271]
+                    - cell "⁦8,067 ₪⁩" [ref=f1e1272]
+                  - row [ref=f1e1273]:
+                    - rowheader "10" [ref=f1e1274]
+                    - cell "⁦8,210 ₪⁩" [ref=f1e1275]
+                    - cell "⁦8,316 ₪⁩" [ref=f1e1276]
+                    - cell "⁦8,108 ₪⁩" [ref=f1e1277]
+                  - row [ref=f1e1278]:
+                    - rowheader "11" [ref=f1e1279]
+                    - cell "⁦8,254 ₪⁩" [ref=f1e1280]
+                    - cell "⁦8,419 ₪⁩" [ref=f1e1281]
+                    - cell "⁦8,097 ₪⁩" [ref=f1e1282]
+                  - row [ref=f1e1283]:
+                    - rowheader "12" [ref=f1e1284]
+                    - cell "⁦8,298 ₪⁩" [ref=f1e1285]
+                    - cell "⁦8,467 ₪⁩" [ref=f1e1286]
+                    - cell "⁦8,138 ₪⁩" [ref=f1e1287]
+                  - row [ref=f1e1288]:
+                    - rowheader "13" [ref=f1e1289]
+                    - cell "⁦8,344 ₪⁩" [ref=f1e1290]
+                    - cell "⁦8,516 ₪⁩" [ref=f1e1291]
+                    - cell "⁦8,181 ₪⁩" [ref=f1e1292]
+                  - row [ref=f1e1293]:
+                    - rowheader "14" [ref=f1e1294]
+                    - cell "⁦8,390 ₪⁩" [ref=f1e1295]
+                    - cell "⁦8,566 ₪⁩" [ref=f1e1296]
+                    - cell "⁦8,224 ₪⁩" [ref=f1e1297]
+                  - row [ref=f1e1298]:
+                    - rowheader "15" [ref=f1e1299]
+                    - cell "⁦8,438 ₪⁩" [ref=f1e1300]
+                    - cell "⁦8,616 ₪⁩" [ref=f1e1301]
+                    - cell "⁦8,268 ₪⁩" [ref=f1e1302]
+        - paragraph [ref=f1e1303]: This comparison uses the same calculations as the main calculator and is a general estimate only - not an offer or loan approval.
+    - contentinfo [ref=f1e1304]:
+      - generic [ref=f1e1305]:
+        - generic [ref=f1e1306]: makeyev finance © 2026
+        - generic [ref=f1e1307]:
+          - paragraph [ref=f1e1308]:
+            - link "Home" [ref=f1e1309] [cursor=pointer]:
+              - /url: /en
+          - text: ·
+          - paragraph [ref=f1e1310]:
+            - link "Our Services" [ref=f1e1311] [cursor=pointer]:
+              - /url: /en/services
+          - text: ·
+          - paragraph [ref=f1e1312]:
+            - link "Mortgage Calculator" [ref=f1e1313] [cursor=pointer]:
+              - /url: /en/calculators
+          - text: ·
+          - paragraph [ref=f1e1314]:
+            - link "Articles" [ref=f1e1315] [cursor=pointer]:
+              - /url: /en/articles
+          - text: ·
+          - paragraph [ref=f1e1316]:
+            - link "Contact Us" [ref=f1e1317] [cursor=pointer]:
+              - /url: /en/contact
+      - generic [ref=f1e1318]:
+        - link "Send us an email" [ref=f1e1319] [cursor=pointer]:
+          - /url: mailto:anatoly.makeyev@gmail.com?subject=I%20need%20financial%20advice!
+        - link "Open directions in Waze" [ref=f1e1322] [cursor=pointer]:
+          - /url: https://ul.waze.com/ul?place=ChIJp9fIOZ9MHRURg5L4vD_YK1c&ll=32.05632250%2C34.76931260&navigate=yes&utm_campaign=default&utm_source=waze_website&utm_medium=lm_share_location
+        - link "Message us on WhatsApp" [ref=f1e1325] [cursor=pointer]:
+          - /url: https://wa.me/972527729974?text=What's%20up%3F
+        - link "Call us" [ref=f1e1328] [cursor=pointer]:
+          - /url: tel:0527729974
+  - alert [ref=f1e1331]
+```

@@ -1,0 +1,438 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: ui/refinanceProposal.spec.ts >> saving before loading another plan >> keeps edits on failure and loads only after a successful save
+- Location: e2e/tests/ui/refinanceProposal.spec.ts:544:7
+
+# Error details
+
+```
+Error: page.waitForFunction: EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inline'".
+
+    at eval (<anonymous>)
+    at predicate (eval at evaluate (:311:30), <anonymous>:4:60)
+    at next (eval at evaluate (:311:30), <anonymous>:29:33)
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic "מדדי מחירים" [ref=e3]:
+      - generic [ref=e5]:
+        - link "מדד המחירים לצרכן 106 hiddentext שינוי חודשי ⭡ 0.4%+ שינוי שנתי ⭡ 3.5%+ מדד המחירים לצרכן עוקב אחר השינוי במחירים שמשקי הבית משלמים על סל מוצרים ושירותים · המדד שלפיו מוצמדים מסלולי משכנתא צמודים, ולכן עלייתו מגדילה את החוב הצמוד ואת ההחזר החודשי" [ref=e6] [cursor=pointer]:
+          - /url: https://google.com/search?q=מדד+המחירים+לצרכן
+          - text: מדד המחירים לצרכן 106
+          - generic: hiddentext
+          - generic [ref=e7]: שינוי חודשי
+          - text: ⭡ 0.4%+
+          - generic [ref=e8]: שינוי שנתי
+          - text: ⭡ 3.5%+
+          - generic [ref=e9]: מדד המחירים לצרכן עוקב אחר השינוי במחירים שמשקי הבית משלמים על סל מוצרים ושירותים · המדד שלפיו מוצמדים מסלולי משכנתא צמודים, ולכן עלייתו מגדילה את החוב הצמוד ואת ההחזר החודשי
+        - link "מדד תשומה בבנייה למגורים 106 hiddentext שינוי חודשי ⭡ 0.4%+ שינוי שנתי ⭡ 3.5%+ מדד תשומה בבנייה למגורים עוקב אחר עלות החומרים והעבודה בבנייה למגורים · משפיע על עלות בניית דירה חדשה, ולכן על מחירי הדירות החדשות ולא ישירות על ההחזר במשכנתא" [ref=e10] [cursor=pointer]:
+          - /url: https://google.com/search?q=תשומה+בבניין+מגורים
+          - text: מדד תשומה בבנייה למגורים 106
+          - generic: hiddentext
+          - generic [ref=e11]: שינוי חודשי
+          - text: ⭡ 0.4%+
+          - generic [ref=e12]: שינוי שנתי
+          - text: ⭡ 3.5%+
+          - generic [ref=e13]: מדד תשומה בבנייה למגורים עוקב אחר עלות החומרים והעבודה בבנייה למגורים · משפיע על עלות בניית דירה חדשה, ולכן על מחירי הדירות החדשות ולא ישירות על ההחזר במשכנתא
+        - link "מדד תשומה בבנייה למבני מסחר ומשרדים 106 hiddentext שינוי חודשי ⭡ 0.4%+ שינוי שנתי ⭡ 3.5%+ מדד תשומה בבנייה למבני מסחר ומשרדים עוקב אחר עלות התשומות בענף · משפיע על עלויות הבנייה של נכסים מסחריים ומשרדים, ולא ישירות על ההחזר במשכנתא" [ref=e14] [cursor=pointer]:
+          - /url: https://google.com/search?q=תשומה+בבניין+מסחר+ומשרדים
+          - text: מדד תשומה בבנייה למבני מסחר ומשרדים 106
+          - generic: hiddentext
+          - generic [ref=e15]: שינוי חודשי
+          - text: ⭡ 0.4%+
+          - generic [ref=e16]: שינוי שנתי
+          - text: ⭡ 3.5%+
+          - generic [ref=e17]: מדד תשומה בבנייה למבני מסחר ומשרדים עוקב אחר עלות התשומות בענף · משפיע על עלויות הבנייה של נכסים מסחריים ומשרדים, ולא ישירות על ההחזר במשכנתא
+    - generic "מחירי שוק" [ref=e18]:
+      - generic [ref=e20]:
+        - generic [ref=e21]:
+          - generic [ref=e22]: TA-35
+          - generic [ref=e23]:
+            - generic [ref=e24]: 4,180.77
+            - generic [ref=e25]: "-1.19% ⭣"
+          - generic [ref=e26]: "TA-35: 4,180.77 (-1.19%) · רמת המדד בנקודות"
+        - generic [ref=e27]:
+          - generic [ref=e28]: GOLD
+          - generic [ref=e29]:
+            - generic [ref=e30]: $3,583.60
+            - generic [ref=e31]: +1.41% ⭡
+          - generic [ref=e32]: "GOLD: $3,583.60 (+1.41%) · חוזה עתידי (COMEX)"
+        - generic [ref=e33]:
+          - generic [ref=e34]: USD/ILS
+          - generic [ref=e35]:
+            - generic [ref=e36]: ₪3.3780
+            - generic [ref=e37]: +1.66% ⭡
+          - generic [ref=e38]: "USD/ILS: ₪3.3780 (+1.66%)"
+    - navigation [ref=e39]:
+      - checkbox "תפריט ניווט"
+      - link "ראשי" [ref=e41] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e42]:
+        - list [ref=e43]:
+          - listitem [ref=e44]:
+            - link "ראשי" [ref=e45] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=e46]:
+            - link "השירות שלנו" [ref=e47] [cursor=pointer]:
+              - /url: /services
+          - listitem [ref=e48]:
+            - button "כלי משכנתא" [ref=e49] [cursor=pointer]
+          - listitem [ref=e53]:
+            - link "מאמרים" [ref=e54] [cursor=pointer]:
+              - /url: /articles
+          - listitem [ref=e55]:
+            - link "חנות" [ref=e56] [cursor=pointer]:
+              - /url: /shop
+          - listitem [ref=e57]:
+            - link "צרו קשר" [ref=e58] [cursor=pointer]:
+              - /url: /contact
+          - listitem [ref=e59]:
+            - list [ref=e60]:
+              - listitem [ref=e61]:
+                - link "התקשרו אלינו" [ref=e62] [cursor=pointer]:
+                  - /url: tel:0527729974
+              - listitem [ref=e65]:
+                - link "שליחת הודעת וואטסאפ" [ref=e66] [cursor=pointer]:
+                  - /url: https://wa.me/972527729974?text=What's%20up%3F
+              - listitem [ref=e69]:
+                - link "ניווט ב-Waze" [ref=e70] [cursor=pointer]:
+                  - /url: https://ul.waze.com/ul?place=ChIJp9fIOZ9MHRURg5L4vD_YK1c&ll=32.05632250%2C34.76931260&navigate=yes&utm_campaign=default&utm_source=waze_website&utm_medium=lm_share_location
+              - listitem [ref=e73]:
+                - link "שליחת מייל" [ref=e74] [cursor=pointer]:
+                  - /url: mailto:anatoly.makeyev@gmail.com?subject=I%20need%20financial%20advice!
+        - list [ref=e77]:
+          - listitem [ref=e78]:
+            - link "מועדפים" [ref=e79] [cursor=pointer]:
+              - /url: /shop/wishlist
+            - link "עגלה" [ref=e82] [cursor=pointer]:
+              - /url: /shop/bag
+          - listitem [ref=e87]:
+            - button "Test User" [ref=e89] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e90]: TU
+    - main [ref=e91]:
+      - generic [ref=e93]:
+        - generic [ref=e94]:
+          - link "חזרה להשוואת תמהילים" [ref=e95] [cursor=pointer]:
+            - /url: /compare
+            - generic [aria-hidden] [ref=e96]: ←
+            - text: חזרה להשוואת תמהילים
+          - heading "מחזור משכנתא" [level=1] [ref=e97]
+          - paragraph [ref=e98]: השוואת המשכנתא הקיימת להצעה חדשה. החישוב מבוסס על היתרה, יתרת התשלומים והריבית שהזנתם; שינויי ריבית עתידיים מחושבים לפי מועד העדכון הרשום והשינוי שתזינו, ובמסלולים צמודים ההצמדה מחושבת לפי הנחת המדד של המערכת.
+        - generic [ref=e100]:
+          - group "הצעות המיחזור" [ref=e101]:
+            - button "הצעה 1 31 בדצמ׳ 2026" [pressed] [ref=e103] [cursor=pointer]:
+              - generic [ref=e104]: הצעה 1
+              - generic [ref=e105]: 31 בדצמ׳ 2026
+            - button "הוספת הצעה" [ref=e106] [cursor=pointer]
+          - generic [ref=e109]:
+            - button "התוכניות שלי (2/4)" [ref=e111] [cursor=pointer]:
+              - text: התוכניות שלי
+              - generic [ref=e112]: (2/4)
+            - button "שמירה כתוכנית חדשה" [ref=e113] [cursor=pointer]
+            - button "שמירת ההצעה" [ref=e116] [cursor=pointer]
+        - generic [ref=e120]:
+          - generic [ref=e121]:
+            - generic [ref=e122]:
+              - heading "המשכנתא הקיימת" [level=2] [ref=e126]
+              - generic [ref=e127]:
+                - generic [ref=e129]:
+                  - generic [ref=e130]:
+                    - generic [ref=e131]: הנחת שינוי ריבית
+                    - button "מידע נוסף על הנחת שינוי הריבית" [ref=e133] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e134]: "?"
+                  - generic [ref=e135]:
+                    - textbox "הנחת שינוי ריבית מידע נוסף על הנחת שינוי הריבית נק׳" [ref=e136]: "0"
+                    - generic [ref=e137]: נק׳
+                - generic [ref=e139]:
+                  - heading "ייבוא ממסמך מידע נוסף על העלאת מסמך" [level=3] [ref=e141]:
+                    - generic [ref=e142]:
+                      - generic [ref=e143]: ייבוא ממסמך
+                      - button "מידע נוסף על העלאת מסמך" [ref=e145] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e146]: "?"
+                  - generic [ref=e147] [cursor=pointer]:
+                    - button "העלאת מסמך" [ref=e148]
+                    - generic [ref=e149]: העלאת מסמך
+            - generic [ref=e153]:
+              - group "מסלול 1" [ref=e155]:
+                - generic [ref=e157]:
+                  - generic [ref=e158]:
+                    - text: סוג מסלול
+                    - combobox "סוג מסלול" [ref=e160] [cursor=pointer]:
+                      - option "לא ידוע"
+                      - option "פריים"
+                      - option "קבועה לא צמודה" [selected]
+                      - option "משתנה כל 5 שנים לא צמודה"
+                      - option "משתנה כל שנה לא צמודה"
+                      - option "קבועה צמודה למדד"
+                      - option "משתנה צמודה כל 5 שנים"
+                      - option "משתנה צמודה כל שנה"
+                  - generic [ref=e161]:
+                    - text: יתרת קרן נוכחית
+                    - generic [ref=e162]:
+                      - textbox "יתרת קרן נוכחית ₪" [ref=e163]: 100,000
+                      - generic [ref=e164]: ₪
+                  - generic [ref=e165]:
+                    - generic [ref=e166]:
+                      - generic [ref=e167]: בלון בסיום התקופה
+                      - button "מידע נוסף על הבלון" [ref=e169] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e170]: "?"
+                    - generic [ref=e171]:
+                      - textbox "בלון בסיום התקופה מידע נוסף על הבלון %" [ref=e172]
+                      - generic [ref=e173]: "%"
+                  - generic [ref=e174]:
+                    - text: ריבית שנתית נוכחית
+                    - generic [ref=e175]:
+                      - textbox "ריבית שנתית נוכחית %" [ref=e176]: "6"
+                      - generic [ref=e177]: "%"
+                  - generic [ref=e178]:
+                    - text: תשלומים שנותרו
+                    - generic [ref=e179]:
+                      - textbox "תשלומים שנותרו חודשים" [ref=e180]: "120"
+                      - generic [ref=e181]: חודשים
+                  - generic [ref=e182]:
+                    - text: לוח סילוקין
+                    - combobox "לוח סילוקין" [ref=e184] [cursor=pointer]:
+                      - option "לא ידוע"
+                      - option "שפיצר" [selected]
+                      - option "קרן שווה"
+              - button "הוסף מסלול" [ref=e187] [cursor=pointer]
+          - generic [ref=e190]:
+            - generic [ref=e191]:
+              - generic [ref=e195]:
+                - heading "ההצעה החדשה" [level=2] [ref=e196]
+                - button "מידע נוסף על הקרן בהצעה" [ref=e198] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=e199]: "?"
+              - generic [ref=e200]:
+                - generic [ref=e201]:
+                  - generic [ref=e202]:
+                    - generic [ref=e203]:
+                      - generic [ref=e204]: עמלת פירעון מאומתת
+                      - button "מידע נוסף על עמלת הפירעון" [ref=e206] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e207]: "?"
+                    - generic [ref=e208]:
+                      - textbox "עמלת פירעון מאומתת מידע נוסף על עמלת הפירעון" [ref=e209]: 2,000
+                      - generic [aria-hidden] [ref=e210]: ₪
+                  - group "איך משולמת העמלה?" [ref=e211]:
+                    - generic [ref=e213]:
+                      - generic [ref=e214]:
+                        - radio "במזומן" [checked] [ref=e215]
+                        - text: במזומן
+                      - generic [ref=e216]:
+                        - radio "מגולגלת לקרן" [ref=e217]
+                        - text: מגולגלת לקרן
+                - generic [ref=e220]:
+                  - heading "פריסת משיכות מידע נוסף על פריסת המשיכות" [level=3] [ref=e222]:
+                    - generic [ref=e223]:
+                      - generic [ref=e224]: פריסת משיכות
+                      - button "מידע נוסף על פריסת המשיכות" [ref=e226] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e227]: "?"
+                  - button "הוספת משיכה" [ref=e228] [cursor=pointer]
+            - generic [ref=e231]:
+              - group "מסלול 1" [ref=e233]:
+                - generic [ref=e235]:
+                  - generic [ref=e236]:
+                    - text: סוג מסלול
+                    - combobox "סוג מסלול" [ref=e238] [cursor=pointer]:
+                      - option "פריים"
+                      - option "קבועה לא צמודה" [selected]
+                      - option "משתנה כל 5 שנים לא צמודה"
+                      - option "משתנה כל שנה לא צמודה"
+                      - option "קבועה צמודה למדד"
+                      - option "משתנה צמודה כל 5 שנים"
+                      - option "משתנה צמודה כל שנה"
+                  - generic [ref=e239]:
+                    - text: נתח מהקרן
+                    - generic [ref=e240]:
+                      - textbox "נתח מהקרן %" [ref=e241]: "100"
+                      - generic [ref=e242]: "%"
+                  - generic [ref=e243]:
+                    - text: ריבית שנתית
+                    - generic [ref=e244]:
+                      - textbox "ריבית שנתית %" [ref=e245]: "4"
+                      - generic [ref=e246]: "%"
+                  - generic [ref=e247]:
+                    - generic [ref=e248]:
+                      - generic [ref=e249]: בלון בסיום התקופה
+                      - button "מידע נוסף על הבלון" [ref=e251] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e252]: "?"
+                    - generic [ref=e253]:
+                      - textbox "בלון בסיום התקופה מידע נוסף על הבלון %" [ref=e254]
+                      - generic [ref=e255]: "%"
+                  - generic [ref=e256]:
+                    - text: תקופה חדשה
+                    - generic [ref=e257]:
+                      - textbox "תקופה חדשה שנים" [ref=e258]: "10"
+                      - generic [ref=e259]: שנים
+                  - generic [ref=e260]:
+                    - text: לוח סילוקין
+                    - combobox "לוח סילוקין" [ref=e262] [cursor=pointer]:
+                      - option "שפיצר" [selected]
+                      - option "קרן שווה"
+                - paragraph [ref=e264]: "קרן במסלול: ⁦100,000 ₪⁩"
+              - button "הוסף מסלול" [ref=e266] [cursor=pointer]
+        - generic [ref=e269]:
+          - generic [ref=e270]:
+            - article [ref=e271]:
+              - heading "המשכנתא הקיימת" [level=2] [ref=e272]
+              - generic [ref=e273]:
+                - generic [ref=e274]:
+                  - term [ref=e275]: החזר חודשי נוכחי
+                  - definition [ref=e276]: ⁦1,110 ₪⁩
+                - generic [ref=e277]:
+                  - term [ref=e278]: ריבית שנותרה
+                  - definition [ref=e279]: ⁦33,225 ₪⁩
+                - generic [ref=e280]:
+                  - term [ref=e281]: תקופה
+                  - definition [ref=e282]: 120 חודשים
+                - generic [ref=e283]:
+                  - term [ref=e284]: סך היתרות
+                  - definition [ref=e285]: ⁦100,000 ₪⁩
+              - generic [ref=e287]:
+                - img "תרשים התפלגות התמהיל לפי מסלולים" [ref=e289]:
+                  - generic [ref=e290] [cursor=pointer]: 100%
+                  - generic [ref=e292]: סך המשכנתא
+                  - generic [ref=e293]: ⁦100K ₪⁩
+                - list [ref=e294]:
+                  - listitem [ref=e295]:
+                    - generic [ref=e297]:
+                      - generic [ref=e298]: קבועה לא צמודה
+                      - generic [ref=e299]: ⁦100,000 ₪⁩ · 100%
+            - article [ref=e300]:
+              - heading "הצעה 1" [level=2] [ref=e301]
+              - generic [ref=e303]:
+                - generic [ref=e304]:
+                  - term [ref=e305]: החזר חודשי חדש
+                  - definition [ref=e306]: ⁦1,012 ₪⁩
+                - generic [ref=e307]:
+                  - term [ref=e308]: ריבית בהצעה
+                  - definition [ref=e309]: ⁦21,494 ₪⁩
+                - generic [ref=e310]:
+                  - term [ref=e311]: תקופה
+                  - definition [ref=e312]: 120 חודשים
+                - generic [ref=e313]:
+                  - term [ref=e314]: קרן ההלוואה החדשה
+                  - definition [ref=e315]: ⁦100,000 ₪⁩
+              - generic [ref=e317]:
+                - img "תרשים התפלגות התמהיל לפי מסלולים" [ref=e319]:
+                  - generic [ref=e320] [cursor=pointer]: 100%
+                  - generic [ref=e322]: סך המשכנתא
+                  - generic [ref=e323]: ⁦100K ₪⁩
+                - list [ref=e324]:
+                  - listitem [ref=e325]:
+                    - generic [ref=e327]:
+                      - generic [ref=e328]: קבועה לא צמודה
+                      - generic [ref=e329]: ⁦100,000 ₪⁩ · 100%
+          - generic [ref=e330]:
+            - heading "השוואת ההצעות" [level=2] [ref=e331]
+            - paragraph [ref=e332]: כל ההצעות מתומחרות מול אותה משכנתא קיימת. ערך חיובי = ההצעה זולה יותר באותו מדד.
+            - article [ref=e334]:
+              - heading "הצעה 1" [level=3] [ref=e335]
+              - generic [ref=e337]:
+                - generic [ref=e338]:
+                  - term [ref=e339]: החזר חודשי חדש
+                  - definition [ref=e340]: ⁦1,012 ₪⁩
+                - generic [ref=e341]:
+                  - term [ref=e342]: ריבית בהצעה
+                  - definition [ref=e343]: ⁦21,494 ₪⁩
+                - generic [ref=e344]:
+                  - term [ref=e345]: קרן ההלוואה החדשה
+                  - definition [ref=e346]: ⁦100,000 ₪⁩
+                - generic [ref=e347]:
+                  - term [ref=e348]: עלות שנתית אפקטיבית (IRR)
+                  - definition [ref=e349]: 4.52%
+                - generic [ref=e350]:
+                  - term [ref=e351]: משך משוקלל
+                  - definition [ref=e352]: 56 חודשים
+              - generic [ref=e353]:
+                - generic [ref=e354]:
+                  - term [ref=e355]: תזרים נטו מצטבר
+                  - definition [ref=e356]: ⁦+9,730 ₪⁩
+                - generic [ref=e357]:
+                  - term [ref=e358]: פער בעלויות חד־פעמיות
+                  - definition [ref=e359]: ⁦-2,000 ₪⁩
+          - generic [ref=e360]:
+            - heading "השוואת התזרים" [level=2] [ref=e361]
+            - paragraph [ref=e362]: הבסיס הוא המשכנתא הקיימת. ערך חיובי = ההצעה החדשה זולה יותר באותו מדד.
+            - article [ref=e363]:
+              - generic [ref=e364]:
+                - generic [ref=e365]:
+                  - term [ref=e366]: פער בתשלום החודשי הראשון
+                  - definition [ref=e367]: ⁦+98 ₪⁩
+                - generic [ref=e368]:
+                  - term [ref=e369]: פער בריבית עד נקודת ההשוואה
+                  - definition [ref=e370]: ⁦+11,730 ₪⁩
+                - generic [ref=e371]:
+                  - term [ref=e372]: פער בעלויות חד־פעמיות
+                  - definition [ref=e373]: ⁦-2,000 ₪⁩
+                - generic [ref=e374]:
+                  - term [ref=e375]: פער ביתרת קרן בנקודת ההשוואה
+                  - definition [ref=e376]: ⁦0 ₪⁩
+                - generic [ref=e377]:
+                  - term [ref=e378]: תזרים נטו מצטבר
+                  - definition [ref=e379]: ⁦+9,730 ₪⁩
+              - paragraph [ref=e380]: חודש 21 (שנה 2)
+              - generic [ref=e381]:
+                - heading "מדדי עלות המימון" [level=3] [ref=e382]
+                - paragraph [ref=e383]: שני הצדדים מתומחרים לפי אותו תזרים מתוארך, כדי שאפשר יהיה להשוות את העלות ולא רק את התשלום.
+                - table [ref=e384]:
+                  - rowgroup [ref=e385]:
+                    - row [ref=e386]:
+                      - columnheader [ref=e387]
+                      - columnheader "המשכנתא הקיימת" [ref=e388]
+                      - columnheader "ההצעה החדשה" [ref=e389]
+                  - rowgroup [ref=e390]:
+                    - row [ref=e391]:
+                      - rowheader "עלות שנתית אפקטיבית (IRR)" [ref=e392]
+                      - cell "6.17%" [ref=e393]
+                      - cell "4.52%" [ref=e394]
+                    - row [ref=e395]:
+                      - rowheader "משך משוקלל" [ref=e396]
+                      - cell "55 חודשים" [ref=e397]
+                      - cell "56 חודשים" [ref=e398]
+                - paragraph [ref=e399]: "העלות האפקטיבית היא שיעור התשואה הפנימי של התזרים: הקרן נכנסת במועד המשיכה (או היתרה הקיימת היום), וכל תשלום יוצא בחודשו, כולל הצמדה ובלון. עמלת פירעון יוצאת בעת החתימה בין אם שולמה במזומן ובין אם גולגלה לקרן. משך משוקלל הוא זמן הפירעון הממוצע בחודשים, משוקלל לפי הערך הנוכחי של כל תשלום בתשואה הזו. המדדים מוצגים רק כשהתזרים משנה כיוון פעם אחת; תוכנית עם משיכות מאוחרות עשויה שלא לאפשר שיעור יחיד."
+            - paragraph [ref=e400]: ההשוואה כוללת תשלומים חודשיים ועמלה חד־פעמית בלבד. יתרת הקרן בסוף התקופה מוצגת בנפרד, ותקופה חדשה ארוכה יותר אינה נחשבת לחיסכון רק משום שההחזר נמוך.
+        - paragraph [ref=e401]: החישוב הוא הערכה לפי הנתונים שהוזנו ואינו הצעה, אישור או התחייבות של בנק. עמלת הפירעון חייבת להילקח מדוח רשמי; המערכת אינה ממציאה עמלה חסרה.
+    - contentinfo [ref=e402]:
+      - generic [ref=e403]:
+        - generic [ref=e404]: makeyev finance © 2026
+        - generic [ref=e405]:
+          - paragraph [ref=e406]:
+            - link "ראשי" [ref=e407] [cursor=pointer]:
+              - /url: /
+          - text: ·
+          - paragraph [ref=e408]:
+            - link "השירות שלנו" [ref=e409] [cursor=pointer]:
+              - /url: /services
+          - text: ·
+          - paragraph [ref=e410]:
+            - link "מחשבון משכנתא" [ref=e411] [cursor=pointer]:
+              - /url: /calculators
+          - text: ·
+          - paragraph [ref=e412]:
+            - link "מאמרים" [ref=e413] [cursor=pointer]:
+              - /url: /articles
+          - text: ·
+          - paragraph [ref=e414]:
+            - link "צרו קשר" [ref=e415] [cursor=pointer]:
+              - /url: /contact
+      - generic [ref=e416]:
+        - link "שליחת מייל" [ref=e417] [cursor=pointer]:
+          - /url: mailto:anatoly.makeyev@gmail.com?subject=I%20need%20financial%20advice!
+        - link "ניווט ב-Waze" [ref=e420] [cursor=pointer]:
+          - /url: https://ul.waze.com/ul?place=ChIJp9fIOZ9MHRURg5L4vD_YK1c&ll=32.05632250%2C34.76931260&navigate=yes&utm_campaign=default&utm_source=waze_website&utm_medium=lm_share_location
+        - link "שליחת הודעת וואטסאפ" [ref=e423] [cursor=pointer]:
+          - /url: https://wa.me/972527729974?text=What's%20up%3F
+        - link "התקשרו אלינו" [ref=e426] [cursor=pointer]:
+          - /url: tel:0527729974
+  - alert [ref=e429]
+```

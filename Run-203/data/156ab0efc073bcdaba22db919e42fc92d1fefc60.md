@@ -1,0 +1,1464 @@
+# Instructions
+
+- Following Playwright test failed.
+- Explain why, be concise, respect Playwright best practices.
+- Provide a snippet of code with the fix, if possible.
+
+# Test info
+
+- Name: ui/savedMix.spec.ts >> saved mixes >> New mix detaches from the loaded mix, confirming first when edited
+- Location: e2e/tests/ui/savedMix.spec.ts:745:7
+
+# Error details
+
+```
+Error: page.waitForFunction: EvalError: Evaluating a string as JavaScript violates the following Content Security Policy directive because 'unsafe-eval' is not an allowed source of script: script-src 'self' 'unsafe-inline'".
+
+    at eval (<anonymous>)
+    at predicate (eval at evaluate (:311:30), <anonymous>:4:60)
+    at next (eval at evaluate (:311:30), <anonymous>:29:33)
+```
+
+# Page snapshot
+
+```yaml
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic "מדדי מחירים" [ref=e3]:
+      - generic [ref=e5]:
+        - link "מדד המחירים לצרכן 106 hiddentext שינוי חודשי ⭡ 0.4%+ שינוי שנתי ⭡ 3.5%+ מדד המחירים לצרכן עוקב אחר השינוי במחירים שמשקי הבית משלמים על סל מוצרים ושירותים · המדד שלפיו מוצמדים מסלולי משכנתא צמודים, ולכן עלייתו מגדילה את החוב הצמוד ואת ההחזר החודשי" [ref=e6] [cursor=pointer]:
+          - /url: https://google.com/search?q=מדד+המחירים+לצרכן
+          - text: מדד המחירים לצרכן 106
+          - generic: hiddentext
+          - generic [ref=e7]: שינוי חודשי
+          - text: ⭡ 0.4%+
+          - generic [ref=e8]: שינוי שנתי
+          - text: ⭡ 3.5%+
+          - generic [ref=e9]: מדד המחירים לצרכן עוקב אחר השינוי במחירים שמשקי הבית משלמים על סל מוצרים ושירותים · המדד שלפיו מוצמדים מסלולי משכנתא צמודים, ולכן עלייתו מגדילה את החוב הצמוד ואת ההחזר החודשי
+        - link "מדד תשומה בבנייה למגורים 106 hiddentext שינוי חודשי ⭡ 0.4%+ שינוי שנתי ⭡ 3.5%+ מדד תשומה בבנייה למגורים עוקב אחר עלות החומרים והעבודה בבנייה למגורים · משפיע על עלות בניית דירה חדשה, ולכן על מחירי הדירות החדשות ולא ישירות על ההחזר במשכנתא" [ref=e10] [cursor=pointer]:
+          - /url: https://google.com/search?q=תשומה+בבניין+מגורים
+          - text: מדד תשומה בבנייה למגורים 106
+          - generic: hiddentext
+          - generic [ref=e11]: שינוי חודשי
+          - text: ⭡ 0.4%+
+          - generic [ref=e12]: שינוי שנתי
+          - text: ⭡ 3.5%+
+          - generic [ref=e13]: מדד תשומה בבנייה למגורים עוקב אחר עלות החומרים והעבודה בבנייה למגורים · משפיע על עלות בניית דירה חדשה, ולכן על מחירי הדירות החדשות ולא ישירות על ההחזר במשכנתא
+        - link "מדד תשומה בבנייה למבני מסחר ומשרדים 106 hiddentext שינוי חודשי ⭡ 0.4%+ שינוי שנתי ⭡ 3.5%+ מדד תשומה בבנייה למבני מסחר ומשרדים עוקב אחר עלות התשומות בענף · משפיע על עלויות הבנייה של נכסים מסחריים ומשרדים, ולא ישירות על ההחזר במשכנתא" [ref=e14] [cursor=pointer]:
+          - /url: https://google.com/search?q=תשומה+בבניין+מסחר+ומשרדים
+          - text: מדד תשומה בבנייה למבני מסחר ומשרדים 106
+          - generic: hiddentext
+          - generic [ref=e15]: שינוי חודשי
+          - text: ⭡ 0.4%+
+          - generic [ref=e16]: שינוי שנתי
+          - text: ⭡ 3.5%+
+          - generic [ref=e17]: מדד תשומה בבנייה למבני מסחר ומשרדים עוקב אחר עלות התשומות בענף · משפיע על עלויות הבנייה של נכסים מסחריים ומשרדים, ולא ישירות על ההחזר במשכנתא
+    - generic "מחירי שוק" [ref=e18]
+    - navigation [ref=e19]:
+      - checkbox "תפריט ניווט"
+      - link "ראשי" [ref=e21] [cursor=pointer]:
+        - /url: /
+      - generic [ref=e22]:
+        - list [ref=e23]:
+          - listitem [ref=e24]:
+            - link "ראשי" [ref=e25] [cursor=pointer]:
+              - /url: /
+          - listitem [ref=e26]:
+            - link "השירות שלנו" [ref=e27] [cursor=pointer]:
+              - /url: /services
+          - listitem [ref=e28]:
+            - button "כלי משכנתא" [ref=e29] [cursor=pointer]
+          - listitem [ref=e33]:
+            - link "מאמרים" [ref=e34] [cursor=pointer]:
+              - /url: /articles
+          - listitem [ref=e35]:
+            - link "חנות" [ref=e36] [cursor=pointer]:
+              - /url: /shop
+          - listitem [ref=e37]:
+            - link "צרו קשר" [ref=e38] [cursor=pointer]:
+              - /url: /contact
+          - listitem [ref=e39]:
+            - list [ref=e40]:
+              - listitem [ref=e41]:
+                - link "התקשרו אלינו" [ref=e42] [cursor=pointer]:
+                  - /url: tel:0527729974
+              - listitem [ref=e45]:
+                - link "שליחת הודעת וואטסאפ" [ref=e46] [cursor=pointer]:
+                  - /url: https://wa.me/972527729974?text=What's%20up%3F
+              - listitem [ref=e49]:
+                - link "ניווט ב-Waze" [ref=e50] [cursor=pointer]:
+                  - /url: https://ul.waze.com/ul?place=ChIJp9fIOZ9MHRURg5L4vD_YK1c&ll=32.05632250%2C34.76931260&navigate=yes&utm_campaign=default&utm_source=waze_website&utm_medium=lm_share_location
+              - listitem [ref=e53]:
+                - link "שליחת מייל" [ref=e54] [cursor=pointer]:
+                  - /url: mailto:anatoly.makeyev@gmail.com?subject=I%20need%20financial%20advice!
+        - list [ref=e57]:
+          - listitem [ref=e58]:
+            - link "מועדפים" [ref=e59] [cursor=pointer]:
+              - /url: /shop/wishlist
+            - link "עגלה" [ref=e62] [cursor=pointer]:
+              - /url: /shop/bag
+          - listitem [ref=e67]:
+            - button "Test User" [ref=e69] [cursor=pointer]:
+              - generic [aria-hidden] [ref=e70]: TU
+    - main [ref=e71]:
+      - generic [ref=e72]:
+        - heading "מחשבון משכנתא" [level=1] [ref=e74]
+        - button "גלישה אל התוכן שמתחת לבאנר" [ref=e75] [cursor=pointer]
+      - generic [ref=e78]:
+        - region "מחשבון משכנתא" [ref=e79]:
+          - generic [ref=e80]:
+            - heading "תכנון ההחזר החודשי והסכום הכולל" [level=2] [ref=e82]
+            - generic [ref=e83]:
+              - button "השוואת תמהילים" [ref=e84] [cursor=pointer]
+              - button "מחזור משכנתא" [ref=e85] [cursor=pointer]
+              - button "איפוס נתונים" [ref=e86] [cursor=pointer]
+          - generic [ref=e87]:
+            - generic [ref=e88]:
+              - generic [ref=e90]:
+                - generic [ref=e91]:
+                  - generic [ref=e92]: תאריך אישור עקרוני
+                  - button "מידע נוסף על תוקף הריבית באישור העקרוני" [ref=e94] [cursor=pointer]:
+                    - generic [aria-hidden] [ref=e95]: "?"
+                - textbox "תאריך אישור עקרוני מידע נוסף על תוקף הריבית באישור העקרוני הזינו תאריך בפורמט יום/חודש/שנה, למשל 03/03/2020." [ref=e97]:
+                  - /placeholder: dd/mm/yyyy
+                - generic [ref=e98]: הזינו תאריך בפורמט יום/חודש/שנה, למשל 03/03/2020.
+              - generic [ref=e99]:
+                - text: סכום המשכנתא
+                - generic [ref=e100]:
+                  - textbox "סכום המשכנתא" [ref=e101]: 1,000,000
+                  - generic [aria-hidden] [ref=e102]: ₪
+              - generic [ref=e103]:
+                - generic [ref=e104]:
+                  - generic [ref=e105]:
+                    - generic [ref=e106]: משכנתא לתקופה בשנים
+                    - button "מידע נוסף על תקופת המשכנתא" [ref=e108] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e109]: "?"
+                  - generic [ref=e110]:
+                    - generic [ref=e111]: "1"
+                    - generic [ref=e112]:
+                      - slider "משכנתא לתקופה בשנים" [ref=e113] [cursor=pointer]: "15"
+                      - status [aria-hidden]: "15"
+                    - generic [ref=e114]: "30"
+                - generic [ref=e115]:
+                  - button "הצג ההחזרים" [ref=e116] [cursor=pointer]
+                  - button "התמהילים שלי" [ref=e119] [cursor=pointer]:
+                    - text: התמהילים שלי
+                    - status [ref=e120]:
+                      - generic [ref=e123]: טוען...
+                  - button "שמירת התמהיל" [ref=e124] [cursor=pointer]
+            - generic [ref=e127]:
+              - generic [ref=e128]:
+                - text: תכלית הרכישה
+                - combobox "תכלית הרכישה" [ref=e130] [cursor=pointer]:
+                  - option "דירה ראשונה (75% מימון)" [selected]
+                  - option "שדרוג דירה (70% מימון)"
+                  - option "דירה להשקעה (50% מימון)"
+              - generic [ref=e131]:
+                - text: שווי הנכס
+                - generic [ref=e132]:
+                  - textbox "שווי הנכס" [ref=e133]:
+                    - /placeholder: 1,333,500
+                  - generic [aria-hidden] [ref=e134]: ₪
+              - generic [ref=e135]:
+                - text: הון עצמי
+                - generic [ref=e136]:
+                  - textbox "הון עצמי" [ref=e137]:
+                    - /placeholder: 250,000
+                  - generic [aria-hidden] [ref=e138]: ₪
+              - generic [ref=e139]:
+                - text: הכנסה נטו לחודש
+                - generic [ref=e140]:
+                  - textbox "הכנסה נטו לחודש" [ref=e141]:
+                    - /placeholder: 23,000
+                  - generic [aria-hidden] [ref=e142]: ₪
+            - generic [ref=e143]:
+              - generic [ref=e144]:
+                - text: דמי תיווך
+                - generic [ref=e145]:
+                  - generic [ref=e146]:
+                    - spinbutton "דמי תיווך" [ref=e147]
+                    - generic [aria-hidden] [ref=e148]: "%"
+                  - generic [ref=e149]:
+                    - textbox "דמי תיווך - סכום כולל מע\"מ" [ref=e150]:
+                      - /placeholder: 23,600
+                    - generic [aria-hidden] [ref=e151]: ₪
+              - generic [ref=e152]:
+                - text: שכר עו"ד
+                - generic [ref=e153]:
+                  - generic [ref=e154]:
+                    - spinbutton "שכר עו\"ד" [ref=e155]
+                    - generic [aria-hidden] [ref=e156]: "%"
+                  - generic [ref=e157]:
+                    - textbox "שכר עו\"ד - סכום כולל מע\"מ" [ref=e158]:
+                      - /placeholder: 7,080
+                    - generic [aria-hidden] [ref=e159]: ₪
+              - generic [ref=e160]:
+                - text: שמאי
+                - generic [ref=e161]:
+                  - textbox "שמאי" [ref=e162]
+                  - generic [aria-hidden] [ref=e163]: ₪
+              - generic [ref=e164]:
+                - text: שיפוצים
+                - generic [ref=e165]:
+                  - textbox "שיפוצים" [ref=e166]
+                  - generic [aria-hidden] [ref=e167]: ₪
+              - generic [ref=e168]: הסכומים כוללים מע"מ
+            - generic [ref=e169]:
+              - generic [ref=e170]:
+                - button "הסר הוצאה" [ref=e171] [cursor=pointer]: ×
+                - generic [ref=e172]:
+                  - text: תיאור ההוצאה
+                  - textbox "תיאור ההוצאה ברשימת ההוצאות הנוספות" [ref=e174]
+                - generic [ref=e175]:
+                  - text: תשלום חודשי
+                  - generic [ref=e176]:
+                    - textbox "תשלום חודשי" [ref=e177]
+                    - generic [aria-hidden] [ref=e178]: ₪
+                - generic [ref=e179]:
+                  - text: תשלום חד פעמי
+                  - generic [ref=e180]:
+                    - textbox "תשלום חד פעמי" [ref=e181]
+                    - generic [aria-hidden] [ref=e182]: ₪
+              - button "הוצאות נוספות +" [ref=e184] [cursor=pointer]
+            - group [ref=e185]:
+              - generic "מטרות ואילוציםאופציונלי ~ לא הוזנו אילוצים" [ref=e186] [cursor=pointer]
+              - option "למגורים (הדירה שבה תגורו)" [selected]
+              - option "להשקעה / השכרה"
+              - option "לא נבחרה" [selected]
+              - option "החזר חודשי נמוך יותר"
+              - option "סילוק המשכנתא מהר יותר"
+              - option "עלות כוללת נמוכה יותר"
+              - option "שמירה על נזילות ורזרבה"
+              - option "לא נבחרה" [selected]
+              - option "נמוכה (מעדיפים החזר יציב)"
+              - option "בינונית"
+              - option "גבוהה (מוכנים לתנודות בהחזר)"
+            - alert [ref=e187]:
+              - generic [ref=e188]:
+                - generic [ref=e189]: 💡
+                - text: ההחזר החודשי לתקופה של
+                - strong [ref=e190]: "15"
+                - text: שנים יהיה
+                - strong [ref=e191]: ⁦7,589 ₪⁩
+              - generic [ref=e192]:
+                - generic [ref=e193]: 💡
+                - text: "עלויות עסקה צפויות: תיווך"
+                - strong [ref=e194]: ⁦23,600 ₪⁩
+                - text: · עו"ד
+                - strong [ref=e195]: ⁦7,080 ₪⁩
+              - generic [ref=e196]:
+                - generic [ref=e197]: 💡
+                - text: "סה\"כ הון עצמי מומלץ לביצוע העסקה:"
+                - strong [ref=e198]: ⁦280,680 ₪⁩
+              - generic [ref=e199]:
+                - generic [ref=e200]: 💡
+                - text: עמלת פתיחת תיק עד
+                - strong [ref=e201]: 360 ₪
+                - text: אינה כלולה בחישוב
+            - group [ref=e202]:
+              - generic "פירוט מס רכישה" [ref=e203] [cursor=pointer]
+            - generic [ref=e206]:
+              - generic [ref=e207]: בחירת תמהיל
+              - button "מידע נוסף על התמהילים המוכנים" [ref=e209] [cursor=pointer]:
+                - generic [aria-hidden] [ref=e210]: "?"
+            - group "בחירת תמהיל" [ref=e211]:
+              - button "תמהיל 1" [ref=e212] [cursor=pointer]
+              - button "תמהיל 2" [ref=e213] [cursor=pointer]
+              - button "תמהיל 3" [ref=e214] [cursor=pointer]
+              - button "תמהיל מומלץ" [pressed] [ref=e215] [cursor=pointer]
+            - group [ref=e216]:
+              - generic "הצעות לדוגמה" [ref=e217] [cursor=pointer]
+            - generic [ref=e218]:
+              - group "מסלול 1" [ref=e219]:
+                - button "הסר מסלול" [ref=e221] [cursor=pointer]: ×
+                - generic [ref=e222]:
+                  - generic [ref=e223]:
+                    - generic [ref=e224]: סוג מסלול
+                    - button "מידע נוסף על סוגי המסלולים" [ref=e226] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e227]: "?"
+                  - combobox "סוג מסלול מידע נוסף על סוגי המסלולים" [ref=e229] [cursor=pointer]:
+                    - option "פריים" [selected]
+                    - option "קבועה לא צמודה"
+                    - option "משתנה כל 5 שנים לא צמודה"
+                    - option "משתנה כל שנה לא צמודה"
+                    - option "קבועה צמודה למדד"
+                    - option "משתנה צמודה כל 5 שנים"
+                    - option "משתנה צמודה כל שנה"
+                - generic [ref=e230]:
+                  - text: סכום
+                  - generic [ref=e231]:
+                    - textbox "סכום" [ref=e232]: 400,000
+                    - generic [aria-hidden] [ref=e233]: ₪
+                - generic [ref=e234]:
+                  - text: תקופה
+                  - generic [ref=e235]:
+                    - spinbutton "תקופה 1" [ref=e236]: "15"
+                    - generic [ref=e237]: שנים
+                - generic [ref=e238]:
+                  - text: ריבית
+                  - generic [ref=e239]:
+                    - spinbutton "ריבית 1" [ref=e240]: "4.75"
+                    - generic [ref=e241]: "%"
+                - generic [ref=e242]:
+                  - generic [ref=e243]:
+                    - generic [ref=e244]: לוח סילוקין
+                    - button "מידע נוסף על לוח הסילוקין" [ref=e246] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e247]: "?"
+                  - combobox "לוח סילוקין מידע נוסף על לוח הסילוקין" [ref=e249] [cursor=pointer]:
+                    - option "שפיצר" [selected]
+                    - option "קרן שווה"
+                - generic [ref=e250]:
+                  - generic [ref=e251]:
+                    - generic [ref=e252]:
+                      - generic [ref=e253]: מרווח שוק
+                      - button "מידע נוסף על מרווח השוק" [ref=e255] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e256]: "?"
+                    - generic [ref=e257]:
+                      - spinbutton "מרווח שוק 1" [ref=e258]
+                      - generic [ref=e259]: "%"
+                  - generic [ref=e261]:
+                    - generic [ref=e262]:
+                      - generic [ref=e263]:
+                        - generic [ref=e264]: גרייס
+                        - button "מידע נוסף על גרייס" [ref=e266] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e267]: "?"
+                      - generic [ref=e268]:
+                        - spinbutton "גרייס" [ref=e269]: "0"
+                        - generic [ref=e270]: חודשים
+                    - generic [ref=e271]:
+                      - generic [ref=e272]: סוג גרייס
+                      - combobox "סוג גרייס" [ref=e275] [cursor=pointer]:
+                        - option "ריבית בלבד" [selected]
+                        - option "גרייס מלא (קרן וריבית)"
+                - paragraph [ref=e276]:
+                  - text: כששדה מרווח השוק ריק, -0.70% הוא מרווח שוק אופייני (נבדק ב-9 בנוב׳ 2026) ~ לא הצעת בנק.
+                  - link "מקור" [ref=e277] [cursor=pointer]:
+                    - /url: https://kinyanguide.com/en/mortgage/mortgage-rates-israel/
+              - group "מסלול 2" [ref=e278]:
+                - button "הסר מסלול" [ref=e280] [cursor=pointer]: ×
+                - generic [ref=e281]:
+                  - generic [ref=e282]:
+                    - generic [ref=e283]: סוג מסלול
+                    - button "מידע נוסף על סוגי המסלולים" [ref=e285] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e286]: "?"
+                  - combobox "סוג מסלול מידע נוסף על סוגי המסלולים" [ref=e288] [cursor=pointer]:
+                    - option "פריים"
+                    - option "קבועה לא צמודה" [selected]
+                    - option "משתנה כל 5 שנים לא צמודה"
+                    - option "משתנה כל שנה לא צמודה"
+                    - option "קבועה צמודה למדד"
+                    - option "משתנה צמודה כל 5 שנים"
+                    - option "משתנה צמודה כל שנה"
+                - generic [ref=e289]:
+                  - text: סכום
+                  - generic [ref=e290]:
+                    - textbox "סכום" [ref=e291]: 340,000
+                    - generic [aria-hidden] [ref=e292]: ₪
+                - generic [ref=e293]:
+                  - text: תקופה
+                  - generic [ref=e294]:
+                    - spinbutton "תקופה 2" [ref=e295]: "15"
+                    - generic [ref=e296]: שנים
+                - generic [ref=e297]:
+                  - text: ריבית
+                  - generic [ref=e298]:
+                    - spinbutton "ריבית 2" [ref=e299]: "4.78"
+                    - generic [ref=e300]: "%"
+                - generic [ref=e301]:
+                  - generic [ref=e302]:
+                    - generic [ref=e303]: לוח סילוקין
+                    - button "מידע נוסף על לוח הסילוקין" [ref=e305] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e306]: "?"
+                  - combobox "לוח סילוקין מידע נוסף על לוח הסילוקין" [ref=e308] [cursor=pointer]:
+                    - option "שפיצר" [selected]
+                    - option "קרן שווה"
+                - generic [ref=e309]:
+                  - generic [ref=e310]:
+                    - generic [ref=e311]:
+                      - generic [ref=e312]: מרווח שוק
+                      - button "מידע נוסף על מרווח השוק" [ref=e314] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e315]: "?"
+                    - generic [ref=e316]:
+                      - spinbutton "מרווח שוק 2" [ref=e317]
+                      - generic [ref=e318]: "%"
+                  - generic [ref=e320]:
+                    - generic [ref=e321]:
+                      - generic [ref=e322]:
+                        - generic [ref=e323]: גרייס
+                        - button "מידע נוסף על גרייס" [ref=e325] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e326]: "?"
+                      - generic [ref=e327]:
+                        - spinbutton "גרייס" [ref=e328]: "0"
+                        - generic [ref=e329]: חודשים
+                    - generic [ref=e330]:
+                      - generic [ref=e331]: סוג גרייס
+                      - combobox "סוג גרייס" [ref=e334] [cursor=pointer]:
+                        - option "ריבית בלבד" [selected]
+                        - option "גרייס מלא (קרן וריבית)"
+              - group "מסלול 3" [ref=e335]:
+                - button "הסר מסלול" [ref=e337] [cursor=pointer]: ×
+                - generic [ref=e338]:
+                  - generic [ref=e339]:
+                    - generic [ref=e340]: סוג מסלול
+                    - button "מידע נוסף על סוגי המסלולים" [ref=e342] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e343]: "?"
+                  - combobox "סוג מסלול מידע נוסף על סוגי המסלולים" [ref=e345] [cursor=pointer]:
+                    - option "פריים"
+                    - option "קבועה לא צמודה"
+                    - option "משתנה כל 5 שנים לא צמודה"
+                    - option "משתנה כל שנה לא צמודה"
+                    - option "קבועה צמודה למדד"
+                    - option "משתנה צמודה כל 5 שנים" [selected]
+                    - option "משתנה צמודה כל שנה"
+                - generic [ref=e346]:
+                  - text: סכום
+                  - generic [ref=e347]:
+                    - textbox "סכום" [ref=e348]: 260,000
+                    - generic [aria-hidden] [ref=e349]: ₪
+                - generic [ref=e350]:
+                  - text: תקופה
+                  - generic [ref=e351]:
+                    - spinbutton "תקופה 3" [ref=e352]: "15"
+                    - generic [ref=e353]: שנים
+                - generic [ref=e354]:
+                  - text: ריבית
+                  - generic [ref=e355]:
+                    - spinbutton "ריבית 3" [ref=e356]: "3.26"
+                    - generic [ref=e357]: "%"
+                - generic [ref=e358]:
+                  - generic [ref=e359]:
+                    - generic [ref=e360]: לוח סילוקין
+                    - button "מידע נוסף על לוח הסילוקין" [ref=e362] [cursor=pointer]:
+                      - generic [aria-hidden] [ref=e363]: "?"
+                  - combobox "לוח סילוקין מידע נוסף על לוח הסילוקין" [ref=e365] [cursor=pointer]:
+                    - option "שפיצר" [selected]
+                    - option "קרן שווה"
+                - generic [ref=e366]:
+                  - generic [ref=e367]:
+                    - generic [ref=e368]:
+                      - generic [ref=e369]: מרווח שוק
+                      - button "מידע נוסף על מרווח השוק" [ref=e371] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e372]: "?"
+                    - generic [ref=e373]:
+                      - spinbutton "מרווח שוק 3" [ref=e374]
+                      - generic [ref=e375]: "%"
+                  - generic [ref=e377]:
+                    - generic [ref=e378]:
+                      - generic [ref=e379]:
+                        - generic [ref=e380]: גרייס
+                        - button "מידע נוסף על גרייס" [ref=e382] [cursor=pointer]:
+                          - generic [aria-hidden] [ref=e383]: "?"
+                      - generic [ref=e384]:
+                        - spinbutton "גרייס" [ref=e385]: "0"
+                        - generic [ref=e386]: חודשים
+                    - generic [ref=e387]:
+                      - generic [ref=e388]: סוג גרייס
+                      - combobox "סוג גרייס" [ref=e391] [cursor=pointer]:
+                        - option "ריבית בלבד" [selected]
+                        - option "גרייס מלא (קרן וריבית)"
+                  - generic [ref=e392]:
+                    - generic [ref=e393]:
+                      - generic [ref=e394]: מועד עדכון ריבית
+                      - button "מידע נוסף על מועד עדכון הריבית" [ref=e396] [cursor=pointer]:
+                        - generic [aria-hidden] [ref=e397]: "?"
+                    - combobox "מועד עדכון ריבית מידע נוסף על מועד עדכון הריבית" [ref=e399] [cursor=pointer]:
+                      - option "כל 12 חודשים"
+                      - option "כל 18 חודשים"
+                      - option "כל 24 חודשים (2+2)"
+                      - option "כל 30 חודשים (שנתיים וחצי)"
+                      - option "כל 36 חודשים (3 שנים)"
+                      - option "כל 48 חודשים (4 שנים)"
+                      - option "כל 60 חודשים (5 שנים)" [selected]
+                      - option "כל 84 חודשים (7 שנים)"
+                      - option "כל 120 חודשים (10 שנים)"
+            - button "הוספת מסלול +" [ref=e400] [cursor=pointer]
+            - paragraph [ref=e401]:
+              - strong [ref=e402]: ⚠️
+              - text: ריבית משתנה עלולה לעלות - לכן הבנק מחייב שלפחות שליש מהמשכנתא תישאר בריבית קבועה, ליציבות ההחזר שלכם.
+        - generic [ref=e403]:
+          - button "דוח" [ref=e405] [cursor=pointer]
+          - generic [ref=e406]:
+            - button "⁦8,150 ₪⁩ החזר חודשי ממוצע העלות הכוללת מחולקת שווה על כל חודשי התקופה" [ref=e407] [cursor=pointer]:
+              - strong [ref=e408]: ⁦8,150 ₪⁩
+              - paragraph [ref=e409]: החזר חודשי ממוצע
+              - generic [ref=e410]: העלות הכוללת מחולקת שווה על כל חודשי התקופה
+            - button "⁦380,190 ₪⁩ סך הריבית העלות הכוללת של הריבית מעבר לקרן" [ref=e411] [cursor=pointer]:
+              - strong [ref=e412]: ⁦380,190 ₪⁩
+              - paragraph [ref=e413]: סך הריבית
+              - generic [ref=e414]: העלות הכוללת של הריבית מעבר לקרן
+            - 'button "⁦1,467,086 ₪⁩ סך ההחזר ל-15 שנים כל מה שמשולם: קרן, הצמדה וריבית" [ref=e415] [cursor=pointer]':
+              - strong [ref=e416]: ⁦1,467,086 ₪⁩
+              - paragraph [ref=e417]:
+                - generic [ref=e418]: סך ההחזר ל-15 שנים
+              - generic [ref=e419]: "כל מה שמשולם: קרן, הצמדה וריבית"
+            - button "הצג הכל" [ref=e420] [cursor=pointer]
+        - generic [ref=e421]:
+          - heading "הסבר התרחיש והשוואות" [level=2] [ref=e424]
+          - paragraph [ref=e425]: המספרים כאן מחושבים באותו מנוע סילוקין שמחשב את ההחזרים.
+          - generic [ref=e426]:
+            - heading "הנחות החישוב" [level=3] [ref=e427]
+            - list [ref=e428]:
+              - listitem [ref=e429]: הריבית מחושבת כריבית שנתית חלקי 12.
+              - listitem [ref=e430]: מסלול צמוד מחושב לפי עליית מדד אחידה של 3.5% בשנה.
+              - listitem [ref=e431]: שינויי ריבית עתידיים בעת עדכון לא נחזים; הריבית שהוזנה ממשיכה עד סוף התקופה.
+              - listitem [ref=e432]: עמלות ותשלומים חד-פעמיים אינם חלק מההחזר החודשי.
+              - listitem [ref=e433]: האזור מציג נתונים ואינו בוחר עבורכם תמהיל או מסלול.
+          - generic [ref=e434]:
+            - heading "הסבר לכל מסלול" [level=3] [ref=e435]
+            - generic [ref=e436]:
+              - article [ref=e437]:
+                - heading "פריים · 4.75%" [level=4] [ref=e438]
+                - paragraph [ref=e439]: "שפיצר · תקופה (שנים): 15"
+                - generic [ref=e440]:
+                  - term [ref=e441]: החזר ראשון
+                  - definition [ref=e442]: ⁦3,111 ₪⁩
+                  - term [ref=e443]: החזר גבוה ביותר
+                  - definition [ref=e444]: ⁦3,111 ₪⁩
+                  - term [ref=e445]: סך תשלומים
+                  - definition [ref=e446]: ⁦560,039 ₪⁩
+                  - term [ref=e447]: ריבית
+                  - definition [ref=e448]: ⁦160,039 ₪⁩
+                  - term [ref=e449]: הצמדה
+                  - definition [ref=e450]: ⁦0 ₪⁩
+                  - term [ref=e451]: יחס החזר
+                  - definition [ref=e452]: "1.4001"
+                - paragraph [ref=e453]: "מגמת ההחזר: החזר קבוע לאורך התקופה"
+                - list [ref=e454]:
+                  - listitem [ref=e455]: ריבית משתנה
+              - article [ref=e456]:
+                - heading "קבועה לא צמודה · 4.78%" [level=4] [ref=e457]
+                - paragraph [ref=e458]: "שפיצר · תקופה (שנים): 15"
+                - generic [ref=e459]:
+                  - term [ref=e460]: החזר ראשון
+                  - definition [ref=e461]: ⁦2,650 ₪⁩
+                  - term [ref=e462]: החזר גבוה ביותר
+                  - definition [ref=e463]: ⁦2,650 ₪⁩
+                  - term [ref=e464]: סך תשלומים
+                  - definition [ref=e465]: ⁦476,981 ₪⁩
+                  - term [ref=e466]: ריבית
+                  - definition [ref=e467]: ⁦136,981 ₪⁩
+                  - term [ref=e468]: הצמדה
+                  - definition [ref=e469]: ⁦0 ₪⁩
+                  - term [ref=e470]: יחס החזר
+                  - definition [ref=e471]: "1.4029"
+                - paragraph [ref=e472]: "מגמת ההחזר: החזר קבוע לאורך התקופה"
+              - article [ref=e473]:
+                - heading "משתנה צמודה כל 5 שנים · 3.26%" [level=4] [ref=e474]
+                - paragraph [ref=e475]: "שפיצר · תקופה (שנים): 15"
+                - generic [ref=e476]:
+                  - term [ref=e477]: החזר ראשון
+                  - definition [ref=e478]: ⁦1,828 ₪⁩
+                  - term [ref=e479]: החזר גבוה ביותר
+                  - definition [ref=e480]: ⁦3,054 ₪⁩
+                  - term [ref=e481]: סך תשלומים
+                  - definition [ref=e482]: ⁦430,066 ₪⁩
+                  - term [ref=e483]: ריבית
+                  - definition [ref=e484]: ⁦83,170 ₪⁩
+                  - term [ref=e485]: הצמדה
+                  - definition [ref=e486]: ⁦86,896 ₪⁩
+                  - term [ref=e487]: יחס החזר
+                  - definition [ref=e488]: "1.6541"
+                - paragraph [ref=e489]: "מגמת ההחזר: ההחזר עולה עם הזמן (הצמדה למדד)"
+                - list [ref=e490]:
+                  - listitem [ref=e491]: ריבית משתנה
+                  - listitem [ref=e492]: הריבית מתעדכנת כל 60 חודשים
+                  - listitem [ref=e493]: צמוד למדד
+          - generic [ref=e494]:
+            - heading "שפיצר מול קרן שווה" [level=3] [ref=e495]
+            - paragraph [ref=e496]: אותם תנאים בשתי השיטות. ההשוואה מניחה ריבית ומדד קבועים.
+            - region "שפיצר מול קרן שווה" [ref=e497]:
+              - table "שפיצר מול קרן שווה" [ref=e498]:
+                - rowgroup [ref=e499]:
+                  - row [ref=e500]:
+                    - columnheader "מסלול" [ref=e501]
+                    - columnheader "שיטה" [ref=e502]
+                    - columnheader "החזר ראשון" [ref=e503]
+                    - columnheader "סך תשלומים" [ref=e504]
+                    - columnheader "ריבית" [ref=e505]
+                    - columnheader "הצמדה" [ref=e506]
+                - rowgroup [ref=e507]:
+                  - row [ref=e508]:
+                    - cell "פריים" [ref=e509]
+                    - cell "שפיצר" [ref=e510]
+                    - cell "⁦3,111 ₪⁩" [ref=e511]
+                    - cell "⁦560,039 ₪⁩" [ref=e512]
+                    - cell "⁦160,039 ₪⁩" [ref=e513]
+                    - cell "⁦0 ₪⁩" [ref=e514]
+                  - row [ref=e515]:
+                    - cell "קרן שווה" [ref=e516]
+                    - cell "⁦3,806 ₪⁩" [ref=e517]
+                    - cell "⁦543,292 ₪⁩" [ref=e518]
+                    - cell "⁦143,292 ₪⁩" [ref=e519]
+                    - cell "⁦0 ₪⁩" [ref=e520]
+                  - row [ref=e521]:
+                    - cell "קבועה לא צמודה" [ref=e522]
+                    - cell "שפיצר" [ref=e523]
+                    - cell "⁦2,650 ₪⁩" [ref=e524]
+                    - cell "⁦476,981 ₪⁩" [ref=e525]
+                    - cell "⁦136,981 ₪⁩" [ref=e526]
+                    - cell "⁦0 ₪⁩" [ref=e527]
+                  - row [ref=e528]:
+                    - cell "קרן שווה" [ref=e529]
+                    - cell "⁦3,243 ₪⁩" [ref=e530]
+                    - cell "⁦462,567 ₪⁩" [ref=e531]
+                    - cell "⁦122,567 ₪⁩" [ref=e532]
+                    - cell "⁦0 ₪⁩" [ref=e533]
+                  - row [ref=e534]:
+                    - cell "משתנה צמודה כל 5 שנים" [ref=e535]
+                    - cell "שפיצר" [ref=e536]
+                    - cell "⁦1,828 ₪⁩" [ref=e537]
+                    - cell "⁦430,066 ₪⁩" [ref=e538]
+                    - cell "⁦83,170 ₪⁩" [ref=e539]
+                    - cell "⁦86,896 ₪⁩" [ref=e540]
+                  - row [ref=e541]:
+                    - cell "קרן שווה" [ref=e542]
+                    - cell "⁦2,151 ₪⁩" [ref=e543]
+                    - cell "⁦416,217 ₪⁩" [ref=e544]
+                    - cell "⁦76,427 ₪⁩" [ref=e545]
+                    - cell "⁦79,790 ₪⁩" [ref=e546]
+            - paragraph [ref=e547]: בהנחות קבועות, קרן שווה מתחילה בהחזר גבוה יותר ויורדת, ושפיצר מתחיל נמוך יותר. בריבית או במדד שמשתנים לאורך התקופה הפער עשוי להיות שונה.
+          - generic [ref=e548]:
+            - 'heading "נכס למגורים: תקופה קצרה מול החזר נמוך" [level=3] [ref=e549]'
+            - paragraph [ref=e550]: התרחיש הנוכחי הוא אפשרות ההחזר הנמוך יותר. מולו מוצגת התקופה הקצרה ביותר שההחזר שלה בתוך תקרת התשלום שהוזנה.
+            - 'region "נכס למגורים: תקופה קצרה מול החזר נמוך" [ref=e551]':
+              - 'table "נכס למגורים: תקופה קצרה מול החזר נמוך" [ref=e552]':
+                - rowgroup [ref=e553]:
+                  - row [ref=e554]:
+                    - columnheader "שיטה" [ref=e555]
+                    - columnheader "תקופה (שנים)" [ref=e556]
+                    - columnheader "החזר ראשון" [ref=e557]
+                    - columnheader "סך תשלומים" [ref=e558]
+                    - columnheader "ריבית" [ref=e559]
+                - rowgroup [ref=e560]:
+                  - row [ref=e561]:
+                    - cell "התרחיש הנוכחי" [ref=e562]
+                    - cell "15" [ref=e563]
+                    - cell "⁦7,589 ₪⁩" [ref=e564]
+                    - cell "⁦1,467,086 ₪⁩" [ref=e565]
+                    - cell "⁦467,086 ₪⁩" [ref=e566]
+            - paragraph [ref=e567]: הזינו תקרת תשלום חודשי במטרות ואילוצים כדי להשוות מול תקופה קצרה יותר.
+            - paragraph [ref=e568]: ההשוואה מניחה שהריביות לא משתנות ואינה כוללת עמלות. תקופה של 30 שנה היא תרחיש להשוואה, לא כלל.
+        - generic [ref=e569]:
+          - generic [ref=e570]:
+            - heading "טבלת החזרים צפויים" [level=2] [ref=e572]
+            - paragraph [ref=e573]: פריים · קבועה לא צמודה · משתנה צמודה כל 5 שנים
+          - group "מעבר בין סה\"כ ולפי מסלול" [ref=e574]:
+            - button "משולב" [pressed] [ref=e575] [cursor=pointer]
+            - button "לפי מסלול" [ref=e576] [cursor=pointer]
+          - group "מעבר בין תצוגה חודשית ושנתית" [ref=e577]:
+            - button "שנתי" [pressed] [ref=e578] [cursor=pointer]
+            - button "חודשי" [ref=e579] [cursor=pointer]
+          - generic [ref=e580]:
+            - generic [ref=e582]:
+              - img "תרשים התפלגות התמהיל לפי מסלולים" [ref=e584]:
+                - generic [ref=e585] [cursor=pointer]: 40%
+                - generic [ref=e587] [cursor=pointer]: 34%
+                - generic [ref=e589] [cursor=pointer]: 26%
+                - generic [ref=e591]: סך המשכנתא
+                - generic [ref=e592]: ⁦1M ₪⁩
+              - list [ref=e593]:
+                - listitem [ref=e594]:
+                  - generic [ref=e596]:
+                    - generic [ref=e597]: פריים
+                    - generic [ref=e598]: ⁦400,000 ₪⁩ · 40%
+                - listitem [ref=e599]:
+                  - generic [ref=e601]:
+                    - generic [ref=e602]: קבועה לא צמודה
+                    - generic [ref=e603]: ⁦340,000 ₪⁩ · 34%
+                - listitem [ref=e604]:
+                  - generic [ref=e606]:
+                    - generic [ref=e607]: משתנה צמודה כל 5 שנים
+                    - generic [ref=e608]: ⁦260,000 ₪⁩ · 26%
+            - generic [ref=e609]:
+              - generic [aria-hidden] [ref=e610]:
+                - generic [ref=e611]: קרן נטו
+                - generic [ref=e613]: הצמדה
+                - generic [ref=e615]: ריבית
+                - generic [ref=e617]: יתרה
+              - 'img "גרף החזרים: קרן וריבית לכל תקופה עם יתרת הלוואה" [ref=e620]':
+                - generic [ref=e621]: ⁦0 ₪⁩
+                - generic [ref=e623]: ⁦25K ₪⁩
+                - generic [ref=e625]: ⁦50K ₪⁩
+                - generic [ref=e627]: ⁦75K ₪⁩
+                - generic [ref=e629]: ⁦100K ₪⁩
+                - generic [ref=e631]: ⁦125K ₪⁩
+                - generic [ref=e633]: ⁦0 ₪⁩
+                - generic [ref=e635]: ⁦200K ₪⁩
+                - generic [ref=e637]: ⁦400K ₪⁩
+                - generic [ref=e639]: ⁦600K ₪⁩
+                - generic [ref=e641]: ⁦800K ₪⁩
+                - generic [ref=e643]: ⁦1M ₪⁩
+                - generic [ref=e645]: "1"
+                - generic [ref=e647]: "2"
+                - generic [ref=e649]: "3"
+                - generic [ref=e651]: "4"
+                - generic [ref=e653]: "5"
+                - generic [ref=e655]: "6"
+                - generic [ref=e657]: "7"
+                - generic [ref=e659]: "8"
+                - generic [ref=e661]: "9"
+                - generic [ref=e663]: "10"
+                - generic [ref=e665]: "11"
+                - generic [ref=e667]: "12"
+                - generic [ref=e669]: "13"
+                - generic [ref=e671]: "14"
+                - generic [ref=e673]: "15"
+                - generic [ref=e736]: תשלום שנתי
+                - generic [ref=e737]: יתרה
+                - generic [ref=e738]: שנה
+          - generic [ref=e739]:
+            - region "טבלת החזרים צפויים" [ref=e741]:
+              - table [ref=e742]:
+                - rowgroup [ref=e743]:
+                  - row [ref=e744]:
+                    - columnheader "שנה" [ref=e745]
+                    - columnheader "קרן" [ref=e746]
+                    - columnheader "הצמדה" [ref=e747]
+                    - columnheader "ריבית" [ref=e748]
+                    - columnheader "תשלום שנתי" [ref=e749]
+                    - columnheader "יתרה" [ref=e750]
+                - rowgroup [ref=e751]:
+                  - row [ref=e752]:
+                    - cell "1" [ref=e753]
+                    - cell "⁦48,517 ₪⁩" [ref=e754]
+                    - cell "⁦8,111 ₪⁩" [ref=e755]
+                    - cell "⁦42,906 ₪⁩" [ref=e756]
+                    - cell "⁦91,423 ₪⁩" [ref=e757]
+                    - cell "⁦959,594 ₪⁩" [ref=e758]
+                  - row [ref=e759]:
+                    - cell "2" [ref=e760]
+                    - cell "⁦51,165 ₪⁩" [ref=e761]
+                    - cell "⁦8,664 ₪⁩" [ref=e762]
+                    - cell "⁦41,038 ₪⁩" [ref=e763]
+                    - cell "⁦92,203 ₪⁩" [ref=e764]
+                    - cell "⁦917,094 ₪⁩" [ref=e765]
+                  - row [ref=e766]:
+                    - cell "3" [ref=e767]
+                    - cell "⁦53,961 ₪⁩" [ref=e768]
+                    - cell "⁦8,432 ₪⁩" [ref=e769]
+                    - cell "⁦39,049 ₪⁩" [ref=e770]
+                    - cell "⁦93,010 ₪⁩" [ref=e771]
+                    - cell "⁦871,564 ₪⁩" [ref=e772]
+                  - row [ref=e773]:
+                    - cell "4" [ref=e774]
+                    - cell "⁦56,915 ₪⁩" [ref=e775]
+                    - cell "⁦8,154 ₪⁩" [ref=e776]
+                    - cell "⁦36,931 ₪⁩" [ref=e777]
+                    - cell "⁦93,846 ₪⁩" [ref=e778]
+                    - cell "⁦822,803 ₪⁩" [ref=e779]
+                  - row [ref=e780]:
+                    - cell "5" [ref=e781]
+                    - cell "⁦60,035 ₪⁩" [ref=e782]
+                    - cell "⁦7,827 ₪⁩" [ref=e783]
+                    - cell "⁦34,676 ₪⁩" [ref=e784]
+                    - cell "⁦94,711 ₪⁩" [ref=e785]
+                    - cell "⁦770,594 ₪⁩" [ref=e786]
+                  - row [ref=e787]:
+                    - cell "6" [ref=e788]
+                    - cell "⁦63,332 ₪⁩" [ref=e789]
+                    - cell "⁦7,445 ₪⁩" [ref=e790]
+                    - cell "⁦32,274 ₪⁩" [ref=e791]
+                    - cell "⁦95,606 ₪⁩" [ref=e792]
+                    - cell "⁦714,708 ₪⁩" [ref=e793]
+                  - row [ref=e794]:
+                    - cell "7" [ref=e795]
+                    - cell "⁦66,814 ₪⁩" [ref=e796]
+                    - cell "⁦7,006 ₪⁩" [ref=e797]
+                    - cell "⁦29,718 ₪⁩" [ref=e798]
+                    - cell "⁦96,533 ₪⁩" [ref=e799]
+                    - cell "⁦654,899 ₪⁩" [ref=e800]
+                  - row [ref=e801]:
+                    - cell "8" [ref=e802]
+                    - cell "⁦70,494 ₪⁩" [ref=e803]
+                    - cell "⁦6,502 ₪⁩" [ref=e804]
+                    - cell "⁦26,997 ₪⁩" [ref=e805]
+                    - cell "⁦97,491 ₪⁩" [ref=e806]
+                    - cell "⁦590,907 ₪⁩" [ref=e807]
+                  - row [ref=e808]:
+                    - cell "9" [ref=e809]
+                    - cell "⁦74,383 ₪⁩" [ref=e810]
+                    - cell "⁦5,929 ₪⁩" [ref=e811]
+                    - cell "⁦24,101 ₪⁩" [ref=e812]
+                    - cell "⁦98,484 ₪⁩" [ref=e813]
+                    - cell "⁦522,454 ₪⁩" [ref=e814]
+                  - row [ref=e815]:
+                    - cell "10" [ref=e816]
+                    - cell "⁦78,492 ₪⁩" [ref=e817]
+                    - cell "⁦5,280 ₪⁩" [ref=e818]
+                    - cell "⁦21,019 ₪⁩" [ref=e819]
+                    - cell "⁦99,511 ₪⁩" [ref=e820]
+                    - cell "⁦449,242 ₪⁩" [ref=e821]
+                  - row [ref=e822]:
+                    - cell "11" [ref=e823]
+                    - cell "⁦82,836 ₪⁩" [ref=e824]
+                    - cell "⁦4,550 ₪⁩" [ref=e825]
+                    - cell "⁦17,739 ₪⁩" [ref=e826]
+                    - cell "⁦100,574 ₪⁩" [ref=e827]
+                    - cell "⁦370,956 ₪⁩" [ref=e828]
+                  - row [ref=e829]:
+                    - cell "12" [ref=e830]
+                    - cell "⁦87,427 ₪⁩" [ref=e831]
+                    - cell "⁦3,730 ₪⁩" [ref=e832]
+                    - cell "⁦14,248 ₪⁩" [ref=e833]
+                    - cell "⁦101,675 ₪⁩" [ref=e834]
+                    - cell "⁦287,259 ₪⁩" [ref=e835]
+                  - row [ref=e836]:
+                    - cell "13" [ref=e837]
+                    - cell "⁦92,280 ₪⁩" [ref=e838]
+                    - cell "⁦2,814 ₪⁩" [ref=e839]
+                    - cell "⁦10,534 ₪⁩" [ref=e840]
+                    - cell "⁦102,814 ₪⁩" [ref=e841]
+                    - cell "⁦197,793 ₪⁩" [ref=e842]
+                  - row [ref=e843]:
+                    - cell "14" [ref=e844]
+                    - cell "⁦97,411 ₪⁩" [ref=e845]
+                    - cell "⁦1,793 ₪⁩" [ref=e846]
+                    - cell "⁦6,582 ₪⁩" [ref=e847]
+                    - cell "⁦103,992 ₪⁩" [ref=e848]
+                    - cell "⁦102,176 ₪⁩" [ref=e849]
+                  - row [ref=e850]:
+                    - cell "15" [ref=e851]
+                    - cell "⁦102,835 ₪⁩" [ref=e852]
+                    - cell "⁦659 ₪⁩" [ref=e853]
+                    - cell "⁦2,377 ₪⁩" [ref=e854]
+                    - cell "⁦105,212 ₪⁩" [ref=e855]
+                    - cell "⁦0 ₪⁩" [ref=e856]
+            - generic [ref=e857]:
+              - generic [ref=e858]:
+                - img "תרשים קרן, הצמדה וריבית לכל התקופה" [ref=e860]:
+                  - generic [ref=e861] [cursor=pointer]: 68%
+                  - generic [ref=e863] [cursor=pointer]: 6%
+                  - generic [ref=e865] [cursor=pointer]: 26%
+                  - generic [ref=e867]: ריבית
+                  - generic [ref=e868]: 26%
+                - list [ref=e869]:
+                  - listitem [ref=e870]:
+                    - generic [ref=e872]:
+                      - generic [ref=e873]: קרן
+                      - generic [ref=e874]: ⁦1,000,000 ₪⁩ · 68%
+                  - listitem [ref=e875]:
+                    - generic [ref=e877]:
+                      - generic [ref=e878]: הצמדה
+                      - generic [ref=e879]: ⁦86,896 ₪⁩ · 6%
+                  - listitem [ref=e880]:
+                    - generic [ref=e882]:
+                      - generic [ref=e883]: ריבית
+                      - generic [ref=e884]: ⁦380,190 ₪⁩ · 26%
+                - list [ref=e885]:
+                  - listitem [ref=e886]: "קרן: ⁦1,000,000 ₪⁩, 68%"
+                  - listitem [ref=e887]: "הצמדה: ⁦86,896 ₪⁩, 6%"
+                  - listitem [ref=e888]: "ריבית: ⁦380,190 ₪⁩, 26%"
+                  - listitem [ref=e889]: "סך התשלומים: ⁦1,467,086 ₪⁩"
+              - paragraph [ref=e890]: יחס החזר לכל מסלול
+              - complementary [ref=e891]:
+                - strong [ref=e892]: פריים
+                - generic [ref=e893]: ⁦400,000 ₪⁩ · 1.4001
+              - complementary [ref=e894]:
+                - strong [ref=e895]: קבועה לא צמודה
+                - generic [ref=e896]: ⁦340,000 ₪⁩ · 1.4029
+              - complementary [ref=e897]:
+                - strong [ref=e898]: משתנה צמודה כל 5 שנים
+                - generic [ref=e899]: ⁦260,000 ₪⁩ · 1.6541
+          - paragraph [ref=e900]:
+            - link "הריביות והתחזיות עשויות להשתנות, והאישור כפוף לתנאי הבנק." [ref=e901] [cursor=pointer]:
+              - /url: https://www.boi.org.il/information/bank-paymnts/financial-education/campaigns/boi-equator/mortgage/
+            - text: החישוב הוא הערכה כללית ואינו כולל עמלות, ביטוחים או שינויים עתידיים בריבית.הנתונים להמחשה בלבד ואינם הצעה או אישור להלוואה.אי עמידה בהחזרים עלולה לגרור ריבית פיגורים והליכי גבייה.
+        - generic [ref=e902]:
+          - heading "תחזית ריבית והצמדה" [level=2] [ref=e905]
+          - generic [ref=e906]:
+            - article [ref=e907]:
+              - heading "החזר חודשי לפי תרחיש ריבית" [level=3] [ref=e908]
+              - paragraph [ref=e909]: ההחזר החודשי בראשית כל שנה; קווים אנכיים מסמנים את מועדי העדכון.
+              - generic [ref=e910]:
+                - generic [aria-hidden] [ref=e911]:
+                  - generic [ref=e912]: ללא שינוי
+                  - generic [ref=e915]: עלייה של 1 נק'
+                  - generic [ref=e918]: ירידה של 1 נק'
+                - img "גרף החזר חודשי לפי תרחישי ריבית, עם מועדי עדכון מסומנים" [ref=e922]:
+                  - generic [ref=e923]: ⁦7K ₪⁩
+                  - generic [ref=e925]: ⁦8K ₪⁩
+                  - generic [ref=e927]: ⁦9K ₪⁩
+                  - generic [ref=e929]: ⁦10K ₪⁩
+                  - generic [ref=e931]: "1"
+                  - generic [ref=e933]: "2"
+                  - generic [ref=e935]: "3"
+                  - generic [ref=e937]: "4"
+                  - generic [ref=e939]: "5"
+                  - generic [ref=e941]: "6"
+                  - generic [ref=e943]: "7"
+                  - generic [ref=e945]: "8"
+                  - generic [ref=e947]: "9"
+                  - generic [ref=e949]: "10"
+                  - generic [ref=e951]: "11"
+                  - generic [ref=e953]: "12"
+                  - generic [ref=e955]: "13"
+                  - generic [ref=e957]: "14"
+                  - generic [ref=e959]: "15"
+                  - generic [ref=e964]: החזר חודשי
+                  - generic [ref=e965]: שנה
+              - region "החזר חודשי לפי שנה ותרחיש ריבית" [ref=e967]:
+                - table "החזר חודשי לפי שנה ותרחיש ריבית" [ref=e968]:
+                  - rowgroup [ref=e969]:
+                    - row [ref=e970]:
+                      - columnheader "שנה" [ref=e971]
+                      - columnheader "ללא שינוי" [ref=e972]
+                      - columnheader "עלייה של 1 נק'" [ref=e973]
+                      - columnheader "ירידה של 1 נק'" [ref=e974]
+                  - rowgroup [ref=e975]:
+                    - row [ref=e976]:
+                      - rowheader "1" [ref=e977]
+                      - cell "⁦7,589 ₪⁩" [ref=e978]
+                      - cell "⁦7,589 ₪⁩" [ref=e979]
+                      - cell "⁦7,589 ₪⁩" [ref=e980]
+                    - row [ref=e981]:
+                      - rowheader "2" [ref=e982]
+                      - cell "⁦7,653 ₪⁩" [ref=e983]
+                      - cell "⁦7,653 ₪⁩" [ref=e984]
+                      - cell "⁦7,653 ₪⁩" [ref=e985]
+                    - row [ref=e986]:
+                      - rowheader "3" [ref=e987]
+                      - cell "⁦7,720 ₪⁩" [ref=e988]
+                      - cell "⁦7,720 ₪⁩" [ref=e989]
+                      - cell "⁦7,720 ₪⁩" [ref=e990]
+                    - row [ref=e991]:
+                      - rowheader "4" [ref=e992]
+                      - cell "⁦7,788 ₪⁩" [ref=e993]
+                      - cell "⁦7,788 ₪⁩" [ref=e994]
+                      - cell "⁦7,788 ₪⁩" [ref=e995]
+                    - row [ref=e996]:
+                      - rowheader "5" [ref=e997]
+                      - cell "⁦7,859 ₪⁩" [ref=e998]
+                      - cell "⁦7,859 ₪⁩" [ref=e999]
+                      - cell "⁦7,859 ₪⁩" [ref=e1000]
+                    - row [ref=e1001]:
+                      - rowheader "6" [ref=e1002]
+                      - cell "⁦7,933 ₪⁩" [ref=e1003]
+                      - cell "⁦8,037 ₪⁩" [ref=e1004]
+                      - cell "⁦7,831 ₪⁩" [ref=e1005]
+                    - row [ref=e1006]:
+                      - rowheader "7" [ref=e1007]
+                      - cell "⁦8,009 ₪⁩" [ref=e1008]
+                      - cell "⁦8,117 ₪⁩" [ref=e1009]
+                      - cell "⁦7,903 ₪⁩" [ref=e1010]
+                    - row [ref=e1011]:
+                      - rowheader "8" [ref=e1012]
+                      - cell "⁦8,087 ₪⁩" [ref=e1013]
+                      - cell "⁦8,199 ₪⁩" [ref=e1014]
+                      - cell "⁦7,978 ₪⁩" [ref=e1015]
+                    - row [ref=e1016]:
+                      - rowheader "9" [ref=e1017]
+                      - cell "⁦8,169 ₪⁩" [ref=e1018]
+                      - cell "⁦8,285 ₪⁩" [ref=e1019]
+                      - cell "⁦8,056 ₪⁩" [ref=e1020]
+                    - row [ref=e1021]:
+                      - rowheader "10" [ref=e1022]
+                      - cell "⁦8,253 ₪⁩" [ref=e1023]
+                      - cell "⁦8,373 ₪⁩" [ref=e1024]
+                      - cell "⁦8,136 ₪⁩" [ref=e1025]
+                    - row [ref=e1026]:
+                      - rowheader "11" [ref=e1027]
+                      - cell "⁦8,340 ₪⁩" [ref=e1028]
+                      - cell "⁦8,531 ₪⁩" [ref=e1029]
+                      - cell "⁦8,158 ₪⁩" [ref=e1030]
+                    - row [ref=e1031]:
+                      - rowheader "12" [ref=e1032]
+                      - cell "⁦8,430 ₪⁩" [ref=e1033]
+                      - cell "⁦8,628 ₪⁩" [ref=e1034]
+                      - cell "⁦8,242 ₪⁩" [ref=e1035]
+                    - row [ref=e1036]:
+                      - rowheader "13" [ref=e1037]
+                      - cell "⁦8,524 ₪⁩" [ref=e1038]
+                      - cell "⁦8,728 ₪⁩" [ref=e1039]
+                      - cell "⁦8,329 ₪⁩" [ref=e1040]
+                    - row [ref=e1041]:
+                      - rowheader "14" [ref=e1042]
+                      - cell "⁦8,620 ₪⁩" [ref=e1043]
+                      - cell "⁦8,832 ₪⁩" [ref=e1044]
+                      - cell "⁦8,419 ₪⁩" [ref=e1045]
+                    - row [ref=e1046]:
+                      - rowheader "15" [ref=e1047]
+                      - cell "⁦8,721 ₪⁩" [ref=e1048]
+                      - cell "⁦8,940 ₪⁩" [ref=e1049]
+                      - cell "⁦8,512 ₪⁩" [ref=e1050]
+            - article [ref=e1051]:
+              - heading "ריבית והצמדה מצטברות" [level=3] [ref=e1052]
+              - paragraph [ref=e1053]: העמודות מציגות את הריבית וההצמדה בכל שנה לפי מדד קבוע של 3.5% בשנה, והקו את הסכום המצטבר. תרחיש הבסיס.
+              - generic [ref=e1054]:
+                - generic [aria-hidden] [ref=e1055]:
+                  - generic [ref=e1056]: ריבית שנתית
+                  - generic [ref=e1059]: הצמדה שנתית
+                  - generic [ref=e1062]: סה"כ מצטבר
+                - img "גרף ריבית והצמדה לפי שנה, עם הסכום המצטבר" [ref=e1066]:
+                  - generic [ref=e1067]: ⁦0 ₪⁩
+                  - generic [ref=e1069]: ⁦20K ₪⁩
+                  - generic [ref=e1071]: ⁦40K ₪⁩
+                  - generic [ref=e1073]: ⁦60K ₪⁩
+                  - generic [ref=e1075]: ⁦0 ₪⁩
+                  - generic [ref=e1077]: ⁦200K ₪⁩
+                  - generic [ref=e1079]: ⁦400K ₪⁩
+                  - generic [ref=e1081]: ⁦600K ₪⁩
+                  - generic [ref=e1083]: "1"
+                  - generic [ref=e1085]: "2"
+                  - generic [ref=e1087]: "3"
+                  - generic [ref=e1089]: "4"
+                  - generic [ref=e1091]: "5"
+                  - generic [ref=e1093]: "6"
+                  - generic [ref=e1095]: "7"
+                  - generic [ref=e1097]: "8"
+                  - generic [ref=e1099]: "9"
+                  - generic [ref=e1101]: "10"
+                  - generic [ref=e1103]: "11"
+                  - generic [ref=e1105]: "12"
+                  - generic [ref=e1107]: "13"
+                  - generic [ref=e1109]: "14"
+                  - generic [ref=e1111]: "15"
+                  - generic [ref=e1159]: עלות שנתית
+                  - generic [ref=e1160]: סכום מצטבר
+                  - generic [ref=e1161]: שנה
+              - region "ריבית והצמדה מצטברות לפי שנה" [ref=e1163]:
+                - table "ריבית והצמדה מצטברות לפי שנה" [ref=e1164]:
+                  - rowgroup [ref=e1165]:
+                    - row [ref=e1166]:
+                      - columnheader "שנה" [ref=e1167]
+                      - columnheader "ריבית שנתית" [ref=e1168]
+                      - columnheader "ריבית מצטברת" [ref=e1169]
+                      - columnheader "הצמדה מצטברת" [ref=e1170]
+                  - rowgroup [ref=e1171]:
+                    - row [ref=e1172]:
+                      - rowheader "1" [ref=e1173]
+                      - cell "⁦42,906 ₪⁩" [ref=e1174]
+                      - cell "⁦42,906 ₪⁩" [ref=e1175]
+                      - cell "⁦8,111 ₪⁩" [ref=e1176]
+                    - row [ref=e1177]:
+                      - rowheader "2" [ref=e1178]
+                      - cell "⁦41,038 ₪⁩" [ref=e1179]
+                      - cell "⁦83,944 ₪⁩" [ref=e1180]
+                      - cell "⁦16,775 ₪⁩" [ref=e1181]
+                    - row [ref=e1182]:
+                      - rowheader "3" [ref=e1183]
+                      - cell "⁦39,049 ₪⁩" [ref=e1184]
+                      - cell "⁦122,993 ₪⁩" [ref=e1185]
+                      - cell "⁦25,207 ₪⁩" [ref=e1186]
+                    - row [ref=e1187]:
+                      - rowheader "4" [ref=e1188]
+                      - cell "⁦36,931 ₪⁩" [ref=e1189]
+                      - cell "⁦159,924 ₪⁩" [ref=e1190]
+                      - cell "⁦33,360 ₪⁩" [ref=e1191]
+                    - row [ref=e1192]:
+                      - rowheader "5" [ref=e1193]
+                      - cell "⁦34,676 ₪⁩" [ref=e1194]
+                      - cell "⁦194,600 ₪⁩" [ref=e1195]
+                      - cell "⁦41,187 ₪⁩" [ref=e1196]
+                    - row [ref=e1197]:
+                      - rowheader "6" [ref=e1198]
+                      - cell "⁦32,274 ₪⁩" [ref=e1199]
+                      - cell "⁦226,874 ₪⁩" [ref=e1200]
+                      - cell "⁦48,633 ₪⁩" [ref=e1201]
+                    - row [ref=e1202]:
+                      - rowheader "7" [ref=e1203]
+                      - cell "⁦29,718 ₪⁩" [ref=e1204]
+                      - cell "⁦256,593 ₪⁩" [ref=e1205]
+                      - cell "⁦55,638 ₪⁩" [ref=e1206]
+                    - row [ref=e1207]:
+                      - rowheader "8" [ref=e1208]
+                      - cell "⁦26,997 ₪⁩" [ref=e1209]
+                      - cell "⁦283,590 ₪⁩" [ref=e1210]
+                      - cell "⁦62,140 ₪⁩" [ref=e1211]
+                    - row [ref=e1212]:
+                      - rowheader "9" [ref=e1213]
+                      - cell "⁦24,101 ₪⁩" [ref=e1214]
+                      - cell "⁦307,691 ₪⁩" [ref=e1215]
+                      - cell "⁦68,069 ₪⁩" [ref=e1216]
+                    - row [ref=e1217]:
+                      - rowheader "10" [ref=e1218]
+                      - cell "⁦21,019 ₪⁩" [ref=e1219]
+                      - cell "⁦328,710 ₪⁩" [ref=e1220]
+                      - cell "⁦73,349 ₪⁩" [ref=e1221]
+                    - row [ref=e1222]:
+                      - rowheader "11" [ref=e1223]
+                      - cell "⁦17,739 ₪⁩" [ref=e1224]
+                      - cell "⁦346,449 ₪⁩" [ref=e1225]
+                      - cell "⁦77,899 ₪⁩" [ref=e1226]
+                    - row [ref=e1227]:
+                      - rowheader "12" [ref=e1228]
+                      - cell "⁦14,248 ₪⁩" [ref=e1229]
+                      - cell "⁦360,697 ₪⁩" [ref=e1230]
+                      - cell "⁦81,629 ₪⁩" [ref=e1231]
+                    - row [ref=e1232]:
+                      - rowheader "13" [ref=e1233]
+                      - cell "⁦10,534 ₪⁩" [ref=e1234]
+                      - cell "⁦371,231 ₪⁩" [ref=e1235]
+                      - cell "⁦84,443 ₪⁩" [ref=e1236]
+                    - row [ref=e1237]:
+                      - rowheader "14" [ref=e1238]
+                      - cell "⁦6,582 ₪⁩" [ref=e1239]
+                      - cell "⁦377,813 ₪⁩" [ref=e1240]
+                      - cell "⁦86,236 ₪⁩" [ref=e1241]
+                    - row [ref=e1242]:
+                      - rowheader "15" [ref=e1243]
+                      - cell "⁦2,377 ₪⁩" [ref=e1244]
+                      - cell "⁦380,190 ₪⁩" [ref=e1245]
+                      - cell "⁦86,896 ₪⁩" [ref=e1246]
+          - paragraph [ref=e1247]: "התחזית היא המחשה בלבד ואינה תחזית ריבית או מדד. ההנחות: בכל מועד עדכון של מסלול משתנה הריבית נעה ב-±1 נק' אחוז בכל תרחיש, והמדד עולה בשיעור קבוע של 3.5% בשנה. הריבית בפועל, מועדי העדכון והמדד עשויים להיות שונים, וההחזר החודשי ייקבע מחדש בכל עדכון. אין לראות בכך ייעוץ פיננסי."
+        - generic [ref=e1248]:
+          - generic [ref=e1250]:
+            - heading "עמלת פירעון מוקדם" [level=2] [ref=e1251]
+            - paragraph [ref=e1252]: עמלת ההיוון שתגבה הבנק לפרעון מוקדם, מסלול-מסלול, לפי נוסחת בנק ישראל - כל הנתונים נגזרים מלוח הסילוקין שלמעלה.
+          - generic [ref=e1254]:
+            - generic [ref=e1255]:
+              - generic [ref=e1256]: מועד הפירעון
+              - generic [ref=e1257]:
+                - spinbutton "מועד הפירעון" [ref=e1258]: "5"
+                - generic [aria-hidden] [ref=e1259]: שנים
+              - generic [ref=e1260]: עד שנה 14
+            - generic [ref=e1261]:
+              - generic [ref=e1262]: ריבית השוואה שנתית
+              - generic [ref=e1263]:
+                - spinbutton "ריבית השוואה שנתית" [ref=e1264]
+                - generic [aria-hidden] [ref=e1265]: "%"
+              - generic [ref=e1266]: לעדכון
+            - generic [ref=e1267]:
+              - generic [ref=e1268]: סכום לפירעון חלקי
+              - generic [ref=e1269]:
+                - textbox "סכום לפירעון חלקי" [ref=e1270]
+                - generic [aria-hidden] [ref=e1271]: ₪
+            - generic [ref=e1272]:
+              - generic [ref=e1273]: "תקרת ריבית מקורית: קבועה לא צמודה"
+              - generic [ref=e1274]:
+                - spinbutton "ריבית ממוצעת מקורית קבועה לא צמודה" [ref=e1275]
+                - generic [aria-hidden] [ref=e1276]: "%"
+              - generic [ref=e1277]: לא נמוכה מריבית המסלול
+            - generic [ref=e1278]:
+              - generic [ref=e1279]: "תקרת ריבית מקורית: משתנה צמודה כל 5 שנים"
+              - generic [ref=e1280]:
+                - spinbutton "ריבית ממוצעת מקורית משתנה צמודה כל 5 שנים" [ref=e1281]
+                - generic [aria-hidden] [ref=e1282]: "%"
+              - generic [ref=e1283]: לא נמוכה מריבית המסלול
+            - generic [ref=e1284] [cursor=pointer]:
+              - checkbox "הפירעון בתחנת יציאה (מועד עדכון ריבית)" [ref=e1285]
+              - generic [ref=e1286]:
+                - text: הפירעון בתחנת יציאה
+                - generic [ref=e1287]: (מועד עדכון ריבית)
+          - article [ref=e1288]:
+            - generic [ref=e1289]:
+              - heading "עמלת ההיוון לפי מועד הפירעון" [level=3] [ref=e1290]
+              - paragraph [ref=e1291]: ככל שמתקדמים בלוח הסילוקין היתרה קטנה והעמלה יורדת; בכל מועד עדכון חוזי של מסלול משתנה היא יורדת מדרגה. מסלול פטור נשאר על אפס לאורך כל התקופה.
+              - paragraph [ref=e1292]: "הבנק גובה היוון רק כשהריבית בשוק יורדת מתחת לריבית ההלוואה, ולכן כשהן קרובות הגרף נשאר שטוח על אפס. ריבית ההשוואה הנוכחית: 3.50%."
+            - generic [ref=e1295]:
+              - generic [aria-hidden] [ref=e1296]:
+                - generic [ref=e1297]: פריים
+                - generic [ref=e1300]: קבועה לא צמודה
+                - generic [ref=e1303]: משתנה צמודה כל 5 שנים
+              - img "גרף עמלת היוון לכל מסלול לפי שנת הפירעון" [ref=e1307] [cursor=pointer]:
+                - generic [ref=e1308]: ⁦0 ₪⁩
+                - generic [ref=e1310]: ⁦10K ₪⁩
+                - generic [ref=e1312]: ⁦20K ₪⁩
+                - generic [ref=e1314]: ⁦28.7K ₪⁩
+                - generic [ref=e1316]: "1"
+                - generic [ref=e1318]: "2"
+                - generic [ref=e1320]: "3"
+                - generic [ref=e1322]: "4"
+                - generic [ref=e1324]: "5"
+                - generic [ref=e1326]: "6"
+                - generic [ref=e1328]: "7"
+                - generic [ref=e1330]: "8"
+                - generic [ref=e1332]: "9"
+                - generic [ref=e1334]: "10"
+                - generic [ref=e1336]: "11"
+                - generic [ref=e1338]: "12"
+                - generic [ref=e1340]: "13"
+                - generic [ref=e1342]: "14"
+                - generic [ref=e1345]: עמלת היוון
+                - generic [ref=e1346]: שנה
+            - paragraph [ref=e1347]: לחצו על הגרף כדי לבחור מועד פירעון
+            - region "עמלת ההיוון לפי מועד הפירעון" [ref=e1349]:
+              - table "עמלת היוון לכל מסלול לפי שנת פירעון" [ref=e1350]:
+                - rowgroup [ref=e1351]:
+                  - row [ref=e1352]:
+                    - columnheader "שנה" [ref=e1353]
+                    - columnheader "פריים" [ref=e1354]
+                    - columnheader "קבועה לא צמודה" [ref=e1355]
+                    - columnheader "משתנה צמודה כל 5 שנים" [ref=e1356]
+                - rowgroup [ref=e1357]:
+                  - row [ref=e1358]:
+                    - rowheader "1" [ref=e1359]
+                    - cell "⁦0 ₪⁩" [ref=e1360]
+                    - cell "⁦28,687 ₪⁩" [ref=e1361]
+                    - cell "⁦0 ₪⁩" [ref=e1362]
+                  - row [ref=e1363]:
+                    - rowheader "2" [ref=e1364]
+                    - cell "⁦0 ₪⁩" [ref=e1365]
+                    - cell "⁦25,397 ₪⁩" [ref=e1366]
+                    - cell "⁦0 ₪⁩" [ref=e1367]
+                  - row [ref=e1368]:
+                    - rowheader "3" [ref=e1369]
+                    - cell "⁦0 ₪⁩" [ref=e1370]
+                    - cell "⁦17,779 ₪⁩" [ref=e1371]
+                    - cell "⁦0 ₪⁩" [ref=e1372]
+                  - row [ref=e1373]:
+                    - rowheader "4" [ref=e1374]
+                    - cell "⁦0 ₪⁩" [ref=e1375]
+                    - cell "⁦15,345 ₪⁩" [ref=e1376]
+                    - cell "⁦0 ₪⁩" [ref=e1377]
+                  - row [ref=e1378]:
+                    - rowheader "5" [ref=e1379]
+                    - cell "⁦0 ₪⁩" [ref=e1380]
+                    - cell "⁦11,401 ₪⁩" [ref=e1381]
+                    - cell "⁦0 ₪⁩" [ref=e1382]
+                  - row [ref=e1383]:
+                    - rowheader "6" [ref=e1384]
+                    - cell "⁦0 ₪⁩" [ref=e1385]
+                    - cell "⁦9,490 ₪⁩" [ref=e1386]
+                    - cell "⁦0 ₪⁩" [ref=e1387]
+                  - row [ref=e1388]:
+                    - rowheader "7" [ref=e1389]
+                    - cell "⁦0 ₪⁩" [ref=e1390]
+                    - cell "⁦7,709 ₪⁩" [ref=e1391]
+                    - cell "⁦0 ₪⁩" [ref=e1392]
+                  - row [ref=e1393]:
+                    - rowheader "8" [ref=e1394]
+                    - cell "⁦0 ₪⁩" [ref=e1395]
+                    - cell "⁦6,070 ₪⁩" [ref=e1396]
+                    - cell "⁦0 ₪⁩" [ref=e1397]
+                  - row [ref=e1398]:
+                    - rowheader "9" [ref=e1399]
+                    - cell "⁦0 ₪⁩" [ref=e1400]
+                    - cell "⁦4,589 ₪⁩" [ref=e1401]
+                    - cell "⁦0 ₪⁩" [ref=e1402]
+                  - row [ref=e1403]:
+                    - rowheader "10" [ref=e1404]
+                    - cell "⁦0 ₪⁩" [ref=e1405]
+                    - cell "⁦3,282 ₪⁩" [ref=e1406]
+                    - cell "⁦0 ₪⁩" [ref=e1407]
+                  - row [ref=e1408]:
+                    - rowheader "11" [ref=e1409]
+                    - cell "⁦0 ₪⁩" [ref=e1410]
+                    - cell "⁦2,167 ₪⁩" [ref=e1411]
+                    - cell "⁦0 ₪⁩" [ref=e1412]
+                  - row [ref=e1413]:
+                    - rowheader "12" [ref=e1414]
+                    - cell "⁦0 ₪⁩" [ref=e1415]
+                    - cell "⁦1,261 ₪⁩" [ref=e1416]
+                    - cell "⁦0 ₪⁩" [ref=e1417]
+                  - row [ref=e1418]:
+                    - rowheader "13" [ref=e1419]
+                    - cell "⁦0 ₪⁩" [ref=e1420]
+                    - cell "⁦584 ₪⁩" [ref=e1421]
+                    - cell "⁦0 ₪⁩" [ref=e1422]
+                  - row [ref=e1423]:
+                    - rowheader "14" [ref=e1424]
+                    - cell "⁦0 ₪⁩" [ref=e1425]
+                    - cell "⁦156 ₪⁩" [ref=e1426]
+                    - cell "⁦0 ₪⁩" [ref=e1427]
+          - generic [ref=e1428]:
+            - article [ref=e1429]:
+              - generic [ref=e1430]: סה"כ עמלת היוון
+              - strong [ref=e1431]: ⁦11,401 ₪⁩
+            - article [ref=e1432]:
+              - generic [ref=e1433]: יתרה לפירעון
+              - strong [ref=e1434]: ⁦770,594 ₪⁩
+            - article [ref=e1435]:
+              - generic [ref=e1436]: עמלה מהיתרה
+              - strong [ref=e1437]: 1.48%
+          - generic [ref=e1438]:
+            - generic [ref=e1439]:
+              - paragraph [ref=e1440]: "סדר הפירעון הזול: כמה לפרוע מכל מסלול"
+              - paragraph [ref=e1441]: הסכום שלמעלה מתפזר מהמסלול הזול ליקר. עריכת שורה מעבירה כסף בין המסלולים בלי לשנות את הכולל, ויתרה שלא הוקצתה מתפזרת בלחיצה.
+              - list [ref=e1442]:
+                - listitem [ref=e1443]:
+                  - generic [aria-hidden] [ref=e1444]: "1"
+                  - generic [ref=e1445]:
+                    - generic [ref=e1446]:
+                      - generic [ref=e1447]: פריים
+                      - generic [ref=e1448]: לפרוע ראשון
+                    - generic [ref=e1449]: פטור
+                    - generic [ref=e1450]: "עמלה לכל 1,000 ש\"ח: ⁦0 ₪⁩"
+                  - generic [ref=e1451]:
+                    - textbox "סכום לפירעון ממסלול פריים" [ref=e1452]
+                    - generic [aria-hidden] [ref=e1453]: ₪
+                  - generic [ref=e1454]:
+                    - generic [ref=e1455]: עמלת היוון
+                    - generic [ref=e1456]: ⁦0 ₪⁩
+                - listitem [ref=e1457]:
+                  - generic [aria-hidden] [ref=e1458]: "2"
+                  - generic [ref=e1459]:
+                    - generic [ref=e1460]: משתנה צמודה כל 5 שנים
+                    - generic [ref=e1462]: "עמלה לכל 1,000 ש\"ח: ⁦0 ₪⁩"
+                  - generic [ref=e1463]:
+                    - textbox "סכום לפירעון ממסלול משתנה צמודה כל 5 שנים" [ref=e1464]
+                    - generic [aria-hidden] [ref=e1465]: ₪
+                  - generic [ref=e1466]:
+                    - generic [ref=e1467]: עמלת היוון
+                    - generic [ref=e1468]: ⁦0 ₪⁩
+                - listitem [ref=e1469]:
+                  - generic [aria-hidden] [ref=e1470]: "3"
+                  - generic [ref=e1471]:
+                    - generic [ref=e1472]: קבועה לא צמודה
+                    - generic [ref=e1474]: "עמלה לכל 1,000 ש\"ח: ⁦45 ₪⁩"
+                  - generic [ref=e1475]:
+                    - textbox "סכום לפירעון ממסלול קבועה לא צמודה" [ref=e1476]
+                    - generic [aria-hidden] [ref=e1477]: ₪
+                  - generic [ref=e1478]:
+                    - generic [ref=e1479]: עמלת היוון
+                    - generic [ref=e1480]: ⁦0 ₪⁩
+              - paragraph [ref=e1481]: בלי סכום אין פירעון חלקי - הרשימה מציגה רק את הדירוג.
+            - generic [ref=e1482]:
+              - paragraph [ref=e1483]: עמלות שנגבות מעבר לעמלת ההיוון
+              - paragraph [ref=e1484]: המרכיבים הנוספים שהבנק רשאי לגבות על אותו פירעון. עמלה תפעולית ואי-הודעה הן תקרות.
+              - generic [ref=e1485]:
+                - generic [ref=e1486]:
+                  - generic [ref=e1487]:
+                    - generic [ref=e1488]: עמלה תפעולית, עד ⁦60 ₪⁩ למסלול
+                    - generic [ref=e1489]: נגבית פעם אחת על כל מסלול שנפרע.
+                  - strong [ref=e1490]: ⁦180 ₪⁩
+                - generic [ref=e1491] [cursor=pointer]:
+                  - checkbox "עמלת אי-הודעה מוקדמת (0.1%) כשההודעה נמסרת פחות מ-10 ימים לפני הפירעון. ⁦0 ₪⁩" [ref=e1492]
+                  - generic [ref=e1493]:
+                    - generic [ref=e1494]: עמלת אי-הודעה מוקדמת (0.1%)
+                    - generic [ref=e1495]: כשההודעה נמסרת פחות מ-10 ימים לפני הפירעון.
+                  - strong [ref=e1496]: ⁦0 ₪⁩
+                - generic [ref=e1497] [cursor=pointer]:
+                  - checkbox "פיצוי מדד על החלק הצמוד, כשהפירעון נופל בימים 1-15 בחודש. ⁦0 ₪⁩" [ref=e1498]
+                  - generic [ref=e1499]:
+                    - generic [ref=e1500]: פיצוי מדד
+                    - generic [ref=e1501]: על החלק הצמוד, כשהפירעון נופל בימים 1-15 בחודש.
+                  - strong [ref=e1502]: ⁦0 ₪⁩
+              - generic [ref=e1503]:
+                - generic [ref=e1504]: סכום כולל העמלות
+                - strong [ref=e1505]: ⁦11,581 ₪⁩
+              - paragraph [ref=e1506]: "תקרות ולא הצעה: הבנק קובע בפועל. המדד לפי הנחת האינפלציה של המחשבון."
+          - region "עמלת פירעון מוקדם" [ref=e1507]:
+            - table [ref=e1508]:
+              - rowgroup [ref=e1509]:
+                - row [ref=e1510]:
+                  - columnheader "מסלול" [ref=e1511]
+                  - columnheader "יתרת קרן" [ref=e1512]
+                  - columnheader "ריבית השוואה" [ref=e1513]
+                  - columnheader "עמלת היוון" [ref=e1514]
+                  - columnheader "תוספת ריבית להשוואה" [ref=e1515]
+              - rowgroup [ref=e1516]:
+                - row [ref=e1517]:
+                  - cell "פריים" [ref=e1518]
+                  - cell "⁦296,747 ₪⁩" [ref=e1519]
+                  - cell "3.5%" [ref=e1520]
+                  - cell "פטור" [ref=e1521]
+                  - cell "-" [ref=e1523]
+                - row [ref=e1524]:
+                  - cell "קבועה לא צמודה" [ref=e1525]
+                  - cell "⁦252,387 ₪⁩" [ref=e1526]
+                  - cell "3.5%" [ref=e1527]
+                  - cell "⁦11,401 ₪⁩" [ref=e1528]
+                  - cell "0.83%" [ref=e1529]
+                - row [ref=e1530]:
+                  - cell "משתנה צמודה כל 5 שנים" [ref=e1531]
+                  - cell "⁦221,460 ₪⁩" [ref=e1532]
+                  - cell "3.5%" [ref=e1533]
+                  - cell "אין עמלה" [ref=e1534]:
+                    - generic "ריבית ההשוואה אינה נמוכה מריבית המסלול, ולכן אין היוון לשלם על פירעון מוקדם במסלול הזה." [ref=e1535]: אין עמלה
+                  - cell "0%" [ref=e1536]
+              - rowgroup [ref=e1537]:
+                - row [ref=e1538]:
+                  - rowheader "יתרה לפירעון" [ref=e1539]
+                  - cell "⁦770,594 ₪⁩" [ref=e1540]
+                  - cell "סה\"כ עמלת היוון" [ref=e1541]
+                  - cell "⁦11,401 ₪⁩" [ref=e1542]
+                  - cell [aria-hidden] [ref=e1543]
+          - generic [ref=e1544]:
+            - heading "ניתוח עדיפות פירעון" [level=3] [ref=e1545]
+            - paragraph [ref=e1546]: "לכל מסלול: היתרה, העמלה המאומתת, הריבית וההצמדה שנחסכות בפירעון מלא עכשיו, ההחזר החודשי שיורד והמזומן הנדרש. הדירוג לפי עמלה ל-1,000 ₪ יתרה בלבד."
+            - region "ניתוח עדיפות פירעון" [ref=e1547]:
+              - table [ref=e1548]:
+                - rowgroup [ref=e1549]:
+                  - row [ref=e1550]:
+                    - columnheader "דירוג" [ref=e1551]
+                    - columnheader "מסלול" [ref=e1552]
+                    - columnheader "יתרה" [ref=e1553]
+                    - columnheader "עמלה מאומתת" [ref=e1554]
+                    - columnheader "ריבית והצמדה שנחסכות" [ref=e1555]
+                    - columnheader "ריבית והצמדה ב-60 החודשים הקרובים" [ref=e1556]
+                    - columnheader "מזומן נדרש (יתרה + עמלה)" [ref=e1557]
+                    - columnheader "החזר חודשי שיורד" [ref=e1558]
+                - rowgroup [ref=e1559]:
+                  - row [ref=e1560]:
+                    - cell "1" [ref=e1561]
+                    - cell "פריים" [ref=e1562]
+                    - cell "⁦296,747 ₪⁩" [ref=e1563]
+                    - cell "⁦0 ₪⁩" [ref=e1564]
+                    - cell "⁦76,612 ₪⁩" [ref=e1565]
+                    - cell "⁦55,809 ₪⁩" [ref=e1566]
+                    - cell "⁦296,747 ₪⁩" [ref=e1567]
+                    - cell "⁦3,111 ₪⁩" [ref=e1568]
+                  - row [ref=e1569]:
+                    - cell "2" [ref=e1570]
+                    - cell "משתנה צמודה כל 5 שנים" [ref=e1571]
+                    - cell "⁦221,460 ₪⁩" [ref=e1572]
+                    - cell "⁦0 ₪⁩" [ref=e1573]
+                    - cell "⁦89,086 ₪⁩" [ref=e1574]
+                    - cell "⁦62,684 ₪⁩" [ref=e1575]
+                    - cell "⁦221,460 ₪⁩" [ref=e1576]
+                    - cell "⁦2,171 ₪⁩" [ref=e1577]
+                  - row [ref=e1578]:
+                    - cell "3" [ref=e1579]
+                    - cell "קבועה לא צמודה" [ref=e1580]
+                    - cell "⁦252,387 ₪⁩" [ref=e1581]
+                    - cell "⁦11,401 ₪⁩" [ref=e1582]
+                    - cell "⁦65,601 ₪⁩" [ref=e1583]
+                    - cell "⁦47,780 ₪⁩" [ref=e1584]
+                    - cell "⁦263,788 ₪⁩" [ref=e1585]
+                    - cell "⁦2,650 ₪⁩" [ref=e1586]
+            - paragraph [ref=e1587]: הדירוג אינו קובע מנצח. השיקול תלוי גם בנזילות ובאופק שלכם; ייתכנו מקרים שבהם פירעון חלקי או מסלול אחר עדיפים.
+          - paragraph [ref=e1588]: פריים ומסלול עם עדכון ריבית של עד 12 חודשים פטורים תמיד. מסלול עם עדכון פחות תכוף פטור במועד העדכון, ואם ריבית ההשוואה אינה נמוכה מריבית המסלול אין היוון לשלם.
+          - generic [ref=e1589]:
+            - paragraph [ref=e1590]: הנחת הנאמנות במועד שבחרתם
+            - generic [ref=e1591]:
+              - generic [ref=e1592]:
+                - term [ref=e1593]: הנחת נאמנות (30%)
+                - definition [ref=e1594]: ⁦-4,886 ₪⁩
+              - generic [ref=e1595]:
+                - term [ref=e1596]: עמלה לפני ההנחה
+                - definition [ref=e1597]: ⁦16,287 ₪⁩
+              - generic [ref=e1598]:
+                - term [ref=e1599]: עמלת היוון אחרי ההנחה
+                - definition [ref=e1600]: ⁦11,401 ₪⁩
+          - paragraph [ref=e1601]: "ההנחה נקבעת לפי גיל ההלוואה: 20% משנה 3, 30% משנה 5."
+          - paragraph [ref=e1602]:
+            - text: לא ניתן היה לטעון את הריבית הממוצעת של בנק ישראל; החישוב משתמש ב-3.5% כברירת מחדל.
+            - link "לטבלת הריבית הממוצעת" [ref=e1603] [cursor=pointer]:
+              - /url: /rates
+          - paragraph [ref=e1604]: "האומדן מתייחס למועד הפירעון שתבחרו ומחושב לפי נוסחת בנק ישראל. הוא כולל את מרכיב ההיוון בלבד: עמלה תפעולית, עמלת אי-הודעה מוקדמת (עד 0.1% מהסכום הנפרע) ועמלת פיצוי מדד במסלולים צמודים נגבות בנוסף. תקרת סעיף 3(4) לצו מוחלת רק אם תזינו את הריבית הממוצעת במועד מתן ההלוואה; בלי ערך היא לא מוחלת, ולכן האומדן עשוי להיות גבוה מהעמלה בפועל. הבנק הוא הקובע את העמלה בפועל."
+          - group [ref=e1605]:
+            - generic "על עמלות פירעון מוקדם" [ref=e1606] [cursor=pointer]
+    - contentinfo [ref=e1608]:
+      - generic [ref=e1609]:
+        - generic [ref=e1610]: makeyev finance © 2026
+        - generic [ref=e1611]:
+          - paragraph [ref=e1612]:
+            - link "ראשי" [ref=e1613] [cursor=pointer]:
+              - /url: /
+          - text: ·
+          - paragraph [ref=e1614]:
+            - link "מאמרים" [ref=e1615] [cursor=pointer]:
+              - /url: /articles
+          - text: ·
+          - paragraph [ref=e1616]:
+            - link "מחשבון משכנתא" [ref=e1617] [cursor=pointer]:
+              - /url: "javascript:throw new Error('React has blocked a javascript: URL as a security precaution.')"
+          - text: ·
+          - paragraph [ref=e1618]:
+            - link "השירות שלנו" [ref=e1619] [cursor=pointer]:
+              - /url: /services
+          - text: ·
+          - paragraph [ref=e1620]:
+            - link "צרו קשר" [ref=e1621] [cursor=pointer]:
+              - /url: /contact
+      - generic [ref=e1622]:
+        - link "שליחת מייל" [ref=e1623] [cursor=pointer]:
+          - /url: mailto:anatoly.makeyev@gmail.com?subject=I%20need%20financial%20advice!
+        - link "ניווט ב-Waze" [ref=e1626] [cursor=pointer]:
+          - /url: https://ul.waze.com/ul?place=ChIJp9fIOZ9MHRURg5L4vD_YK1c&ll=32.05632250%2C34.76931260&navigate=yes&utm_campaign=default&utm_source=waze_website&utm_medium=lm_share_location
+        - link "שליחת הודעת וואטסאפ" [ref=e1629] [cursor=pointer]:
+          - /url: https://wa.me/972527729974?text=What's%20up%3F
+        - link "התקשרו אלינו" [ref=e1632] [cursor=pointer]:
+          - /url: tel:0527729974
+  - alert [ref=e1635]
+```
