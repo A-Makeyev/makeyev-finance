@@ -117,7 +117,7 @@ export function EligibilityPage() {
               <FlipSelect
                 value={route}
                 onChange={(value) => setRoute(value as EligibilityRoute)}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                 testId="eligibility-family-status"
               >
                 <option value="couple">{t('eligibility.familyStatusCouple')}</option>
@@ -132,7 +132,7 @@ export function EligibilityPage() {
               <FlipSelect
                 value={noHome === null ? '' : noHome ? 'yes' : 'no'}
                 onChange={(value) => setNoHome(value === '' ? null : value === 'yes')}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                 testId="eligibility-no-home"
               >
                 <option value="">{t('eligibility.chooseOption')}</option>
@@ -146,7 +146,7 @@ export function EligibilityPage() {
               <FlipSelect
                 value={service === null ? '' : service ? 'yes' : 'no'}
                 onChange={(value) => setService(value === '' ? null : value === 'yes')}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                 testId="eligibility-service"
               >
                 <option value="">{t('eligibility.chooseOption')}</option>
@@ -160,7 +160,7 @@ export function EligibilityPage() {
               <FlipSelect
                 value={priorityArea}
                 onChange={(value) => setPriorityArea(value as PriorityArea)}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                 testId="eligibility-priority-area"
               >
                 {PRIORITY_AREAS.map((area) => (
@@ -186,7 +186,7 @@ export function EligibilityPage() {
                     min={0}
                     value={children}
                     onChange={(event) => setChildren(Math.max(0, Number(event.target.value) || 0))}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                     data-testid="eligibility-children"
                   />
                 </label>
@@ -197,7 +197,7 @@ export function EligibilityPage() {
                     min={0}
                     value={yearsMarried}
                     onChange={(event) => setYearsMarried(Math.max(0, Number(event.target.value) || 0))}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                     data-testid="eligibility-years-married"
                   />
                 </label>
@@ -208,7 +208,7 @@ export function EligibilityPage() {
                     min={0}
                     value={siblingsApplicant}
                     onChange={(event) => setSiblingsApplicant(Math.max(0, Number(event.target.value) || 0))}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                     data-testid="eligibility-siblings-applicant"
                   />
                 </label>
@@ -219,7 +219,7 @@ export function EligibilityPage() {
                     min={0}
                     value={siblingsSpouse}
                     onChange={(event) => setSiblingsSpouse(Math.max(0, Number(event.target.value) || 0))}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                     data-testid="eligibility-siblings-spouse"
                   />
                 </label>
@@ -236,7 +236,7 @@ export function EligibilityPage() {
                     max={120}
                     value={age}
                     onChange={(event) => setAge(Math.max(1, Number(event.target.value) || 1))}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                     data-testid="eligibility-age"
                   />
                 </label>
@@ -247,7 +247,7 @@ export function EligibilityPage() {
                     min={0}
                     value={siblingsApplicant}
                     onChange={(event) => setSiblingsApplicant(Math.max(0, Number(event.target.value) || 0))}
-                    className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                    className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                     data-testid="eligibility-siblings-applicant"
                   />
                 </label>
@@ -262,7 +262,7 @@ export function EligibilityPage() {
                 max={30}
                 value={years}
                 onChange={(event) => setYears(Math.min(30, Math.max(5, Number(event.target.value) || 5)))}
-                className="mt-1 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
+                className="mt-1 min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-ink"
                 data-testid="eligibility-years"
               />
             </label>
@@ -350,7 +350,7 @@ export function EligibilityPage() {
               type="button"
               onClick={addTrack}
               disabled={!canAdd}
-              className="rounded-lg border border-line-strong bg-surface-soft px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-page disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 rounded-lg border border-line-strong bg-surface-soft px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-surface-page disabled:cursor-not-allowed disabled:opacity-60"
               data-testid="eligibility-add-track"
             >
               {t('eligibility.addTrackButton')}

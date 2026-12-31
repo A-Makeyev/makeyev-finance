@@ -1736,7 +1736,7 @@ export function RefinancePage({
                 <button
                   type="button"
                   data-testid="refinance-add-track"
-                  className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
+                  className="mt-4 inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
                   onClick={addTrack}
                 >
                   <FaPlus aria-hidden="true" />
@@ -1854,7 +1854,7 @@ export function RefinancePage({
                       </div>
                       <button
                         type="button"
-                        className="inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-ink disabled:cursor-not-allowed disabled:opacity-60"
                         onClick={addDraw}
                         disabled={active.tracks.length === 0}
                         data-testid="refinance-add-draw"
@@ -2207,7 +2207,7 @@ export function RefinancePage({
               {active.tracks.length < MAX_TRACKS && (
                 <button
                   type="button"
-                  className="mt-4 inline-flex w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
+                  className="mt-4 inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-ink"
                   onClick={() =>
                     patchProposal(active.id, { tracks: addProposedTrack(active.tracks) })
                   }
