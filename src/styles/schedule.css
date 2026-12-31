@@ -772,7 +772,7 @@
   padding: 6px 12px;
   border: 1px dashed var(--calc-accent);
   background: transparent;
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 700;
@@ -1014,7 +1014,7 @@
   padding: 7px 14px;
   border: 1px dashed var(--calc-accent);
   background: transparent;
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   font: inherit;
   font-size: 0.85rem;
   font-weight: 700;
@@ -1947,7 +1947,7 @@
 }
 
 .schedule-view-button.active {
-  background: var(--calc-teal);
+  background: var(--calc-teal-fill);
   color: #fff;
 }
 
@@ -2098,7 +2098,7 @@ table tbody tr:last-child>td {
 
 .autofix-button {
   border: 1px dashed var(--calc-accent);
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   background: transparent;
   cursor: pointer;
   font: inherit;
@@ -2152,7 +2152,7 @@ table tbody tr:last-child>td {
 }
 
 .legal-note a {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   text-decoration: underline;
   transition: color 0.2s;
 }

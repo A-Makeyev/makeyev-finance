@@ -165,6 +165,7 @@ export function MarketTracker({ hidden = false, atTop = false }: MarketTrackerPr
       aria-label={t('marketTracker.ariaLabel')}
       className={`markets${atTop ? ' markets-no-indexes' : ''}`}
       data-testid="market-tracker"
+      tabIndex={compact && !hidden ? 0 : undefined}
       data-marquee={compact ? 'true' : 'false'}
       data-hidden={hidden ? 'true' : 'false'}
       data-state={loading ? 'loading' : isError ? 'error' : 'ready'}

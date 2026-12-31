@@ -51,11 +51,20 @@
 
   /* calculators.css tokens */
   --calc-ink: #163235;
-  --calc-muted: #6b7f7d;
+  /* Darkened from #6b7f7d so muted labels pass 4.5:1 on the light calculator
+     surfaces (paper, field and page). The dark-theme value is in
+     dark-theme.css. */
+  --calc-muted: #5d716f;
   --calc-teal: #087f78;
+  /* Filled teal controls with white text: stays dark enough for 4.5:1 in both
+     themes (the dark --calc-teal is brighter, for text/accents). */
+  --calc-teal-fill: #087f78;
   --calc-teal-dark: #07514f;
   --calc-accent: #0aa89f;
   --calc-accent-dark: #08847c;
+  /* Teal used as TEXT (positive numbers, good status, links): darker than the
+     fill accent so small text passes 4.5:1 on the light paper. */
+  --calc-accent-text: #0a7a74;
   --calc-paper: #fffdf8;
   --calc-line: #dbe5df;
 
@@ -94,6 +103,11 @@
   --ink-rgb: 15 15 15;
   --ink: rgb(var(--ink-rgb));
   --ink-muted: rgb(var(--soft-dark-grey-rgb));
+  /* Text links: a darker blue in light theme and a lighter one in dark theme,
+     so link text passes 4.5:1 on both surfaces (the soft-* brand hues are
+     tuned for fills and icons, not for small text). */
+  --link-ink-rgb: 30 99 204;
+  --link-ink: rgb(var(--link-ink-rgb));
   /* Borders keep the legacy two weights: `strong` is the old 1px soft-black
      outline, `soft` the old rgb(70,70,70) field outline. Dark mode swaps
      them for translucent ink so edges stay edges, not hard hairlines. */

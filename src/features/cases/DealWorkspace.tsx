@@ -101,7 +101,7 @@ export function DealWorkspace({ email, area = 'client' }: { email: string; area?
             </p>
             <Link
               to="/calculators"
-              className="mt-3 inline-block text-sm font-medium text-soft-dark-blue underline underline-offset-4 hover:opacity-80"
+              className="mt-3 inline-block text-sm font-medium text-link underline underline-offset-4 hover:opacity-80"
               data-testid="deal-overview-calculator-link"
             >
               {t('caseWorkspace.goToCalculator')}

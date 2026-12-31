@@ -823,7 +823,7 @@ main[data-site-area='professional'] {
 
 .btn-blue {
   background: transparent;
-  color: var(--soft-blue);
+  color: var(--link-ink);
   box-shadow: var(--blue-shadow);
   border: 1px solid var(--soft-blue);
 }
@@ -1556,7 +1556,7 @@ main[data-site-area='professional'] {
 
 .form-modal-header p {
   white-space: nowrap;
-  color: var(--soft-blue);
+  color: var(--link-ink);
   font-size: 17px;
 }
 

@@ -42,7 +42,7 @@
 
 .compare-back:hover,
 .compare-back:focus-visible {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .compare-back-icon {
@@ -152,7 +152,7 @@
 
 .compare-save-button:hover:not(:disabled),
 .compare-save-button:focus-visible {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   border-color: var(--calc-accent);
 }
 
@@ -183,7 +183,7 @@
 
 .compare-icon-button:hover:not(:disabled),
 .compare-icon-button:focus-visible {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   border-color: var(--calc-accent);
 }
 
@@ -210,7 +210,7 @@
 
 .compare-icon-link:hover:not(:disabled),
 .compare-icon-link:focus-visible {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .compare-icon-link.is-danger {
@@ -1066,7 +1066,7 @@
 }
 
 .compare-cashflow-metrics dd.is-positive {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .compare-cashflow-metrics dd.is-negative {
@@ -1105,7 +1105,7 @@
 }
 
 .compare-status.ok {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .compare-status.bad {

@@ -169,7 +169,13 @@ export function ForecastSection() {
 
           {forecast.hasResetTracks && (
             <div className="forecast-table-block" data-testid="forecast-reset-table">
-              <div className="table-wrap forecast-table-scroll no-scrollbar" ref={resetTableRef}>
+              <div
+                className="table-wrap forecast-table-scroll no-scrollbar"
+                ref={resetTableRef}
+                role="region"
+                aria-label={t('calculator.forecast.resetTableAria')}
+                tabIndex={0}
+              >
                 <table
                   className="forecast-table"
                   aria-label={t('calculator.forecast.resetTableAria')}
@@ -224,7 +230,13 @@ export function ForecastSection() {
           />
 
           <div className="forecast-table-block" data-testid="forecast-cost-table">
-            <div className="table-wrap forecast-table-scroll no-scrollbar" ref={costTableRef}>
+            <div
+              className="table-wrap forecast-table-scroll no-scrollbar"
+              ref={costTableRef}
+              role="region"
+              aria-label={t('calculator.forecast.costTableAria')}
+              tabIndex={0}
+            >
               <table
                 className="forecast-table"
                 aria-label={t('calculator.forecast.costTableAria')}

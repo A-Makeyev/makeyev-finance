@@ -282,7 +282,7 @@ html[dir='ltr'] .date-field {
 }
 
 .rate-validity-chip.valid {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   border-color: var(--calc-accent);
 }
 
@@ -325,7 +325,7 @@ html[dir='ltr'] .date-field {
 }
 
 .note-line.positive {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .note-line.negative {
@@ -348,7 +348,7 @@ html[dir='ltr'] .date-field {
 /* When nothing is wrong (no red ❌ lines), the good lines read green - but
    the 💡 info lines always stay regular (never tinted green). */
 .summary-notes.all-good {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .summary-notes.all-good .note-line.info {
@@ -496,14 +496,14 @@ html[dir='ltr'] .date-field {
    highlight also applies when the current-row styles stack on a td. */
 .tax-breakdown-table th.tax-col,
 .tax-breakdown-table td.tax-col {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
   font-weight: 700;
 }
 
 /* The current band's row styles beat the per-cell accent only on background
    and border (they target the row); the tax figure itself stays accent. */
 .tax-breakdown-table tbody tr.is-current td.tax-col {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 /* Text for assistive tech only - keeps the visual table free of a marker tag
@@ -1710,7 +1710,7 @@ input[type='number']::-webkit-outer-spin-button {
    payments and less interest than the existing mortgage are the good case.
    The tokens flip with the theme, like every other result colour. */
 .refinance-metric.is-positive {
-  color: var(--calc-accent);
+  color: var(--calc-accent-text);
 }
 
 .refinance-metric.is-negative {

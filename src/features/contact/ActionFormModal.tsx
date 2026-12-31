@@ -73,7 +73,7 @@ export function ActionFormModal({ open, onOpenChange }: ActionFormModalProps) {
             <h1 className="text-[20px] font-bold leading-tight text-ink sm:text-[21px]">
               {t('contact.actionModal.title')}
             </h1>
-            <p className="mt-1 text-[14px] font-medium text-soft-blue sm:text-[15px]">
+            <p className="mt-1 text-[14px] font-medium text-link sm:text-[15px]">
               {t('contact.actionModal.subtitle')}
             </p>
           </div>

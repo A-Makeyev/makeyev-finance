@@ -285,6 +285,7 @@ export function Navbar({
       <input
         id="nav-toggle"
         type="checkbox"
+        aria-label={t('nav.menuToggle')}
         checked={menuChecked}
         onChange={(event) => {
           if (event.target.checked !== menuChecked) toggleMenu()
@@ -355,9 +356,9 @@ export function Navbar({
               </Link>
             </li>
           )}
-          <div className="nav-icons-center w-full flex justify-center md:w-auto md:justify-start">
+          <li className="nav-icons-center w-full flex justify-center md:w-auto md:justify-start">
             <SocialIconsRow />
-          </div>
+          </li>
         </ul>
 
         {/* The account control: pinned to the RIGHT edge of the bar at every
@@ -600,6 +601,7 @@ export function Navbar({
       </div>
 
       <label htmlFor="nav-toggle" className="menu-icon remove-highlight" id="menu" data-testid="hamburger">
+        <span className="sr-only">{t('nav.menuToggle')}</span>
         <div className="line" />
         <div className="line" />
         <div className="line" />
@@ -648,7 +650,7 @@ export function Navbar({
   function SocialIconsRow() {
     const links = socialLinks('hebrew')
     return (
-      <>
+      <ul className="nav-icons-list">
         {SOCIAL_ICONS.map(({ key, Icon }) => {
           const link = links[key]
           return (
@@ -658,6 +660,7 @@ export function Navbar({
                 href={link}
                 target="_blank"
                 rel="noreferrer"
+                aria-label={t(`nav.social.${key}`)}
                 data-testid={`nav-social-${key}`}
               >
                 <Icon aria-hidden="true" />
@@ -665,7 +668,7 @@ export function Navbar({
             </li>
           )
         })}
-      </>
+      </ul>
     )
   }
 }

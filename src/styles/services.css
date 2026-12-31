@@ -87,7 +87,7 @@
   white-space: normal;
   text-align: center;
   word-break: break-word;
-  color: var(--soft-blue);
+  color: var(--link-ink);
 }
 
 .contact-line {

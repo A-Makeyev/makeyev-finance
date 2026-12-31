@@ -58,6 +58,13 @@ export const he = {
       // matching the sun/moon icon the user sees.
       darkMode: 'מצב כהה',
       lightMode: 'מצב בהיר',
+      menuToggle: 'תפריט ניווט',
+      social: {
+        phone: 'התקשרו אלינו',
+        whatsapp: 'שליחת הודעת וואטסאפ',
+        waze: 'ניווט ב-Waze',
+        envelope: 'שליחת מייל',
+      },
     },
     offlineBanner: 'אין חיבור לרשת',
     footer: {

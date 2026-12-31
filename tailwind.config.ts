@@ -33,6 +33,7 @@ const config: Config = {
           DEFAULT: 'rgb(var(--ink-rgb) / <alpha-value>)',
           muted: 'rgb(var(--soft-dark-grey-rgb) / <alpha-value>)',
         },
+        link: 'rgb(var(--link-ink-rgb) / <alpha-value>)',
         line: {
           DEFAULT: 'var(--hairline)',
           strong: 'var(--line-strong)',

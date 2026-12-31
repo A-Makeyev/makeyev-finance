@@ -21,6 +21,7 @@ const SOCIAL_ENTRIES = [
 
 /** Legacy .socials row - footer (white) and modal (black) variants. */
 export function SocialLinks({ variant = 'footer' }: { variant?: 'footer' | 'modal' }) {
+  const { t } = useTranslation()
   const links = socialLinks('hebrew')
   return (
     <div className="socials">
@@ -31,6 +32,7 @@ export function SocialLinks({ variant = 'footer' }: { variant?: 'footer' | 'moda
           href={links[key]}
           target="_blank"
           rel="noreferrer"
+          aria-label={t(`nav.social.${key}`)}
           data-testid={`social-${key}`}
         >
           <Icon aria-hidden="true" className={hoverClass} />

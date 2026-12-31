@@ -1124,7 +1124,7 @@ export function RefinancePage({
           <div className="flex flex-wrap items-stretch gap-3">
             <div
               className="flex flex-wrap items-stretch gap-2"
-              role="tablist"
+              role="group"
               aria-label={t('refinance.proposalsAria')}
               data-testid="refinance-proposal-tabs"
             >
@@ -1136,7 +1136,6 @@ export function RefinancePage({
               return (
                 <div
                   key={proposal.id}
-                  role="presentation"
                   className={`relative flex w-52 flex-col rounded-xl border transition-colors ${
                     selected
                       ? 'border-ink bg-surface-soft text-ink'
@@ -1145,10 +1144,7 @@ export function RefinancePage({
                 >
                   <button
                     type="button"
-                    role="tab"
-                    id={`refinance-proposal-tab-button-${index + 1}`}
-                    aria-selected={selected}
-                    aria-controls="refinance-proposal-panel"
+                    aria-pressed={selected}
                     data-testid={`refinance-proposal-tab-${index + 1}`}
                     title={proposalLabel(proposal)}
                     onClick={() => setActiveProposalId(proposal.id)}
@@ -1751,8 +1747,6 @@ export function RefinancePage({
 
           <section
             id="refinance-proposal-panel"
-            role="tabpanel"
-            aria-labelledby={`refinance-proposal-tab-button-${activeIndex + 1}`}
             className="refinance-column rounded-2xl border border-line-soft bg-surface-card p-5"
             style={{ '--refinance-column-count': active.tracks.length } as CSSProperties}
           >

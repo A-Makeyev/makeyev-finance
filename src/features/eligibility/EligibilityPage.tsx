@@ -362,7 +362,7 @@ export function EligibilityPage() {
             )}
             <Link
               to="/calculators"
-              className="text-sm font-medium text-soft-dark-blue underline underline-offset-4 hover:opacity-80"
+              className="text-sm font-medium text-link underline underline-offset-4 hover:opacity-80"
             >
               {t('combined.goToCalculator')}
             </Link>
@@ -379,7 +379,7 @@ export function EligibilityPage() {
                   href={ELIGIBILITY_SOURCES.couple.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-soft-dark-blue underline underline-offset-4"
+                  className="text-link underline underline-offset-4"
                   data-testid="eligibility-source-link"
                 >
                   {t('eligibility.sourceLabel')}

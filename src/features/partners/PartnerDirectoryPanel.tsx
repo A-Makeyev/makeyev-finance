@@ -331,7 +331,7 @@ export function PartnerDirectoryPanel({ email }: { email: string }) {
                         <dd className="min-w-0 break-words" dir="ltr">
                           <a
                             href={`mailto:${partner.contactEmail}`}
-                            className="text-soft-dark-blue underline underline-offset-4 hover:opacity-80"
+                            className="text-link underline underline-offset-4 hover:opacity-80"
                           >
                             {partner.contactEmail}
                           </a>
@@ -358,7 +358,7 @@ export function PartnerDirectoryPanel({ email }: { email: string }) {
                             href={partner.website}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-soft-dark-blue underline underline-offset-4 hover:opacity-80"
+                            className="text-link underline underline-offset-4 hover:opacity-80"
                           >
                             {partner.website}
                           </a>

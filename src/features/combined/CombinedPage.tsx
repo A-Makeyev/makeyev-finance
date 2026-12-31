@@ -382,7 +382,7 @@ function CombinedLoanCard({ loan }: { loan: CombinedLoanSchedule }) {
         </div>
         <Link
           to={`/calculators?mix=${encodeURIComponent(loan.id)}`}
-          className="text-sm font-medium text-soft-dark-blue underline underline-offset-4 hover:opacity-80"
+          className="text-sm font-medium text-link underline underline-offset-4 hover:opacity-80"
           data-testid={`combined-open-source-${loan.id}`}
         >
           {t('combined.openSource')}

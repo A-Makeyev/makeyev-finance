@@ -38,6 +38,8 @@
   --soft-dark-grey-rgb: 163 179 177;
   --soft-grey-rgb: 43 56 58;
   --ink-muted: rgb(var(--soft-dark-grey-rgb));
+  --link-ink-rgb: 122 168 255;
+  --link-ink: rgb(var(--link-ink-rgb));
   /* Legacy hard outlines become translucent ink, not glowing white lines. */
   --line-strong: rgba(233, 241, 239, 0.3);
   --line-soft: rgba(233, 241, 239, 0.24);
@@ -77,9 +79,11 @@
   --calc-ink: #e7f0ee;
   --calc-muted: #9caeac;
   --calc-teal: #0e9c92;
+  --calc-teal-fill: #0b7d76;
   --calc-teal-dark: #38d3c4;
   --calc-accent: #17b3a8;
   --calc-accent-dark: #2bc4b7;
+  --calc-accent-text: #17b3a8;
 
   /* The balance series was near-black ink; on a dark plot it flips to a
      light line. The hued series stay recognizable but brighten a step. */
@@ -362,7 +366,7 @@
   /* The flex body + auto margin align every card's CTA on the row's
      shared bottom edge, whatever each summary's length. */
   margin-top: auto;
-  color: var(--soft-blue);
+  color: var(--link-ink);
   font-weight: 700;
 }
 
@@ -789,7 +793,7 @@ html[dir='rtl'] .comment-text {
 }
 
 .article-back {
-  color: var(--soft-blue);
+  color: var(--link-ink);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -798,7 +802,7 @@ html[dir='rtl'] .comment-text {
    and to the calculator) - the same emphasis as .article-back, but able to
    sit inline in a paragraph rather than only at the end of the page. */
 .article-link {
-  color: var(--soft-blue);
+  color: var(--link-ink);
   font-weight: 700;
   text-decoration: underline;
 }

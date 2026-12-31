@@ -41,7 +41,7 @@ export function AverageRatesPage() {
               target="_blank"
               rel="noopener noreferrer"
               data-testid="rates-source-link"
-              className="text-sm font-semibold text-soft-dark-blue underline underline-offset-4 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-blue"
+              className="text-sm font-semibold text-link underline underline-offset-4 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft-blue"
             >
               {t('rates.sourceLink')}
             </a>

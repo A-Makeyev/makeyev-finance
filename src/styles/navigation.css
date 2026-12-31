@@ -175,6 +175,13 @@
   display: none;
 }
 
+/* The compact strip (and the reduced-motion scrollable variant) is focusable
+   so keyboard users can pause the marquee and scroll it by hand. */
+.markets:focus-visible {
+  outline: 2px solid var(--strip-blue);
+  outline-offset: -2px;
+}
+
 /* When the CBS Indexes strip is absent (feeds failed), the Markets strip
    takes its place at the very top instead of floating mid-air. */
 .markets.markets-no-indexes {
@@ -1232,6 +1239,17 @@ nav#navbar .nav-center {
   list-style: none;
 }
 
+/* The social icons sit in their own list inside the sheet's list item, so the
+   nav list only holds <li> children. */
+.nav-icons-list {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 /* The account control: pinned to the RIGHT edge of the bar at every width.
    On the wide bar it sits outside the centred row entirely; the <=1200px
    block re-asserts the same absolutes for the hamburger tier, where it also
@@ -2039,6 +2057,10 @@ nav#navbar .nav-bar-controls li {
   .nav-icons-center {
     gap: 8px;
     margin-left: 10px;
+  }
+
+  .nav-icons-list {
+    gap: 8px;
   }
 }
 

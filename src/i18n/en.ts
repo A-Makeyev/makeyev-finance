@@ -63,6 +63,13 @@ export const en: { translation: Translation } = {
       // matching the sun/moon icon the user sees.
       darkMode: 'Dark mode',
       lightMode: 'Light mode',
+      menuToggle: 'Navigation menu',
+      social: {
+        phone: 'Call us',
+        whatsapp: 'Message us on WhatsApp',
+        waze: 'Open directions in Waze',
+        envelope: 'Send us an email',
+      },
     },
     offlineBanner: 'no internet connection',
     footer: {

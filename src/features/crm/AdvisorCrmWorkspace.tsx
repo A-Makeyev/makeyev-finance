@@ -121,7 +121,7 @@ export function AdvisorCrmWorkspace({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm font-medium text-soft-dark-blue underline underline-offset-4 hover:opacity-80"
+                    className="text-sm font-medium text-link underline underline-offset-4 hover:opacity-80"
                     data-testid="crm-quick-link"
                   >
                     {t(link.labelKey)}

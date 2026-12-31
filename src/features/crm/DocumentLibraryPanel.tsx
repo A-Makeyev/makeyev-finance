@@ -179,7 +179,7 @@ export function DocumentLibraryPanel({ isAdmin }: { isAdmin: boolean }) {
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="break-words text-sm font-semibold text-soft-blue underline underline-offset-2"
+                  className="break-words text-sm font-semibold text-link underline underline-offset-2"
                   data-testid="document-library-link"
                 >
                   {item.title}

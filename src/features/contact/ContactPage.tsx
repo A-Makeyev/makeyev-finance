@@ -50,7 +50,7 @@ export function ContactPage() {
           <h1 className="text-[1.8em] sm:text-[2.1em] lg:text-[2.6em] text-center font-bold text-ink leading-tight">
             {t('contact.formTitle')}
           </h1>
-          <p className="mt-2 text-[16px] sm:text-[18px] lg:text-[22px] text-center text-soft-blue whitespace-pre-line">
+          <p className="mt-2 text-[16px] sm:text-[18px] lg:text-[22px] text-center text-link whitespace-pre-line">
             {t('contact.formSubtitle')}
           </p>
         </div>
