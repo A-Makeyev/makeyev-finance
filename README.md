@@ -13,15 +13,18 @@ application; the legacy Vite/Express app was removed in phase 3.
 | ---------------- | -------------------------------------------------------------------------------------------------------------- |
 | Framework        | Next.js 16 App Router + React 19 + TypeScript (`strict`)                                                       |
 | Package manager  | npm                                                                                                            |
-| Routing          | App Router route groups: Hebrew unprefixed at the root, English under `/en`                                     |
+| Routing          | App Router route groups: Hebrew unprefixed at the root, English under `/en`; localized `error.tsx` per group     |
 | Calculator state | Zustand (+ immer), ported from the legacy state machine                                                         |
 | Data fetching    | TanStack Query wrapping native `fetch` with silent-fail semantics identical to the legacy site                  |
-| Market data      | Next route handlers (`src/server/market`) - Finnhub + Frankfurter + Yahoo providers, API keys server-side only   |
-| Forms            | Zod validation (regexes ported verbatim) with custom floating-label fields                                       |
-| i18n             | react-i18next - Hebrew default, per-locale instance, document RTL on the Hebrew calculator/compare routes        |
+| Database         | MongoDB (Node.js driver); shop catalogue, orders, reviews, CRM/cases, profiles, alerts, auth collections         |
+| Auth             | better-auth (email/password + optional Google sign-in), MongoDB adapter, server-side role gates                  |
+| Market data      | Next route handlers: `src/server/market` (Finnhub + Frankfurter + Yahoo) and `src/server/rates` (Bank of Israel) |
+| Forms            | Zod 4 validation with custom floating-label fields                                                               |
+| i18n             | react-i18next - Hebrew (RTL) default at the root, English (LTR) under `/en`; per-locale instance, key parity tests |
+| Payments         | PayPal hosted checkout and webhook for shop orders (no card data reaches this app)                               |
 | UI primitives    | Radix Dialog (focus trap / Escape / overlay), native `select` and `range` preserved; Tailwind CSS               |
 | Icons            | react-icons (Font Awesome set)                                                                                  |
-| Email            | Resend (server-only, via `/api/contact`; no client credentials)                                                                     |
+| Email            | Resend (server-only, via `/api/contact`, reminders and notifications; no client credentials)                      |
 | Deploy           | Render (`render.yaml`), one service                                                                             |
 
 ## Getting started
@@ -64,30 +67,50 @@ works) with the local MongoDB running. `--dry-run` reports without writing;
 | `npm run lint`       | ESLint (flat config)                                           |
 | `npm test`           | Vitest unit suite                                              |
 | `npm run test:e2e`   | Playwright suite (builds + boots the production Next server)   |
+| `npm run seed`       | Seed sample accounts and local data                            |
+| `npm run auth:doctor` / `mail:doctor` / `paypal:doctor` | Check each integration's env and configuration |
+| `npm run shop:images:sweep` | Find and remove orphaned shop product images             |
 
 ## Architecture
 
 ```text
 src/
   app/
-    (he)/            Hebrew routes, unprefixed (locale root layout)
-    (en)/en/         English routes, /en-prefixed (locale root layout)
-    api/market/      GET /api/market/quotes route handler
-    api/contact/     POST /api/contact route handler (sends the contact mail)
-  components/        layout chrome (Navbar, IndexesBar, MarketTracker, Footer)
-                     ui primitives (MoneyInput, TermSlider, AppModal)
-  features/
-    calculator/      Page · TrackForm · PresetSelector · ResultsCards · ScheduleSection
-    compare/         ComparePage · computeScenario
-    contact/         ContactForm · MessageModal · contactClient (posts to /api/contact)
+    (he)/            Hebrew routes, unprefixed (locale root layout + error boundary)
+    (en)/en/         English routes, /en-prefixed (locale root layout + error boundary)
+    api/             route handlers:
+      auth/          better-auth catch-all
+      rates/         prime anchor, average rates, track-type defaults (Bank of Israel)
+      market/        quotes
+      contact/       contact form mail
+      mixes/ comparisons/ refinances/  saved calculators and documents
+      financial-profile/ profile/      personal finance profile and export
+      cases/ advisor-cases/ advisor-tasks/ advisor-reports/  advisor workspace
+      bank-letters/ case-documents/ case-notes/ case-checklist/ surveys/
+      partners/ partner-referrals/ alerts/ rate-alerts/ mortgage-reminders/
+      articles/ comments/ replies/ document-library/ support-tickets/
+      shop/          products, orders, PayPal checkout + webhook, discounts,
+                     images, reviews, questions, wishlists, marketing, cancellation
+      admin/         API credentials and shop admin
+      cron/          scheduled reminders, rate alerts and shop reconcile
+      v1/            versioned public API (mixes, cases, reports)
+  components/        layout chrome (Navbar, IndexesBar, MarketTracker, Footer),
+                     ui primitives (MoneyInput, TermSlider, AppModal, ...),
+                     providers (i18n, query, inline scripts), ErrorPage, NotFoundPage
+  features/          calculator · compare · home · rates · refinance · eligibility ·
+                     contact · auth · profile · finance · mixes · comparisons ·
+                     cases · advisor · crm · partners · alerts · reports ·
+                     combined · comments · shop
   i18n/              he.ts · en.ts · per-locale instance + direction policy
-  lib/               amortization.ts (pure mortgage math + BoI rules) · format.ts
-                     charts.ts · xml.ts (CBS parser) · marketFormat.ts
-  server/market/     Finnhub + Frankfurter + Yahoo providers, service, cache,
-                     persistence, asset registry (server-only; keys never ship)
-  server/mail/       Resend transport + contact template (server-only)
-  server/contact/    contact POST validation (zod, honeypot, client IP)
-  services/          boi.ts · cbs.ts · market.ts (typed fetch wrappers)
+  lib/               pure logic: amortization (mortgage math + BoI rules) · format ·
+                     prepayment · forecast · eligibility · purchaseTaxExpiry ·
+                     trackDefaultRates · averageRates · primeRate · rateValidity ·
+                     articles · marketFormat · charts · xml (CBS parser) · ...
+  server/            server-only: auth (better-auth) · rates → market · mail · contact ·
+                     shop (products, orders, PayPal, reviews, marketing) · cases ·
+                     advisor · crm · partners · alerts · notifications · comparisons ·
+                     mixes · refinances · profile · comments · audit · http · ratelimit
+  services/          boi.ts · cbs.ts · market.ts · rates.ts (typed fetch wrappers)
   stores/            calculatorStore · comparisonStore · questionWishlistStore
   theme/             theme store + pre-paint scripts (theme, language, direction)
 tests/unit/          Vitest suites
