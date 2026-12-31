@@ -1,11 +1,13 @@
 /**
  * Baseline security headers for every response.
  *
- * The baseline carries no Content-Security-Policy: PayPal's SDK and Next's
- * inline bootstrap scripts need their own allowlist, which is a separate
- * change. The one directive used today is `frame-ancestors`, and only on the
- * public embeddable routes (see `embedHeaders` below) ~ it governs who may put
- * a page in an iframe and does not restrict the page's own scripts or frames.
+ * The baseline carries a full Content-Security-Policy in Report-Only mode:
+ * it only reports violations and blocks nothing, so it can be tuned against
+ * real traffic before enforcement. The enforced policy is still only
+ * `frame-ancestors` on the public embeddable routes (see `embedHeaders`
+ * below) ~ it governs who may put a page in an iframe and does not restrict
+ * the page's own scripts or frames. Enforcing the full policy needs an explicit
+ * decision after the reports are reviewed.
  * HSTS is production-only so local HTTP development is not pinned to HTTPS.
  * Keep this list free of values that depend on the request.
  */
@@ -70,10 +72,40 @@ export function embedHeaders(): SecurityHeader[] {
   ]
 }
 
+/**
+ * Report-Only CSP for every response. Origins are the ones the browser
+ * actually touches today: Google Fonts (styles + font files), flagcdn.com
+ * (the navbar language flags), and inline styles/scripts from React and
+ * Next's bootstrap (no nonce plumbing yet). PayPal checkout is a top-level
+ * redirect (window.location.assign), not an iframe or SDK, and market/rate
+ * calls go to our own /api routes, so no PayPal origin is needed here. This
+ * header is observational only and ignores frame-ancestors; embedding stays
+ * governed by the enforced frame-ancestors header on embeddable routes.
+ */
+export function contentSecurityPolicyReportOnly(): string {
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "form-action 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "img-src 'self' data: blob: https://flagcdn.com",
+    "connect-src 'self'",
+    "frame-src 'self'",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "media-src 'self'",
+    `frame-ancestors 'self' ${EMBED_ORIGINS.join(' ')}`,
+  ].join('; ')
+}
+
 export function securityHeaders(
   env: Record<string, string | undefined> = process.env,
 ): SecurityHeader[] {
   const headers: SecurityHeader[] = [
+    { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicyReportOnly() },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     { key: 'X-Frame-Options', value: 'DENY' },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EMBEDDABLE_SOURCES,
   EMBED_ORIGINS,
+  contentSecurityPolicyReportOnly,
   embedHeaders,
   securityHeaders,
 } from '@/server/securityHeaders'
@@ -34,8 +35,22 @@ describe('security headers', () => {
     )
   })
 
-  it('keeps the baseline free of Content-Security-Policy', () => {
+  it('keeps the baseline free of an enforced Content-Security-Policy', () => {
     expect(values({ NODE_ENV: 'production' })['Content-Security-Policy']).toBeUndefined()
+  })
+
+  it('sends a full Content-Security-Policy-Report-Only', () => {
+    const reportOnly = values({ NODE_ENV: 'production' })[
+      'Content-Security-Policy-Report-Only'
+    ]
+    expect(reportOnly).toBe(contentSecurityPolicyReportOnly())
+    expect(reportOnly).toContain("default-src 'self'")
+    expect(reportOnly).toContain("script-src 'self' 'unsafe-inline'")
+    expect(reportOnly).toContain('https://fonts.googleapis.com')
+    expect(reportOnly).toContain('https://fonts.gstatic.com')
+    expect(reportOnly).toContain('https://flagcdn.com')
+    expect(reportOnly).toContain("connect-src 'self'")
+    expect(reportOnly).toContain("object-src 'none'")
   })
 
   it('sends the new headers in production too', () => {
