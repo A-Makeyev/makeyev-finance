@@ -43,7 +43,7 @@ const INPUT_CLASS =
   // direction, so typed text begins at the page's start edge - right in
   // Hebrew, left in English. No `dir` override on these inputs for the same
   // reason: forcing LTR made Hebrew typing start at the wrong edge.
-  'w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-start text-ink outline-none transition-colors hover:border-ink focus:border-ink'
+  'min-h-11 w-full rounded-lg border border-line-strong bg-surface-page px-3 py-2 text-start text-ink outline-none transition-colors hover:border-ink focus:border-ink'
 
 /** Shared keyboard ring: the site's blue over the card, never the UA outline. */
 const FOCUS_RING =
@@ -497,7 +497,7 @@ export function AuthPage() {
   }
 
   const tabClass = (active: boolean) =>
-    `rounded-lg border px-3 py-2 text-sm transition-colors ${FOCUS_RING} ${
+    `min-h-11 rounded-lg border px-3 py-2 text-sm transition-colors ${FOCUS_RING} ${
       active
         ? 'border-ink bg-ink text-surface-page hover:bg-ink/85'
         : 'border-line-strong bg-surface-raised text-ink hover:border-ink hover:bg-ink/10'
@@ -507,9 +507,9 @@ export function AuthPage() {
   // colour is darker than the card, so a page-coloured button read as a hole.
   // The hover is an ink tint rather than the soft surface, so it tints the same
   // way in both themes instead of dropping to a darker fill in dark mode.
-  const secondaryButtonClass = `rounded-lg border border-line-strong bg-surface-raised px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-ink/10 ${FOCUS_RING}`
+  const secondaryButtonClass = `min-h-11 rounded-lg border border-line-strong bg-surface-raised px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-ink/10 ${FOCUS_RING}`
 
-  const submitButtonClass = `relative mt-2 inline-flex items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 font-medium leading-5 text-surface-page transition-[background-color,transform] hover:bg-ink/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 ${
+  const submitButtonClass = `relative mt-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-ink px-4 py-2.5 font-medium leading-5 text-surface-page transition-[background-color,transform] hover:bg-ink/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-blue focus-visible:ring-offset-2 focus-visible:ring-offset-surface-card active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 ${
     pending ? 'btn-sheen' : ''
   }`
 

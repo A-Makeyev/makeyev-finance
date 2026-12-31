@@ -72,8 +72,9 @@
     font-size: 0.9rem;
   }
 
+  /* Stays matched to the fields, which keep their 44px minimum height. */
   .select-wrap {
-    height: 40px;
+    height: 46px;
   }
 
   .term-slider-wrap,
@@ -82,8 +83,8 @@
   }
 
   .expense-remove-button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
   }
 
   .input-group,
@@ -706,16 +707,16 @@
     padding: 10px;
   }
 
+  /* Stays matched to the fields, which keep their 44px minimum height. */
   .select-wrap {
-    height: 38px;
+    height: 46px;
   }
 
-  /* The expense-row remove button drops to the same 38px height as the
-     shrunken phone inputs - at 43px it poked ~5px above the field it
-     deletes (the row bottom-aligns, so the mismatch shows at the top). */
+  /* The expense-row remove button matches the 44px touch height of the
+     field it deletes (the row bottom-aligns). */
   .expense-remove-button {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     font-size: 1.1rem;
   }
 

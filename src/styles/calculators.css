@@ -1622,6 +1622,18 @@ input[type='number']::-webkit-outer-spin-button {
   padding: 12px;
 }
 
+/* Touch targets: text fields and selects keep at least 44px of height at
+   every width, including the narrow tiers where the padding and type step
+   down. Range, radio and checkbox inputs are drawn controls with their own
+   size, so they are left out. */
+.calculator-panel input:not([type='range']):not([type='radio']):not([type='checkbox']),
+.calculator-panel select,
+.prepayment-calc input:not([type='range']):not([type='radio']):not([type='checkbox']),
+.compare-shell :where(input:not([type='range']):not([type='radio']):not([type='checkbox']), select),
+.refinance-shell :where(input:not([type='range']):not([type='radio']):not([type='checkbox']), select) {
+  min-height: 44px;
+}
+
 /* On desktop the two columns share two rows: the top block (heading plus
    its settings card) and the body (track list plus its add button). Subgrid
    makes both track lists start on the same line even when one column's top
@@ -1751,11 +1763,12 @@ input[type='number']::-webkit-outer-spin-button {
 
 .select-wrap {
   /* Mirrors .input-wrap so the select box aligns with the text fields:
-     block-level, same 43px height, no baseline overflow that used to lift
-     the field ~8px above the inputs. */
+     block-level, same 46px height (the 44px field plus the wrapper's 1px
+     border on each side), no baseline overflow that used to lift the field
+     ~8px above the inputs. */
   position: relative;
   display: block;
-  height: 43px;
+  height: 46px;
   margin-top: 7px;
 }
 

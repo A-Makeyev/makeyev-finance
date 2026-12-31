@@ -443,7 +443,9 @@
 }
 
 .compare-offer-controls {
-  --compare-date-height: 37px;
+  /* The date field keeps the shared 44px touch height, plus its wrapper's
+     1px border on each side. */
+  --compare-date-height: 46px;
   display: grid;
   grid-template-columns: repeat(4, max-content);
   column-gap: 8px;

@@ -66,7 +66,7 @@ export function PasswordInput({
           event.stopPropagation()
           setVisible((current) => !current)
         }}
-        className="absolute inset-y-0 end-0 flex w-10 items-center justify-center text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-blue"
+        className="absolute inset-y-0 end-0 flex w-11 items-center justify-center text-ink-muted transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-blue"
       >
         {visible ? <FaEyeSlash aria-hidden="true" /> : <FaEye aria-hidden="true" />}
       </button>
