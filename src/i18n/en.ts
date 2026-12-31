@@ -34,6 +34,12 @@ export const en: { translation: Translation } = {
       ratesDescription:
         'Bank of Israel average rates on new mortgages by period to repayment, CPI-indexed and non-indexed.',
     },
+    errorPage: {
+      title: 'Something went wrong',
+      body: 'An unexpected error occurred. Try again. If this keeps happening, reload the page or come back later.',
+      retry: 'Try again',
+      home: 'Back home',
+    },
     notFound: {
       metaTitle: 'Page not found | Makeyev Finance',
       title: 'Page not found',
