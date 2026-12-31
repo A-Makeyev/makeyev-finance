@@ -15,6 +15,21 @@ export const AVERAGE_RATE_WORKBOOK_URLS = {
 /** The public page the tables are linked from, for disclosure in the UI. */
 export const AVERAGE_RATE_SOURCE_PAGE = 'https://www.boi.org.il/information/interestrates/mortgage/'
 
+/**
+ * Track-type default-rate workbooks: the Supervisor of Banks' monthly
+ * housing-credit tables. n11a is CPI-indexed (sheet L11.1) and n11b is
+ * unindexed (sheet L11.2). Fixed public BOI URLs for the same SSRF reason as
+ * the average-rate workbooks.
+ */
+export const TRACK_DEFAULT_RATE_WORKBOOK_URLS = {
+  indexed: 'https://www.boi.org.il/boi_files/Pikuah/n11a.xls',
+  unindexed: 'https://www.boi.org.il/boi_files/Pikuah/n11b.xls',
+} as const
+
+/** The public page the two track-default workbooks are linked from. */
+export const TRACK_DEFAULT_RATES_SOURCE_PAGE =
+  'https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report'
+
 /** Refresh the cached workbooks at most every six hours. */
 export const AVERAGE_RATE_TTL_MS = 6 * 60 * 60 * 1000
 

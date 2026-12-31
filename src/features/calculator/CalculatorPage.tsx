@@ -4,6 +4,8 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { setNavigationBlockGuard, useNavigate } from '@/router'
 import { useTranslation } from 'react-i18next'
 import { usePrimeRateSnapshot } from '@/services/boi'
+import { useTrackDefaultRates } from '@/services/rates'
+import { defaultRatesFromSnapshot } from '@/lib/trackDefaultRates'
 import {
   isMixDirty,
   serializeSavableTracks,
@@ -287,6 +289,7 @@ export function CalculatorPage() {
     autofixMix: useCalculatorStore((s) => s.autofixMix),
     submit: useCalculatorStore((s) => s.submit),
     applyPrimeRate: useCalculatorStore((s) => s.applyPrimeRate),
+    applyTrackDefaultRates: useCalculatorStore((s) => s.applyTrackDefaultRates),
   }
 
   const vm = useCalculatorViewModel()
@@ -309,6 +312,17 @@ export function CalculatorPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [primeQuery.data, primeQuery.isError])
+
+  // Live track-type defaults from the BOI housing-credit workbooks. Failures
+  // leave the official static fallback in place.
+  const defaultsQuery = useTrackDefaultRates()
+  useEffect(() => {
+    if (!defaultsQuery.data) return
+    const rates = defaultRatesFromSnapshot(defaultsQuery.data)
+    if (Object.keys(rates).length === 0) return
+    store.applyTrackDefaultRates(rates)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [defaultsQuery.data])
 
   const loanInputDisabled = Number(store.propertyValueText.replace(/[,\s]/g, '')) > 0
 

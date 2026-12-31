@@ -180,24 +180,53 @@ export const PURPOSE_LIMITS: Record<PropertyPurpose, { limit: number }> = {
   investment: { limit: 50 },
 }
 
-/** Legacy defaultRatesByType - note: no `prime` entry (handled via live rate). */
+/**
+ * Offline fallback for the non-prime track-type defaults, from the Bank of
+ * Israel Supervisor of Banks monthly housing-credit workbooks:
+ *   n11a.xls (L11.1, CPI-indexed) and n11b.xls (L11.2, unindexed).
+ * Reporting month 2026-11 (published 2026-12-13), checked 2026-12-31:
+ *   fixed 4.780186..., variable 4.372268... (margin + anchor),
+ *   fixedIndexed 3.350658..., variableIndexed 3.264510... (margin + anchor).
+ * Rounded to two decimals. The live values are served by
+ * GET /api/rates/defaults; this fallback is used before that response arrives
+ * or when the official feed is unreachable. The workbooks publish one
+ * variable column per segment, so variable and the 5-year variable share the
+ * same default. Prime is not listed: it follows the live prime anchor.
+ * Sources: https://www.boi.org.il/boi_files/Pikuah/n11a.xls and
+ * https://www.boi.org.il/boi_files/Pikuah/n11b.xls, linked from
+ * https://www.boi.org.il/roles/statistics/banking/housing_cred/xls_report
+ */
 export const DEFAULT_RATES_BY_TYPE: Omit<Record<TrackType, number>, 'prime'> = {
-  fixed: 4.5,
-  variable5y: 4.25,
-  variable: 4.3,
-  fixedIndexed: 3.0,
-  variableIndexed5y: 3.0,
-  variableIndexed: 3.2,
+  fixed: 4.78,
+  variable5y: 4.37,
+  variable: 4.37,
+  fixedIndexed: 3.35,
+  variableIndexed5y: 3.26,
+  variableIndexed: 3.26,
 }
+
+/** Reporting month of the fallback track-type defaults above, 'YYYY-MM'. */
+export const FALLBACK_DEFAULT_RATES_AS_OF = '2026-11'
+
+export type LiveDefaultRates = Partial<Record<Exclude<TrackType, 'prime'>, number>>
 
 /**
  * Rate to seed a track with: the live prime anchor for prime tracks (falling
  * back to the verified fallback only when it is not available), otherwise the
- * per-type default. Shared by the calculator and comparison stores so both
- * pages seed the same number for the same track type.
+ * live per-type default when supplied or the official fallback table. Shared
+ * by the calculator and comparison stores so both pages seed the same number
+ * for the same track type.
  */
-export function defaultRateForType(type: TrackType, livePrimeRate: number | null = null): number {
+export function defaultRateForType(
+  type: TrackType,
+  livePrimeRate: number | null = null,
+  liveDefaultRates: LiveDefaultRates | null = null,
+): number {
   if (type === 'prime') return livePrimeRate ?? FALLBACK_PRIME_RATE
+  const live = liveDefaultRates?.[type]
+  if (typeof live === 'number' && Number.isFinite(live) && live > 0 && live < 100) {
+    return live
+  }
   return DEFAULT_RATES_BY_TYPE[type]
 }
 
@@ -1757,6 +1786,7 @@ export function allocatePreset(
   presetId: PresetId,
   startingAmount: number,
   livePrimeRate: number | null,
+  liveDefaultRates: LiveDefaultRates | null = null,
 ): AllocatedPresetTrack[] {
   const preset = PRESETS[presetId]
   if (!preset) return []
@@ -1767,7 +1797,7 @@ export function allocatePreset(
         ? startingAmount - allocatedAmount
         : Math.round(startingAmount * definition.share)
     allocatedAmount += amount
-    const rate = defaultRateForType(definition.type, livePrimeRate)
+    const rate = defaultRateForType(definition.type, livePrimeRate, liveDefaultRates)
     return { type: definition.type, amount, rate }
   })
 }

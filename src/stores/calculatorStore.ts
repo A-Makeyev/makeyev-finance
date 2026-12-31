@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { PrimeRateStatus } from '@/lib/primeRate'
 import type { EligibilityAudit } from '@/lib/eligibility'
+import { DEFAULT_RATE_TRACK_TYPES, isValidDefaultRate } from '@/lib/trackDefaultRates'
 import {
   MAX_YEARS,
   MAX_TRACKS,
@@ -66,6 +67,7 @@ import {
   type TransactionCostsEstimate,
   type LtvWarning,
   type GraceMode,
+  type LiveDefaultRates,
   type PaymentLabelResolution,
   type PresetId,
   type PropertyPurpose,
@@ -365,6 +367,8 @@ interface CalculatorData {
   startingPointDirty: boolean
   scheduleExpanded: boolean
   primeRate: number | null
+  /** Live non-prime default rates from the BOI workbooks; empty before arrival. */
+  trackDefaultRates: LiveDefaultRates
   /** Status and publication date of the live prime anchor, for disclosure. */
   primeRateStatus: PrimeRateStatus | null
   primeRateAsOf: string | null
@@ -559,6 +563,8 @@ export interface CalculatorActions {
       nextDecisionDate: string | null
     },
   ): void
+  /** Seeds/updates auto-rated non-prime tracks from the live BOI defaults. */
+  applyTrackDefaultRates(rates: LiveDefaultRates | null): void
   setCpiAnnualChange(annualChange: number): void
 }
 
@@ -950,7 +956,7 @@ function snapTracksToLoan(s: CalculatorState): void {
 function amountsMirrorPreset(s: CalculatorState, presetId: PresetId): boolean {
   const amounts = s.tracks.map((track) => parseAmountText(track.amountText))
   const total = amounts.reduce((sum, amount) => sum + amount, 0)
-  const allocated = allocatePreset(presetId, total, s.primeRate)
+  const allocated = allocatePreset(presetId, total, s.primeRate, s.trackDefaultRates)
   return (
     allocated.length === amounts.length &&
     allocated.every((track, index) => track.amount === amounts[index])
@@ -981,7 +987,7 @@ function fillTracksFromLoanInput(s: CalculatorState): void {
     (amounts.some((amount) => amount === 0) || amountsMirrorPreset(s, s.activePreset!))
   ) {
     const before = s.tracks.map((track) => track.amountText)
-    const allocated = allocatePreset(s.activePreset!, loanAmount, s.primeRate)
+    const allocated = allocatePreset(s.activePreset!, loanAmount, s.primeRate, s.trackDefaultRates)
     s.tracks.forEach((track, index) => {
       track.amountText = displayAmountText(allocated[index].amount)
     })
@@ -1020,7 +1026,7 @@ function applyTrackTypeLogic(s: CalculatorData, track: TrackState, type: TrackTy
   // The type names are defaults; the live cadence is the per-track field.
   track.resetMonths = defaultResetMonthsFor(type)
   if (track.rateText.trim() && !track.isAutoRate) return
-  const rate = defaultRateForType(type, s.primeRate)
+  const rate = defaultRateForType(type, s.primeRate, s.trackDefaultRates)
   if (Number.isFinite(rate)) {
     track.rateText = String(rate)
     track.isAutoRate = true
@@ -1354,8 +1360,11 @@ function recalculate(s: CalculatorState): void {
  * the comparison page's opening scenario starts from the very same data the
  * calculator shows - one source of truth for the default mix.
  */
-export function createInitialTracks(primeRate: number | null): TrackState[] {
-  const allocated = allocatePreset('basket4', 1_000_000, primeRate)
+export function createInitialTracks(
+  primeRate: number | null,
+  liveDefaultRates: LiveDefaultRates | null = null,
+): TrackState[] {
+  const allocated = allocatePreset('basket4', 1_000_000, primeRate, liveDefaultRates)
   return allocated.map((entry) =>
     trackFromValues(
       { type: entry.type, amount: entry.amount, years: DEFAULT_TERM_YEARS, rate: entry.rate },
@@ -1381,6 +1390,7 @@ const initialData: CalculatorData = {
   startingPointDirty: false,
   scheduleExpanded: false,
   primeRate: null,
+  trackDefaultRates: {},
   primeRateStatus: null,
   primeRateAsOf: null,
   primeRateNextDecisionDate: null,
@@ -1422,7 +1432,7 @@ function createInitialState(): CalculatorState {
     rebalancedTrackIds: [],
     snapshot: INITIAL_SNAPSHOT,
   }
-  state.tracks = createInitialTracks(null)
+  state.tracks = createInitialTracks(null, state.trackDefaultRates)
   state.activePreset = 'basket4'
   recalculate(state)
   // The opening mix is the baseline: the calculator starts with no unsaved
@@ -2006,7 +2016,7 @@ export const useCalculatorStore = create<CalculatorStore>()(
           0,
         )
         const startingAmount = getLoanAmount(s) || existingTotal
-        const allocated = allocatePreset(presetId, startingAmount, s.primeRate)
+        const allocated = allocatePreset(presetId, startingAmount, s.primeRate, s.trackDefaultRates)
         s.tracks = allocated.map((entry) =>
           trackFromValues(
             { type: entry.type, amount: entry.amount, years: s.termYears, rate: entry.rate },
@@ -2223,7 +2233,12 @@ export const useCalculatorStore = create<CalculatorStore>()(
               preset.length === s.tracks.length &&
               preset.every((definition, index) => definition.type === s.tracks[index].type)
             if (lineupMatches) {
-              const allocated = allocatePreset(s.activePreset!, targetLoan, s.primeRate)
+              const allocated = allocatePreset(
+                s.activePreset!,
+                targetLoan,
+                s.primeRate,
+                s.trackDefaultRates,
+              )
               s.tracks.forEach((track, index) => {
                 track.amountText = displayAmountText(allocated[index].amount)
               })
@@ -2292,7 +2307,12 @@ export const useCalculatorStore = create<CalculatorStore>()(
               0,
             )
             const startingAmount = getLoanAmount(s) || existingTotal
-            const allocated = allocatePreset(s.activePreset, startingAmount, s.primeRate)
+            const allocated = allocatePreset(
+              s.activePreset,
+              startingAmount,
+              s.primeRate,
+              s.trackDefaultRates,
+            )
             s.tracks = allocated.map((entry) => {
               const previous = s.tracks.find((track) => track.type === entry.type)
               const next = trackFromValues(
@@ -2333,7 +2353,7 @@ export const useCalculatorStore = create<CalculatorStore>()(
         // blank inputs (not "0") - no "positive amount" error fires and the
         // calculator returns to a clean empty state. External live data
         // (prime rate, CPI) is kept - it is market data.
-        const allocated = allocatePreset('basket4', 0, s.primeRate)
+        const allocated = allocatePreset('basket4', 0, s.primeRate, s.trackDefaultRates)
         s.tracks = allocated.map((entry) =>
           trackFromValues(
             { type: entry.type, amount: entry.amount, years: s.termYears, rate: entry.rate },
@@ -2405,6 +2425,35 @@ export const useCalculatorStore = create<CalculatorStore>()(
             track.isAutoRate = true
             changed = true
           }
+        })
+        if (!changed) return
+        recalculate(s)
+        if (!wasDirty) s.mixBaseline = serializeMixBaseline(s)
+      })
+    },
+
+    applyTrackDefaultRates: (rates) => {
+      set((s) => {
+        if (!rates) return
+        const next: LiveDefaultRates = {}
+        for (const type of DEFAULT_RATE_TRACK_TYPES) {
+          const value = rates[type]
+          if (isValidDefaultRate(value)) next[type] = value
+        }
+        // An unavailable response carries no rates; keep the last live values
+        // (or the static fallback) rather than blanking the seeded defaults.
+        if (Object.keys(next).length === 0) return
+        s.trackDefaultRates = next
+        const wasDirty = isMixDirty(s)
+        let changed = false
+        s.tracks.forEach((track) => {
+          if (track.type === 'prime') return
+          if (track.rateText.trim() && !track.isAutoRate) return
+          const text = String(defaultRateForType(track.type, s.primeRate, next))
+          if (track.rateText === text) return
+          track.rateText = text
+          track.isAutoRate = true
+          changed = true
         })
         if (!changed) return
         recalculate(s)

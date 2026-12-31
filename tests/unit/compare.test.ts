@@ -412,7 +412,7 @@ describe('computeScenario - shared inputs', () => {
 
 describe('comparisonStore', () => {
   beforeEach(() => {
-    useComparisonStore.setState({ primeRate: null })
+    useComparisonStore.setState({ primeRate: null, trackDefaultRates: {} })
     useComparisonStore.getState().reset()
   })
 
@@ -423,8 +423,8 @@ describe('comparisonStore', () => {
     // Scenario 1 (תמהיל 1): the same ₪1,000,000 תמהיל מומלץ (basket4) the
     // calculator opens with, via the same createInitialTracks. Golden values
     // hand-checked: 400k prime @ 4.75 (fallback anchor before live data) +
-    // 340k fixed @ 4.5 + 260k indexed @ 3.0, 15y annuity → first payment
-    // ₪7,507.82.
+    // 340k fixed @ 4.78 + 260k indexed @ 3.26 (BOI 2026-11 defaults), 15y
+    // annuity → first payment ₪7,589.43.
     const mix = state.scenarios[0]
     expect(mix.termYears).toBe(DEFAULT_TERM_YEARS)
     // The shared sum opens like the calculator's: ₪1,000,000, the mix total -
@@ -433,11 +433,11 @@ describe('comparisonStore', () => {
     expect(mix.activePreset).toBe('basket4')
     expect(mix.tracks.map((t) => t.type)).toEqual(['prime', 'fixed', 'variableIndexed5y'])
     expect(mix.tracks.map((t) => t.amountText)).toEqual(['400,000', '340,000', '260,000'])
-    expect(mix.tracks.map((t) => t.rateText)).toEqual(['4.75', '4.5', '3'])
+    expect(mix.tracks.map((t) => t.rateText)).toEqual(['4.75', '4.78', '3.26'])
     expect(state.results[0].isEmpty).toBe(false)
     expect(state.results[0].error).toBeNull()
     expect(state.results[0].loanAmount).toBe(1_000_000)
-    expect(Math.round(state.results[0].totals.firstPayment)).toBe(7_508)
+    expect(Math.round(state.results[0].totals.firstPayment)).toBe(7_589)
     // Scenario 2 stays the blank alternative the user defines: a single track
     // with no amount and the type's default rate, so a typed amount never
     // prices a 0% loan (the blank-rate trap the blur guard closes too).
@@ -445,7 +445,7 @@ describe('comparisonStore', () => {
     expect(alt.termYears).toBe(DEFAULT_TERM_YEARS)
     expect(alt.tracks).toHaveLength(1)
     expect(alt.tracks[0].amountText).toBe('')
-    expect(alt.tracks[0].rateText).toBe('4.5')
+    expect(alt.tracks[0].rateText).toBe('4.78')
     expect(alt.tracks[0].yearsText).toBe(String(DEFAULT_TERM_YEARS))
     // The blank column reads as empty, not as a ₪0 mortgage.
     expect(state.results[1].isEmpty).toBe(true)
@@ -768,9 +768,9 @@ describe('comparisonStore', () => {
     expect(filled.map((track) => track.amountText)).toEqual(['400,000', '340,000', '260,000'])
     // Types and default rates land too (prime takes the fallback live rate).
     expect(filled.map((track) => track.type)).toEqual(['prime', 'fixed', 'variableIndexed5y'])
-    expect(filled.map((track) => track.rateText)).toEqual(['4.75', '4.5', '3'])
+    expect(filled.map((track) => track.rateText)).toEqual(['4.75', '4.78', '3.26'])
     expect(after.results[1].loanAmount).toBe(1_000_000)
-    expect(Math.round(after.results[1].totals.firstPayment)).toBe(7_508)
+    expect(Math.round(after.results[1].totals.firstPayment)).toBe(7_589)
 
     // One loan for all: re-typing the sum re-allocates EVERY scenario's mix
     // (both hold the basket4 lineup, so both re-allocate exactly).
@@ -983,17 +983,17 @@ describe('comparisonStore', () => {
     useComparisonStore.getState().setCapital('200,000', null)
     const expenseId = useComparisonStore.getState().shared.otherExpenses[0].id
 
-    // Opening mix first payment 7,507.82; at ₪23,000 income the mortgage alone
-    // sits exactly on the 33% ceiling, so the check clears.
+    // Opening mix first payment 7,589.43; at ₪23,000 income the mortgage alone
+    // sits just under the 33% ceiling, so the check clears.
     useComparisonStore.getState().setIncome('23,000', null)
     expect(useComparisonStore.getState().results[0].pti).toBeNull()
     // A ₪2,000 monthly liability raises the graded payment: the ceiling income
-    // becomes ceil((7,507.82 + 2,000)/0.33/500)·500 = 29,000, and the same
+    // becomes ceil((7,589.43 + 2,000)/0.33/500)·500 = 29,500, and the same
     // income now warns.
     useComparisonStore.getState().updateSharedExpenseMonthly(expenseId, '2,000', null)
     const pti = useComparisonStore.getState().results[0].pti
     expect(pti).not.toBeNull()
-    expect(pti!.minIncome).toBe(29_000)
+    expect(pti!.minIncome).toBe(29_500)
 
     // One-time expenses join the upfront total (suggested capital 300,000 +
     // default fees 28,320 + 7,080) without touching the payment.
@@ -1022,16 +1022,16 @@ describe('comparisonStore', () => {
   })
 
   it('prices auto prime tracks from the live anchor without marking a clean comparison dirty', () => {
-    // Opening mix: 400k prime @ 4.75 fallback + 340k fixed + 260k indexed.
+    // Opening mix: 400k prime @ 4.75 fallback + 340k fixed @ 4.78 + 260k indexed @ 3.26.
     const before = useComparisonStore.getState().results[0].totals.firstPayment
-    expect(Math.round(before)).toBe(7_508)
+    expect(Math.round(before)).toBe(7_589)
     useComparisonStore.getState().applyPrimeRate(6)
     const after = useComparisonStore.getState()
     expect(after.primeRate).toBe(6)
     expect(after.scenarios[0].tracks[0].rateText).toBe('6')
     expect(after.scenarios[0].tracks[0].isAutoRate).toBe(true)
-    // Golden: 400k prime @ 6 + 340k fixed @ 4.5 + 260k indexed @ 3.0, 15y.
-    expect(Math.round(after.results[0].totals.firstPayment)).toBe(7_772)
+    // Golden: 400k prime @ 6 + 340k fixed @ 4.78 + 260k indexed @ 3.26, 15y.
+    expect(Math.round(after.results[0].totals.firstPayment)).toBe(7_854)
     expect(isComparisonDirty(after)).toBe(false)
   })
 
@@ -1051,7 +1051,7 @@ describe('comparisonStore', () => {
     const reset = useComparisonStore.getState()
     expect(reset.primeRate).toBe(5.25)
     expect(reset.scenarios[0].tracks[0].rateText).toBe('5.25')
-    expect(reset.scenarios[1].tracks[0].rateText).toBe('4.5')
+    expect(reset.scenarios[1].tracks[0].rateText).toBe('4.78')
     reset.loadScenarioPreset(reset.scenarios[1].id, 'basket2')
     expect(useComparisonStore.getState().scenarios[1].tracks[1].rateText).toBe('5.25')
   })

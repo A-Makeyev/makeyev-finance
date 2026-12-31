@@ -29,10 +29,12 @@ import {
   splitLargestForNewTrack,
   VAT_RATE,
   type GraceMode,
+  type LiveDefaultRates,
   type PresetId,
   type PropertyPurpose,
   type TrackType,
 } from '@/lib/amortization'
+import { DEFAULT_RATE_TRACK_TYPES, isValidDefaultRate } from '@/lib/trackDefaultRates'
 import { constrainYearsText, formatAmountWithCaret, formatGroupedNumber, parseAmountText } from '@/lib/format'
 import { parseDateOnly } from '@/lib/rateValidity'
 import {
@@ -199,6 +201,8 @@ export interface ComparisonState {
   fee: ComparisonFeeHints
   /** Live Bank of Israel prime anchor, or null before it arrives/hydrates. */
   primeRate: number | null
+  /** Live non-prime default rates from the BOI workbooks; empty before arrival. */
+  trackDefaultRates: LiveDefaultRates
   /** Serialized snapshot at the last save/load/reset; drives dirty tracking. */
   comparisonBaseline: string
   /** The saved comparison currently open, or null for unsaved work. */
@@ -293,6 +297,8 @@ export interface ComparisonActions {
   reset(): void
   /** Seeds/updates auto-rated prime tracks from the live BOI prime anchor. */
   applyPrimeRate(rate: number | null): void
+  /** Seeds/updates auto-rated non-prime tracks from the live BOI defaults. */
+  applyTrackDefaultRates(rates: LiveDefaultRates | null): void
 }
 
 export type ComparisonStore = ComparisonState & ComparisonActions
@@ -329,6 +335,7 @@ function blankTrack(
   termYears: number,
   type: TrackType = 'fixed',
   primeRate: number | null = null,
+  liveDefaultRates: LiveDefaultRates | null = null,
 ): TrackState {
   return {
     id: makeTrackId(),
@@ -336,7 +343,7 @@ function blankTrack(
     amountText: '',
     yearsText: String(termYears),
     yearsOverridden: false,
-    rateText: String(defaultRateFor(type, primeRate)),
+    rateText: String(defaultRateFor(type, primeRate, liveDefaultRates)),
     resetMonths: defaultResetMonthsFor(type),
     graceMonths: 0,
     graceMode: DEFAULT_GRACE_MODE,
@@ -357,12 +364,13 @@ function blankTrack(
 function createInitialScenarios(
   calculatorApprovalDate = '',
   primeRate: number | null = null,
+  liveDefaultRates: LiveDefaultRates | null = null,
 ): ComparisonScenario[] {
   return [
     {
       id: makeScenarioId(),
       label: '',
-      tracks: createInitialTracks(primeRate),
+      tracks: createInitialTracks(primeRate, liveDefaultRates),
       termYears: DEFAULT_TERM_YEARS,
       activePreset: 'basket4',
       // The calculator's אישור עקרוני date travels with the mix it belongs to.
@@ -371,7 +379,7 @@ function createInitialScenarios(
     {
       id: makeScenarioId(),
       label: '',
-      tracks: [blankTrack(DEFAULT_TERM_YEARS, 'fixed', primeRate)],
+      tracks: [blankTrack(DEFAULT_TERM_YEARS, 'fixed', primeRate, liveDefaultRates)],
       termYears: DEFAULT_TERM_YEARS,
       activePreset: null,
       approvalDateText: '',
@@ -463,9 +471,13 @@ function findTrack(
     ?.tracks.find((track) => track.id === trackId)
 }
 
-/** Default rate per track type, sharing the calculator's defaults and live prime. */
-function defaultRateFor(type: TrackState['type'], primeRate: number | null): number {
-  return defaultRateForType(type, primeRate)
+/** Default rate per track type, sharing the calculator's defaults and live rates. */
+function defaultRateFor(
+  type: TrackState['type'],
+  primeRate: number | null,
+  liveDefaultRates: LiveDefaultRates | null = null,
+): number {
+  return defaultRateForType(type, primeRate, liveDefaultRates)
 }
 
 /** Display text for a track amount: grouped whole shekels, blank for zero. */
@@ -626,11 +638,12 @@ function snapScenarioTracksToLoan(s: ComparisonState, scenario: ComparisonScenar
 function amountsMirrorPreset(
   scenario: ComparisonScenario,
   primeRate: number | null = null,
+  liveDefaultRates: LiveDefaultRates | null = null,
 ): boolean {
   if (!scenario.activePreset) return false
   const amounts = scenario.tracks.map((track) => parseAmountText(track.amountText))
   const total = amounts.reduce((sum, amount) => sum + amount, 0)
-  const allocated = allocatePreset(scenario.activePreset, total, primeRate)
+  const allocated = allocatePreset(scenario.activePreset, total, primeRate, liveDefaultRates)
   return (
     allocated.length === amounts.length &&
     allocated.every((track, index) => track.amount === amounts[index])
@@ -653,9 +666,15 @@ function fillScenarioTracksFromLoanInput(s: ComparisonState, scenario: Compariso
   if (
     loan > 0 &&
     lineupMatches &&
-    (amounts.some((amount) => amount === 0) || amountsMirrorPreset(scenario, s.primeRate))
+    (amounts.some((amount) => amount === 0) ||
+      amountsMirrorPreset(scenario, s.primeRate, s.trackDefaultRates))
   ) {
-    const allocated = allocatePreset(scenario.activePreset!, loan, s.primeRate)
+    const allocated = allocatePreset(
+      scenario.activePreset!,
+      loan,
+      s.primeRate,
+      s.trackDefaultRates,
+    )
     scenario.tracks.forEach((track, index) => {
       track.amountText = displayAmountText(allocated[index].amount)
     })
@@ -820,6 +839,7 @@ export const useComparisonStore = create<ComparisonStore>()(
     results: [],
     fee: defaultFeeHints(),
     primeRate: null,
+    trackDefaultRates: {},
     comparisonBaseline: '',
     loadedComparisonId: null,
     loadedComparisonLabel: null,
@@ -1033,7 +1053,7 @@ export const useComparisonStore = create<ComparisonStore>()(
           label: '',
           // Start empty: the user builds the alternative mix by hand (or
           // duplicates an existing scenario instead).
-          tracks: [blankTrack(DEFAULT_TERM_YEARS, 'fixed', s.primeRate)],
+          tracks: [blankTrack(DEFAULT_TERM_YEARS, 'fixed', s.primeRate, s.trackDefaultRates)],
           termYears: DEFAULT_TERM_YEARS,
           activePreset: null,
           approvalDateText: '',
@@ -1076,7 +1096,7 @@ export const useComparisonStore = create<ComparisonStore>()(
         if (!scenario || scenario.tracks.length >= MAX_TRACKS) return
         // Prefer a type the scenario does not already hold; repeats are fine.
         const freeType = nextFreeTrackType(scenario.tracks.map((track) => track.type)) ?? 'fixed'
-        const track = blankTrack(scenario.termYears, freeType, s.primeRate)
+        const track = blankTrack(scenario.termYears, freeType, s.primeRate, s.trackDefaultRates)
         scenario.tracks.push(track)
         // Calculator parity: a blank new track is funded by moving half of the
         // largest existing track's amount over, keeping the loan total constant.
@@ -1193,7 +1213,9 @@ export const useComparisonStore = create<ComparisonStore>()(
         // A cleared rate would silently compute at 0% - reseed the type's
         // default (mirrors the main calculator's commitTrackRateBlur).
         if (!track.rateText.trim()) {
-          track.rateText = String(defaultRateFor(track.type, s.primeRate))
+          track.rateText = String(
+            defaultRateFor(track.type, s.primeRate, s.trackDefaultRates),
+          )
           track.isAutoRate = true
         }
         recompute(s)
@@ -1212,7 +1234,7 @@ export const useComparisonStore = create<ComparisonStore>()(
           recompute(s)
           return
         }
-        track.rateText = String(defaultRateFor(type, s.primeRate))
+        track.rateText = String(defaultRateFor(type, s.primeRate, s.trackDefaultRates))
         track.isAutoRate = true
         recompute(s)
       })
@@ -1326,7 +1348,9 @@ export const useComparisonStore = create<ComparisonStore>()(
             converted.resetMonths = 0
             // Same rule as changeTrackType: keep a custom rate, reseed an auto one.
             if (!converted.rateText.trim() || converted.isAutoRate) {
-              converted.rateText = String(defaultRateFor('fixed', s.primeRate))
+              converted.rateText = String(
+                defaultRateFor('fixed', s.primeRate, s.trackDefaultRates),
+              )
               converted.isAutoRate = true
             }
           }
@@ -1402,7 +1426,12 @@ export const useComparisonStore = create<ComparisonStore>()(
           0,
         )
         const startingAmount = loanAmount(s) || existingTotal
-        const allocated = allocatePreset(presetId, startingAmount, s.primeRate)
+        const allocated = allocatePreset(
+          presetId,
+          startingAmount,
+          s.primeRate,
+          s.trackDefaultRates,
+        )
         scenario.tracks = allocated.map((entry) => ({
           id: makeTrackId(),
           type: entry.type,
@@ -1473,7 +1502,7 @@ export const useComparisonStore = create<ComparisonStore>()(
 
     reset: () => {
       set((s) => {
-        s.scenarios = createInitialScenarios('', s.primeRate)
+        s.scenarios = createInitialScenarios('', s.primeRate, s.trackDefaultRates)
         s.shared = defaultSharedInputs()
         s.loadedComparisonId = null
         s.loadedComparisonLabel = null
@@ -1497,6 +1526,35 @@ export const useComparisonStore = create<ComparisonStore>()(
               track.isAutoRate = true
               changed = true
             }
+          })
+        })
+        if (!changed) return
+        recompute(s)
+        if (!wasDirty) s.comparisonBaseline = comparisonBaselineOf(s)
+      })
+    },
+
+    applyTrackDefaultRates: (rates) => {
+      set((s) => {
+        if (!rates) return
+        const next: LiveDefaultRates = {}
+        for (const type of DEFAULT_RATE_TRACK_TYPES) {
+          const value = rates[type]
+          if (isValidDefaultRate(value)) next[type] = value
+        }
+        if (Object.keys(next).length === 0) return
+        s.trackDefaultRates = next
+        const wasDirty = isComparisonDirty(s)
+        let changed = false
+        s.scenarios.forEach((scenario) => {
+          scenario.tracks.forEach((track) => {
+            if (track.type === 'prime') return
+            if (track.rateText.trim() && !track.isAutoRate) return
+            const text = String(defaultRateFor(track.type, s.primeRate, next))
+            if (track.rateText === text) return
+            track.rateText = text
+            track.isAutoRate = true
+            changed = true
           })
         })
         if (!changed) return
@@ -1584,7 +1642,14 @@ export function seedFromCalculator(calculator: {
         label: '',
         // Scenario 2 starts blank: scenario 1 already carries the mix the user
         // arrived with, so the alternative column is theirs to build.
-        tracks: [blankTrack(calculator.termYears, 'fixed', state.primeRate)],
+        tracks: [
+          blankTrack(
+            calculator.termYears,
+            'fixed',
+            state.primeRate,
+            state.trackDefaultRates,
+          ),
+        ],
         termYears: calculator.termYears,
         activePreset: null,
         approvalDateText: '',

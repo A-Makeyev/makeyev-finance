@@ -931,7 +931,22 @@ describe('preset allocation', () => {
     const allocated = allocatePreset('basket2', 300_000, 6.05)
     expect(allocated[1].type).toBe('prime')
     expect(allocated[1].rate).toBe(6.05)
-    expect(allocated[0].rate).toBe(4.5)
+    expect(allocated[0].rate).toBe(4.78)
+  })
+
+  it('overrides non-prime preset rates with live track-type defaults', () => {
+    const allocated = allocatePreset('basket4', 1_000_000, 5.1, {
+      fixed: 5.25,
+      variableIndexed5y: 4.05,
+    })
+    expect(allocated.map((entry) => entry.rate)).toEqual([5.1, 5.25, 4.05])
+    // Unspecified types keep the official fallback table.
+    const partial = allocatePreset('basket4', 1_000_000, null, { fixed: 5.25 })
+    expect(partial.map((entry) => entry.rate)).toEqual([
+      FALLBACK_PRIME_RATE,
+      5.25,
+      DEFAULT_RATES_BY_TYPE.variableIndexed5y,
+    ])
   })
 
   it('numbers the mixes by track count (תמהיל 2 = two, תמהיל 3 = three)', () => {
@@ -947,10 +962,22 @@ describe('preset allocation', () => {
     expect(FALLBACK_PRIME_RATE).toBe(4.75)
     expect(defaultRateForType('prime', 5.1)).toBe(5.1)
     expect(defaultRateForType('prime', null)).toBe(FALLBACK_PRIME_RATE)
+    expect(DEFAULT_RATES_BY_TYPE).toEqual({
+      fixed: 4.78,
+      variable5y: 4.37,
+      variable: 4.37,
+      fixedIndexed: 3.35,
+      variableIndexed5y: 3.26,
+      variableIndexed: 3.26,
+    })
     expect(defaultRateForType('fixed', 5.1)).toBe(DEFAULT_RATES_BY_TYPE.fixed)
     expect(defaultRateForType('variableIndexed5y', 5.1)).toBe(
       DEFAULT_RATES_BY_TYPE.variableIndexed5y,
     )
+    expect(defaultRateForType('fixed', 5.1, { fixed: 5.25 })).toBe(5.25)
+    // Invalid live values fall back to the official table.
+    expect(defaultRateForType('fixed', 5.1, { fixed: 0 })).toBe(4.78)
+    expect(defaultRateForType('fixed', 5.1, { fixed: 100 })).toBe(4.78)
     // Presets without a live prime fall back to the same default table.
     const baked = allocatePreset('basket4', 1_000_000, null)
     expect(baked.map((entry) => entry.rate)).toEqual([

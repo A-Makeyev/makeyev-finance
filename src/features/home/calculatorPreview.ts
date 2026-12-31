@@ -1,10 +1,14 @@
 import {
   calculateWeightedAvgInterestRate,
   computeTrackResult,
+  DEFAULT_RATES_BY_TYPE,
+  defaultRateForType,
   FALLBACK_PRIME_RATE,
+  type LiveDefaultRates,
   type TrackResult,
   type TrackType,
 } from '@/lib/amortization'
+import { DEFAULT_RATE_TRACK_TYPES, isValidDefaultRate } from '@/lib/trackDefaultRates'
 
 /**
  * The illustrative mortgage shown on the home page. It is deliberately a
@@ -24,21 +28,42 @@ export interface HomePreviewTrackDefinition {
 }
 
 export const HOME_PREVIEW_TRACKS: readonly HomePreviewTrackDefinition[] = [
-  { type: 'fixed', share: 0.5, rate: 4.5 },
+  { type: 'fixed', share: 0.5, rate: DEFAULT_RATES_BY_TYPE.fixed },
   { type: 'prime', share: 0.3, rate: FALLBACK_PRIME_RATE },
-  { type: 'variable5y', share: 0.2, rate: 4.3 },
+  { type: 'variable5y', share: 0.2, rate: DEFAULT_RATES_BY_TYPE.variable5y },
 ]
 
-/** The same sample mix with its prime track priced from the live BOI anchor. */
+function hasLiveDefaults(liveDefaultRates: LiveDefaultRates | null | undefined): boolean {
+  if (!liveDefaultRates) return false
+  return DEFAULT_RATE_TRACK_TYPES.some((type) => isValidDefaultRate(liveDefaultRates[type]))
+}
+
+/**
+ * The same sample mix with its prime track priced from the live BOI anchor and
+ * its non-prime tracks from the live track-type defaults when available.
+ */
+export function homePreviewTracksWithRates(
+  primeRate: number | null | undefined,
+  liveDefaultRates: LiveDefaultRates | null | undefined = null,
+): readonly HomePreviewTrackDefinition[] {
+  const prime =
+    primeRate === null || primeRate === undefined || !Number.isFinite(primeRate)
+      ? null
+      : primeRate
+  const hasDefaults = hasLiveDefaults(liveDefaultRates)
+  if (prime === null && !hasDefaults) return HOME_PREVIEW_TRACKS
+  return HOME_PREVIEW_TRACKS.map((track) => {
+    if (track.type === 'prime') return prime === null ? track : { ...track, rate: prime }
+    if (!hasDefaults) return track
+    return { ...track, rate: defaultRateForType(track.type, prime, liveDefaultRates) }
+  })
+}
+
+/** Backwards-compatible prime-only helper. */
 export function homePreviewTracksWithPrime(
   primeRate: number | null | undefined,
 ): readonly HomePreviewTrackDefinition[] {
-  if (primeRate === null || primeRate === undefined || !Number.isFinite(primeRate)) {
-    return HOME_PREVIEW_TRACKS
-  }
-  return HOME_PREVIEW_TRACKS.map((track) =>
-    track.type === 'prime' ? { ...track, rate: primeRate } : track,
-  )
+  return homePreviewTracksWithRates(primeRate, null)
 }
 
 export interface HomeCalculatorPreviewTrack {

@@ -40,8 +40,9 @@ import { averageRateForTerm, FALLBACK_MARKET_RATE_PERCENT, type AverageRateKind 
 import { FORECAST_STEP_PERCENT } from '@/lib/forecast'
 import { prepaymentFeeByYear } from '@/lib/prepaymentProjection'
 import { formatDateOnly, rateValidityStatus } from '@/lib/rateValidity'
-import { useAverageRates } from '@/services/rates'
+import { useAverageRates, useTrackDefaultRates } from '@/services/rates'
 import { usePrimeRateSnapshot } from '@/services/boi'
+import { defaultRatesFromSnapshot } from '@/lib/trackDefaultRates'
 import { useMediaQuery } from '@/hooks/useScrolled'
 import {
   isComparisonDirty,
@@ -235,6 +236,13 @@ export function ComparePage() {
     if (!snapshot) return
     useComparisonStore.getState().applyPrimeRate(snapshot.primeRate)
   }, [primeQuery.data])
+  const defaultsQuery = useTrackDefaultRates()
+  useEffect(() => {
+    if (!defaultsQuery.data) return
+    const rates = defaultRatesFromSnapshot(defaultsQuery.data)
+    if (Object.keys(rates).length === 0) return
+    useComparisonStore.getState().applyTrackDefaultRates(rates)
+  }, [defaultsQuery.data])
   // The single fixed expense row (monthly + one-time): the page keeps exactly
   // one, so index 0 is always present (default inputs and reset both seed it).
   const expense = shared.otherExpenses[0]
