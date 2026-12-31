@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   EMBEDDABLE_SOURCES,
   EMBED_ORIGINS,
-  contentSecurityPolicyReportOnly,
+  contentSecurityPolicy,
   embedHeaders,
   securityHeaders,
 } from '@/server/securityHeaders'
@@ -35,22 +35,31 @@ describe('security headers', () => {
     )
   })
 
-  it('keeps the baseline free of an enforced Content-Security-Policy', () => {
-    expect(values({ NODE_ENV: 'production' })['Content-Security-Policy']).toBeUndefined()
+  it('enforces the full Content-Security-Policy in production', () => {
+    const headers = values({ NODE_ENV: 'production' })
+    expect(headers['Content-Security-Policy']).toBe(contentSecurityPolicy())
+    expect(headers['Content-Security-Policy-Report-Only']).toBeUndefined()
   })
 
-  it('sends a full Content-Security-Policy-Report-Only', () => {
-    const reportOnly = values({ NODE_ENV: 'production' })[
-      'Content-Security-Policy-Report-Only'
-    ]
-    expect(reportOnly).toBe(contentSecurityPolicyReportOnly())
-    expect(reportOnly).toContain("default-src 'self'")
-    expect(reportOnly).toContain("script-src 'self' 'unsafe-inline'")
-    expect(reportOnly).toContain('https://fonts.googleapis.com')
-    expect(reportOnly).toContain('https://fonts.gstatic.com')
-    expect(reportOnly).toContain('https://flagcdn.com')
-    expect(reportOnly).toContain("connect-src 'self' https://api.cbs.gov.il")
-    expect(reportOnly).toContain("object-src 'none'")
+  it('keeps the policy Report-Only outside production', () => {
+    for (const env of ['development', 'test']) {
+      const headers = values({ NODE_ENV: env })
+      expect(headers['Content-Security-Policy']).toBeUndefined()
+      expect(headers['Content-Security-Policy-Report-Only']).toBe(contentSecurityPolicy())
+    }
+  })
+
+  it('allows the origins the browser touches and no frame-ancestors', () => {
+    const policy = contentSecurityPolicy()
+    expect(policy).toContain("default-src 'self'")
+    expect(policy).toContain("script-src 'self' 'unsafe-inline'")
+    expect(policy).toContain('https://fonts.googleapis.com')
+    expect(policy).toContain('https://fonts.gstatic.com')
+    expect(policy).toContain('https://flagcdn.com')
+    expect(policy).toContain("connect-src 'self' https://api.cbs.gov.il")
+    expect(policy).toContain("frame-src 'self' https://www.google.com")
+    expect(policy).toContain("object-src 'none'")
+    expect(policy).not.toContain('frame-ancestors')
   })
 
   it('sends the new headers in production too', () => {
@@ -68,6 +77,15 @@ describe('embeddable pages framing policy', () => {
     expect(embedValues()).toEqual({
       'Content-Security-Policy': `frame-ancestors 'self' ${EMBED_ORIGINS.join(' ')}`,
     })
+  })
+
+  it('repeats the full enforced policy with frame-ancestors in production', () => {
+    const headers = Object.fromEntries(
+      embedHeaders({ NODE_ENV: 'production' }).map((header) => [header.key, header.value]),
+    )
+    expect(headers['Content-Security-Policy']).toBe(
+      `${contentSecurityPolicy()}; frame-ancestors 'self' ${EMBED_ORIGINS.join(' ')}`,
+    )
   })
 
   it('never marks a session, admin, shop or API route as embeddable', () => {

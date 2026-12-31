@@ -1,13 +1,14 @@
 /**
  * Baseline security headers for every response.
  *
- * The baseline carries a full Content-Security-Policy in Report-Only mode:
- * it only reports violations and blocks nothing, so it can be tuned against
- * real traffic before enforcement. The enforced policy is still only
- * `frame-ancestors` on the public embeddable routes (see `embedHeaders`
- * below) ~ it governs who may put a page in an iframe and does not restrict
- * the page's own scripts or frames. Enforcing the full policy needs an explicit
- * decision after the reports are reviewed.
+ * The baseline carries the full Content-Security-Policy: enforced in
+ * production, and Report-Only in development and test so local dev tooling is
+ * not blocked while the policy is still observed. `frame-ancestors` is
+ * deliberately absent from this shared policy: it applies to every route, so
+ * naming embed origins here would allow framing login, profile, shop and API
+ * responses too. Framing stays governed by X-Frame-Options: DENY everywhere
+ * and by the public embeddable routes' own enforced frame-ancestors header
+ * (see `embedHeaders` below).
  * HSTS is production-only so local HTTP development is not pinned to HTTPS.
  * Keep this list free of values that depend on the request.
  */
@@ -60,29 +61,37 @@ export const EMBEDDABLE_SOURCES = [
 /**
  * Extra headers for an embeddable route. The baseline (nosniff, referrer,
  * HSTS, X-Frame-Options: DENY) still comes from the catch-all entry in
- * next.config.ts; this only adds the CSP allowlist that supersedes XFO in
- * browsers supporting frame-ancestors.
+ * next.config.ts; this entry replaces the baseline Content-Security-Policy
+ * on that route (a later matching entry wins for the same header key), so in
+ * production it repeats the full policy with the frame-ancestors allowlist
+ * appended. In development the baseline policy is Report-Only, so this only
+ * adds the enforced frame-ancestors allowlist that supersedes XFO in browsers
+ * supporting it.
  */
-export function embedHeaders(): SecurityHeader[] {
-  return [
-    {
-      key: 'Content-Security-Policy',
-      value: ['frame-ancestors', "'self'", ...EMBED_ORIGINS].join(' '),
-    },
-  ]
+export function embedHeaders(
+  env: Record<string, string | undefined> = process.env,
+): SecurityHeader[] {
+  const frameAncestors = ['frame-ancestors', "'self'", ...EMBED_ORIGINS].join(' ')
+  const value =
+    env.NODE_ENV === 'production'
+      ? `${contentSecurityPolicy()}; ${frameAncestors}`
+      : frameAncestors
+  return [{ key: 'Content-Security-Policy', value }]
 }
 
 /**
- * Report-Only CSP for every response. Origins are the ones the browser
+ * Content-Security-Policy for every response. Origins are the ones the browser
  * actually touches today: Google Fonts (styles + font files), flagcdn.com
- * (the navbar language flags), and inline styles/scripts from React and
- * Next's bootstrap (no nonce plumbing yet). PayPal checkout is a top-level
- * redirect (window.location.assign), not an iframe or SDK, and market/rate
- * calls go to our own /api routes, so no PayPal origin is needed here. This
- * header is observational only and ignores frame-ancestors; embedding stays
- * governed by the enforced frame-ancestors header on embeddable routes.
+ * (the navbar language flags), the Google Maps iframe on the contact page,
+ * and inline styles/scripts from React and Next's bootstrap (no nonce plumbing
+ * yet). PayPal checkout is a top-level redirect (window.location.assign), not
+ * an iframe or SDK, and market/rate calls go to our own /api routes, so no
+ * PayPal origin is needed here. No frame-ancestors directive lives here; see
+ * `embedHeaders` for the public routes that may be framed. React probes
+ * `Function("")` once at boot to test eval support and catches the failure,
+ * so that probe is the one expected script-src violation on a normal page.
  */
-export function contentSecurityPolicyReportOnly(): string {
+export function contentSecurityPolicy(): string {
   return [
     "default-src 'self'",
     "base-uri 'self'",
@@ -93,19 +102,21 @@ export function contentSecurityPolicyReportOnly(): string {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://flagcdn.com",
     "connect-src 'self' https://api.cbs.gov.il",
-    "frame-src 'self'",
+    "frame-src 'self' https://www.google.com",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "media-src 'self'",
-    `frame-ancestors 'self' ${EMBED_ORIGINS.join(' ')}`,
   ].join('; ')
 }
 
 export function securityHeaders(
   env: Record<string, string | undefined> = process.env,
 ): SecurityHeader[] {
+  const production = env.NODE_ENV === 'production'
   const headers: SecurityHeader[] = [
-    { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicyReportOnly() },
+    production
+      ? { key: 'Content-Security-Policy', value: contentSecurityPolicy() }
+      : { key: 'Content-Security-Policy-Report-Only', value: contentSecurityPolicy() },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
     { key: 'X-Frame-Options', value: 'DENY' },
@@ -115,7 +126,7 @@ export function securityHeaders(
     { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   ]
-  if (env.NODE_ENV === 'production') {
+  if (production) {
     headers.push({
       key: 'Strict-Transport-Security',
       value: 'max-age=63072000; includeSubDomains',
