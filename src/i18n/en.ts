@@ -943,6 +943,8 @@ export const en: { translation: Translation } = {
         purchaseTaxFirst: 'first home',
         purchaseTaxUpgrade: 'home improver',
         purchaseTaxInvestment: 'second home and beyond',
+        purchaseTaxAdditionalExpired:
+          'The temporary second-home purchase-tax brackets (8%/10%) applied only through {{date}}. The figures shown are for review and may not reflect current law.',
         ltv: 'The financing ratio (<0>{{percent}}%</0>) exceeds the Bank of Israel limit for a {{purpose}} (up to <1>{{limit}}%</1>)',
         ltvMaxLoan:
           'You can get a mortgage up to <0>{{maxLoan}}</0> with initial capital of <1>{{requiredCapital}}</1> for a property at this value',

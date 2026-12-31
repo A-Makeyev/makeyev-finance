@@ -930,6 +930,8 @@ export const he = {
         purchaseTaxFirst: 'דירה ראשונה',
         purchaseTaxUpgrade: 'משפר דיור',
         purchaseTaxInvestment: 'דירה שנייה ומעלה',
+        purchaseTaxAdditionalExpired:
+          'מדרגות מס הרכישה הזמניות לדירה שנייה (8%/10%) הוחלו فقط עד {{date}}. הנתונים המוצגים הם לבדיקה ועשויים שלא לשקף את הדין הנוכחי.',
         ltv: 'שיעור המימון (<0>{{percent}}%</0>) חורג מהמותר ל{{purpose}} (עד <1>{{limit}}%</1>)',
         ltvMaxLoan:
           'ניתן לקבל משכנתא עד <0>{{maxLoan}}</0> עם הון עצמי של <1>{{requiredCapital}}</1> לנכס בשווי הזה',

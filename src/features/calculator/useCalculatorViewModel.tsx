@@ -12,6 +12,10 @@ import {
 } from '@/lib/format'
 import { formatDateOnly, rateValidityStatus } from '@/lib/rateValidity'
 import {
+  PURCHASE_TAX_ADDITIONAL_VALID_THROUGH,
+  purchaseTaxScheduleStatus,
+} from '@/lib/purchaseTaxExpiry'
+import {
   FIRST_HOME_TAX_EXEMPTION_UP_TO,
   LAWYER_MINIMUM_FEE,
   MAX_YEARS,
@@ -191,6 +195,20 @@ export function useCalculatorViewModel() {
         ),
       ),
     )
+  }
+  // The temporary second-home 8%/10% purchase-tax order has lapsed: keep the
+  // estimate usable, but tell the user the figures are for review.
+  if (purpose === 'investment') {
+    if (purchaseTaxScheduleStatus('additional', new Date()) === 'expired') {
+      warningMessages.push(
+        mark(
+          'negative',
+          t('calculator.warnings.purchaseTaxAdditionalExpired', {
+            date: formatDateOnly(PURCHASE_TAX_ADDITIONAL_VALID_THROUGH, i18n.language),
+          }),
+        ),
+      )
+    }
   }
   // Entered capital below the required amount → tell the user how much more.
   // When the capital-percent line (below) already folds in the shortfall, the

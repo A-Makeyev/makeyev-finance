@@ -74,7 +74,8 @@ export const FIRST_HOME_TAX_EXEMPTION_UP_TO = 1_978_745
 
 /** Purchase-tax brackets for a single dwelling unit (דירה יחידה) - rates for
     purchases between 16.1.2025 and 15.1.2028: 0% up to ₪1,978,745, then
-    3.5% / 5% / 8% / 10%. */
+    3.5% / 5% / 8% / 10%. Review guard: PURCHASE_TAX_FIRST_HOME_VALID_THROUGH
+    in src/lib/purchaseTaxExpiry.ts. */
 export const PURCHASE_TAX_BRACKETS_FIRST_HOME: PurchaseTaxBracket[] = [
   { upTo: FIRST_HOME_TAX_EXEMPTION_UP_TO, rate: 0 },
   { upTo: 2_347_040, rate: 3.5 },
@@ -84,7 +85,9 @@ export const PURCHASE_TAX_BRACKETS_FIRST_HOME: PurchaseTaxBracket[] = [
 ]
 
 /** Purchase-tax brackets for a second/additional dwelling (דירה נוספת) - paid
-    from the first shekel: 8% up to ₪6,055,070, 10% above (2026 rates). */
+    from the first shekel: 8% up to ₪6,055,070, 10% above (2026 rates). These
+    are a temporary order valid through 2027-02-10; review guard:
+    PURCHASE_TAX_ADDITIONAL_VALID_THROUGH in src/lib/purchaseTaxExpiry.ts. */
 export const PURCHASE_TAX_BRACKETS_ADDITIONAL: PurchaseTaxBracket[] = [
   { upTo: 6_055_070, rate: 8 },
   { upTo: Infinity, rate: 10 },
